@@ -94,7 +94,7 @@ const CFG0={ano:2027,horaIni:"08:00",horaFim:"12:00",local:"Base da Guarda Munic
  grupos:[{id:"G1",nome:"Turno A – 1ª metade"},{id:"G2",nome:"Turno A – 2ª metade"},{id:"G3",nome:"Turno B – 1ª metade"},{id:"G4",nome:"Turno B – 2ª metade"},{id:"G5",nome:"Turno C – 1ª metade"},{id:"G6",nome:"Turno C – 2ª metade"},{id:"G7",nome:"Turno D – 1ª metade"},{id:"G8",nome:"Turno D – 2ª metade"}],
  feriados:["2027-02-09 Carnaval","2027-06-15 Aniversário de Itajaí","2027-09-07 Independência","2027-10-12 N. Sra. Aparecida","2027-11-02 Finados","2027-12-28 Recesso de fim de ano"]};
 let ME=null,CFG=null,CAL=[],USERS=null,tab="minhas";
-const gestor=()=>ME&&["supervisao","central","comando"].includes(ME.role), isInst=()=>ME&&(ME.instrutor===true||gestor());
+const gestor=()=>GMI.pode(ME,"instrucaoCfg"), isInst=()=>ME&&(ME.instrutor===true||gestor());
 const gNome=id=>((CFG&&CFG.grupos||[]).find(g=>g.id===id)||{}).nome||(id||"—");
 const diaSem=iso=>{const [y,m,d]=iso.split("-").map(Number);return DIAS[new Date(y,m-1,d).getDay()]};
 const stOf=d=>d.feriado?"feriado":(d.status||(d.instrutorUid?"reservado":"livre"));
@@ -108,10 +108,10 @@ auth.onAuthStateChanged(async u=>{
  if(!u){$("#mAuth").classList.add("on");return}
  const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
  ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
- if(!ME||!["guarnicao","supervisao","central","comando"].includes(ME.role)){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ if(!ME||!GMI.pode(ME,"app")){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(gestor())$("#lnkVoltar").href="central.html";
- $("#who").textContent=`${ME.nome} (${ME.matricula})${ME.instrutor?" • Instrutor":""}${gestor()?" • "+({central:"Central",comando:"Adm"}[ME.role]||"Supervisão"):""}`;
+ $("#who").textContent=`${ME.nome} (${ME.matricula})${ME.instrutor?" • Instrutor":""}${GMI.nivel(ME.role)<5?" • "+GMI.rotulo(ME.role):""}`;
  document.querySelector('[data-t=inst]').hidden=!isInst();document.querySelector('[data-t=alunos]').hidden=!isInst();document.querySelector('[data-t=cfg]').hidden=!gestor();
  iniciar();
 });
@@ -123,7 +123,7 @@ function iniciar(){
   calSub&&calSub();calSub=db.collection("calendario").where("ano","==",+CFG.ano).onSnapshot(s=>{CAL=s.docs.map(y=>({id:y.id,...y.data()})).sort((a,b)=>a.data.localeCompare(b.data));render(true)},e=>console.warn(e));
   render(true)},()=>{CFG={...CFG0};render()});
 }
-async function carregarUsers(force){if(USERS&&!force)return USERS;if(!isInst())return[];try{const s=await db.collection("users").get();USERS=s.docs.map(x=>({uid:x.id,...x.data()})).filter(u=>["guarnicao","supervisao","central","comando"].includes(u.role)).sort((a,b)=>String(a.nome).localeCompare(b.nome))}catch(e){USERS=[]}return USERS}
+async function carregarUsers(force){if(USERS&&!force)return USERS;if(!isInst())return[];try{const s=await db.collection("users").get();USERS=s.docs.map(x=>({uid:x.id,...x.data()})).filter(u=>GMI.pode(u,"app")).sort((a,b)=>String(a.nome).localeCompare(b.nome))}catch(e){USERS=[]}return USERS}
 function toast(t,erro){const e=$("#toast");e.textContent=t;e.style.background=erro?"var(--no)":"var(--ok)";e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",4000)}
 function render(snap){if(!CFG)return;if(snap&&(tab==="cfg"||(tab==="inst"&&(editDia||chamDia))))return;({minhas:rMinhas,cal:rCal,inst:rInst,alunos:rAlunos,cfg:rCfg})[tab]()}
 function planoHTML(d,full){const p=d.plano||{};if(!p.tema)return'<p class="mut">Plano de instrução ainda não preenchido pelo instrutor.</p>';
@@ -314,7 +314,7 @@ async function ficha(){
 
 /* ---- configuração (supervisão / central) ---- */
 async function rCfg(){
- const t=$("#t-cfg");const us=await carregarUsers(true);const isC=["central","comando"].includes(ME.role);
+ const t=$("#t-cfg");const us=await carregarUsers(true);const isC=GMI.pode(ME,"instrutores");
  t.innerHTML=`<div class="card"><h3>Parâmetros das instruções</h3>
   <div class="g3"><div><label for="k_ano">Ano</label><input id="k_ano" type="number" value="${esc(CFG.ano)}"></div><div><label for="k_hi">Início (manhã)</label><input id="k_hi" type="time" value="${esc(CFG.horaIni)}"></div><div><label for="k_hf">Término</label><input id="k_hf" type="time" value="${esc(CFG.horaFim)}"></div></div>
   <label for="k_loc">Local padrão</label><input id="k_loc" value="${esc(CFG.local)}">
@@ -324,7 +324,7 @@ async function rCfg(){
   <div class="err" id="kErr"></div>
   <div class="acts"><button class="ok" id="kSalvar">Salvar configuração</button><button class="pri" id="kGerar">${CAL.length?"Atualizar calendário":"Gerar calendário"} de ${esc(CFG.ano)}</button></div>
   <p class="mut">Gerar o calendário cria todas as terças-feiras do ano e distribui os grupos em rodízio, pulando as datas sem instrução. Ao atualizar, as datas já reservadas por instrutores são mantidas.</p></div>
- <div class="card"><h3>GMs: grupo de instrução e instrutores</h3>${isC?"":'<p class="mut">Somente a Central altera grupos e instrutores.</p>'}
+ <div class="card"><h3>GMs: grupo de instrução e instrutores</h3>${isC?"":'<p class="mut">Somente Adm, Central, Coordenação e Diretoria alteram grupos e instrutores.</p>'}
   <table><thead><tr><th>GM</th><th>Grupo de instrução</th><th>Instrutor</th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)}</span></td>
   <td><select data-gr="${u.uid}" ${isC?"":"disabled"}><option value="">— sem grupo —</option>${CFG.grupos.map(g=>`<option value="${g.id}"${u.grupo===g.id?" selected":""}>${esc(g.nome)}</option>`).join("")}</select></td>
   <td><input type="checkbox" data-ins="${u.uid}" ${u.instrutor?"checked":""} ${isC?"":"disabled"} aria-label="Instrutor"></td></tr>`).join("")}</tbody></table>

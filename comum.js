@@ -44,5 +44,37 @@ window.GMI = (function () {
   // Status operacional das guarnições: código -> [descrição, cor, limite em minutos para alerta (0 = sem limite)]
   const JST = { J1: ["Disponível", "#1fa463", 0], J2: ["Missão específica", "#3b82f6", 0], J4: ["Alimentação", "#f97316", 60],
     J5: ["Abastecimento", "#eab308", 30], J6: ["Lavação", "#06b6d4", 60], J8: ["Necessidades fisiológicas", "#a855f7", 20] };
-  return { JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth };
+  /* ---------- Hierarquia: perfis, níveis e permissões (ver HIERARQUIA.md) ----------
+     Nível 1 é o mais alto. Quem gerencia cadastros só mexe em quem está abaixo dele. */
+  const NIVEL = { comando: 1, central: 1, coordenacao: 2, diretoria: 3, supervisao: 4, nic: 4, guarnicao: 5 };
+  const ROTULO = { comando: "Adm", central: "Central", coordenacao: "Coordenação", diretoria: "Diretoria", supervisao: "Supervisão", nic: "NIC", guarnicao: "Guarnição", pendente: "Pendente", inativo: "Inativo" };
+  const PERFIS = ["comando", "central", "coordenacao", "diretoria", "supervisao", "nic", "guarnicao", "pendente", "inativo"];
+  /* nível máximo (número) que pode usar cada função */
+  const PERM = {
+    app: 5,            // app da viatura, escala, instruções, normas públicas
+    central: 4,        // entrar na Central de Operações (planejamento, guarnições, boletim, POs)
+    docsRestritos: 4,  // ver documentos "somente supervisão / central"
+    ordens: 4,         // cadastrar ordens de serviço
+    escala: 4,         // publicar a escala
+    instrucaoCfg: 4,   // configurar instruções
+    cadastros: 4,      // aba Cadastros (cada um só gerencia quem está abaixo)
+    instrutores: 3,    // definir grupos de instrução e instrutores
+    estatisticas: 3    // aba Estatísticas
+  };
+  const nivel = r => NIVEL[r] || 99;
+  const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0);
+  const rotulo = r => ROTULO[r] || r || "—";
+  /* "eu" pode alterar o perfil de "alvo"? */
+  function podeGerir(eu, alvo) {
+    if (!eu || !alvo || eu.uid === alvo.uid || !pode(eu, "cadastros")) return false;
+    if (alvo.role === "comando") return eu.role === "comando";
+    if (alvo.role === "pendente" || alvo.role === "inativo" || !NIVEL[alvo.role]) return true;
+    return nivel(eu.role) === 1 || nivel(alvo.role) > nivel(eu.role);
+  }
+  /* perfis que "eu" pode dar a alguém */
+  function perfisAtribuiveis(eu) {
+    return PERFIS.filter(r => r !== "pendente" && (r === "inativo" || (r === "comando" ? eu.role === "comando" : (nivel(eu.role) === 1 || nivel(r) > nivel(eu.role)))));
+  }
+  return { JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis };
 })();

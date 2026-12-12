@@ -139,7 +139,7 @@ const {auth,db}=FB;
 const q=s=>document.querySelector(s);
 const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 let ME=null;
-const gestor=()=>ME&&["supervisao","central","comando"].includes(ME.role);
+const gestor=()=>GMI.pode(ME,"escala");
 const DOC=db.collection("config").doc("escala");
 
 /* ---- login (o mesmo do aplicativo) ---- */
@@ -150,7 +150,7 @@ auth.onAuthStateChanged(async u=>{
  if(!u){q("#mAuth").classList.add("on");return}
  const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
  ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
- if(!ME||!["guarnicao","supervisao","central","comando"].includes(ME.role)){q("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ if(!ME||!GMI.pode(ME,"app")){q("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
  q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");
  if(gestor())q("#lnkVoltar").href="central.html";
  q("#who").textContent=`${ME.nome} (${ME.matricula})`;

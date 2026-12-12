@@ -19,7 +19,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `dados.js` | Pontos de Observação por setor |
 | `config.js` | Identificação do projeto Firebase (pública; a proteção vem do login e das regras) |
 
-Perfis em `users/{uid}.role`: `pendente`, `guarnicao`, `supervisao`, `central`, `comando`.
+Perfis em `users/{uid}.role`, em hierarquia (ver `HIERARQUIA.md`): 1. `comando` (Adm) e `central`; 2. `coordenacao`; 3. `diretoria`; 4. `supervisao` e `nic`; 5. `guarnicao`; além de `pendente` e `inativo`. **Nunca** compare perfis à mão nas páginas: use `GMI.pode()`, `GMI.nivel()` e `GMI.podeGerir()` de `comum.js`.
 
 ## Privacidade (o repositório é público)
 

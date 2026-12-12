@@ -1,0 +1,92 @@
+# Hierarquia de perfis
+
+Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, com ele, o que a pessoa acessa e quem ela pode gerenciar.
+
+**Tudo fica em `comum.js`:** `NIVEL`, `ROTULO`, `PERM`, `pode()`, `podeGerir()` e `perfisAtribuiveis()`. Para mudar uma permissão, mude ali, não nas páginas.
+
+| Nível | Perfil (`role`) | Nome no app |
+|---|---|---|
+| 1 | `comando` | Adm |
+| 1 | `central` | Central |
+| 2 | `coordenacao` | Coordenação |
+| 3 | `diretoria` | Diretoria |
+| 4 | `supervisao` | Supervisão |
+| 4 | `nic` | NIC |
+| 5 | `guarnicao` | Guarnição |
+| — | `pendente` | Pendente: cadastro aguardando aprovação |
+| — | `inativo` | Inativo: sem acesso |
+
+## O que cada nível acessa (`PERM`)
+
+| Função | Níveis |
+|---|---|
+| App da viatura, Minha escala, Instruções, normas públicas | 1 a 5 |
+| Central de Operações: planejamento, guarnições, POs, boletim, normas | 1 a 4 |
+| Documentos "somente supervisão / central" | 1 a 4 |
+| Cadastrar ordens de serviço | 1 a 4 |
+| Publicar a escala | 1 a 4 |
+| Configurar as Instruções | 1 a 4 |
+| Aba Cadastros | 1 a 4 |
+| Grupos de instrução e instrutores | 1 a 3 |
+| Estatísticas | 1 a 3 |
+
+## Quem gerencia quem (aba Cadastros)
+
+- **Regra geral:** cada um só altera o perfil de quem está **abaixo** dele e só dá perfis abaixo do seu.
+  - Uma Diretoria pode aprovar guardas e tornar alguém Supervisão ou NIC, mas não Diretoria nem Coordenação.
+  - Supervisão e NIC aprovam cadastros pendentes como Guarnição e podem inativar guardas.
+- **Nível 1 (Adm e Central):** altera qualquer perfil e dá qualquer perfil, menos um ponto: **só um Adm torna alguém Adm ou altera um Adm**.
+- **Pendentes e inativos:** qualquer pessoa com acesso a Cadastros pode aprovar um pendente ou reativar um inativo, mas só para um perfil abaixo do seu.
+- **O próprio perfil:** ninguém altera o seu.
+- **Ordens de serviço:** uma OS só pode ser editada ou suspensa por alguém do mesmo nível de quem a criou, ou acima. O nível de quem criou fica gravado no campo `criadoNivel`. As OS antigas, sem esse campo, continuam editáveis por qualquer gestor.
+
+## Regras do Firestore (obrigatório antes de usar os perfis novos)
+
+As páginas escondem o que cada nível não pode fazer, mas **quem protege os dados são as regras do Firestore**. Se as regras atuais citam os perfis um por um (`'supervisao','central','comando'`), os perfis novos `coordenacao`, `diretoria` e `nic` ficam bloqueados até as regras serem atualizadas.
+
+O modelo abaixo vai junto às regras atuais. **Troque as listas de perfis pelas funções `aprovado()` e `gestor()`, sem apagar o resto.**
+
+```
+function nivelDe(r) {
+  return {'comando': 1, 'central': 1, 'coordenacao': 2, 'diretoria': 3,
+          'supervisao': 4, 'nic': 4, 'guarnicao': 5}.get(r, 99);
+}
+function perfil() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+function meuNivel() { return request.auth != null ? nivelDe(perfil()) : 99; }
+function aprovado() { return meuNivel() <= 5; }   // qualquer perfil ativo
+function gestor() { return meuNivel() <= 4; }     // entra na Central
+function direcao() { return meuNivel() <= 3; }    // Estatísticas, instrutores
+
+// eu posso mudar o perfil de quem hoje é "antes" para "novo"?
+function podeMudarPerfil(antes, novo) {
+  return gestor()
+    && (antes == 'comando' ? perfil() == 'comando'
+        : (antes in ['pendente', 'inativo'] || meuNivel() == 1 || nivelDe(antes) > meuNivel()))
+    && (novo == 'inativo'
+        || (novo == 'comando' ? perfil() == 'comando'
+            : (meuNivel() == 1 || nivelDe(novo) > meuNivel())));
+}
+
+match /users/{uid} {
+  allow read: if aprovado() || request.auth.uid == uid;
+  allow create: if request.auth.uid == uid && request.resource.data.role == 'pendente';
+  // o próprio usuário: muda os próprios dados, nunca o perfil
+  allow update: if request.auth.uid == uid
+    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'instrutor', 'grupo']);
+  // gestores: perfil de quem está abaixo
+  allow update: if request.auth.uid != uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'alteradoPor', 'alteradoEm'])
+    && podeMudarPerfil(resource.data.role, request.resource.data.role);
+  // direção: grupo de instrução e instrutor
+  allow update: if direcao()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grupo', 'instrutor', 'alteradoPor', 'alteradoEm']);
+}
+```
+
+As outras coleções (`missoes`, `guarnicoes`, `boletins`, `documentos`, `ordens`, `config`…) continuam com as regras atuais. Basta trocar as listas de perfis por `aprovado()` (leitura) e `gestor()` (gravação), como já descrito em `ESCALA.md` e `ORDENS.md`.
+
+## Como dar um perfil novo
+
+1. A pessoa cria o cadastro no app e fica como Pendente.
+2. Alguém de nível acima abre Central → Cadastros e escolhe o perfil. A lista só mostra os perfis que esse usuário pode dar.
+3. **O primeiro Coordenador, Diretor ou NIC** precisa ser definido por um Adm ou Central.

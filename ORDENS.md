@@ -4,7 +4,7 @@ Na Central, a aba **Ordens de serviço** cadastra uma OS com seus pontos de obse
 
 ## Quem pode cadastrar
 
-Quem entra na Central com perfil **Supervisão**, **Central** ou **Adm**. No app, "Adm" é o perfil `comando`. Para que administrador, coordenador, supervisores e diretores possam cadastrar OS, cada um precisa ter um desses três perfis, dado em Central → Cadastros.
+Os níveis 1 a 4 da hierarquia: Adm, Central, Coordenação, Diretoria, Supervisão e NIC (ver `HIERARQUIA.md`). Uma OS só pode ser editada ou suspensa por alguém do mesmo nível de quem a criou, ou acima.
 
 ## O que uma OS tem
 
@@ -48,7 +48,7 @@ match /ordens/{id} {
 }
 ```
 
-`aprovado()` e `gestor()` são as funções do `ESCALA.md`. A distribuição grava em `missoes` com o login de quem está na Central, e as regras atuais já devem permitir isso, porque o Planejamento já grava ali.
+`aprovado()` e `gestor()` são as funções do `HIERARQUIA.md`. A distribuição grava em `missoes` com o login de quem está na Central, e as regras atuais já devem permitir isso, porque o Planejamento já grava ali.
 
 ## Testes
 
