@@ -347,7 +347,7 @@ function renderMis(){
  $("#t-mis").innerHTML=`<p class="mut" style="margin:0 0 4px">Missões lançadas pela Supervisão para a VTR ${esc(S.viatura)}${S.setor!=="livre"?` / ${esc(setor().nome)}`:""}.</p>`+
   pontos().filter(p=>p.k==="mis").map(p=>{const m=p.m,s=st(p.c),f=feitos(p.c),e=esperado(m);
    const cls=s.status==="andamento"?"andamento":f>=e?"realizado":"";
-   return`<div class="po mis ${cls}"><div class="c">${p.lab}</div><div class="t"><b>${esc(m.ini)}–${esc(m.fim)}</b> ${esc(m.titulo)}<br>${esc(m.local)}<small>${esc(FREQ[m.freq]||"")} • ${f}/${e} realizado(s)${s.status==="andamento"?" • em andamento":""}${agoraNaJanela(m)?" • <b style='color:var(--gold)'>no horário</b>":""}${m.obs?` • ${esc(m.obs)}`:""}</small></div><button data-po="${p.c}">Abrir</button></div>`}).join("");
+   return`<div class="po mis ${cls}"><div class="c">${p.lab}</div><div class="t"><b>${esc(m.ini)}–${esc(m.fim)}</b> ${esc(m.titulo)}<br>${esc(m.local)}<small>${esc(FREQ[m.freq]||"")} • ${f}/${e} realizado(s)${s.status==="andamento"?" • em andamento":""}${agoraNaJanela(m)?" • <b style='color:var(--gold)'>no horário</b>":""}${m.obs?` • ${esc(m.obs)}`:""}</small>${(m.procedimentos||[]).length?`<details style="font-size:13px;margin-top:4px"><summary>Procedimentos${m.os&&m.os.numero?` da OS ${esc(m.os.numero)}`:""}</summary><ul style="margin:4px 0;padding-left:18px">${m.procedimentos.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:""}</div><button data-po="${p.c}">Abrir</button></div>`}).join("");
 }
 $("#t-mis").onclick=e=>{const b=e.target.closest("[data-po]");if(b)openPo(b.dataset.po)};
 
