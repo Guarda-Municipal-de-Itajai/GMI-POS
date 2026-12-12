@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#001A67">
+<title>GMI – Instruções</title>
+<style>
+:root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--line:#26304a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6;--warn:#d97706}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:9px 12px;min-height:40px;font-weight:600;cursor:pointer;background:#2a3655;color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+button.pri{background:var(--gold);color:#111}button.ok{background:var(--ok);color:#fff}button.no{background:var(--no);color:#fff}button.sm{min-height:32px;padding:4px 10px;font-size:13px}
+input,select,textarea{padding:9px;border-radius:9px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px;width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+label{display:block;font-size:12.5px;color:var(--mut);margin:9px 0 3px}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--navy);position:sticky;top:0;z-index:10}
+header b{font-size:15px}header small{display:block;color:#c8d2ee;font-size:12px}
+header .sp{margin-left:auto;display:flex;gap:6px}
+main{max-width:1100px;margin:0 auto;padding:0 12px 40px}
+.tabs{display:flex;gap:6px;padding:12px 0;overflow-x:auto;scrollbar-width:none;position:sticky;top:52px;background:var(--bg);z-index:9}
+.tabs button{flex:1 0 auto;white-space:nowrap;font-size:14px}.tabs button.on{background:var(--gold);color:#111}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card h3{margin:0 0 6px;font-size:16px}
+.mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:14px}.okmsg{color:#7ee2a8}
+.badge{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:700;background:#2a3655}
+.b-livre{background:#2a3655}.b-reservado{background:var(--warn)}.b-planejado{background:var(--run)}.b-realizado{background:var(--ok)}.b-cancelado{background:var(--no)}.b-feriado{background:#555}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12.5px}
+.ciclo{margin:16px 0 4px;font-weight:700;color:var(--gold)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+@media(max-width:640px){.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr 1fr}.hide-m{display:none}}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.aluno{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.aluno.falta{border-color:var(--no)}.aluno.justificada{border-color:var(--warn)}
+.big{font-size:20px;font-weight:800}
+.mx td,.mx th{text-align:center;font-size:12.5px}.mx td:first-child,.mx th:first-child{text-align:left}
+.c-ok{color:#7ee2a8}.c-pl{color:#bcd4ff}.c-no{color:#ffb3b5}
+.modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
+.sel{background:#22304f}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:200;background:var(--ok);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;display:none;box-shadow:0 6px 20px #0008;max-width:92vw}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+  <div><b>Instruções <span id="anoTit">2027</span></b><small id="who">Guarda Municipal de Itajaí</small></div>
+  <div class="sp"><a href="index.html" id="lnkVoltar"><button class="sm">Voltar</button></a><button class="sm" id="bOut" hidden>Sair</button></div>
+</header>
+<main>
+  <div class="tabs" id="tabs">
+    <button data-t="minhas" class="on">Minhas instruções</button>
+    <button data-t="cal">Calendário</button>
+    <button data-t="inst" hidden>Área do instrutor</button>
+    <button data-t="alunos" hidden>Alunos e temas</button>
+    <button data-t="cfg" hidden>Configuração</button>
+  </div>
+  <section id="t-minhas"></section>
+  <section id="t-cal" hidden></section>
+  <section id="t-inst" hidden></section>
+  <section id="t-alunos" hidden></section>
+  <section id="t-cfg" hidden></section>
+</main>
+
+<div id="toast" role="status"></div>
+<div class="modal on" id="mAuth"><div class="box">
+  <h2 style="margin:0">Instruções – GMI</h2><p class="mut" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
+  <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
+  <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
+  <div class="err" id="lErr"></div>
+  <div class="acts"><button class="pri" id="bLogin" style="flex:1">Entrar</button></div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+<script>
+{
+const {$,esc,hoje,dataBR}=GMI;
+const FB=GMI.iniciarFirebase();
+if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
+const {auth,db}=FB;
+const DIAS=["dom","seg","ter","qua","qui","sex","sáb"];
+const STATUS={livre:"Livre",reservado:"Reservado",planejado:"Planejado",realizado:"Realizado",cancelado:"Cancelado",feriado:"Sem instrução"};
+const CONCEITO={E:"Excelente",B:"Bom",R:"Regular",I:"Insuficiente"};
+const PRES={presente:"Presente",falta:"Falta",justificada:"Falta justificada"};
+const CFG0={ano:2027,horaIni:"08:00",horaFim:"12:00",local:"Base da Guarda Municipal",avaliacaoVisivel:true,
+ grupos:[{id:"G1",nome:"Turno A – 1ª metade"},{id:"G2",nome:"Turno A – 2ª metade"},{id:"G3",nome:"Turno B – 1ª metade"},{id:"G4",nome:"Turno B – 2ª metade"},{id:"G5",nome:"Turno C – 1ª metade"},{id:"G6",nome:"Turno C – 2ª metade"},{id:"G7",nome:"Turno D – 1ª metade"},{id:"G8",nome:"Turno D – 2ª metade"}],
+ feriados:["2027-02-09 Carnaval","2027-06-15 Aniversário de Itajaí","2027-09-07 Independência","2027-10-12 N. Sra. Aparecida","2027-11-02 Finados","2027-12-28 Recesso de fim de ano"]};
+let ME=null,CFG=null,CAL=[],USERS=null,tab="minhas";
+const gestor=()=>ME&&["supervisao","central"].includes(ME.role), isInst=()=>ME&&(ME.instrutor===true||gestor());
+const gNome=id=>((CFG&&CFG.grupos||[]).find(g=>g.id===id)||{}).nome||(id||"—");
+const diaSem=iso=>{const [y,m,d]=iso.split("-").map(Number);return DIAS[new Date(y,m-1,d).getDay()]};
+const stOf=d=>d.feriado?"feriado":(d.status||(d.instrutorUid?"reservado":"livre"));
+const badge=d=>`<span class="badge b-${stOf(d)}">${STATUS[stOf(d)]}</span>`;
+
+/* ---- login ---- */
+$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
+$("#lSenha").onkeydown=e=>{if(e.key==="Enter")$("#bLogin").click()};
+$("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
+auth.onAuthStateChanged(async u=>{
+ if(!u){$("#mAuth").classList.add("on");return}
+ const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
+ ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
+ if(!ME||!["guarnicao","supervisao","central"].includes(ME.role)){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ $("#mAuth").classList.remove("on");$("#bOut").hidden=false;
+ if(gestor())$("#lnkVoltar").href="central.html";
+ $("#who").textContent=`${ME.nome} (${ME.matricula})${ME.instrutor?" • Instrutor":""}${gestor()?" • "+(ME.role==="central"?"Central":"Supervisão"):""}`;
+ document.querySelector('[data-t=inst]').hidden=!isInst();document.querySelector('[data-t=alunos]').hidden=!isInst();document.querySelector('[data-t=cfg]').hidden=!gestor();
+ iniciar();
+});
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));["minhas","cal","inst","alunos","cfg"].forEach(k=>$("#t-"+k).hidden=k!==tab);render()};
+
+let calSub=null;
+function iniciar(){
+ db.collection("config").doc("instrucao").onSnapshot(x=>{CFG=x.exists?{...CFG0,...x.data()}:{...CFG0,_novo:true};$("#anoTit").textContent=CFG.ano;
+  calSub&&calSub();calSub=db.collection("calendario").where("ano","==",+CFG.ano).onSnapshot(s=>{CAL=s.docs.map(y=>({id:y.id,...y.data()})).sort((a,b)=>a.data.localeCompare(b.data));render(true)},e=>console.warn(e));
+  render(true)},()=>{CFG={...CFG0};render()});
+}
+async function carregarUsers(force){if(USERS&&!force)return USERS;if(!isInst())return[];try{const s=await db.collection("users").get();USERS=s.docs.map(x=>({uid:x.id,...x.data()})).filter(u=>["guarnicao","supervisao","central"].includes(u.role)).sort((a,b)=>String(a.nome).localeCompare(b.nome))}catch(e){USERS=[]}return USERS}
+function toast(t,erro){const e=$("#toast");e.textContent=t;e.style.background=erro?"var(--no)":"var(--ok)";e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",4000)}
+function render(snap){if(!CFG)return;if(snap&&(tab==="cfg"||(tab==="inst"&&(editDia||chamDia))))return;({minhas:rMinhas,cal:rCal,inst:rInst,alunos:rAlunos,cfg:rCfg})[tab]()}
+function planoHTML(d,full){const p=d.plano||{};if(!p.tema)return'<p class="mut">Plano de instrução ainda não preenchido pelo instrutor.</p>';
+ return`<p style="margin:4px 0"><b>Tema:</b> ${esc(p.tema)}</p><p style="margin:4px 0;white-space:pre-wrap"><b>Objetivos:</b> ${esc(p.objetivos)}</p>
+ ${full&&p.conteudo?`<p style="margin:4px 0;white-space:pre-wrap"><b>Conteúdo:</b> ${esc(p.conteudo)}</p>`:""}
+ ${full&&p.metodologia?`<p style="margin:4px 0"><b>Metodologia:</b> ${esc(p.metodologia)}${p.carga?` • ${esc(p.carga)} h/a`:""}</p>`:""}
+ ${p.material?`<p style="margin:4px 0;white-space:pre-wrap"><b>Material / o que levar:</b> ${esc(p.material)}</p>`:""}
+ ${p.uniforme?`<p style="margin:4px 0"><b>Uniforme:</b> ${esc(p.uniforme)}</p>`:""}
+ ${full&&p.referencias?`<p style="margin:4px 0;white-space:pre-wrap"><b>Referências:</b> ${esc(p.referencias)}</p>`:""}
+ ${full&&p.avaliacao?`<p style="margin:4px 0;white-space:pre-wrap"><b>Avaliação:</b> ${esc(p.avaliacao)}</p>`:""}`}
+const horario=d=>`${esc(d.horaIni||CFG.horaIni)}–${esc(d.horaFim||CFG.horaFim)} • ${esc(d.local||CFG.local)}`;
+
+/* ---- minhas instruções (todos) ---- */
+let MINHAS=null;
+async function rMinhas(){
+ const t=$("#t-minhas");
+ if(!ME.grupo){t.innerHTML=`<div class="card"><h3>Grupo de instrução não definido</h3><p class="mut">A Central ainda não informou o seu grupo de instrução. Enquanto isso, consulte a aba Calendário.</p></div>`;return}
+ const meus=CAL.filter(d=>d.grupo===ME.grupo&&!d.feriado&&stOf(d)!=="cancelado"),prox=meus.find(d=>d.data>=hoje());
+ if(MINHAS===null&&CFG.avaliacaoVisivel!==false){MINHAS=[];db.collection("avaliacoes").where("uid","==",ME.uid).get().then(s=>{MINHAS=s.docs.map(x=>x.data()).sort((a,b)=>b.data.localeCompare(a.data));if(tab==="minhas")rMinhas()}).catch(()=>{})}
+ const av=MINHAS||[];const pres=av.filter(a=>a.presenca==="presente").length,fal=av.filter(a=>a.presenca!=="presente").length;
+ t.innerHTML=`<div class="card"><p class="mut" style="margin:0">Seu grupo: <b style="color:var(--ink)">${esc(gNome(ME.grupo))}</b></p>
+  ${prox?`<h3 style="margin-top:8px">Próxima instrução: ${dataBR(prox.data)} (${diaSem(prox.data)})</h3><p class="mut" style="margin:0 0 6px">${horario(prox)} • Instrutor: ${esc(prox.instrutorNome||"a definir")} ${badge(prox)}</p>${planoHTML(prox,false)}`:`<h3 style="margin-top:8px">Nenhuma instrução futura agendada para o seu grupo.</h3>`}</div>
+  <div class="card"><h3>Datas do meu grupo em ${esc(CFG.ano)}</h3><table><tbody>${meus.map(d=>`<tr${d===prox?' class="sel"':""}><td><b>${dataBR(d.data)}</b></td><td>${esc((d.plano||{}).tema||"tema a definir")}<br><span class="mut">${esc(d.instrutorNome||"instrutor a definir")}</span></td><td>${badge(d)}</td></tr>`).join("")||'<tr><td class="mut">Calendário ainda não gerado.</td></tr>'}</tbody></table></div>
+  ${CFG.avaliacaoVisivel!==false?`<div class="card"><h3>Meu desempenho</h3>${av.length?`<p class="mut">Frequência: <b style="color:var(--ink)">${Math.round(pres/Math.max(1,pres+fal)*100)}%</b> (${pres} presença(s), ${fal} falta(s))</p>`+av.map(a=>`<div class="aluno ${a.presenca}"><b>${dataBR(a.data)} – ${esc(a.tema||"")}</b> <span class="mut">• ${esc(PRES[a.presenca]||"")}${a.conceito?` • Conceito: <b style="color:var(--ink)">${esc(CONCEITO[a.conceito])}</b>`:""} • Instrutor: ${esc(a.instrutorNome||"")}</span>
+   ${a.fortes?`<p style="margin:4px 0"><b class="c-ok">Pontos fortes:</b> ${esc(a.fortes)}</p>`:""}${a.podeMelhorar?`<p style="margin:4px 0"><b class="c-pl">Pode melhorar:</b> ${esc(a.podeMelhorar)}</p>`:""}${a.deveMelhorar?`<p style="margin:4px 0"><b class="c-no">Deve melhorar:</b> ${esc(a.deveMelhorar)}</p>`:""}${a.obs?`<p class="mut" style="margin:4px 0">${esc(a.obs)}</p>`:""}</div>`).join(""):'<p class="mut">Nenhuma avaliação registrada ainda.</p>'}</div>`:""}`;
+}
+
+/* ---- calendário (todos; edição pela gestão) ---- */
+function rCal(){
+ const t=$("#t-cal");
+ if(!CAL.length){t.innerHTML=`<div class="card"><p class="mut">O calendário de ${esc(CFG.ano)} ainda não foi gerado.${gestor()?" Gere na aba Configuração.":""}</p></div>`;return}
+ const ciclos={};CAL.forEach(d=>{const k=d.feriado?(d.ciclo||"x"):d.ciclo;(ciclos[k]=ciclos[k]||[]).push(d)});
+ const tot=CAL.filter(d=>!d.feriado).length,real=CAL.filter(d=>stOf(d)==="realizado").length,res=CAL.filter(d=>["reservado","planejado","realizado"].includes(stOf(d))).length;
+ let h=`<div class="card"><div class="g3"><div><div class="big">${tot}</div><span class="mut">terças com instrução</span></div><div><div class="big">${res}</div><span class="mut">com instrutor definido</span></div><div><div class="big">${real}</div><span class="mut">realizadas</span></div></div>
+  <p class="mut">Cada ciclo passa por todos os grupos (${CFG.grupos.length} terças), com o mesmo tema. Depois começa um novo ciclo, com outro tema. Horário padrão: ${esc(CFG.horaIni)}–${esc(CFG.horaFim)}.</p>
+  <div class="acts"><button id="cPrint">Imprimir calendário</button></div></div><div class="card"><table><thead><tr><th>Data</th><th>Grupo</th><th>Tema</th><th class="hide-m">Instrutor</th><th>Situação</th>${gestor()?"<th></th>":""}</tr></thead><tbody>`;
+ let last=null;
+ for(const d of CAL){
+  if(!d.feriado&&d.ciclo!==last){last=d.ciclo;const c=CAL.filter(x=>x.ciclo===d.ciclo&&!x.feriado);h+=`<tr><td colspan="6" class="ciclo">Ciclo ${d.ciclo} – ${dataBR(c[0].data)} a ${dataBR(c[c.length-1].data)}</td></tr>`}
+  h+=d.feriado?`<tr style="opacity:.6"><td>${dataBR(d.data)}</td><td colspan="${gestor()?4:4}">${esc(d.motivo||"Feriado / sem instrução")}</td>${gestor()?`<td><button class="sm" data-fer="${d.id}">Liberar</button></td>`:""}</tr>`
+   :`<tr><td><b>${dataBR(d.data)}</b></td><td>${esc(gNome(d.grupo))}</td><td>${esc((d.plano||{}).tema||"—")}</td><td class="hide-m">${esc(d.instrutorNome||"—")}</td><td>${badge(d)}</td>${gestor()?`<td><select data-cg="${d.id}" class="sm" style="min-width:110px"><option value="">Ação…</option><option value="grupo">Trocar grupo</option><option value="feriado">Marcar sem instrução</option><option value="cancelar">${stOf(d)==="cancelado"?"Reativar":"Cancelar"}</option>${d.instrutorUid?'<option value="liberar">Liberar instrutor</option>':""}</select></td>`:""}</tr>`;
+ }
+ t.innerHTML=h+"</tbody></table></div>";
+ $("#cPrint").onclick=imprimirCal;
+}
+$("#t-cal").addEventListener("change",async e=>{const s=e.target.closest("[data-cg]");if(!s)return;const id=s.dataset.cg,d=CAL.find(x=>x.id===id),a=s.value;s.value="";
+ try{const r=db.collection("calendario").doc(id);
+  if(a==="grupo"){const op=CFG.grupos.map((g,i)=>`${i+1} = ${g.nome}`).join("\n");const n=+prompt("Número do novo grupo:\n"+op);if(n>=1&&n<=CFG.grupos.length)await r.update({grupo:CFG.grupos[n-1].id})}
+  if(a==="feriado"){const m=prompt("Motivo (ex.: feriado, evento, operação):","Sem instrução");if(m!==null)await r.update({feriado:true,motivo:m})}
+  if(a==="cancelar")await r.update({status:stOf(d)==="cancelado"?(d.plano&&d.plano.tema?"planejado":d.instrutorUid?"reservado":"livre"):"cancelado"});
+  if(a==="liberar")await r.update({instrutorUid:null,instrutorNome:null,status:"livre"});
+ }catch(err){alert("Erro: "+(err.code||err.message))}});
+$("#t-cal").addEventListener("click",async e=>{const b=e.target.closest("[data-fer]");if(!b)return;try{await db.collection("calendario").doc(b.dataset.fer).update({feriado:false,motivo:""})}catch(err){}});
+function imprimirCal(){const w=window.open("","_blank");if(!w)return;
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Calendário de Instruções ${esc(CFG.ano)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:14mm}h1{font-size:14pt;text-align:center;margin:0}h2{font-size:11.5pt;text-align:center;font-weight:normal;margin:3px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:4px 5px;font-size:10pt}th{background:#dfe6f5}.c{background:#f3f3f3;font-weight:bold}</style></head><body>
+ <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Calendário de Instruções ${esc(CFG.ano)} – terças-feiras, ${esc(CFG.horaIni)} às ${esc(CFG.horaFim)}</h2>
+ <table><thead><tr><th>Data</th><th>Grupo</th><th>Tema</th><th>Instrutor</th><th>Situação</th></tr></thead><tbody>${(()=>{let h="",l=null;for(const d of CAL){if(!d.feriado&&d.ciclo!==l){l=d.ciclo;h+=`<tr><td colspan="5" class="c">Ciclo ${d.ciclo}</td></tr>`}h+=d.feriado?`<tr><td>${dataBR(d.data)}</td><td colspan="4"><i>${esc(d.motivo||"Sem instrução")}</i></td></tr>`:`<tr><td>${dataBR(d.data)}</td><td>${esc(gNome(d.grupo))}</td><td>${esc((d.plano||{}).tema||"")}</td><td>${esc(d.instrutorNome||"")}</td><td>${STATUS[stOf(d)]}</td></tr>`}return h})()}</tbody></table><script>print()<\/script></body></html>`);w.document.close()}
+
+/* ---- área do instrutor ---- */
+let instSel=new Set(),editDia=null,chamDia=null;
+function rInst(){
+ const t=$("#t-inst");
+ if(!CAL.length){t.innerHTML='<div class="card"><p class="mut">O calendário ainda não foi gerado pela Central.</p></div>';return}
+ if(chamDia)return rChamada();
+ if(editDia)return rPlano();
+ const meus=CAL.filter(d=>d.instrutorUid===ME.uid&&!d.feriado),livres=CAL.filter(d=>!d.feriado&&!d.instrutorUid&&stOf(d)!=="cancelado"&&d.data>=hoje());
+ const ciclosLivres=[...new Set(livres.map(d=>d.ciclo))];
+ t.innerHTML=`<div class="card"><h3>Minhas instruções (${meus.length})</h3>${meus.length?`<table><thead><tr><th>Data</th><th>Grupo</th><th>Tema</th><th>Situação</th><th></th></tr></thead><tbody>${meus.map(d=>`<tr><td><b>${dataBR(d.data)}</b></td><td>${esc(gNome(d.grupo))}</td><td>${esc((d.plano||{}).tema||"—")}</td><td>${badge(d)}${d.resumo?`<br><span class="mut">${d.resumo.presentes}/${d.resumo.total} presentes</span>`:""}</td>
+  <td style="white-space:nowrap"><button class="sm pri" data-pl="${d.id}">Plano</button> <button class="sm ok" data-ch="${d.id}">Chamada</button>${stOf(d)!=="realizado"?` <button class="sm" data-lib="${d.id}">Liberar</button>`:""}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Você ainda não reservou nenhuma terça-feira. Escolha abaixo os dias em que pode dar instrução.</p>'}</div>
+ <div class="card"><h3>Abrir datas – terças disponíveis</h3><p class="mut">Marque os dias em que você pode dar instrução, ou selecione um ciclo inteiro (mesmo tema para todos os grupos), e toque em <b>Reservar</b>. Depois preencha o plano.</p>
+  <div class="acts">${ciclosLivres.map(c=>`<button class="sm" data-cic="${c}">Selecionar ciclo ${c}</button>`).join("")}</div>
+  <table><tbody>${livres.map(d=>`<tr><td style="width:34px"><input type="checkbox" data-sel="${d.id}" ${instSel.has(d.id)?"checked":""} aria-label="Selecionar ${dataBR(d.data)}"></td><td><b>${dataBR(d.data)}</b> <span class="mut">ciclo ${d.ciclo}</span></td><td>${esc(gNome(d.grupo))}</td></tr>`).join("")||'<tr><td class="mut">Não há terças livres.</td></tr>'}</tbody></table>
+  <div class="err" id="iErr"></div>
+  <div class="acts"><button class="pri" id="bRes" ${instSel.size?"":"disabled"}>Reservar ${instSel.size||""} dia(s)</button></div></div>`;
+ const b=$("#bRes");if(b)b.onclick=reservar;
+}
+$("#t-inst").addEventListener("change",e=>{const c=e.target.closest("[data-sel]");if(!c)return;c.checked?instSel.add(c.dataset.sel):instSel.delete(c.dataset.sel);const b=$("#bRes");b.disabled=!instSel.size;b.textContent=`Reservar ${instSel.size||""} dia(s)`});
+$("#t-inst").addEventListener("click",async e=>{
+ const cic=e.target.closest("[data-cic]");if(cic){CAL.filter(d=>String(d.ciclo)===cic.dataset.cic&&!d.feriado&&!d.instrutorUid&&d.data>=hoje()).forEach(d=>instSel.add(d.id));rInst();return}
+ const pl=e.target.closest("[data-pl]");if(pl){editDia=pl.dataset.pl;rInst();scrollTo(0,0);return}
+ const ch=e.target.closest("[data-ch]");if(ch){chamDia=ch.dataset.ch;rInst();scrollTo(0,0);return}
+ const lb=e.target.closest("[data-lib]");if(lb){if(lb.dataset.ok!=="1"){lb.dataset.ok="1";lb.textContent="Confirmar?";return}try{await db.collection("calendario").doc(lb.dataset.lib).update({instrutorUid:null,instrutorNome:null,status:"livre"})}catch(err){}}
+});
+async function reservar(){const b=$("#bRes");b.disabled=true;let n=0;
+ for(const id of instSel){try{await db.collection("calendario").doc(id).update({instrutorUid:ME.uid,instrutorNome:ME.nome,status:"reservado",reservadoEm:Date.now()});n++}catch(e){$("#iErr").textContent="Algumas datas não puderam ser reservadas (talvez outro instrutor reservou antes)."}}
+ instSel.clear();if(n)toast(`${n} data(s) reservada(s). Agora preencha o plano.`);rInst()}
+function rPlano(){
+ const d=CAL.find(x=>x.id===editDia);if(!d){editDia=null;return rInst()}const p=d.plano||{};
+ const outros=CAL.filter(x=>x.instrutorUid===ME.uid&&x.ciclo===d.ciclo&&x.id!==d.id&&!x.feriado);
+ $("#t-inst").innerHTML=`<div class="card"><button class="sm" id="pVolta">◀ Voltar</button>
+  <h3 style="margin-top:10px">Plano de instrução – ${dataBR(d.data)} • ${esc(gNome(d.grupo))}</h3>
+  <label for="f_tema">Tema da instrução *</label><input id="f_tema" value="${esc(p.tema)}" placeholder="Ex.: Abordagem policial e busca pessoal">
+  <label for="f_obj">Objetivos * (o que o GM deve ser capaz de fazer ao final)</label><textarea id="f_obj" rows="4" placeholder="Ex.: Executar a abordagem a pessoa em atitude suspeita com segurança, conforme NGA…">${esc(p.objetivos)}</textarea>
+  <label for="f_cont">Conteúdo programático</label><textarea id="f_cont" rows="4">${esc(p.conteudo)}</textarea>
+  <div class="g3"><div><label for="f_met">Metodologia</label><select id="f_met">${["Teórica","Prática","Teórico-prática","Simulação / exercício"].map(x=>`<option${p.metodologia===x?" selected":""}>${x}</option>`).join("")}</select></div>
+   <div><label for="f_carga">Carga horária (h/a)</label><input id="f_carga" type="number" min="1" value="${esc(p.carga||4)}"></div>
+   <div><label for="f_local">Local</label><input id="f_local" value="${esc(d.local||CFG.local)}"></div></div>
+  <div class="g2"><div><label for="f_hi">Início</label><input id="f_hi" type="time" value="${esc(d.horaIni||CFG.horaIni)}"></div><div><label for="f_hf">Término</label><input id="f_hf" type="time" value="${esc(d.horaFim||CFG.horaFim)}"></div></div>
+  <label for="f_mat">Material necessário / o que o GM deve levar</label><textarea id="f_mat" rows="2">${esc(p.material)}</textarea>
+  <label for="f_uni">Uniforme</label><input id="f_uni" value="${esc(p.uniforme)}" placeholder="Ex.: uniforme operacional completo, com boné">
+  <label for="f_ref">Referências (NGA, POP, legislação)</label><textarea id="f_ref" rows="2">${esc(p.referencias)}</textarea>
+  <label for="f_av">Forma de avaliação</label><textarea id="f_av" rows="2" placeholder="Ex.: observação durante o exercício prático, com conceito individual">${esc(p.avaliacao)}</textarea>
+  ${outros.length?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:12px"><input type="checkbox" id="f_rep" checked> Aplicar o mesmo plano aos meus outros ${outros.length} dia(s) do ciclo ${d.ciclo} (${outros.map(x=>dataBR(x.data)).join(", ")})</label>`:""}
+  <div class="err" id="pErr"></div>
+  <div class="acts"><button class="ok" id="pSalvar">Salvar plano</button><button id="pPrint">Imprimir plano</button></div></div>`;
+ $("#pVolta").onclick=()=>{editDia=null;rInst()};
+ $("#pPrint").onclick=()=>imprimirRel(d,false);
+ $("#pSalvar").onclick=async()=>{
+  const plano={tema:$("#f_tema").value.trim(),objetivos:$("#f_obj").value.trim(),conteudo:$("#f_cont").value.trim(),metodologia:$("#f_met").value,carga:$("#f_carga").value,material:$("#f_mat").value.trim(),uniforme:$("#f_uni").value.trim(),referencias:$("#f_ref").value.trim(),avaliacao:$("#f_av").value.trim()};
+  if(!plano.tema||plano.objetivos.length<10){$("#pErr").textContent="Informe o tema e os objetivos da instrução.";return}
+  const extra={plano,local:$("#f_local").value.trim(),horaIni:$("#f_hi").value,horaFim:$("#f_hf").value,planoEm:Date.now()};
+  const alvo=[d].concat($("#f_rep")&&$("#f_rep").checked?outros:[]);
+  $("#pErr").textContent="Salvando…";
+  try{for(const x of alvo)await db.collection("calendario").doc(x.id).update({...extra,status:stOf(x)==="realizado"?"realizado":"planejado"});editDia=null;toast(`Plano salvo em ${alvo.length} data(s).`);rInst()}catch(e){$("#pErr").textContent="Erro: "+(e.code||e.message)}
+ };
+}
+
+/* ---- chamada e avaliação ---- */
+let CHAM={};
+async function rChamada(){
+ const d=CAL.find(x=>x.id===chamDia);if(!d){chamDia=null;return rInst()}
+ const t=$("#t-inst");t.innerHTML='<div class="card"><p class="mut">Carregando lista…</p></div>';
+ const us=await carregarUsers();
+ let ex=[];try{const s=await db.collection("avaliacoes").where("data","==",d.data).get();ex=s.docs.map(x=>x.data())}catch(e){}
+ CHAM={};for(const u of us.filter(u=>u.grupo===d.grupo))CHAM[u.uid]={uid:u.uid,nome:u.nome,matricula:u.matricula,grupo:u.grupo,presenca:"presente"};
+ for(const a of ex)CHAM[a.uid]={...a};
+ desenhaChamada(d,us);
+}
+function desenhaChamada(d,us){
+ const L=Object.values(CHAM).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+ $("#t-inst").innerHTML=`<div class="card"><button class="sm" id="chVolta">◀ Voltar</button>
+  <h3 style="margin-top:10px">Chamada e avaliação – ${dataBR(d.data)}</h3><p class="mut" style="margin:0">${esc(gNome(d.grupo))} • ${esc((d.plano||{}).tema||"tema não informado")} • ${horario(d)}</p>
+  ${!(d.plano||{}).tema?'<p class="err">Preencha o plano de instrução antes de lançar a chamada.</p>':""}
+  <div class="acts"><button class="sm" id="chTodos">Marcar todos presentes</button></div>
+  ${L.map(a=>`<div class="aluno ${a.presenca}" data-al="${a.uid}">
+   <b>${esc(a.nome)}</b> <span class="mut">(${esc(a.matricula)})${a.grupo!==d.grupo?" • reposição":""}</span>
+   <div class="g2" style="margin-top:6px"><select data-k="presenca" aria-label="Presença">${Object.entries(PRES).map(([k,v])=>`<option value="${k}"${a.presenca===k?" selected":""}>${v}</option>`).join("")}</select>
+   <select data-k="conceito" aria-label="Conceito"><option value="">Conceito…</option>${Object.entries(CONCEITO).map(([k,v])=>`<option value="${k}"${a.conceito===k?" selected":""}>${v}</option>`).join("")}</select></div>
+   <div class="g3"><div><label>Pontos fortes</label><textarea data-k="fortes" rows="2">${esc(a.fortes)}</textarea></div><div><label>Pode melhorar</label><textarea data-k="podeMelhorar" rows="2">${esc(a.podeMelhorar)}</textarea></div><div><label>Deve melhorar</label><textarea data-k="deveMelhorar" rows="2">${esc(a.deveMelhorar)}</textarea></div></div>
+   <label>Observações / progresso</label><input data-k="obs" value="${esc(a.obs)}"></div>`).join("")||'<p class="mut">Nenhum GM cadastrado neste grupo. Peça à Central para definir os grupos ou inclua abaixo.</p>'}
+  <div class="acts"><select id="chAdd" style="flex:1"><option value="">Incluir GM de outro grupo (reposição)…</option>${us.filter(u=>!CHAM[u.uid]).map(u=>`<option value="${u.uid}">${esc(u.nome)} – ${esc(gNome(u.grupo))}</option>`).join("")}</select></div>
+  <div class="err" id="chErr"></div>
+  <div class="acts"><button class="ok" id="chSalvar" ${(d.plano||{}).tema?"":"disabled"}>Salvar chamada e avaliações</button><button id="chPrint">Imprimir relatório da instrução</button></div></div>`;
+ $("#chVolta").onclick=()=>{chamDia=null;rInst()};
+ $("#chTodos").onclick=()=>{ler();Object.values(CHAM).forEach(a=>a.presenca="presente");desenhaChamada(d,us)};
+ $("#chAdd").onchange=e=>{const u=us.find(x=>x.uid===e.target.value);if(!u)return;ler();CHAM[u.uid]={uid:u.uid,nome:u.nome,matricula:u.matricula,grupo:u.grupo,presenca:"presente"};desenhaChamada(d,us)};
+ $("#chPrint").onclick=()=>{ler();imprimirRel(d,true)};
+ $("#chSalvar").onclick=async()=>{ler();const b=$("#chSalvar");b.disabled=true;$("#chErr").textContent="Salvando…";
+  try{const L=Object.values(CHAM);
+   for(const a of L)await db.collection("avaliacoes").doc(d.data+"_"+a.uid).set({...a,data:d.data,ano:+CFG.ano,calendarioId:d.id,tema:(d.plano||{}).tema||"",grupoInstrucao:d.grupo,instrutorUid:ME.uid,instrutorNome:ME.nome,t:Date.now()});
+   const pres=L.filter(a=>a.presenca==="presente").length;
+   await db.collection("calendario").doc(d.id).update({status:"realizado",resumo:{presentes:pres,total:L.length},realizadoEm:Date.now()});
+   toast(`Chamada salva: ${pres} presente(s) de ${L.length}.`);$("#chErr").textContent=""}catch(e){$("#chErr").textContent="Erro: "+(e.code||e.message)}b.disabled=false};
+ $("#t-inst").addEventListener("change",onPres);
+}
+function onPres(e){const s=e.target.closest('[data-k="presenca"]');if(!s)return;const box=s.closest("[data-al]");box.className="aluno "+s.value}
+function ler(){document.querySelectorAll("[data-al]").forEach(box=>{const a=CHAM[box.dataset.al];if(!a)return;box.querySelectorAll("[data-k]").forEach(i=>a[i.dataset.k]=i.value.trim())})}
+function imprimirRel(d,comLista){const w=window.open("","_blank");if(!w)return;const p=d.plano||{};const L=Object.values(CHAM).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+ const row=(k,v)=>v?`<tr><th style="width:28%">${k}</th><td style="white-space:pre-wrap">${esc(v)}</td></tr>`:"";
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Instrução ${dataBR(d.data)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;margin:4px 0 12px}table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{border:1px solid #000;padding:4px 6px;font-size:10pt;vertical-align:top;text-align:left}th{background:#eef1f8}.ass{margin-top:36px;text-align:center}</style></head><body>
+ <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>${comLista?"RELATÓRIO DE INSTRUÇÃO":"PLANO DE INSTRUÇÃO"} – ${dataBR(d.data)}</h2>
+ <table>${row("Grupo",gNome(d.grupo))}${row("Horário / local",`${d.horaIni||CFG.horaIni} às ${d.horaFim||CFG.horaFim} – ${d.local||CFG.local}`)}${row("Instrutor",d.instrutorNome)}${row("Tema",p.tema)}${row("Objetivos",p.objetivos)}${row("Conteúdo programático",p.conteudo)}${row("Metodologia / carga horária",(p.metodologia||"")+(p.carga?` – ${p.carga} h/a`:""))}${row("Material",p.material)}${row("Uniforme",p.uniforme)}${row("Referências",p.referencias)}${row("Avaliação",p.avaliacao)}</table>
+ ${comLista?`<table><thead><tr><th>#</th><th>GM / matrícula</th><th>Presença</th><th>Conceito</th><th>Pontos fortes</th><th>Pode melhorar</th><th>Deve melhorar</th><th>Assinatura</th></tr></thead><tbody>${L.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.nome)}<br>${esc(a.matricula)}</td><td>${esc(PRES[a.presenca]||"")}</td><td>${esc(CONCEITO[a.conceito]||"")}</td><td>${esc(a.fortes||"")}</td><td>${esc(a.podeMelhorar||"")}</td><td>${esc(a.deveMelhorar||"")}</td><td style="width:22%"></td></tr>`).join("")}</tbody></table>`:""}
+ <p class="ass">______________________________<br>${esc(d.instrutorNome||"Instrutor")}<br>Instrutor responsável</p><script>print()<\/script></body></html>`);w.document.close()}
+
+/* ---- alunos (ficha de progresso) e cobertura de temas ---- */
+let fichaUid="";
+async function rAlunos(){
+ const t=$("#t-alunos");const us=await carregarUsers();
+ const temas=[...new Set(CAL.filter(d=>!d.feriado&&(d.plano||{}).tema).map(d=>d.plano.tema))];
+ const cel=(tema,g)=>{const d=CAL.find(x=>x.grupo===g&&(x.plano||{}).tema===tema&&stOf(x)!=="cancelado");if(!d)return'<td class="c-no">—</td>';return`<td class="${stOf(d)==="realizado"?"c-ok":"c-pl"}">${stOf(d)==="realizado"?"✓":"📅"} ${dataBR(d.data).slice(0,5)}</td>`};
+ t.innerHTML=`<div class="card"><h3>Ficha de progresso do GM</h3><select id="aSel"><option value="">Selecione o GM…</option>${us.map(u=>`<option value="${u.uid}"${u.uid===fichaUid?" selected":""}>${esc(u.nome)} (${esc(u.matricula)}) – ${esc(gNome(u.grupo))}</option>`).join("")}</select><div id="aFicha"></div></div>
+ <div class="card"><h3>Cobertura dos temas por grupo</h3><p class="mut">✓ realizado • 📅 planejado • — ainda não agendado para o grupo.</p>${temas.length?`<div style="overflow-x:auto"><table class="mx"><thead><tr><th>Tema</th>${CFG.grupos.map(g=>`<th title="${esc(g.nome)}">${esc(g.nome.replace(/Turno /,"").replace(/ – (\d)ª metade/,"$1"))}</th>`).join("")}</tr></thead><tbody>${temas.map(tm=>`<tr><td>${esc(tm)}</td>${CFG.grupos.map(g=>cel(tm,g.id)).join("")}</tr>`).join("")}</tbody></table></div>`:'<p class="mut">Nenhum tema planejado ainda.</p>'}</div>`;
+ $("#aSel").onchange=e=>{fichaUid=e.target.value;ficha()};if(fichaUid)ficha();
+}
+async function ficha(){
+ const box=$("#aFicha");if(!fichaUid){box.innerHTML="";return}box.innerHTML='<p class="mut">Carregando…</p>';
+ try{const s=await db.collection("avaliacoes").where("uid","==",fichaUid).get();const L=s.docs.map(x=>x.data()).sort((a,b)=>a.data.localeCompare(b.data));
+  const pres=L.filter(a=>a.presenca==="presente").length,fj=L.filter(a=>a.presenca==="justificada").length,f=L.filter(a=>a.presenca==="falta").length;
+  const cnt=k=>L.filter(a=>a.conceito===k).length,val={E:4,B:3,R:2,I:1},cs=L.filter(a=>a.conceito);
+  const tend=cs.length>=2?(val[cs[cs.length-1].conceito]-val[cs[0].conceito]):0;
+  box.innerHTML=`<div class="g3" style="margin-top:10px"><div><div class="big">${Math.round(pres/Math.max(1,L.length)*100)}%</div><span class="mut">frequência (${pres} pres., ${f} faltas, ${fj} justif.)</span></div>
+   <div><div class="big">${cs.length?Object.entries(CONCEITO).map(([k,v])=>cnt(k)?`${cnt(k)} ${v[0]}`:"").filter(Boolean).join(" • "):"—"}</div><span class="mut">conceitos (E/B/R/I)</span></div>
+   <div><div class="big ${tend>0?"c-ok":tend<0?"c-no":""}">${cs.length<2?"—":tend>0?"▲ evoluindo":tend<0?"▼ em queda":"= estável"}</div><span class="mut">tendência (primeiro x último conceito)</span></div></div>
+   ${L.length?`<table style="margin-top:10px"><thead><tr><th>Data / tema</th><th>Presença</th><th>Conceito</th><th>Avaliação do instrutor</th></tr></thead><tbody>${L.slice().reverse().map(a=>`<tr><td><b>${dataBR(a.data)}</b><br>${esc(a.tema)}<br><span class="mut">${esc(a.instrutorNome||"")}</span></td><td>${esc(PRES[a.presenca]||"")}</td><td>${esc(CONCEITO[a.conceito]||"—")}</td><td>${a.fortes?`<b class="c-ok">Fortes:</b> ${esc(a.fortes)}<br>`:""}${a.podeMelhorar?`<b class="c-pl">Pode melhorar:</b> ${esc(a.podeMelhorar)}<br>`:""}${a.deveMelhorar?`<b class="c-no">Deve melhorar:</b> ${esc(a.deveMelhorar)}<br>`:""}${a.obs?`<span class="mut">${esc(a.obs)}</span>`:""}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Sem registros de instrução para este GM.</p>'}`;
+ }catch(e){box.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
+}
+
+/* ---- configuração (supervisão / central) ---- */
+async function rCfg(){
+ const t=$("#t-cfg");const us=await carregarUsers(true);const isC=ME.role==="central";
+ t.innerHTML=`<div class="card"><h3>Parâmetros das instruções</h3>
+  <div class="g3"><div><label for="k_ano">Ano</label><input id="k_ano" type="number" value="${esc(CFG.ano)}"></div><div><label for="k_hi">Início (manhã)</label><input id="k_hi" type="time" value="${esc(CFG.horaIni)}"></div><div><label for="k_hf">Término</label><input id="k_hf" type="time" value="${esc(CFG.horaFim)}"></div></div>
+  <label for="k_loc">Local padrão</label><input id="k_loc" value="${esc(CFG.local)}">
+  <label for="k_gr">Grupos de instrução, na ordem do rodízio (um por linha). Ex.: cada turno dividido em duas metades.</label><textarea id="k_gr" rows="8">${esc(CFG.grupos.map(g=>g.nome).join("\n"))}</textarea>
+  <label for="k_fer">Terças sem instrução (AAAA-MM-DD motivo, um por linha)</label><textarea id="k_fer" rows="6">${esc((CFG.feriados||[]).join("\n"))}</textarea>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:10px"><input type="checkbox" id="k_vis" ${CFG.avaliacaoVisivel!==false?"checked":""}> O GM pode ver a avaliação que recebeu do instrutor</label>
+  <div class="err" id="kErr"></div>
+  <div class="acts"><button class="ok" id="kSalvar">Salvar configuração</button><button class="pri" id="kGerar">${CAL.length?"Atualizar calendário":"Gerar calendário"} de ${esc(CFG.ano)}</button></div>
+  <p class="mut">Gerar o calendário cria todas as terças-feiras do ano e distribui os grupos em rodízio, pulando as datas sem instrução. Ao atualizar, as datas já reservadas por instrutores são mantidas.</p></div>
+ <div class="card"><h3>GMs: grupo de instrução e instrutores</h3>${isC?"":'<p class="mut">Somente a Central altera grupos e instrutores.</p>'}
+  <table><thead><tr><th>GM</th><th>Grupo de instrução</th><th>Instrutor</th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)}</span></td>
+  <td><select data-gr="${u.uid}" ${isC?"":"disabled"}><option value="">— sem grupo —</option>${CFG.grupos.map(g=>`<option value="${g.id}"${u.grupo===g.id?" selected":""}>${esc(g.nome)}</option>`).join("")}</select></td>
+  <td><input type="checkbox" data-ins="${u.uid}" ${u.instrutor?"checked":""} ${isC?"":"disabled"} aria-label="Instrutor"></td></tr>`).join("")}</tbody></table>
+  <p class="mut">Quem for marcado como instrutor passa a ver a <b>Área do instrutor</b> para abrir datas, preencher o plano e fazer a chamada com avaliação.</p></div>`;
+ $("#kSalvar").onclick=()=>salvarCfg(false);$("#kGerar").onclick=()=>salvarCfg(true);
+}
+$("#t-cfg").addEventListener("change",async e=>{const g=e.target.closest("[data-gr]"),i=e.target.closest("[data-ins]");
+ try{if(g)await db.collection("users").doc(g.dataset.gr).update({grupo:g.value});if(i)await db.collection("users").doc(i.dataset.ins).update({instrutor:i.checked});(g||i).style.outline="2px solid var(--ok)";USERS=null}catch(err){(g||i).style.outline="2px solid var(--no)"}});
+async function salvarCfg(gerar){
+ const nomes=$("#k_gr").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ if(nomes.length<1){$("#kErr").textContent="Informe ao menos um grupo.";return}
+ const grupos=nomes.map((n,i)=>({id:"G"+(i+1),nome:n}));
+ const cfg={ano:+$("#k_ano").value||2027,horaIni:$("#k_hi").value,horaFim:$("#k_hf").value,local:$("#k_loc").value.trim(),grupos,feriados:$("#k_fer").value.split("\n").map(x=>x.trim()).filter(Boolean),avaliacaoVisivel:$("#k_vis").checked,atualizadoPor:ME.nome,atualizadoEm:Date.now()};
+ $("#kErr").textContent="Salvando…";
+ try{await db.collection("config").doc("instrucao").set(cfg);CFG={...CFG0,...cfg};
+  if(gerar)await gerarCal(cfg);
+  toast(gerar?"Calendário gerado/atualizado.":"Configuração salva.");$("#kErr").textContent=""}catch(e){$("#kErr").textContent="Erro: "+(e.code||e.message)}
+}
+async function gerarCal(cfg){
+ const fer={};for(const l of cfg.feriados){const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);if(m)fer[m[1]]=m[2]||"Sem instrução"}
+ const ter=[];for(let d=new Date(cfg.ano,0,1);d.getFullYear()===cfg.ano;d.setDate(d.getDate()+1))if(d.getDay()===2)ter.push(hoje(d));
+ const ex={};CAL.forEach(d=>ex[d.id]=d);
+ let i=0,n=cfg.grupos.length;
+ for(const dia of ter){
+  const r=db.collection("calendario").doc(dia),cur=ex[dia];
+  if(fer[dia]){if(!cur||!cur.instrutorUid)await r.set({ano:cfg.ano,data:dia,feriado:true,motivo:fer[dia],grupo:"",ciclo:Math.floor(i/n)+1},{merge:true});continue}
+  const grupo=cfg.grupos[i%n].id,ciclo=Math.floor(i/n)+1;i++;
+  if(cur&&cur.instrutorUid)continue; // mantém datas já reservadas
+  await r.set({ano:cfg.ano,data:dia,feriado:false,motivo:"",grupo,ciclo,...(cur?{}:{status:"livre",instrutorUid:null,instrutorNome:null})},{merge:true});
+ }
+}
+}
+</script>
+</body>
+</html>

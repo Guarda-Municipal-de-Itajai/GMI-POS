@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#001A67">
+<title>GMI – Central de Operações</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--line:#26304a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6;--mis:#a855f7;--av:#f97316}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:8px 12px;min-height:38px;font-weight:600;cursor:pointer;background:#2a3655;color:var(--ink)}
+button:disabled{opacity:.6;cursor:default}
+button.pri{background:var(--gold);color:#111}button.ok{background:var(--ok);color:#fff}button.no{background:var(--no);color:#fff}button.sm{min-height:30px;padding:4px 9px;font-size:13px}
+input,select,textarea{padding:8px;border-radius:9px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:15px;width:100%}
+label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--navy)}
+header b{font-size:16px}header small{display:block;color:#c8d2ee;font-size:12px}
+#clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+#wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(400px,1fr);height:calc(100% - 56px)}
+#map{height:100%}
+#side{background:var(--card);overflow:auto;padding:0 12px 16px;border-left:1px solid var(--line)}
+@media(max-width:900px){#wrap{grid-template-columns:1fr;grid-template-rows:45vh auto;height:auto}#side{border:0}}
+.tabs{display:flex;gap:5px;position:sticky;top:0;background:var(--card);padding:10px 0;z-index:5;flex-wrap:wrap}
+.tabs button{flex:1 0 auto;font-size:13px;padding:6px 8px}.tabs button.on{background:var(--gold);color:#111}
+.badge{display:inline-block;border-radius:20px;padding:1px 8px;font-size:12px;font-weight:700}
+.vt{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer;border-left-width:6px}
+.vt.stale{background:#3a1d24}.vt h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vt p{margin:4px 0 0;font-size:13px;color:var(--mut)}
+.ev{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.ev time{color:var(--mut);font-variant-numeric:tabular-nums}
+.ev.po_nao,.ev.gps_gap{color:#ffb3b5}.ev.po_inicio{color:#bcd4ff}.ev.po_fim{color:#a9ecc6}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.cell{border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;font-weight:700;background:#2a3655}
+.cell small{display:block;font-weight:400;font-size:10.5px;opacity:.85}
+.cell.realizado{background:var(--ok)}.cell.nao{background:var(--no)}.cell.andamento{background:var(--run)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:13.5px}.okmsg{color:#7ee2a8}
+.modal{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
+.vlab{border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
+.q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}
+.bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pick{cursor:crosshair}
+h3{margin:12px 0 4px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+  <div><b>Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
+  <span id="clock"></span><a href="instrucao.html"><button>Instruções</button></a><button id="bOut" hidden>Sair</button>
+</header>
+<div id="wrap">
+  <div id="map"></div>
+  <div id="side">
+    <div class="tabs">
+      <button data-t="vivo" class="on">Ao vivo</button><button data-t="pos">POs</button><button data-t="plan">Planejamento</button>
+      <button data-t="bol">Boletim</button><button data-t="doc">Normas</button><button data-t="cad" id="tabCad" hidden>Cadastros <span id="nPend"></span></button><button data-t="hist">Histórico</button>
+    </div>
+    <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div><h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
+    <section id="t-pos" hidden></section>
+
+    <section id="t-plan" hidden>
+      <div class="g2"><div><label for="pData">Planilha do dia</label><input id="pData" type="date"></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="pPrev" title="Dia anterior">◀</button><button id="pNext" title="Próximo dia">▶</button><button id="pHoje">Hoje</button></div></div>
+      <div class="acts"><button class="pri" id="pNova">+ Nova missão</button><button id="pCopy">Copiar do dia anterior</button><button id="pPrint">Imprimir planilha</button><button id="pWa">Texto p/ WhatsApp</button></div>
+      <div class="card" id="pForm" hidden>
+        <h3 style="margin-top:0" id="pFormTit">Nova missão</h3>
+        <label for="mTit">Missão / tipo</label><input id="mTit" list="mTitList" placeholder="Ex.: PO Natal"><datalist id="mTitList"><option value="PO Natal"><option value="PO escolar"><option value="Evento"><option value="Apoio à fiscalização"><option value="Prevenção a furtos"><option value="Missão especial"><option value="Escolta"></datalist>
+        <label for="mLocal">Local (nome que aparecerá para a guarnição)</label><input id="mLocal" placeholder="Ex.: Praça Vidal Ramos – árvore de Natal">
+        <label>Posição no mapa</label>
+        <div class="acts" style="margin-top:0"><button id="mPick" class="sm">Marcar no mapa</button><select id="mPto" style="flex:1"><option value="">ou escolher ponto cadastrado…</option></select></div>
+        <div class="acts"><input id="mBusca" placeholder="ou buscar endereço em Itajaí" style="flex:1"><button id="mBuscaB" class="sm">Buscar</button></div>
+        <div id="mBuscaR"></div>
+        <p class="mut" id="mPos">Nenhuma posição marcada.</p>
+        <div class="g3"><div><label for="mIni">Início</label><input id="mIni" type="time" value="18:00"></div><div><label for="mFim">Fim</label><input id="mFim" type="time" value="22:00"></div><div><label for="mDur">Duração do PO (min)</label><input id="mDur" type="number" min="5" value="15"></div></div>
+        <label for="mFreq">Frequência</label><select id="mFreq"><option value="unico">1 PO no período</option><option value="hora">1 PO por hora</option><option value="fixo">PO fixo (permanência no local)</option></select>
+        <div class="g2"><div><label for="mVtr">Viatura (vazio = qualquer guarnição)</label><input id="mVtr" inputmode="numeric" placeholder="Ex.: 6135"></div>
+        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option><option value="centro">Setor 1 – Centro</option><option value="cordeiros">Setor 2 – Cordeiros</option><option value="saovicente">Setor 3 – São Vicente</option><option value="livre">Serviço geral</option></select></div></div>
+        <label for="mObs">Observações para a guarnição</label><textarea id="mObs" rows="2"></textarea>
+        <label for="mAte">Repetir diariamente até (opcional)</label><input id="mAte" type="date">
+        <div class="err" id="mErr"></div>
+        <div class="acts"><button class="ok" id="mSalvar">Salvar missão</button><button id="mCancel">Cancelar</button></div>
+      </div>
+      <div id="pList"></div>
+    </section>
+
+    <section id="t-bol" hidden>
+      <div class="g2"><div><label for="bData">Data do boletim</label><input id="bData" type="date"></div><div><label for="bNum">Número</label><input id="bNum" placeholder="Ex.: 001/2027"></div></div>
+      <p class="mut" id="bStatus"></p>
+      <div id="bCampos"></div>
+      <div class="err" id="bErr"></div>
+      <div class="acts"><button id="bSalvar">Salvar rascunho</button><button class="ok" id="bPub">Publicar para a tropa</button><button id="bCopy">Copiar do dia anterior</button><button id="bWa">Texto p/ WhatsApp</button><button id="bRecolher" class="no" hidden>Recolher publicação</button></div>
+      <h3>Ciência da tropa</h3><div id="bCiente"><p class="mut">—</p></div>
+    </section>
+
+    <section id="t-doc" hidden>
+      <div class="card">
+        <h3 style="margin-top:0">Publicar documento</h3>
+        <div class="g3"><div><label for="dTipo">Tipo</label><select id="dTipo"><option value="OS">Ordem de Serviço</option><option value="NGA">NGA</option><option value="POP">POP</option><option value="OUTRO">Outro</option></select></div>
+        <div><label for="dNum">Número</label><input id="dNum" placeholder="Ex.: 135/2026"></div><div><label for="dData">Data</label><input id="dData" type="date"></div></div>
+        <label for="dTit">Assunto / título</label><input id="dTit" placeholder="Ex.: Pontos de Observação e rondas noturnas">
+        <div class="g2"><div><label for="dPub">Visível para</label><select id="dPub"><option value="todos">Todos (guardas e supervisão)</option><option value="supervisao">Somente supervisão / central</option></select></div>
+        <div><label for="dArq">Arquivo PDF (até 8 MB)</label><input id="dArq" type="file" accept="application/pdf"></div></div>
+        <div class="err" id="dErr"></div>
+        <div class="acts"><button class="ok" id="dEnviar">Publicar</button></div>
+      </div>
+      <div id="dList"></div>
+    </section>
+
+    <section id="t-cad" hidden></section>
+    <section id="t-hist" hidden>
+      <label for="hData">Data</label><input id="hData" type="date">
+      <div id="hList" style="margin-top:10px"></div>
+    </section>
+  </div>
+</div>
+<div class="modal on" id="mAuth"><div class="box">
+  <h2 style="margin:0">Central de Operações</h2><p class="mut" style="margin:4px 0 0">Acesso restrito à Central e à Supervisão.</p>
+  <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
+  <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
+  <div class="err" id="lErr"></div>
+  <div class="acts"><button class="pri" id="bLogin" style="flex:1">Entrar</button></div>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+<script>
+{
+const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
+const COR={centro:"#F2C200",cordeiros:"#22d3ee",saovicente:"#f472b6",livre:"#94a3b8"}, STALE=5*60000;
+const FB=GMI.iniciarFirebase();
+if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
+const {auth,db}=FB;
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
+const nomeSetor=k=>(SET[k]||{}).nome||(k?k:"Qualquer setor");
+function addDia(iso,n){const [y,m,d]=iso.split("-").map(Number);return hoje(new Date(y,m-1,d+n))}
+
+const map=L.map("map").setView([-26.900,-48.680],14);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map);
+
+/* ---- login ---- */
+$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
+$("#lSenha").onkeydown=e=>{if(e.key==="Enter")$("#bLogin").click()};
+$("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
+let ME=null,started=false;const isCentral=()=>ME&&ME.role==="central";
+auth.onAuthStateChanged(async u=>{
+ if(!u){$("#mAuth").classList.add("on");return}
+ const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
+ ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
+ if(!ME||!["central","supervisao"].includes(ME.role)){$("#lErr").textContent="Este usuário não tem perfil de Central ou Supervisão. Peça a liberação ao administrador.";await auth.signOut();return}
+ $("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();
+ $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${isCentral()?"Central":"Supervisão"}`;
+ if(!started){started=true;iniciar()}
+});
+
+/* ---- tabs ---- */
+let tab="vivo";
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","pos","plan","bol","doc","cad","hist"].forEach(k=>$("#t-"+k).hidden=k!==tab);
+ histLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs()};
+
+/* ---- ao vivo ---- */
+const T={};let EV=[];
+function iniciar(){
+ db.collection("turnos").where("status","==","ativo").onSnapshot(snap=>{
+  const vivos=new Set();
+  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();
+   if(!T[doc.id]){T[doc.id]={d,pts:[],line:L.polyline([],{color:COR[d.setor]||"#fff",weight:4,opacity:.85}).addTo(liveLayer),mk:null};
+    T[doc.id].unsub=doc.ref.collection("trilha").onSnapshot(s=>{const t=T[doc.id];if(!t)return;
+     t.pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>t.pts.push([p.lat,p.lon,p.t])));t.pts.sort((a,b)=>a[2]-b[2]);
+     t.line.setLatLngs(t.pts.map(p=>[p[0],p[1]]));renderVtrs()},()=>{})}
+   else T[doc.id].d=d;
+  });
+  for(const id of Object.keys(T))if(!vivos.has(id)){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id]}
+  renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="plan")renderPlan();
+ },e=>{$("#vtrs").innerHTML=`<p class="err">Erro ao ler viaturas: ${esc(e.code||e.message)}</p>`});
+ db.collection("eventos").where("data","==",hoje()).onSnapshot(s=>{EV=s.docs.map(x=>x.data()).sort((a,b)=>b.t-a.t);renderFeed();if(tab==="plan"&&$("#pData").value===hoje())renderPlan()},()=>{});
+ if(isCentral())db.collection("users").onSnapshot(s=>{USERS=s.docs.map(x=>({uid:x.id,...x.data()}));renderCad()},()=>{});
+ db.collection("documentos").onSnapshot(s=>{DOCS=s.docs.map(x=>({id:x.id,...x.data()}));if(tab==="doc")renderDocs()},()=>{});
+ setInterval(renderVtrs,30000);
+ for(const k of ["hData","pData","bData","dData"])$("#"+k).value=hoje();
+ $("#hData").onchange=loadHist;
+ $("#mPto").innerHTML='<option value="">ou escolher ponto cadastrado…</option>'+Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${p[0]}">${p[0]} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("");
+ ouvirPlan();
+}
+function ago(t){if(!t)return"—";const m=Math.floor((Date.now()-t)/60000);return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h ${m%60} min`}
+function renderVtrs(){
+ const ids=Object.keys(T);
+ if(!ids.length){$("#vtrs").innerHTML='<p class="mut">Nenhuma viatura em serviço.</p>';return}
+ $("#vtrs").innerHTML=ids.map(id=>{const {d,pts}=T[id],s=SET[d.setor]||SET.livre,stale=Date.now()-(d.lastSeen||0)>STALE,P=d.pos||{};
+  const ok=s.pos.filter(p=>P[p[0]]?.status==="realizado").length,no=s.pos.filter(p=>P[p[0]]?.status==="nao").length;
+  const runK=Object.keys(P).find(k=>P[k].status==="andamento");
+  let run="";if(runK){const sp=s.pos.concat(s.comp).find(p=>p[0]===runK);run=sp?`${sp[0]} – ${sp[1]}`:runK.startsWith("M_")?"Missão: "+((MISD[runK.slice(2)]||{}).titulo||"")+" – "+((MISD[runK.slice(2)]||{}).local||""):`${runK} – ${((d.extras||{})[runK]||{}).nome||""}`}
+  const nav=Object.keys(d.extras||{}).length;
+  const {Q,km}=cobertura(d.setor,pts,P),mx=Math.max(1,...Object.values(Q).map(q=>q.m));
+  const fr=Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>(a[1].f/a[1].t)-(b[1].f/b[1].t)||a[1].m-b[1].m)[0];
+  if(d.last){const ll=[d.last.lat,d.last.lon];
+   if(!T[id].mk)T[id].mk=L.marker(ll,{icon:L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}</span>`,iconAnchor:[30,10]})}).addTo(liveLayer);
+   else T[id].mk.setLatLng(ll)}
+  return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
+   <h4>VTR ${esc(d.viatura)} <span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`:`<span class="badge" style="background:#1f6f4a">online</span>`}</h4>
+   <p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
+   <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
+   ${s.pos.length?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b></p>`:""}</div>`}).join("");
+ const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
+}
+$("#vtrs").onclick=e=>{const c=e.target.closest(".vt");if(!c)return;const t=T[c.dataset.id];if(t&&t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t&&t.pts.length)map.fitBounds(t.line.getBounds())};
+const TXT={turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS"};
+function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo)}`;
+ if(e.po)x+=` <b>${esc(e.po)}</b> – ${esc(e.local||"")}`;
+ if(e.missao)x+=` <span class="badge" style="background:var(--mis)">missão</span>`;
+ if(e.avulso)x+=` <span class="badge" style="background:var(--av)">outro local${e.motivoAvulso?": "+esc(e.motivoAvulso):""}</span>`;
+ if(e.tipo==="po_fim")x+=` (${hhmm(e.ini)}–${hhmm(e.t)}${e.abord?`, ${e.abord} abord.`:""})${e.obs?` • ${esc(e.obs)}`:""}`;
+ if(e.tipo==="po_nao")x+=` • motivo: ${esc(e.motivo)}`;
+ if(e.tipo==="po_inicio"&&e.distancia!=null&&!e.avulso)x+=` • a ${esc(e.distancia)} m do ponto`;
+ if(e.tipo==="gps_gap")x+=` das ${hhmm(e.de)} às ${hhmm(e.ate)} (${esc(e.minutos)} min)`;
+ return`<div class="ev ${esc(e.tipo)}"><time>${hhmm(e.t)}</time><span>${x}<br><span class="mut">${esc(e.nome)} • ${esc(nomeSetor(e.setor))}</span></span></div>`}
+function renderFeed(){$("#feed").innerHTML=EV.length?EV.slice(0,200).map(evLine).join(""):'<p class="mut">Sem registros.</p>'}
+function drawAv(){avLayer.clearLayers();for(const id in T){const d=T[id].d;for(const[c,x]of Object.entries(d.extras||{})){const s=((d.pos||{})[c]||{}).status;
+ L.circleMarker([x.lat,x.lon],{radius:7,color:"#111",weight:2,fillColor:s==="andamento"?"#3b82f6":s==="realizado"?"#1fa463":"#f97316",fillOpacity:1}).bindTooltip(`VTR ${esc(d.viatura)} • ${c} – ${esc(x.nome)} (${esc(x.motivo||"")})`).addTo(avLayer)}}}
+
+/* ---- POs ---- */
+function statusSetor(setor){const r={},pr={realizado:3,andamento:2,nao:1,pendente:0};for(const id in T){const d=T[id].d;if(d.setor!==setor)continue;for(const[c,v]of Object.entries(d.pos||{})){const o=r[c];if(!o||pr[v.status]>pr[o.status])r[c]={...v,vtr:d.viatura}}}return r}
+function drawPOs(){poLayer.clearLayers();for(const [k,s] of Object.entries(SET)){const st=statusSetor(k);for(const [c,n,la,lo] of s.pos.concat(s.comp)){const v=(st[c]||{}).status||"pendente";
+ const col={realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[v]||(c[0]==="X"?"#ffffff":"#556");
+ L.circleMarker([la,lo],{radius:c[0]==="X"?5:7,color:COR[k],weight:2,fillColor:col,fillOpacity:1}).bindTooltip(`${c} – ${esc(n)} • ${v}`).addTo(poLayer)}}}
+function renderPOs(){
+ $("#t-pos").innerHTML=Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>{const st=statusSetor(k);
+  return`<h3><span class="badge" style="background:${COR[k]};color:#111">${esc(s.nome)}</span></h3>
+  <div class="grid">${s.pos.map(([c,n])=>{const v=st[c]||{status:"pendente"};return`<div class="cell ${v.status}" title="${esc(n)}">${c}<small>${v.status==="realizado"?hhmm(v.ini):v.status==="andamento"?"em PO":v.status==="nao"?"não":"—"}</small></div>`}).join("")}</div>`}).join("")+
+ '<p class="mut">Verde: realizado • Azul: em andamento • Vermelho: não realizado • Cinza: sem registro (viaturas em serviço agora). Missões: aba Planejamento.</p>';
+}
+
+/* ---- planejamento (planilha diária de missões) ---- */
+let MISL=[],MISD={},misSub=null,misDia=null,EVD=[],editId=null,pickMk=null,pickPos=null,picking=false;
+function ouvirPlan(){
+ const d=$("#pData").value||hoje();if(d===misDia&&misSub)return;misDia=d;
+ misSub&&misSub();misSub=db.collection("missoes").where("data","==",d).onSnapshot(s=>{MISL=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.ini.localeCompare(b.ini));MISL.forEach(m=>MISD[m.id]=m);renderPlan();drawMis()},e=>{$("#pList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`});
+ if(d!==hoje())db.collection("eventos").where("data","==",d).get().then(s=>{EVD=s.docs.map(x=>x.data());renderPlan()}).catch(()=>{});
+}
+$("#pData").onchange=()=>{misSub=null;ouvirPlan()};
+$("#pPrev").onclick=()=>{$("#pData").value=addDia($("#pData").value,-1);misSub=null;ouvirPlan()};
+$("#pNext").onclick=()=>{$("#pData").value=addDia($("#pData").value,1);misSub=null;ouvirPlan()};
+$("#pHoje").onclick=()=>{$("#pData").value=hoje();misSub=null;ouvirPlan()};
+function execMis(m){const evs=($("#pData").value===hoje()?EV:EVD).filter(e=>e.missao===m.id);const f=evs.filter(e=>e.tipo==="po_fim");const nao=evs.filter(e=>e.tipo==="po_nao");
+ let run=null;for(const id in T){const p=(T[id].d.pos||{})["M_"+m.id];if(p&&p.status==="andamento")run=T[id].d.viatura}
+ return{f,nao,run}}
+function renderPlan(){
+ if(!MISL.length){$("#pList").innerHTML=`<p class="mut">Nenhuma missão lançada para ${dataBR($("#pData").value)}.</p>`;return}
+ $("#pList").innerHTML=`<table><thead><tr><th>Horário</th><th>Missão / local</th><th>Guarnição</th><th>Execução</th><th></th></tr></thead><tbody>${MISL.map(m=>{const x=execMis(m),e=esperado(m);
+  return`<tr style="${m.cancelada?"opacity:.5;text-decoration:line-through":""}"><td><b>${esc(m.ini)}–${esc(m.fim)}</b></td><td><b>${esc(m.titulo)}</b><br>${esc(m.local)}<br><span class="mut">${esc(FREQ[m.freq]||"")}${m.freq!=="fixo"?` • ${esc(m.duracao||15)} min`:""}${m.obs?` • ${esc(m.obs)}`:""}${m.lat==null?' • <b style="color:#ff8a8d">sem posição no mapa</b>':""}</span></td>
+  <td>${m.viatura?`VTR ${esc(m.viatura)}`:"Qualquer"}<br><span class="mut">${esc(m.setor?nomeSetor(m.setor):"qualquer setor")}</span></td>
+  <td>${x.run?`<span class="badge" style="background:var(--run)">em PO • VTR ${esc(x.run)}</span><br>`:""}<b style="color:${x.f.length>=e?"#7ee2a8":"inherit"}">${x.f.length}/${e}</b>${x.f.length?`<br><span class="mut">${x.f.map(y=>`${hhmm(y.ini)}–${hhmm(y.t)} VTR ${esc(y.viatura)}`).join("<br>")}</span>`:""}${x.nao.length?`<br><span style="color:#ffb3b5">não realizado: ${x.nao.map(y=>esc(y.motivo)).join("; ")}</span>`:""}</td>
+  <td><button class="sm" data-ed="${m.id}">Editar</button><br><button class="sm no" data-del="${m.id}" style="margin-top:4px">Excluir</button></td></tr>`}).join("")}</tbody></table>
+  <p class="mut">${MISL.length} missão(ões) • ${MISL.reduce((a,m)=>a+esperado(m),0)} PO(s) previstos.</p>`;
+}
+function drawMis(){misLayer.clearLayers();MISL.forEach((m,i)=>{if(m.lat==null||m.cancelada)return;L.circleMarker([m.lat,m.lon],{radius:9,color:"#fff",weight:2,fillColor:"#a855f7",fillOpacity:1}).bindTooltip(`${m.ini}–${m.fim} • ${esc(m.titulo)} – ${esc(m.local)}${m.viatura?` • VTR ${esc(m.viatura)}`:""}`).addTo(misLayer)})}
+function setPick(la,lo,txt){pickPos=[+la.toFixed(6),+lo.toFixed(6)];if(!pickMk)pickMk=L.marker(pickPos,{draggable:true}).addTo(map).on("dragend",e=>{const p=e.target.getLatLng();pickPos=[+p.lat.toFixed(6),+p.lng.toFixed(6)];$("#mPos").textContent=`Posição: ${pickPos.join(", ")} (arraste o marcador para ajustar)`});else pickMk.setLatLng(pickPos);
+ map.setView(pickPos,17);$("#mPos").textContent=`Posição: ${pickPos.join(", ")}${txt?" – "+txt:""} (arraste o marcador para ajustar)`}
+function limparPick(){pickPos=null;if(pickMk){map.removeLayer(pickMk);pickMk=null}picking=false;$("#map").classList.remove("pick");$("#mPos").textContent="Nenhuma posição marcada."}
+$("#mPick").onclick=()=>{picking=true;$("#map").classList.add("pick");$("#mPos").textContent="Clique no mapa no local da missão."};
+map.on("click",e=>{if(!picking)return;picking=false;$("#map").classList.remove("pick");setPick(e.latlng.lat,e.latlng.lng)});
+$("#mPto").onchange=()=>{const v=$("#mPto").value;if(!v)return;const [k,c]=v.split("|"),p=SET[k].pos.concat(SET[k].comp).find(x=>x[0]===c);setPick(p[2],p[3],p[1]);if(!$("#mLocal").value)$("#mLocal").value=p[1]};
+$("#mBuscaB").onclick=async()=>{const q=$("#mBusca").value.trim();if(!q)return;$("#mBuscaR").innerHTML='<p class="mut">Buscando…</p>';
+ try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&viewbox=-48.85,-26.80,-48.58,-27.02&bounded=1&q="+encodeURIComponent(q+", Itajaí"),{headers:{"Accept-Language":"pt-BR"}});const j=await r.json();
+  $("#mBuscaR").innerHTML=j.length?j.map((x,i)=>`<div class="acts" style="margin:4px 0"><button class="sm" data-geo="${i}">Usar</button><span class="mut" style="flex:1">${esc(x.display_name)}</span></div>`).join(""):'<p class="mut">Nada encontrado. Marque no mapa.</p>';
+  $("#mBuscaR").onclick=e=>{const b=e.target.closest("[data-geo]");if(!b)return;const x=j[+b.dataset.geo];setPick(+x.lat,+x.lon);$("#mBuscaR").innerHTML=""};
+ }catch(e){$("#mBuscaR").innerHTML='<p class="err">Busca indisponível. Marque no mapa.</p>'}};
+function abrirForm(m){editId=m?m.id:null;$("#pForm").hidden=false;$("#pFormTit").textContent=m?"Editar missão":"Nova missão";$("#mErr").textContent="";limparPick();
+ $("#mTit").value=m?m.titulo:"";$("#mLocal").value=m?m.local:"";$("#mIni").value=m?m.ini:"18:00";$("#mFim").value=m?m.fim:"22:00";$("#mDur").value=m?m.duracao||15:15;
+ $("#mFreq").value=m?m.freq:"unico";$("#mVtr").value=m?m.viatura||"":"";$("#mSet").value=m?m.setor||"":"";$("#mObs").value=m?m.obs||"":"";$("#mAte").value="";$("#mAte").disabled=!!m;$("#mPto").value="";
+ if(m&&m.lat!=null)setPick(m.lat,m.lon);$("#pForm").scrollIntoView({behavior:"smooth"})}
+$("#pNova").onclick=()=>abrirForm(null);
+$("#mCancel").onclick=()=>{$("#pForm").hidden=true;limparPick()};
+$("#mSalvar").onclick=async()=>{
+ const m={titulo:$("#mTit").value.trim(),local:$("#mLocal").value.trim(),ini:$("#mIni").value,fim:$("#mFim").value,duracao:+$("#mDur").value||15,freq:$("#mFreq").value,
+  viatura:$("#mVtr").value.trim(),setor:$("#mSet").value,obs:$("#mObs").value.trim(),lat:pickPos?pickPos[0]:null,lon:pickPos?pickPos[1]:null};
+ if(!m.titulo||!m.local||!m.ini||!m.fim){$("#mErr").textContent="Preencha missão, local, início e fim.";return}
+ if(!pickPos){$("#mErr").textContent="Marque a posição no mapa (necessária para o aviso de proximidade da guarnição).";return}
+ $("#mSalvar").disabled=true;$("#mErr").textContent="Salvando…";
+ try{
+  if(editId)await db.collection("missoes").doc(editId).update({...m,alteradoPor:ME.nome,alteradoEm:Date.now()});
+  else{const d0=$("#pData").value,ate=$("#mAte").value&&$("#mAte").value>d0?$("#mAte").value:d0;let d=d0,n=0;
+   while(d<=ate&&n<62){await db.collection("missoes").add({...m,data:d,cancelada:false,criadoPor:ME.nome,criadoUid:ME.uid,criadoEm:Date.now()});d=addDia(d,1);n++}}
+  $("#pForm").hidden=true;limparPick();
+ }catch(e){$("#mErr").textContent="Erro ao salvar: "+(e.code||e.message)}
+ $("#mSalvar").disabled=false;
+};
+$("#pList").onclick=async e=>{const ed=e.target.closest("[data-ed]");if(ed){abrirForm(MISL.find(m=>m.id===ed.dataset.ed));return}
+ const del=e.target.closest("[data-del]");if(del){if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="Confirmar?";setTimeout(()=>{del.dataset.ok="";del.textContent="Excluir"},4000);return}
+  try{await db.collection("missoes").doc(del.dataset.del).delete()}catch(err){del.textContent="Erro"}}};
+$("#pCopy").onclick=async()=>{const d=$("#pData").value,ant=addDia(d,-1);const b=$("#pCopy");b.disabled=true;b.textContent="Copiando…";
+ try{const s=await db.collection("missoes").where("data","==",ant).get();const L=s.docs.map(x=>x.data()).filter(m=>!m.cancelada);
+  const ja=new Set(MISL.map(m=>m.titulo+m.local+m.ini));let n=0;
+  for(const m of L){if(ja.has(m.titulo+m.local+m.ini))continue;await db.collection("missoes").add({...m,data:d,criadoPor:ME.nome,criadoUid:ME.uid,criadoEm:Date.now()});n++}
+  b.textContent=`${n} copiada(s)`}catch(e){b.textContent="Erro"}setTimeout(()=>{b.disabled=false;b.textContent="Copiar do dia anterior"},2500)};
+function planTxt(){return`*Planilha de Pontos de Observação – ${dataBR($("#pData").value)}*\n`+MISL.filter(m=>!m.cancelada).map(m=>`• ${m.ini}–${m.fim} | ${m.titulo} – ${m.local} | ${m.viatura?"VTR "+m.viatura:"qualquer guarnição"}${m.setor?" ("+nomeSetor(m.setor)+")":""} | ${FREQ[m.freq]}${m.obs?" | "+m.obs:""}`).join("\n")}
+$("#pWa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(planTxt()),"_blank");
+$("#pPrint").onclick=()=>{const w=window.open("","_blank");if(!w)return;
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Planilha de POs ${dataBR($("#pData").value)}</title><style>body{font:12pt Calibri,Carlito,Arial,sans-serif;margin:18mm}h1{font-size:14pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;font-weight:normal;margin:4px 0 14px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:10.5pt;vertical-align:top}th{background:#dfe6f5}td.c{width:70px}.ass{margin-top:40px;text-align:center}</style></head><body>
+ <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Planilha diária de Pontos de Observação e missões – ${dataBR($("#pData").value)}</h2>
+ <table><thead><tr><th>Horário</th><th>Missão</th><th>Local</th><th>Guarnição</th><th>Frequência</th><th>Observações</th><th>Execução</th></tr></thead><tbody>
+ ${MISL.filter(m=>!m.cancelada).map(m=>{const x=execMis(m);return`<tr><td class="c">${esc(m.ini)}–${esc(m.fim)}</td><td>${esc(m.titulo)}</td><td>${esc(m.local)}</td><td>${m.viatura?"VTR "+esc(m.viatura):"Qualquer"}${m.setor?"<br>"+esc(nomeSetor(m.setor)):""}</td><td>${esc(FREQ[m.freq])}</td><td>${esc(m.obs||"")}</td><td>${x.f.length}/${esperado(m)}</td></tr>`}).join("")}
+ </tbody></table><p class="ass">______________________________<br>Supervisão / Diretoria Operacional</p><script>print()<\/script></body></html>`);w.document.close()};
+
+/* ---- boletim diário ---- */
+let BOLD=null,bolCiSub=null;
+$("#bCampos").innerHTML=BOL.map(([k,t])=>`<label for="b_${k}">${esc(t)} <span class="mut">(um item por linha)</span></label><textarea id="b_${k}" rows="${k==="avisos"||k==="alteracoes"?4:3}"></textarea>`).join("");
+$("#bData").onchange=loadBol;
+async function loadBol(){
+ const d=$("#bData").value;$("#bErr").textContent="";$("#bStatus").textContent="Carregando…";
+ try{const x=await db.collection("boletins").doc(d).get();BOLD=x.exists?x.data():null}catch(e){BOLD=null;$("#bErr").textContent="Erro: "+(e.code||e.message)}
+ for(const[k]of BOL)$("#b_"+k).value=(BOLD&&BOLD.itens&&BOLD.itens[k])||"";
+ if(!BOLD){try{const a=await db.collection("boletins").doc(addDia(d,-1)).get();const n=a.exists&&String(a.data().numero||"").match(/^(\d+)(.*)$/);$("#bNum").value=n?String(+n[1]+1).padStart(n[1].length,"0")+n[2]:""}catch(_){$("#bNum").value=""}}
+ else $("#bNum").value=BOLD.numero||"";
+ $("#bStatus").innerHTML=!BOLD?"Boletim ainda não criado para esta data.":BOLD.publicado?`<b class="okmsg">Publicado</b> por ${esc(BOLD.autor)} às ${hhmm(BOLD.publicadoEm)} • versão ${BOLD.versao||1}. Alterações e nova publicação notificam a tropa novamente.`:`Rascunho salvo por ${esc(BOLD.autor||"")} – <b>ainda não visível para a tropa</b>.`;
+ $("#bRecolher").hidden=!(BOLD&&BOLD.publicado);
+ bolCiSub&&bolCiSub();bolCiSub=db.collection("boletins").doc(d).collection("ciente").onSnapshot(s=>{const L=s.docs.map(x=>x.data()).sort((a,b)=>a.t-b.t);const v=(BOLD&&BOLD.versao)||1;
+  $("#bCiente").innerHTML=L.length?`<p class="mut">${L.filter(x=>x.versao===v).length} ciente(s) da versão atual • ${L.length} no total.</p><table><tbody>${L.map(x=>`<tr><td>${esc(x.nome)} <span class="mut">(${esc(x.matricula)})</span></td><td>${hhmm(x.t)}</td><td>${x.versao===v?'<span class="okmsg">✓ versão atual</span>':`<span class="mut">versão ${esc(x.versao)}</span>`}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Ninguém registrou ciência ainda.</p>'},()=>{$("#bCiente").innerHTML='<p class="mut">—</p>'});
+}
+function bolItens(){const o={};for(const[k]of BOL)o[k]=$("#b_"+k).value.trim();return o}
+async function salvarBol(publicar){
+ const d=$("#bData").value,it=bolItens();if(!Object.values(it).some(Boolean)){$("#bErr").textContent="O boletim está vazio.";return}
+ $("#bErr").textContent="Salvando…";
+ const dados={data:d,numero:$("#bNum").value.trim(),itens:it,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()};
+ if(publicar){dados.publicado=true;dados.publicadoEm=Date.now();dados.versao=((BOLD&&BOLD.publicado&&BOLD.versao)||0)+1}
+ else if(!BOLD)dados.publicado=false;
+ try{await db.collection("boletins").doc(d).set(dados,{merge:true});$("#bErr").innerHTML=`<span class="okmsg">${publicar?"Boletim publicado.":"Rascunho salvo."}</span>`;await loadBol()}catch(e){$("#bErr").textContent="Erro: "+(e.code||e.message)}
+}
+$("#bSalvar").onclick=()=>salvarBol(false);$("#bPub").onclick=()=>salvarBol(true);
+$("#bRecolher").onclick=async()=>{try{await db.collection("boletins").doc($("#bData").value).update({publicado:false});loadBol()}catch(e){$("#bErr").textContent="Erro: "+(e.code||e.message)}};
+$("#bCopy").onclick=async()=>{try{const a=await db.collection("boletins").doc(addDia($("#bData").value,-1)).get();if(!a.exists){$("#bErr").textContent="Não há boletim no dia anterior.";return}const it=a.data().itens||{};for(const[k]of BOL)if(!$("#b_"+k).value.trim())$("#b_"+k).value=it[k]||"";$("#bErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>'}catch(e){$("#bErr").textContent="Erro: "+(e.code||e.message)}};
+$("#bWa").onclick=()=>{const it=bolItens();const t=`*GUARDA MUNICIPAL DE ITAJAÍ*\n*Boletim Diário nº ${$("#bNum").value} – ${dataBR($("#bData").value)}*\n`+BOL.filter(([k])=>it[k]).map(([k,n])=>`\n*${n}*\n`+it[k].split("\n").filter(x=>x.trim()).map(x=>"• "+x.replace(/^[-•]\s*/,"")).join("\n")).join("\n")+"\n\nLeia no aplicativo e registre sua ciência.";window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
+
+/* ---- normas e ordens de serviço ---- */
+let DOCS=[];const TIPOS={NGA:"NGA",OS:"Ordem de Serviço",POP:"POP",OUTRO:"Outro"},PARTE=700000;
+function renderDocs(){
+ const L=DOCS.slice().sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
+ $("#dList").innerHTML=L.length?`<table><thead><tr><th>Documento</th><th>Visível para</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(d=>`<tr><td><b>${esc(d.tipo)} ${esc(d.numero||"")}</b> – ${esc(d.titulo)}<br><span class="mut">${d.data?dataBR(d.data):""} • ${Math.round((d.tamanho||0)/1024)} KB • por ${esc(d.autor||"")}</span></td>
+  <td><select data-pub="${d.id}"><option value="todos"${d.publico==="todos"?" selected":""}>Todos</option><option value="supervisao"${d.publico==="supervisao"?" selected":""}>Supervisão</option></select></td>
+  <td><select data-vig="${d.id}"><option value="1"${d.vigente!==false?" selected":""}>Vigente</option><option value="0"${d.vigente===false?" selected":""}>Revogado / encerrado</option></select></td>
+  <td><button class="sm" data-ver="${d.id}">Abrir</button> <button class="sm no" data-dd="${d.id}">Excluir</button></td></tr>`).join("")}</tbody></table>`:'<p class="mut">Nenhum documento publicado.</p>';
+}
+$("#dEnviar").onclick=async()=>{
+ const f=$("#dArq").files[0],tit=$("#dTit").value.trim();
+ if(!f||!tit){$("#dErr").textContent="Informe o assunto e escolha o PDF.";return}
+ if(f.size>8*1024*1024){$("#dErr").textContent="Arquivo maior que 8 MB. Reduza o PDF (ex.: salvar com qualidade menor).";return}
+ const b=$("#dEnviar");b.disabled=true;$("#dErr").textContent="Lendo arquivo…";
+ try{
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(f)});
+  const ref=db.collection("documentos").doc(),n=Math.ceil(b64.length/PARTE);
+  for(let i=0;i<n;i++){$("#dErr").textContent=`Enviando parte ${i+1} de ${n}…`;await ref.collection("partes").doc(String(i).padStart(3,"0")).set({b64:b64.slice(i*PARTE,(i+1)*PARTE)})}
+  await ref.set({tipo:$("#dTipo").value,numero:$("#dNum").value.trim(),titulo:tit,data:$("#dData").value,publico:$("#dPub").value,vigente:true,arquivo:f.name,mime:f.type||"application/pdf",tamanho:f.size,partes:n,autor:ME.nome,autorUid:ME.uid,criadoEm:Date.now()});
+  $("#dErr").innerHTML='<span class="okmsg">Documento publicado.</span>';$("#dArq").value="";$("#dTit").value="";$("#dNum").value="";
+ }catch(e){$("#dErr").textContent="Erro: "+(e.code||e.message)}
+ b.disabled=false;
+};
+$("#dList").onchange=async e=>{const p=e.target.closest("[data-pub]"),v=e.target.closest("[data-vig]");
+ try{if(p)await db.collection("documentos").doc(p.dataset.pub).update({publico:p.value});if(v)await db.collection("documentos").doc(v.dataset.vig).update({vigente:v.value==="1"})}catch(err){alertErr(err)}};
+function alertErr(e){$("#dErr").textContent="Erro: "+(e.code||e.message)}
+$("#dList").onclick=async e=>{
+ const ver=e.target.closest("[data-ver]");
+ if(ver){const w=window.open("","_blank");ver.textContent="…";try{const s=await db.collection("documentos").doc(ver.dataset.ver).collection("partes").get();const b64=s.docs.sort((a,c)=>a.id.localeCompare(c.id)).map(x=>x.data().b64).join("");
+  const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}));if(w)w.location=url;else window.open(url,"_blank")}catch(err){w&&w.close();alertErr(err)}ver.textContent="Abrir";return}
+ const dd=e.target.closest("[data-dd]");
+ if(dd){if(dd.dataset.ok!=="1"){dd.dataset.ok="1";dd.textContent="Confirmar?";setTimeout(()=>{dd.dataset.ok="";dd.textContent="Excluir"},4000);return}
+  try{const r=db.collection("documentos").doc(dd.dataset.dd);await r.delete();const s=await r.collection("partes").get();for(const x of s.docs)await x.ref.delete()}catch(err){alertErr(err)}}
+};
+
+/* ---- cadastros (somente Central) ---- */
+let USERS=[];
+const ROLE={pendente:"Pendente",guarnicao:"Guarnição",supervisao:"Supervisão",central:"Central",inativo:"Inativo"};
+function renderCad(){
+ const p=USERS.filter(u=>u.role==="pendente").length;$("#nPend").textContent=p?`(${p})`:"";
+ const ord={pendente:0,guarnicao:1,supervisao:2,central:3,inativo:4};
+ $("#t-cad").innerHTML=`<table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${USERS.slice().sort((a,b)=>ord[a.role]-ord[b.role]||String(a.nome).localeCompare(b.nome)).map(u=>`
+  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span></td>
+  <td>${u.uid===ME.uid?'<span class="mut">Central (você)</span>':`<select data-u="${u.uid}">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"&&u.role!=="pendente"?" disabled":""}>${v}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
+  <p class="mut"><b>Guarnição</b>: app de serviço. <b>Supervisão</b>: planilha de missões, boletim, normas e acompanhamento. <b>Central</b>: tudo isso e liberação de cadastros. <b>Inativo</b>: acesso bloqueado.</p>`;
+}
+$("#t-cad").onchange=async e=>{const s=e.target.closest("[data-u]");if(!s)return;s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
+
+/* ---- histórico ---- */
+async function loadHist(){
+ const dia=$("#hData").value;if(!dia)return;$("#hList").innerHTML='<p class="mut">Carregando…</p>';
+ try{
+  const [ts,es]=await Promise.all([db.collection("turnos").where("data","==",dia).get(),db.collection("eventos").where("data","==",dia).get()]);
+  const turnos=ts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.inicio-b.inicio);
+  const evs=es.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);
+  $("#hList").innerHTML=(turnos.length?`<table><thead><tr><th>VTR / setor</th><th>Turno</th><th>POs</th><th></th></tr></thead><tbody>${turnos.map(t=>{const s=SET[t.setor]||SET.livre;const ok=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="realizado").length;const no=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="nao").length;const tot=evs.filter(e=>e.turnoId===t.id&&e.tipo==="po_fim").length;
+   return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span></td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+
+   `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
+  $("#hList").onclick=async e=>{const b=e.target.closest("[data-h]");if(!b)return;histLayer.clearLayers();map.removeLayer(liveLayer);
+   const t=turnos.find(x=>x.id===b.dataset.h),s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);
+   const ln=L.polyline(pts.map(p=>[p[0],p[1]]),{color:COR[t.setor]||"#fff",weight:4}).addTo(histLayer);if(pts.length)map.fitBounds(ln.getBounds().pad(.1));
+   for(const[c,n,la,lo]of (SET[t.setor]||SET.livre).pos){const v=((t.pos||{})[c]||{}).status||"pendente";L.circleMarker([la,lo],{radius:8,color:"#111",weight:2,fillColor:{realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[v]||"#888",fillOpacity:1}).bindTooltip(`${c} – ${esc(n)} • ${v}`).addTo(histLayer)}
+   for(const[c,x]of Object.entries(t.extras||{}))L.circleMarker([x.lat,x.lon],{radius:7,color:"#111",weight:2,fillColor:"#f97316",fillOpacity:1}).bindTooltip(`${c} – ${esc(x.nome)}`).addTo(histLayer)};
+ }catch(e){$("#hList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
+}
+}
+</script>
+</body>
+</html>
