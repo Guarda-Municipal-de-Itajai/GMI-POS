@@ -42,6 +42,7 @@ header b{font-size:15px}header small{display:block;color:#c8d2ee;font-size:12px}
 pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-size:13px}
 .lbl{background:var(--gold);color:var(--navy);border:2px solid var(--navy);border-radius:12px;font-weight:800;font-size:11px;padding:0 5px}
 .lbl.realizado{background:var(--ok);color:#fff}.lbl.nao{background:var(--no);color:#fff}.lbl.andamento{background:var(--run);color:#fff}
+.g2f{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 #toast{position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));z-index:1100;background:#a855f7;color:#fff;border-radius:12px;padding:12px;font-weight:600;display:none;box-shadow:0 6px 20px #0008}
 .mis .c{background:#a855f7;color:#fff}.av .c{background:#f97316;color:#fff}
 .mis.realizado .c,.av.realizado .c{background:var(--ok)}.mis.andamento .c,.av.andamento .c{background:var(--run)}
@@ -60,6 +61,7 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
   </header>
   <div id="map"></div>
   <div id="sheet">
+    <div id="stBar" hidden style="display:flex;gap:8px;align-items:center;padding:10px 0 0"><span class="mut" style="font-size:13px">Status:</span><button id="stBtn" style="flex:1;text-align:left"></button></div>
     <div class="tabs"><button data-t="pos" class="on">POs</button><button data-t="mis">Missões<span id="nMis"></span></button><button data-t="bol">Boletim<span id="nBol"></span></button><button data-t="doc">Normas</button><button data-t="cob">Cobertura</button><button data-t="rel">Relatório</button></div>
     <div id="t-pos"></div><div id="t-mis" hidden></div><div id="t-bol" hidden></div><div id="t-doc" hidden></div><div id="t-cob" hidden></div><div id="t-rel" hidden></div>
   </div>
@@ -103,10 +105,18 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
 <div class="modal" id="mSetup"><div class="box">
   <h2 style="margin:0 0 4px">Iniciar turno</h2>
   <p class="mut" style="margin:0">Comandante: <b id="sCmt"></b></p>
-  <label for="fSetor">Setor</label>
+  <h3 style="margin:12px 0 0;font-size:15px;color:var(--gold)">Cadastro de Guarnição</h3>
+  <label for="fMod">Guarnição</label><select id="fMod"></select>
+  <div class="g2f"><div><label for="fVtr">VTR</label><select id="fVtr"></select></div>
+  <div><label for="fArea">Setor</label><select id="fArea"></select></div></div>
+  <label for="fMot">Motorista</label><input id="fMot" list="gmList" placeholder="Ex.: GM Henrique" autocomplete="off">
+  <label for="fCmd">Comandante</label><input id="fCmd" list="gmList" autocomplete="off">
+  <label for="fP1">Patrulheiro</label><input id="fP1" list="gmList" placeholder="opcional" autocomplete="off">
+  <label for="fP2">Patrulheiro</label><input id="fP2" list="gmList" placeholder="opcional" autocomplete="off">
+  <datalist id="gmList"></datalist>
+  <h3 style="margin:14px 0 0;font-size:15px;color:var(--gold)">Área de patrulha</h3>
+  <label for="fSetor">Setor da OS 135 / serviço</label>
   <select id="fSetor"><option value="centro">Setor 1 – Centro</option><option value="cordeiros">Setor 2 – Cordeiros</option><option value="saovicente">Setor 3 – São Vicente</option><option value="livre">Serviço geral / missões do dia (sem setor)</option></select>
-  <label for="fVtr">Viatura (VTR)</label><input id="fVtr" inputmode="numeric" placeholder="Ex.: 6135">
-  <label for="fGm">Demais GMs da guarnição (nome / matrícula, um por linha)</label><textarea id="fGm" rows="3"></textarea>
   <div id="rotBox"><label for="fRot">Roteiro do dia</label>
   <select id="fRot"><option value="A">Roteiro A (ordem da tabela)</option><option value="B">Roteiro B (ordem inversa)</option></select>
   <label for="fIni">PO inicial</label><select id="fIni"></select></div>
@@ -140,6 +150,8 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
 
 <div class="modal" id="mBol"><div class="box"><div id="bolBody"></div><div class="row"><button id="bolX">Fechar</button></div></div></div>
 
+<div class="modal" id="mSt"><div class="box"><h2 style="margin:0 0 4px">Status da guarnição</h2><p class="mut" style="margin:0 0 6px">A Central vê a mudança na hora.</p><div id="stOps"></div><label for="stObs">Observação (opcional)</label><input id="stObs" placeholder="Ex.: missão determinada pelo Supervisor; posto da Av. Sete"><div class="row"><button id="stX">Fechar</button></div></div></div>
+
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
 <div class="modal" id="mConf"><div class="box"><p id="confTxt" style="font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
@@ -154,7 +166,7 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
-const KEY="gmi_turno_v2", NEAR=60, CELL=250, FLUSH=20000, GAP=120000;
+const KEY="gmi_turno_v2", NEAR=60, CELL=250, FLUSH=60000,BUCKET=900000,TRAIL_EVERY=180000, GAP=120000;
 const FB=GMI.iniciarFirebase();
 if(!FB){document.body.innerHTML='<div style="padding:24px;font:16px system-ui;color:#fff;background:#0f1626;height:100%"><h2>Configuração pendente</h2><p>Cole o bloco <b>firebaseConfig</b> no arquivo <b>config.js</b> do repositório e recarregue esta página.</p></div>';throw new Error("config")}
 const {auth,db}=FB;
@@ -173,16 +185,23 @@ let me=null,meAcc=null,watch=null,wake=null,lastFix=null,lastFixT=0,cells={},nea
 /* ---------- autenticação ---------- */
 function show(id){["aLogin","aCad","aReset","aWait"].forEach(k=>$("#"+k).hidden=k!==id);$("#mAuth").classList.add("on")}
 $("#goCad").onclick=()=>show("aCad");$("#goReset").onclick=()=>show("aReset");
-$("#backLogin1").onclick=$("#backLogin2").onclick=()=>show("aLogin");
+$("#backLogin1").onclick=$("#backLogin2").onclick=()=>{if(auth.currentUser)sair();else show("aLogin")};
 $("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
 $("#bCad").onclick=async()=>{
- const nome=$("#cNome").value.trim(),mat=$("#cMat").value.trim(),em=$("#cEmail").value.trim(),pw=$("#cSenha").value;
+ const nome=$("#cNome").value.trim(),mat=$("#cMat").value.trim();let em=$("#cEmail").value.trim();const pw=$("#cSenha").value;
  if(nome.length<5||!mat){$("#cErr").textContent="Informe nome completo e matrícula.";return}
  $("#cErr").textContent="Enviando…";cadastrando=true;try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}
- try{const c=await auth.createUserWithEmailAndPassword(em,pw);
-  await db.collection("users").doc(c.user.uid).set({nome,matricula:mat,email:em,role:"pendente",criadoEm:Date.now()});
-  cadastrando=false;checkPerfil(c.user);
- }catch(e){cadastrando=false;$("#cErr").textContent=GMI.erroAuth(e)}};
+ try{let user=auth.currentUser;
+  if(!user){const c=await auth.createUserWithEmailAndPassword(em,pw);user=c.user} // login já existe: só completa o cadastro
+  em=user.email||em;
+  await db.collection("users").doc(user.uid).set({nome,matricula:mat,email:em,role:"pendente",criadoEm:Date.now()});
+  cadastrando=false;checkPerfil(user);
+ }catch(e){cadastrando=false;
+  $("#cErr").textContent=e&&e.code==="permission-denied"?"O banco recusou o cadastro (permissão). Verifique se as regras do Firestore foram publicadas e tente de novo em 1 minuto.":GMI.erroAuth(e);
+  if(auth.currentUser)completarCadastro()}};
+function completarCadastro(){show("aCad");const u=auth.currentUser;$("#cEmail").value=u.email||"";$("#cEmail").disabled=true;$("#cSenha").value="";
+ $("#cSenha").style.display="none";const l=document.querySelector('label[for="cSenha"]');if(l)l.style.display="none";
+ const t=$("#aCad").querySelector("h2,h3");if(t)t.textContent="Completar cadastro"}
 $("#bReset").onclick=async()=>{try{await auth.sendPasswordResetEmail($("#rEmail").value.trim());$("#rErr").style.color="#7ee2a8";$("#rErr").textContent="Link enviado. Verifique seu e-mail (inclusive o spam)."}catch(e){$("#rErr").textContent=GMI.erroAuth(e)}};
 $("#bWaitRe").onclick=()=>auth.currentUser&&checkPerfil(auth.currentUser);
 $("#bWaitOut").onclick=$("#bSair").onclick=()=>sair();
@@ -190,14 +209,14 @@ async function sair(){try{await auth.signOut()}catch(_){}try{localStorage.remove
 
 async function checkPerfil(user){
  try{const d=await db.collection("users").doc(user.uid).get();U=d.exists?{uid:user.uid,...d.data()}:null}catch(e){U=null}
- if(!U){show("aWait");$("#waitTxt").textContent="Cadastro não encontrado. Saia e faça o cadastro novamente.";return}
+ if(!U){completarCadastro();if(!$("#cErr").textContent)$("#cErr").textContent="Seu login existe, mas o cadastro não foi concluído. Informe nome e matrícula e toque no botão para enviar.";return}
  if(U.role==="pendente"){show("aWait");$("#waitTxt").textContent=`Olá, ${U.nome}. Seu cadastro foi enviado e aguarda aprovação da Central.`;return}
- if(!["guarnicao","supervisao","central"].includes(U.role)){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
+ if(!["guarnicao","supervisao","central","comando"].includes(U.role)){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
  $("#mAuth").classList.remove("on");
  ouvirBoletim();ouvirDocs();
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps()}
  else if(S&&S.fim&&S.uid===U.uid){boot()}
- else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;fillIni();$("#mSetup").classList.add("on")}
+ else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on")}
 }
 auth.onAuthStateChanged(user=>{
  if(!user){show("aLogin");return}
@@ -241,15 +260,66 @@ function syncTurno(extra){
  const {km}=cobertura(S.setor,S.track,S.po);
  db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
 }
+
+/* ---------- status da guarnição (códigos J) ---------- */
+const JST=GMI.JST;
+function stAtual(){return(S&&S.status)||{cod:"J1",desde:S?S.inicio:Date.now()}}
+function renderSt(){
+ const b=$("#stBar");if(!S||S.fim||!S.gu){b.hidden=true;b.style.display="none";return}b.hidden=false;b.style.display="flex";
+ const st=stAtual(),j=JST[st.cod]||JST.J1,min=Math.floor((Date.now()-st.desde)/60000),alerta=j[2]&&min>j[2];
+ $("#stBtn").innerHTML=`<span class="badge" style="background:${j[1]};color:#111;font-size:13px">${st.cod}</span> ${esc(j[0])} <span class="mut">• há ${min} min${alerta?" ⚠":""}</span> <span style="float:right">Alterar ▸</span>`;
+ $("#stBtn").style.outline=alerta?"2px solid var(--no)":"none";
+}
+$("#stBtn").onclick=()=>{
+ const st=stAtual();$("#stObs").value="";
+ $("#stOps").innerHTML=Object.entries(JST).map(([k,[n,cor]])=>`<button data-j="${k}" style="width:100%;margin:4px 0;text-align:left;background:${k===st.cod?cor:"#2a3655"};color:${k===st.cod?"#111":"var(--ink)"}"><b>${k}</b> – ${esc(n)}${k===st.cod?" (atual)":""}</button>`).join("");
+ $("#mSt").classList.add("on")};
+$("#stX").onclick=()=>$("#mSt").classList.remove("on");
+$("#stOps").onclick=e=>{const b=e.target.closest("[data-j]");if(!b)return;const cod=b.dataset.j,ant=stAtual();if(cod===ant.cod&&!$("#stObs").value.trim()){$("#mSt").classList.remove("on");return}
+ const obs=$("#stObs").value.trim(),agora=Date.now();S.status={cod,desde:agora,obs};S.stHist=(S.stHist||[]).concat([{cod,t:agora,obs,por:U.nome}]).slice(-50);save();
+ db.collection("guarnicoes").doc(S.turnoId).set({status:cod,statusDesde:agora,statusObs:obs,statusPor:U.nome,stHist:S.stHist},{merge:true}).catch(()=>{});
+ evento("status",{cod,desc:JST[cod][0],obs,anterior:ant.cod,minutosAnterior:Math.round((agora-ant.desde)/60000)});
+ $("#mSt").classList.remove("on");renderSt()};
+setInterval(()=>{if(S&&!S.fim)renderSt()},30000);
+
+/* ---------- cadastro de guarnição ---------- */
+let FROTA=window.GMI_FROTA||[];
+function preencheSetup(){
+ const v=$("#fVtr").value;
+ $("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
+ if(v)$("#fVtr").value=v;
+ if(!$("#fMod").options.length){$("#fMod").innerHTML=(window.GMI_SETORES_GU||[]).map(x=>`<option${x==="Rádio Patrulha"?" selected":""}>${esc(x)}</option>`).join("");
+  $("#fArea").innerHTML=(window.GMI_AREAS||[]).map(x=>`<option>${esc(x)}</option>`).join("");
+  try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
+ if(!$("#fCmd").value&&U)$("#fCmd").value="GM "+String(U.nome).split(" ")[0];
+ $("#gmList").innerHTML=nomesRecentes().map(n=>`<option value="${esc(n)}">`).join("");
+ db.collection("config").doc("frota").get().then(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length){FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const vv=$("#fVtr").value;$("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';$("#fVtr").value=vv}}).catch(()=>{});
+}
+function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
+function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
+function msgGuarnicao(g){return["*Cadastro de Guarnição*",`Guarnição: ${g.tipo}`,`VTR: ${g.vtr}`,`Setor: ${g.setor}`,g.motorista&&`Motorista: ${g.motorista}`,g.comandante&&`Comandante: ${g.comandante}`,...(g.patrulheiros||[]).map(p=>`Patrulheiro: ${p}`)].filter(Boolean).join("\n")}
+function showTexto(t,tit){$("#waTxt").textContent=t;$("#waLink").href="https://wa.me/?text="+encodeURIComponent(t);const h=$("#mWa").querySelector("h2");if(h)h.textContent=tit||"Mensagem para o grupo";
+ $("#waCopy").textContent="Copiar";$("#waCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione o texto e copie"}};
+ $("#waX").onclick=()=>$("#mWa").classList.remove("on");$("#mWa").classList.add("on")}
+
 $("#bStart").onclick=async()=>{
- const vtr=$("#fVtr").value.trim();if(!vtr){$("#sErr").textContent="Informe a viatura.";return}
+ const vtr=$("#fVtr").value;if(!vtr){$("#sErr").textContent="Selecione a VTR.";return}
+ const g={vtr,tipo:$("#fMod").value,setor:$("#fArea").value,motorista:$("#fMot").value.trim(),comandante:$("#fCmd").value.trim(),patrulheiros:[$("#fP1").value.trim(),$("#fP2").value.trim()].filter(Boolean)};
+ if(!g.comandante){$("#sErr").textContent="Informe o comandante da guarnição.";return}
+ const fr=FROTA.find(x=>x[0]===vtr);g.placa=fr?fr[1]:"";
  $("#sErr").textContent="Iniciando…";
+ try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:g.tipo,setor:g.setor,vtr,motorista:g.motorista,p1:g.patrulheiros[0]||"",p2:g.patrulheiros[1]||""}))}catch(_){}
+ guardaNomes([g.motorista,g.comandante,...g.patrulheiros]);
  const ref=db.collection("turnos").doc(),livre=$("#fSetor").value==="livre";
- S={turnoId:ref.id,uid:U.uid,setor:$("#fSetor").value,viatura:vtr,gms:$("#fGm").value.trim(),roteiro:livre?"-":$("#fRot").value,poInicial:livre?"-":$("#fIni").value,inicio:Date.now(),fim:null,track:[],pend:[],seq:0,po:{},extras:{}};
+ const gms=[g.motorista&&("Motorista: "+g.motorista),...g.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
+ S={turnoId:ref.id,uid:U.uid,setor:$("#fSetor").value,viatura:vtr,gu:g,gms,roteiro:livre?"-":$("#fRot").value,poInicial:livre?"-":$("#fIni").value,inicio:Date.now(),fim:null,track:[],pend:[],seq:0,po:{},extras:{}};
  save();
- ref.set({uid:U.uid,comandante:U.nome,matricula:U.matricula,viatura:S.viatura,gms:S.gms,setor:S.setor,roteiro:S.roteiro,poInicial:S.poInicial,inicio:S.inicio,fim:null,status:"ativo",data:hoje(),pos:{},extras:{},km:0,lastSeen:Date.now()}).catch(()=>{});
- evento("turno_inicio",{});
+ ref.set({uid:U.uid,comandante:U.nome,matricula:U.matricula,viatura:S.viatura,gms:S.gms,guarnicao:g,setor:S.setor,roteiro:S.roteiro,poInicial:S.poInicial,inicio:S.inicio,fim:null,status:"ativo",data:hoje(),pos:{},extras:{},km:0,lastSeen:Date.now()}).catch(()=>{});
+ S.status={cod:"J1",desde:S.inicio,obs:""};S.stHist=[{cod:"J1",t:S.inicio,obs:"início do turno",por:U.nome}];save();
+ db.collection("guarnicoes").doc(ref.id).set({...g,data:hoje(),uid:U.uid,turnoId:ref.id,origem:"app",lancadoPor:U.nome,t:Date.now(),status:"J1",statusDesde:S.inicio,statusObs:"",stHist:S.stHist}).catch(()=>{});
+ evento("turno_inicio",{guarnicao:g});
  $("#mSetup").classList.remove("on");$("#sErr").textContent="";boot();startGps();
+ showTexto(msgGuarnicao(g),"Cadastro de Guarnição");
 };
 
 /* ---------- missões da supervisão ---------- */
@@ -339,7 +409,7 @@ const TIPOS={NGA:"Normas Gerais de Ação (NGA)",OS:"Ordens de Serviço",POP:"Pr
 let DOCS=[],docSub=null,docBusca="",docRev=false;
 function ouvirDocs(){
  if(docSub)return;
- const q=["supervisao","central"].includes(U.role)?db.collection("documentos"):db.collection("documentos").where("publico","==","todos");
+ const q=["supervisao","central","comando"].includes(U.role)?db.collection("documentos"):db.collection("documentos").where("publico","==","todos");
  docSub=q.onSnapshot(sn=>{DOCS=sn.docs.map(x=>({id:x.id,...x.data()}));if(tab==="doc")renderDocs();if($("#mDoc").classList.contains("on"))$("#docBody").innerHTML=docsHTML()},()=>{});
 }
 function docsHTML(){
@@ -480,7 +550,7 @@ function renderCob(){
 function relText(){
  const s=setor(),L=[];
  L.push(s.pos.length?"RELATÓRIO DE SERVIÇO – OS 135/2026 – DO "+s.nome:"RELATÓRIO DE SERVIÇO – "+s.nome,`Data: ${new Date(S.inicio).toLocaleDateString("pt-BR")}  Turno: ${hhmm(S.inicio)} às ${S.fim?hhmm(S.fim):"em andamento"}`,
-  `VTR: ${S.viatura}${s.pos.length?`  Roteiro: ${S.roteiro}  PO inicial: ${S.poInicial}`:""}`,`Comandante: ${U.nome} (${U.matricula})`,`Demais GMs: ${(S.gms||"-").replace(/\n/g,"; ")}`,"");
+  `VTR: ${S.viatura}${s.pos.length?`  Roteiro: ${S.roteiro}  PO inicial: ${S.poInicial}`:""}`,`Comandante: ${U.nome} (${U.matricula})`,S.gu?`Guarnição ${S.gu.tipo} – ${S.gu.setor}: ${[S.gu.motorista&&"Mot. "+S.gu.motorista,S.gu.comandante&&"Cmt. "+S.gu.comandante,...(S.gu.patrulheiros||[]).map(p=>"Patr. "+p)].filter(Boolean).join("; ")}`:`Demais GMs: ${(S.gms||"-").replace(/\n/g,"; ")}`,"");
  let ok=0,no=0,ab=0;
  for(const[c,n]of s.pos){const x=st(c);
   if(x.status==="realizado"){ok++;ab+=x.abord||0;L.push(`✅ ${c} ${n} – ${hhmm(x.ini)}-${hhmm(x.fim)}${x.abord?` – ${x.abord} abord.`:""}${x.obs?` – ${x.obs}`:""}`)}
@@ -512,7 +582,7 @@ function renderRel(){
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
  const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o turno? O GPS será desligado.",async()=>{
-  await flush();S.fim=Date.now();save();stopGps();evento("turno_fim",{});syncTurno({status:"encerrado",fim:S.fim});refresh()});
+  await flush(true);S.fim=Date.now();save();stopGps();evento("turno_fim",{});if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});syncTurno({status:"encerrado",fim:S.fim});refresh()});
  const n=$("#rNovo");if(n)n.onclick=()=>confirmar("Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
 }
 function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("on");$("#confNo").onclick=()=>$("#mConf").classList.remove("on");$("#confYes").onclick=()=>{$("#mConf").classList.remove("on");fn()}}
@@ -520,7 +590,7 @@ function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("
 let tab="pos";
 function abrirTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["pos","mis","bol","doc","cob","rel"].forEach(k=>$("#t-"+k).hidden=k!==t);refresh()}
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(b)abrirTab(b.dataset.t)};
-function refresh(){if(!S)return;drawPOs();renderList();renderMis();if(tab==="bol")renderBol();if(tab==="doc")renderDocs();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
+function refresh(){if(!S)return;renderSt();drawPOs();renderList();renderMis();if(tab==="bol")renderBol();if(tab==="doc")renderDocs();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
 
 function checkNear(){
  if(!lastFix||S.fim){$("#near").style.display="none";return}
@@ -549,20 +619,24 @@ function startGps(){
  },err=>{$("#gps").textContent=err.code===1?"GPS sem permissão":"GPS indisponível";$("#gps").style.background="#e5484d"},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
  clearInterval(flushTimer);flushTimer=setInterval(flush,FLUSH);lockScreen();
 }
-async function flush(){
+// Envio econômico: posição/situação a cada 1 min; trajeto em blocos de 15 min, gravados no máximo a cada 3 min.
+let lastTrailW=0;
+async function flush(force){
  if(!S||!S.turnoId)return;
- const pts=(S.pend||[]).slice();
- if(pts.length){const seq=(S.seq||0)+1;
-  try{await db.collection("turnos").doc(S.turnoId).collection("trilha").doc(String(seq).padStart(5,"0")).set({pts:pts.map(p=>({lat:p[0],lon:p[1],t:p[2]})),t:Date.now()});
-   S.seq=seq;S.pend=S.pend.slice(pts.length);save()}catch(e){}
+ const pend=(S.pend||[]).slice(),agora=Date.now();
+ if(pend.length&&(force===true||agora-lastTrailW>=TRAIL_EVERY)){
+  const bks=[...new Set(pend.map(p=>Math.floor(p[2]/BUCKET)))];
+  try{for(const b of bks){const pts=S.track.filter(p=>Math.floor(p[2]/BUCKET)===b).map(p=>({lat:p[0],lon:p[1],t:p[2]}));
+    await db.collection("turnos").doc(S.turnoId).collection("trilha").doc("b"+b).set({pts,t:agora})}
+   S.pend=S.pend.slice(pend.length);lastTrailW=agora;save()}catch(e){}
  }
  syncTurno();
 }
 function stopGps(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;clearInterval(flushTimer);$("#gps").textContent="GPS desligado";$("#gps").style.background="#55607a";try{wake&&wake.release()}catch(_){}}
 async function lockScreen(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){}}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&watch!=null){lockScreen();if(lastFixT&&Date.now()-lastFixT>GAP)registraGap(lastFixT,Date.now())}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&watch!=null)flush(true);if(document.visibilityState==="visible"&&watch!=null){lockScreen();if(lastFixT&&Date.now()-lastFixT>GAP)registraGap(lastFixT,Date.now())}});
 function net(){$("#net").textContent=navigator.onLine?"online":"offline";$("#net").style.background=navigator.onLine?"#1f6f4a":"#e5484d"}
-addEventListener("online",()=>{net();flush()});addEventListener("offline",net);net();
+addEventListener("online",()=>{net();flush(true)});addEventListener("offline",net);net();
 
 function boot(){
  S.extras=S.extras||{};
