@@ -196,14 +196,15 @@ const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),hist
 $("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
 $("#lSenha").onkeydown=e=>{if(e.key==="Enter")$("#bLogin").click()};
 $("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
-let ME=null,started=false;const isCentral=()=>ME&&["central","comando"].includes(ME.role),isComando=()=>ME&&ME.role==="comando";
+let ME=null,started=false;// perfil "comando" é exibido como "Adm": mesmas funções da Central
+const isCentral=()=>ME&&["central","comando"].includes(ME.role),isComando=()=>ME&&ME.role==="comando";
 auth.onAuthStateChanged(async u=>{
  if(!u){$("#mAuth").classList.add("on");return}
  const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
  ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
- if(!ME||!["central","supervisao","comando"].includes(ME.role)){$("#lErr").textContent="Este usuário não tem perfil de Comando, Central ou Supervisão. Peça a liberação ao administrador.";await auth.signOut();return}
+ if(!ME||!["central","supervisao","comando"].includes(ME.role)){$("#lErr").textContent="Este usuário não tem perfil de Adm, Central ou Supervisão. Peça a liberação ao administrador.";await auth.signOut();return}
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();$("#tabEst").hidden=!isCentral();
- $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${({comando:"Comando",central:"Central"})[ME.role]||"Supervisão"}`;
+ $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${({comando:"Adm",central:"Central"})[ME.role]||"Supervisão"}`;
  if(!started){started=true;iniciar()}
 });
 
@@ -291,7 +292,7 @@ function renderPOs(){
 
 
 
-/* ---- estatísticas (Comando / Central) ---- */
+/* ---- estatísticas (Adm / Central) ---- */
 const estLayer=L.layerGroup().addTo(map);let EST=null;
 document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1))});
 $("#eFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#eFull").textContent=w.classList.contains("full")?"Mostrar mapa":"Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)};
@@ -610,14 +611,14 @@ $("#dList").onclick=async e=>{
 
 /* ---- cadastros (somente Central) ---- */
 let USERS=[];
-const ROLE={pendente:"Pendente",guarnicao:"Guarnição",supervisao:"Supervisão",central:"Central",comando:"Comando",inativo:"Inativo"};
+const ROLE={pendente:"Pendente",guarnicao:"Guarnição",supervisao:"Supervisão",central:"Central",comando:"Adm",inativo:"Inativo"};
 function renderCad(){
  const p=USERS.filter(u=>u.role==="pendente").length;$("#nPend").textContent=p?`(${p})`:"";
  const ord={pendente:0,guarnicao:1,supervisao:2,central:3,comando:4,inativo:5};
  $("#t-cad").innerHTML=`<table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${USERS.slice().sort((a,b)=>ord[a.role]-ord[b.role]||String(a.nome).localeCompare(b.nome)).map(u=>`
   <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span></td>
   <td>${u.uid===ME.uid?`<span class="mut">${esc(ROLE[ME.role])} (você)</span>`:`<select data-u="${u.uid}">${Object.entries(ROLE).filter(([k])=>k!=="comando"||isComando()||u.role==="comando").map(([k,v])=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"&&u.role!=="pendente"?" disabled":""}>${v}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
-  <p class="mut"><b>Guarnição</b>: app de serviço. <b>Supervisão</b>: planilha de missões, boletim, normas e acompanhamento. <b>Central</b>: tudo isso e liberação de cadastros. <b>Comando</b>: acesso total, inclusive Estatísticas. <b>Inativo</b>: acesso bloqueado.</p>`;
+  <p class="mut"><b>Guarnição</b>: app de serviço. <b>Supervisão</b>: planilha de missões, boletim, normas e acompanhamento. <b>Central</b> e <b>Adm</b>: acesso total – tudo isso, liberação de cadastros e Estatísticas. Somente um Adm pode tornar outra pessoa Adm.</p>`;
 }
 $("#t-cad").onchange=async e=>{const s=e.target.closest("[data-u]");if(!s)return;s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
 

@@ -111,7 +111,7 @@ auth.onAuthStateChanged(async u=>{
  if(!ME||!["guarnicao","supervisao","central","comando"].includes(ME.role)){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(gestor())$("#lnkVoltar").href="central.html";
- $("#who").textContent=`${ME.nome} (${ME.matricula})${ME.instrutor?" • Instrutor":""}${gestor()?" • "+({central:"Central",comando:"Comando"}[ME.role]||"Supervisão"):""}`;
+ $("#who").textContent=`${ME.nome} (${ME.matricula})${ME.instrutor?" • Instrutor":""}${gestor()?" • "+({central:"Central",comando:"Adm"}[ME.role]||"Supervisão"):""}`;
  document.querySelector('[data-t=inst]').hidden=!isInst();document.querySelector('[data-t=alunos]').hidden=!isInst();document.querySelector('[data-t=cfg]').hidden=!gestor();
  iniciar();
 });
