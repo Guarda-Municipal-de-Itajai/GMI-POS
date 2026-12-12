@@ -1,0 +1,6 @@
+# Dados internos: nunca publicar (o repositório é público)
+escala*.json
+codigo-de-acesso.txt
+*.zip
+.DS_Store
+.claude/settings.local.json
