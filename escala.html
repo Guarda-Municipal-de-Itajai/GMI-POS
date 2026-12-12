@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#001A67">
+<title>GMI – Minha escala</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1626;--panel:#18223a;--ink:#eef2fb;--body:#c8d2ee;--muted:#9aa6c2;--line:#26304a;--soft:#2a3655}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.fig{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:800;line-height:1.1}
+.app{max-width:560px;margin:0 auto;padding:0 16px 32px}
+header{background:#001A67;color:#F4F3EE;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header .in{max-width:528px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:20px;margin:0}
+header small{display:block;color:#C9D0E0;font:13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font:600 16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#F2C200;color:#001A67;cursor:pointer}
+button.ghost{background:transparent;color:inherit;border:1px solid currentColor;min-height:40px;padding:0 12px;font-size:14px}
+button:focus-visible,input:focus-visible{outline:3px solid #F2C200;outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.card h2{font-size:19px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+/* tela de escolha */
+.pick h2{font-size:22px;margin:22px 0 4px}
+.search{width:100%;font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:48px;margin:12px 0}
+.names{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.names li+li{border-top:1px solid var(--line)}
+.names button{width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;color:var(--ink);border-radius:0;text-align:left;min-height:52px;font-weight:600}
+.names button span{font-weight:400;color:var(--muted);font-size:14px}
+/* agora */
+.now{background:#001A67;color:#F4F3EE;border:0}
+.now .lab{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#C9D0E0;font-weight:700}
+.now .fig{font-size:34px;color:#F2C200;margin:6px 0 4px}
+.now p{margin:0;color:#E3E7F0}
+.bar{height:8px;border-radius:99px;background:#2D3A8C;margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:#F2C200}
+.who{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.who b{font:400 26px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:block}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ink)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+dt{color:var(--muted);font-size:14px}
+dd{margin:0;font-weight:600}
+.rot{list-style:none;margin:0;padding:0}
+.rot li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center}
+.rot li:first-child{border-top:0}
+.rot .t{font-variant-numeric:tabular-nums;font-weight:700}
+.rot .k{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.d-brief{background:#B6BDCC}.d-af{background:#4FB3E8}.d-alm,.d-jan{background:#F08A3C}.d-desc{background:#F2C200}.d-esp{background:#7B5CC4}.d-rua{background:#2D3A8C}.d-fim{background:#001A67}
+.rot li.cur{background:color-mix(in srgb,#F2C200 18%,transparent);margin:0 -16px;padding-left:16px;padding-right:16px}
+/* calendário */
+.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.calh h2{margin:0;text-transform:capitalize}
+.calh button{min-width:44px;padding:0;background:var(--soft);color:var(--ink);font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--muted);font-weight:700;padding:4px 0}
+.cal button{min-height:44px;padding:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:600;position:relative}
+.cal button.p{background:#2D3A8C;color:#fff}
+.cal button.today{outline:2px solid #F2C200;outline-offset:-2px}
+.cal button.sel{box-shadow:0 0 0 3px var(--ink)}
+.cal button.x::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#C8202A}
+.cal button.p.x::after{background:#F2C200}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.daybox{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.daybox p{margin:0 0 4px}
+.foot{font-size:13px;color:var(--muted);margin-top:22px;line-height:1.5}
+.actions{display:grid;gap:10px;margin-top:14px}
+.actions button{width:100%}
+.team{font-size:15px;margin:0;padding-left:18px}
+.team li{margin:3px 0}
+.hide{display:none}
+header .in>div{flex:1}
+header .bt{display:flex;gap:6px}
+header .bt button{white-space:nowrap}
+header svg{flex:none}
+.modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}.box{background:var(--panel);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
+.box label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.box input,.adm input[type=file]{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px}
+.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:14px}
+.okmsg{color:#7ee2a8}
+.adm{border-color:#F2C200}
+.adm .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.adm .row>*{flex:1}
+button.sec{background:var(--soft);color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+ <div><h1>Minha escala</h1><small id="who">Guarda Municipal de Itajaí · 24x72 e 12x12x12x60</small></div>
+ <div class="bt"><a href="index.html" id="lnkVoltar"><button class="ghost" type="button">Voltar</button></a><button class="ghost hide" id="trocar" type="button">Trocar nome</button><button class="ghost hide" id="bOut" type="button">Sair</button></div>
+</div></header>
+<main class="app">
+ <div class="card hide" id="aviso"></div>
+ <div class="card adm hide" id="adm"></div>
+
+ <section id="pick" class="pick hide">
+  <h2>Quem é você?</h2>
+  <p class="muted small">Escolha o seu nome uma vez. O celular lembra da escolha.</p>
+  <input class="search" id="q" type="search" placeholder="Buscar nome" autocomplete="off" aria-label="Buscar nome">
+  <ul class="names" id="names"></ul>
+ </section>
+ <section id="me" class="hide">
+  <div class="who"><div><b id="nm"></b><span class="pill" id="tm"></span></div></div>
+  <div class="card now" id="now" aria-live="polite"></div>
+  <div class="card" id="next"></div>
+  <div class="card" id="rot"></div>
+  <div class="card" id="calc"></div>
+  <div class="card" id="ext"></div>
+  <div class="actions"><button type="button" id="ics">Adicionar à agenda do celular</button></div>
+  <p class="foot">Horários da escala híbrida (24x72 com 12x12x12x60), a partir de 1º de janeiro de 2027. Em caso de diferença, vale a escala oficial publicada pelo comando.</p>
+ </section>
+
+</main>
+
+<div class="modal on" id="mAuth"><div class="box">
+ <h2 style="margin:0">Minha escala – GMI</h2><p class="muted" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
+ <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
+ <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
+ <div class="err" id="lErr"></div>
+ <div class="row" style="margin-top:12px"><button id="bLogin" style="width:100%">Entrar</button></div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+<script>
+{
+const FB=GMI.iniciarFirebase();
+if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
+const {auth,db}=FB;
+const q=s=>document.querySelector(s);
+const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+let ME=null;
+const gestor=()=>ME&&["supervisao","central","comando"].includes(ME.role);
+const DOC=db.collection("config").doc("escala");
+
+/* ---- login (o mesmo do aplicativo) ---- */
+q("#bLogin").onclick=async()=>{q("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword(q("#lEmail").value.trim(),q("#lSenha").value)}catch(e){q("#lErr").textContent=GMI.erroAuth(e)}};
+q("#lSenha").onkeydown=e=>{if(e.key==="Enter")q("#bLogin").click()};
+q("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
+auth.onAuthStateChanged(async u=>{
+ if(!u){q("#mAuth").classList.add("on");return}
+ const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
+ ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
+ if(!ME||!["guarnicao","supervisao","central","comando"].includes(ME.role)){q("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");
+ if(gestor())q("#lnkVoltar").href="central.html";
+ q("#who").textContent=`${ME.nome} (${ME.matricula})`;
+ carregar();
+});
+
+/* ---- escala guardada no Firestore: config/escala, campo json (o Firestore não aceita listas dentro de listas) ---- */
+function validar(D){
+ if(!D||!Array.isArray(D.PAIRS)||D.PAIRS.length!==4||!Array.isArray(D.XT)||D.XT.length!==2)throw new Error("o arquivo precisa ter PAIRS (4 pares de equipes) e XT (2 equipes da 12x12x12x60)");
+ for(const p of D.PAIRS)for(const t of[p.a,p.b])if(!t||!t.n||!t.i||!Array.isArray(t.g))throw new Error("equipe sem nome, inspetor ou guarnições");
+ for(const t of D.XT)if(!t.n||!Array.isArray(t.g))throw new Error("equipe da 12x12x12x60 sem nome ou guarnições");
+ if(D.inicio&&!/^\d{4}-\d{2}-\d{2}$/.test(D.inicio))throw new Error("início deve ser AAAA-MM-DD");
+ return D;
+}
+const nomes=D=>D.PAIRS.reduce((s,p)=>s+2+p.a.g.flat().length+p.b.g.flat().length,0)+D.XT.reduce((s,t)=>s+t.g.flat().length,0);
+let META=null,ATUAL=null;
+async function carregar(){
+ let d;
+ try{d=await DOC.get()}catch(e){aviso(`Não foi possível ler a escala (${escH(e.code||e.message)}). ${gestor()?"Confira as regras do Firestore para config/escala (ver ESCALA.md).":"Procure a Central."}`);adm();return}
+ if(!d.exists){aviso("A Central ainda não publicou a escala.");adm();return}
+ META=d.data();
+ try{ATUAL=validar(JSON.parse(META.json))}catch(e){aviso("A escala publicada está com problema: "+escH(e.message)+". Procure a Central.");adm();return}
+ q("#aviso").classList.add("hide");
+ start(ATUAL,ME,db,gestor);adm();
+}
+function aviso(h){const a=q("#aviso");a.innerHTML=h;a.classList.remove("hide")}
+
+/* ---- área da Central: publicar a escala a partir de um arquivo .json ---- */
+function adm(){
+ if(!gestor())return;
+ const a=q("#adm");a.classList.remove("hide");
+ const quando=META&&META.atualizadoEm?new Date(META.atualizadoEm).toLocaleString("pt-BR"):null;
+ a.innerHTML=`<h2>Escala publicada (Central)</h2>
+ <p class="small muted" style="margin:0">${quando?`Atualizada em ${escH(quando)} por ${escH(META.atualizadoPor||"—")}. Início ${escH(ATUAL?ATUAL.inicio||"2027-01-01":"—")}, ${ATUAL?nomes(ATUAL):0} nomes.`:"Nenhuma escala publicada ainda."}</p>
+ <label class="small muted" for="fEsc" style="display:block;margin-top:10px">Publicar nova escala (arquivo .json com PAIRS e XT)</label>
+ <input type="file" id="fEsc" accept=".json,application/json">
+ <div class="row"><button type="button" id="bPub">Publicar para a tropa</button>${ATUAL?'<button type="button" class="sec" id="bBaixar">Baixar a escala atual</button>':""}</div>
+ <div class="err" id="aErr"></div>`;
+ q("#bPub").onclick=publicar;
+ if(ATUAL)q("#bBaixar").onclick=()=>{const b=new Blob([JSON.stringify(ATUAL,null,1)],{type:"application/json"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`escala-${ATUAL.inicio||"atual"}.json`;document.body.appendChild(l);l.click();l.remove()};
+}
+async function publicar(){
+ const e=q("#aErr");e.classList.remove("okmsg");
+ const f=q("#fEsc").files[0];if(!f){e.textContent="Escolha o arquivo .json da escala.";return}
+ let D;try{D=validar(JSON.parse(await f.text()))}catch(x){e.textContent="Arquivo inválido: "+x.message;return}
+ if(!confirm(`Publicar a escala com ${nomes(D)} nomes, a partir de ${D.inicio||"2027-01-01"}? Ela substitui a atual para todos.`))return;
+ e.textContent="Publicando…";
+ try{await DOC.set({json:JSON.stringify({inicio:D.inicio||"2027-01-01",descricao:D.descricao||"",PAIRS:D.PAIRS,XT:D.XT}),atualizadoEm:Date.now(),atualizadoPor:ME.nome||ME.email||""});
+  e.classList.add("okmsg");e.textContent="Escala publicada. Recarregando…";setTimeout(()=>location.reload(),800)}
+ catch(x){e.textContent=`Não foi possível publicar (${x.code||x.message}). Confira as regras do Firestore (ver ESCALA.md).`}
+}
+}
+
+/* ================= lógica da escala (a mesma do simulador e do app Minha Escala GM) ================= */
+function start(D,ME,db,gestor){
+const PAIRS=D.PAIRS,XT=D.XT;
+const M=(h,m=0)=>((h<6?h+24:h)-6)*60+m; /* minutos a partir das 06h do dia do plantão */
+/* 24x72: GU-1 e GU-2 entram às 06h, GU-3 e GU-4 às 08h; a GU-3 é a especializada (até 19h, depois rádio patrulha) */
+const SCH={
+ g1:[[M(6),M(6,15),"brief"],[M(8,15),M(9,45),"af"],[M(11,30),M(12,30),"alm"],[M(20,30),M(21,15),"jan"],[M(23),M(2),"desc"]],
+ g2:[[M(6),M(6,15),"brief"],[M(9,45),M(11,15),"af"],[M(12,30),M(13,30),"alm"],[M(21,15),M(22),"jan"],[M(3),1440,"desc"]],
+ g3:[[M(8),M(8,15),"brief"],[M(13,30),M(14,30),"alm"],[M(15,30),M(17),"af"],[M(19),M(19,45),"jan"],[M(22),M(1),"desc"]],
+ g4:[[M(8),M(8,15),"brief"],[M(14,30),M(15,30),"alm"],[M(17),M(18,30),"af"],[M(19,45),M(20,30),"jan"],[M(22),M(1),"desc"]],
+ i8:[[M(6),M(6,15),"brief"],[M(8,15),M(9,45),"af"],[M(11,30),M(12,30),"alm"],[M(20,30),M(21,15),"jan"],[M(23),M(2),"desc"]],
+ i11:[[M(8),M(8,15),"brief"],[M(13,30),M(14,30),"alm"],[M(15,30),M(17),"af"],[M(19),M(19,45),"jan"],[M(3),1440,"desc"]]};
+/* 12x12x12x60, 13h à 01h: ECHO nos dias de ALPHA e BRAVO, FOX nos de CHARLIE e DELTA.
+   1º (A) e 2º (B) plantão da dupla de dias; treino uma vez a cada dois plantões; 1h de descanso e refeição */
+const X12={A:[[[M(13),M(14,30),"af"],[M(16),M(17),"desc"]],[[M(14,30),M(16),"af"],[M(17),M(18),"desc"]],[[M(18),M(19),"desc"]]],
+           B:[[[M(16),M(17),"desc"]],[[M(17),M(18),"desc"]],[[M(13),M(14,30),"af"],[M(18),M(19),"desc"]]]};
+const KL={af:"Atividade física",brief:"Briefing",alm:"Almoço",jan:"Janta",desc:"Descanso",rua:"Na rua",esp:"Especializada"};
+const WD=["domingo","segunda","terça","quarta","quinta","sexta","sábado"],WS=["D","S","T","Q","Q","S","S"];
+const MO=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const BASE=(([y,m,d])=>Date.UTC(y,m-1,d))((D.inicio||"2027-01-01").split("-").map(Number));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const hm=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mi=m%60;return String(h).padStart(2,"0")+"h"+(mi?String(mi).padStart(2,"0"):"")};
+const md=n=>((n%4)+4)%4;
+const dayN=(y,m,d)=>Math.round((Date.UTC(y,m,d)-BASE)/864e5);
+const ymd=n=>{const t=new Date(BASE+n*864e5);return[t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()]};
+const wd=n=>{const[y,m,d]=ymd(n);return new Date(Date.UTC(y,m,d)).getUTCDay()};
+const fmt=n=>{const[,m,d]=ymd(n);return `${WD[wd(n)]}, ${d}/${m+1}`};
+const fmts=n=>{const[,m,d]=ymd(n);return `${d}/${m+1}`};
+const xOf=n=>XT[md(n)<2?0:1];
+const phase=n=>md(n)%2===0?"A":"B";
+
+/* hora extra: a noite que começa às 23h do dia n é feita por 4 GMs do par de equipes do dia n-2, em rodízio;
+   a ECHO entra no rodízio do par ALPHA/GOLF e a FOX no do par CHARLIE/INDIA */
+const GROUPS=PAIRS.map((p,i)=>{const L=[...p.a.g.flat(),...p.b.g.flat(),p.a.i+" (Insp.)",p.b.i+" (Insp.)"];return i===0?L.concat(XT[0].g.flat()):i===2?L.concat(XT[1].g.flat()):L});
+const XC=[];const ptr=[0,0,0,0];
+function extraOf(n){if(n<0)return null;while(XC.length<=n){const d=XC.length,g=md(d-2),L=GROUPS[g];XC.push({g,pick:[0,1,2,3].map(i=>L[(ptr[g]+i)%L.length].replace(" (Insp.)",""))});ptr[g]+=4}return XC[n]}
+
+/* quem é quem */
+const PEOPLE=[];
+PAIRS.forEach((p,pi)=>{[[p.a,6],[p.b,8]].forEach(([t,ent])=>{
+ PEOPLE.push({nm:t.i,kind:24,pi,t,ent,insp:true,s:ent===6?SCH.i8:SCH.i11,k:"Inspetor"});
+ t.g.forEach((g,gi)=>{const k=ent===6?gi+1:gi+3;g.forEach(x=>PEOPLE.push({nm:x,kind:24,pi,t,ent,s:SCH["g"+k],k:"GU-"+k,mates:g.filter(y=>y!==x),esp:(ent===8&&gi===0)?p.esp:null}))})})});
+XT.forEach((t,xi)=>t.g.forEach((g,gi)=>g.forEach(x=>PEOPLE.push({nm:x,kind:12,xi,t,gi,k:g.length>2?"Reforçada":"GU "+(gi+1),mates:g.filter(y=>y!==x)}))));
+PEOPLE.sort((a,b)=>a.nm.localeCompare(b.nm,"pt"));
+
+/* regras por pessoa (minutos absolutos desde 1/1/2027 00h) */
+const isDay=(p,n)=>n>=0&&(p.kind===24?md(n)===p.pi:(md(n)<2?0:1)===p.xi);
+const span=(p,E)=>p.kind===24?[E*1440+p.ent*60,(E+1)*1440+p.ent*60]:[E*1440+780,E*1440+1500];
+const sched=(p,E)=>p.kind===24?p.s:X12[phase(E)][p.gi];
+const startH=p=>p.kind===24?hm(p.ent*60):"13h", endH=p=>p.kind===24?hm(p.ent*60):"01h";
+const lab=(p,k)=>p.kind===12&&k==="desc"?"Descanso e refeição":KL[k];
+const regime=p=>p.kind===24?"24x72":"12x12x12x60";
+function plantaoAt(p,abs){const d=Math.floor(abs/1440);for(const E of[d-1,d]){if(!isDay(p,E))continue;const[a,b]=span(p,E);if(abs>=a&&abs<b)return E}return null}
+function nextPlantao(p,abs){let E=Math.max(0,Math.floor(abs/1440)-1);while(!isDay(p,E)||span(p,E)[0]<abs)E++;return E}
+function act(p,E,t){for(const[a,b,k]of sched(p,E))if(t>=a&&t<b)return{k,until:b};if(p.esp&&t<M(19))return{k:"esp",until:M(19)};return{k:"rua",until:null}}
+const extraNight=(p,n)=>n>=0&&extraOf(n).pick.includes(p.nm);
+function extraAt(p,abs){const d=Math.floor(abs/1440);for(const n of[d-1,d]){const a=n*1440+1380;if(abs>=a&&abs<a+480&&extraNight(p,n))return n}return null}
+function nextExtra(p,abs,lim=120){let n=Math.max(0,Math.floor(abs/1440)-1);for(let i=0;i<lim;i++,n++)if(extraNight(p,n)&&n*1440+1380+480>abs)return n;return null}
+function nextDays(p,E,k){const L=[];let n=E+1;while(L.length<k){if(isDay(p,n))L.push(n);n++}return L}
+function nowAbs(){const d=new Date();return dayN(d.getFullYear(),d.getMonth(),d.getDate())*1440+d.getHours()*60+d.getMinutes()}
+function until(mins){mins=Math.max(0,Math.round(mins));const d=Math.floor(mins/1440),h=Math.floor(mins%1440/60),m=mins%60;if(d)return `${d} dia${d>1?"s":""} e ${h}h`;if(h)return `${h}h${m?String(m).padStart(2,"0"):""}`;return `${m} min`}
+
+/* ===== estado da tela ===== */
+const KEY="minhaEscalaGM."+ME.uid;let me=null,view=null,selDay=null;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");me=PEOPLE.find(x=>x.nm===(ME.escalaNome||s.nm))||null}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({nm:me?me.nm:null}))}catch(e){}if(me&&!ME.escalaNome&&!gestor())db.collection("users").doc(ME.uid).set({escalaNome:me.nm},{merge:true}).then(()=>{ME.escalaNome=me.nm;render()}).catch(()=>{})}
+const fold=s=>s.toLocaleLowerCase("pt").normalize("NFD").replace(/\p{M}/gu,"");
+
+function renderNames(){const q=fold($("q").value.trim());
+ $("names").innerHTML=PEOPLE.filter(x=>!q||fold(x.nm).includes(q)).map(x=>`<li><button type="button" data-nm="${esc(x.nm)}">${esc(x.nm)}<span>${esc(x.t.n)}${x.insp?" · inspetor":""}${x.kind===12?" · 12x12x12x60":""}</span></button></li>`).join("")||`<li class="muted" style="padding:14px">Nenhum nome encontrado.</li>`}
+
+function renderNow(abs){const p=me;let h="";
+ const E=plantaoAt(p,abs),xn=extraAt(p,abs);
+ if(E!==null){const[a,b]=span(p,E),t=abs-(E*1440+360),s=act(p,E,t);
+  const pct=((abs-a)/(b-a)*100).toFixed(1);
+  const sub=s.until!==null?`até ${hm(s.until+360)}`:(()=>{const nx=sched(p,E).find(([x])=>x>t);return nx?`próxima pausa: ${lab(p,nx[2]).toLowerCase()} às ${hm(nx[0]+360)}`:""})();
+  const L=p.insp&&s.k==="rua"?"Supervisão":s.k==="esp"?p.esp:lab(p,s.k);
+  h=`<div class="lab">De serviço agora</div><div class="fig">${esc(L)}</div><p>${esc(sub)}</p><p class="small" style="color:#C9D0E0;margin-top:8px">Plantão termina às ${endH(p)} de ${fmt(E+1)}, em ${until(b-abs)}.</p><div class="bar" role="img" aria-label="${pct}% do plantão cumprido"><i style="width:${pct}%"></i></div>`}
+ else if(xn!==null){h=`<div class="lab">Agora</div><div class="fig">Hora extra</div><p>Das 23h às 07h. Termina às 07h de ${fmt(xn+1)}, em ${until((xn+1)*1440+420-abs)}.</p>`}
+ else{const N=nextPlantao(p,abs),a=span(p,N)[0];
+  h=`<div class="lab">${abs<0?"A escala começa em 1º de janeiro":"De folga"}</div><div class="fig">${until(a-abs)}</div><p>até o próximo plantão: ${esc(fmt(N))}, às ${startH(p)}.</p>`;
+  const x=nextExtra(p,abs,8);if(x!==null&&x*1440+1380<a)h+=`<p class="small" style="color:#FFC20E;margin-top:8px">Antes disso, hora extra na noite de ${esc(fmt(x))}, das 23h às 07h.</p>`}
+ $("now").innerHTML=h}
+
+function renderNext(abs){const p=me;
+ const cur=plantaoAt(p,abs),N=cur!==null?cur:nextPlantao(p,abs);
+ let dl=`<dt>Entrada</dt><dd>${esc(fmt(N))}, ${startH(p)}</dd><dt>Saída</dt><dd>${esc(fmt(N+1))}, ${endH(p)}</dd>`;
+ let after;
+ if(p.kind===24){const P=PAIRS[p.pi],other=p.ent===6?P.b:P.a,x=xOf(N);
+  dl+=`<dt>Equipe</dt><dd>${esc(p.t.n)} · inspetor ${esc(p.t.i)}</dd>`;
+  dl+=p.insp?`<dt>Função</dt><dd>Inspetor da equipe</dd>`:`<dt>Guarnição</dt><dd>${esc(p.k)} com ${esc(p.mates.join(" e "))}</dd>`;
+  if(p.esp)dl+=`<dt>Especializada</dt><dd>${esc(p.esp)} até 19h, depois rádio patrulha</dd>`;
+  dl+=`<dt>No mesmo dia</dt><dd>Equipe ${esc(other.n)}, entrada às ${p.ent===6?"08h":"06h"}, e ${esc(x.n)} (12x12x12x60) das 13h à 01h</dd>`;
+  after=`Depois: ${[1,2,3].map(i=>fmts(N+4*i)).join(", ")} (um plantão a cada 4 dias).`}
+ else{dl+=`<dt>Equipe</dt><dd>${esc(p.t.n)} · 12x12x12x60</dd><dt>Guarnição</dt><dd>${esc(p.k)} com ${esc(p.mates.join(" e "))}</dd><dt>Plantão</dt><dd>${phase(N)==="A"?"1º":"2º"} da dupla de dias</dd>`;
+  after=`Depois: ${nextDays(p,N,3).map(fmts).join(", ")} (dois plantões seguidos e dois dias de folga).`}
+ $("next").innerHTML=`<h2>${cur!==null?"Plantão atual":"Próximo plantão"}</h2><dl>${dl}</dl><p class="small muted" style="margin:10px 0 0">${esc(after)}</p>`}
+
+function renderRot(abs){const p=me;
+ const cur=plantaoAt(p,abs),E=cur!==null?cur:nextPlantao(p,abs),t=cur!==null?abs-(E*1440+360):-1;
+ const S=sched(p,E);const entry=p.kind===24?p.ent*60-360:M(13),exit=p.kind===24?(p.ent===6?1440:1560):M(1);
+ const items=[[entry,null,"ent"],...S];
+ if(p.esp)items.push([M(8,15),M(19),"esp"]);
+ items.sort((a,b)=>a[0]-b[0]);items.push([exit,null,"fim"]);
+ const li=items.map(([a,b,k])=>{const nm=k==="ent"?"Entrada":k==="fim"?"Saída":k==="esp"?p.esp+" (depois RP)":lab(p,k);const c=t>=0&&b!==null&&t>=a&&t<b&&k!=="esp";
+  return `<li class="${c?"cur":""}"><span class="t">${hm(a+360)}${b!==null?" às "+hm(b+360):""}</span><span class="k"><i class="dot d-${k==="ent"?"rua":k}"></i>${esc(nm)}${c?" · agora":""}</span></li>`}).join("");
+ const note=p.kind===24?`Fora destes horários, ${p.insp?"supervisão":"rua"}. É igual em todos os seus plantões.`:`Plantão de ${fmts(E)}, ${phase(E)==="A"?"1º":"2º"} da dupla. Fora destes horários, rua. A atividade física é em um dos dois plantões; a rotina muda entre o 1º e o 2º.`;
+ $("rot").innerHTML=`<h2>Rotina do plantão</h2><p class="small muted" style="margin:0 0 6px">${esc(note)}</p><ul class="rot">${li}</ul>`}
+
+function renderCal(abs){const p=me;const[y,m]=view;
+ const first=new Date(Date.UTC(y,m,1)).getUTCDay(),days=new Date(Date.UTC(y,m+1,0)).getUTCDate(),today=Math.floor(abs/1440);
+ let g=WS.map(x=>`<div class="wd">${x}</div>`).join("")+"<div></div>".repeat(first);
+ for(let d=1;d<=days;d++){const n=dayN(y,m,d);const pl=isDay(p,n),x=extraNight(p,n);
+  const al=`${d} de ${MO[m]}${pl?", plantão":""}${x?", hora extra à noite":""}`;
+  g+=`<button type="button" data-n="${n}" class="${pl?"p":""} ${x?"x":""} ${n===today?"today":""} ${n===selDay?"sel":""}" aria-label="${al}">${d}</button>`}
+ let box="";if(selDay!==null){const n=selDay,pl=isDay(p,n),pv=isDay(p,n-1),x=extraNight(p,n);const L=[];
+  if(pv)L.push(`Saída do plantão às ${endH(p)}.`);
+  if(pl)L.push(`Plantão: entra às ${startH(p)}, sai às ${endH(p)} do dia ${fmts(n+1)}.`);
+  if(x){const o=extraOf(n).pick.filter(z=>z!==p.nm);L.push(`Hora extra das 23h às 07h, com ${o.join(", ")}.`)}
+  if(!L.length)L.push("Folga.");
+  box=`<div class="daybox"><p><b>${esc(fmt(n))}</b></p>${L.map(s=>`<p>${esc(s)}</p>`).join("")}</div>`}
+ $("calc").innerHTML=`<div class="calh"><button type="button" id="prev" aria-label="Mês anterior">‹</button><h2>${MO[m]} ${y}</h2><button type="button" id="nxt" aria-label="Próximo mês">›</button></div><div class="cal" id="cal">${g}</div><div class="leg"><span><i style="background:#2D3A8C"></i>Plantão</span><span><i style="background:#C8202A;border-radius:50%"></i>Hora extra (23h às 07h)</span><span><i style="outline:2px solid #FFC20E;outline-offset:-2px"></i>Hoje</span></div>${box}`}
+
+function renderExt(){const p=me;const[y,m]=view,days=new Date(Date.UTC(y,m+1,0)).getUTCDate();const L=[];
+ for(let d=1;d<=days;d++){const n=dayN(y,m,d);if(extraNight(p,n))L.push(n)}
+ $("ext").innerHTML=`<h2>Hora extra em ${MO[m]}</h2>`+(L.length?`<ul class="rot">${L.map(n=>`<li><span class="t">${fmts(n)}</span><span class="k"><i class="dot" style="background:#C8202A"></i>${esc(WD[wd(n)])}, 23h às 07h</span></li>`).join("")}</ul><p class="small muted" style="margin:8px 0 0">${L.length*8}h no mês, de 60h permitidas.</p>`:`<p class="muted" style="margin:0">Nenhuma noite de hora extra neste mês.</p>`)}
+
+function render(){const abs=nowAbs();
+ $("pick").classList.toggle("hide",!!me);$("me").classList.toggle("hide",!me);$("trocar").classList.toggle("hide",!me||(!!ME.escalaNome&&!gestor()));
+ if(!me){renderNames();return}
+ if(!view){const n=Math.max(0,Math.floor(abs/1440));const[y,m]=ymd(n);view=[y,m]}
+ $("nm").textContent=me.nm;$("tm").textContent=me.kind===24?`${me.t.n} · 24x72 · entrada ${startH(me)}${me.insp?" · inspetor":""}`:`${me.t.n} · 12x12x12x60 · 13h à 01h`;
+ renderNow(abs);renderNext(abs);renderRot(abs);renderCal(abs);renderExt()}
+
+/* agenda do celular (.ics) com os próximos 6 meses */
+function ics(){const p=me,abs=nowAbs(),start=Math.max(0,Math.floor(abs/1440)-1),end=start+183;
+ const dt=m=>{const n=Math.floor(m/1440),r=m-n*1440;const[y,mo,d]=ymd(n);return `${y}${String(mo+1).padStart(2,"0")}${String(d).padStart(2,"0")}T${String(Math.floor(r/60)).padStart(2,"0")}${String(r%60).padStart(2,"0")}00`};
+ const stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ const ev=[];const add=(uid,a,b,sum,desc)=>ev.push(["BEGIN:VEVENT",`UID:${uid}@minha-escala-gm`,`DTSTAMP:${stamp}`,`DTSTART;TZID=America/Sao_Paulo:${dt(a)}`,`DTEND;TZID=America/Sao_Paulo:${dt(b)}`,`SUMMARY:${sum}`,`DESCRIPTION:${desc}`,"END:VEVENT"].join("\r\n"));
+ for(let n=start;n<end;n++){
+  if(isDay(p,n)){const[a,b]=span(p,n);add(`p${n}-${p.nm}`,a,b,`Plantão GM · ${p.t.n} (${regime(p)})`,`${p.insp?"Inspetor":p.k+" com "+p.mates.join(" e ")}. ${sched(p,n).map(([x,y,k])=>lab(p,k)+" "+hm(x+360)+"-"+hm(y+360)).join(", ")}`)}
+  if(extraNight(p,n))add(`x${n}-${p.nm}`,n*1440+1380,n*1440+1860,"Hora extra GM",`23h às 07h com ${extraOf(n).pick.filter(z=>z!==p.nm).join(", ")}`)}
+ const txt=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Minha Escala GM//PT-BR","CALSCALE:GREGORIAN","BEGIN:VTIMEZONE","TZID:America/Sao_Paulo","BEGIN:STANDARD","DTSTART:19700101T000000","TZOFFSETFROM:-0300","TZOFFSETTO:-0300","TZNAME:-03","END:STANDARD","END:VTIMEZONE",...ev,"END:VCALENDAR"].join("\r\n");
+ const fn=`escala-${fold(p.nm)}.ics`;
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}
+
+$("q").addEventListener("input",renderNames);
+$("names").addEventListener("click",e=>{const b=e.target.closest("button[data-nm]");if(!b)return;me=PEOPLE.find(x=>x.nm===b.dataset.nm);view=null;selDay=null;save();render();scrollTo(0,0)});
+$("trocar").addEventListener("click",()=>{me=null;save();$("q").value="";render()});
+$("me").addEventListener("click",e=>{
+ if(e.target.closest("#prev")){let[y,m]=view;m--;if(m<0){m=11;y--}view=[y,m];render();return}
+ if(e.target.closest("#nxt")){let[y,m]=view;m++;if(m>11){m=0;y++}view=[y,m];render();return}
+ const b=e.target.closest("#cal button[data-n]");if(b){const n=+b.dataset.n;selDay=selDay===n?null:n;render()}});
+$("ics").addEventListener("click",ics);
+render();clearInterval(window._escT);window._escT=setInterval(()=>{if(me){const a=nowAbs();renderNow(a);renderRot(a)}},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+}
+</script>
+</body>
+</html>

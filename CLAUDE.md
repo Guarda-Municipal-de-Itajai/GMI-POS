@@ -1,0 +1,44 @@
+# GMI-POS – aplicativo da Guarda Municipal de Itajaí
+
+Leia este arquivo inteiro antes de mexer. Responda sempre em português.
+
+Projeto mantido por **duas pessoas, cada uma com o seu Claude**: Carlos Eduardo (dono do repositório e do Firebase) e João. As duas podem modificar o app livremente, seguindo as regras abaixo.
+
+## O que é
+
+Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itajai.github.io/GMI-POS/), com login e banco no Firebase (projeto `gmi-pos`: Auth por e-mail e senha, Firestore). Não há build: o que está na branch `main` é o que está no ar.
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` | App da viatura: início de turno, POs da OS 135/2026, GPS e trilha, missões, boletim, normas, cobertura e relatório |
+| `central.html` | Central de Operações: ao vivo, guarnições do dia, planejamento, documentos, cadastros e estatísticas |
+| `instrucao.html` | Instruções 2027: calendário, área do instrutor e avaliações |
+| `escala.html` | Minha escala: horários de cada guarda na escala híbrida 24x72 com 12x12x12x60 (ver `ESCALA.md`) |
+| `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |
+| `dados.js` | Pontos de Observação por setor |
+| `config.js` | Identificação do projeto Firebase (pública; a proteção vem do login e das regras) |
+
+Perfis em `users/{uid}.role`: `pendente`, `guarnicao`, `supervisao`, `central`, `comando`.
+
+## Privacidade (o repositório é público)
+
+- **Nunca** pôr no repositório nomes de guardas, a escala, matrículas, e-mails, telefones, dados de ocorrências, vítimas, suspeitos ou adolescentes. Esses dados ficam no Firestore, atrás do login.
+- A escala vai pela página (`escala.html`, área da Central), a partir de um `.json` guardado fora do repositório. O `.gitignore` bloqueia `escala*.json`.
+- Antes de cada commit, confira o diff procurando nomes.
+
+## Trabalhando em dois
+
+1. **Sempre começar com `git pull`.** Ao terminar, faça commit e `git push`. Não suba arquivos pelo site do GitHub enquanto houver mudanças locais sem push.
+2. **Mudança grande:** crie uma branch e abra um pull request, para o outro ver antes. Correção pequena pode ir direto na `main`.
+3. **Nunca forçar push** (`git push --force`) nem reescrever o histórico da `main`.
+4. **Avise no WhatsApp** quando for mexer em `central.html` ou `index.html` por muito tempo, para evitar conflito no mesmo arquivo.
+5. **Regras do Firestore e configurações do Firebase:** quem tiver acesso ao console muda, e conta para o outro o que mudou.
+6. **Teste antes do push.** A `main` vai direto para o ar e é usada pelas viaturas em serviço.
+7. **Não apagar** coleções do Firestore, usuários ou arquivos sem combinar.
+
+## Escala (`escala.html`)
+
+- **De onde vem a lógica:** é a mesma do simulador e do app "Minha Escala GM", que estão na pasta do projeto da escala (`~/Escala-GM-Itajai`, fora deste repositório).
+- **Como a página é gerada:** a partir de `../app-escala/index.html`, por `../gerar_escala_html.py` (rode `python3 gerar_escala_html.py` na pasta do projeto da escala). Se mudar a lógica aqui direto, avise para o app antigo e o simulador serem atualizados também.
+- **Mudar a escala** (equipes, duplas, horários, quem entra ou sai) é decisão do comando: o Claude propõe e não aplica sozinho.
+- **Duplas que nunca se separam:** a lista está no `CLAUDE.md` do projeto da escala.
