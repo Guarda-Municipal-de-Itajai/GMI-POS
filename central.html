@@ -72,7 +72,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div id="map"></div>
   <div id="side">
     <div class="tabs">
-      <button data-t="vivo" class="on">Ao vivo</button><button data-t="st">Status VTRs <span id="nAlert"></span></button><button data-t="pos">POs</button><button data-t="gu">Guarnições</button><button data-t="plan">Planejamento</button>
+      <button data-t="vivo" class="on">Ao vivo</button><button data-t="st">Status VTRs <span id="nAlert"></span></button><button data-t="pos">POs</button><button data-t="gu">Guarnições</button><button data-t="plan">Planejamento</button><button data-t="os">Ordens de serviço</button>
       <button data-t="bol">Boletim</button><button data-t="doc">Normas</button><button data-t="cad" id="tabCad" hidden>Cadastros <span id="nPend"></span></button><button data-t="hist">Histórico</button><button data-t="est" id="tabEst" hidden>Estatísticas</button>
     </div>
     <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div><h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
@@ -123,6 +123,8 @@ h3{margin:12px 0 4px;font-size:15px}
       </div>
       <div id="pList"></div>
     </section>
+
+    <section id="t-os" hidden></section>
 
     <section id="t-bol" hidden>
       <div class="g2"><div><label for="bData">Data do boletim</label><input id="bData" type="date"></div><div><label for="bNum">Número</label><input id="bNum" placeholder="Ex.: 001/2027"></div></div>
@@ -177,6 +179,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="comum.js"></script>
+<script src="ordens.js"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -211,9 +214,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- tabs ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","bol","doc","cad","hist","est"].forEach(k=>$("#t-"+k).hidden=k!==tab);
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","bol","doc","cad","hist","est"].forEach(k=>$("#t-"+k).hidden=k!==tab);
  histLayer.clearLayers();if(tab!=="est")estLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs()};
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
@@ -236,6 +239,7 @@ function iniciar(){
  setInterval(renderVtrs,30000);
  for(const k of ["hData","pData","bData","dData","gData","eDe","eAte"])$("#"+k).value=hoje();
  iniciarGu();iniciarStatus();
+ if(window.GMI_OS)GMI_OS.iniciar({db,L,map,ME}); // ordens de serviço: cadastro e distribuição automática (ordens.js)
  $("#hData").onchange=loadHist;
  $("#mPto").innerHTML='<option value="">ou escolher ponto cadastrado…</option>'+Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${p[0]}">${p[0]} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("");
  ouvirPlan();
