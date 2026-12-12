@@ -7,7 +7,6 @@
    app da viatura já mostra). Ver ORDENS.md.
    ===================================================================== */
 window.GMI_OS = (function () {
-  const PODE = ["supervisao", "central", "comando"];              // Supervisores, Central (coordenação) e Adm (administrador/diretores)
   const AREA_SETOR = { "Setor 1": "centro", "Setor 2": "cordeiros", "Setor 3": "saovicente" };
   const OPERACIONAIS = ["Rádio Patrulha", "Reforçada", "Guarda Ambiental", "Escola Guardada", "Guardiã Delas"];
   const TIPO_ITEM = { unico: "PO (1 no período)", hora: "PO a cada hora", fixo: "PO fixo (permanência)", ronda: "Ronda (pontos em sequência)" };
@@ -103,7 +102,9 @@ window.GMI_OS = (function () {
 
   /* ---------- tela da Central ---------- */
   let C = null, ORD = [], GUH = [], TUR = [], MISH = [], edit = null, itens = [], pickIdx = null, prevLayer = null, timer = null, ultimo = "";
-  const pode = () => C && C.ME && PODE.includes(C.ME.role);
+  const pode = () => C && GMI.pode(C.ME, "ordens");
+  /* só edita ou suspende a OS quem está no mesmo nível de quem a criou ou acima */
+  const podeOS = o => pode() && (o.criadoNivel == null || GMI.nivel(C.ME.role) <= o.criadoNivel);
 
   function iniciar(ctx) {
     C = ctx; const { db, L, map } = C;
@@ -153,7 +154,7 @@ window.GMI_OS = (function () {
       <td>${o.inicio ? GMI.dataBR(o.inicio) : "—"} a ${o.fim ? GMI.dataBR(o.fim) : "—"}<br><span class="mut">${(o.dias && o.dias.length && o.dias.length < 7) ? o.dias.map(d => DIAS[d]).join(", ") : "todos os dias"}</span></td>
       <td>${(o.itens || []).length}<br><span class="mut">${(o.itens || []).reduce((a, it) => a + (it.pontos || []).length, 0)} ponto(s)</span></td>
       <td><span class="badge" style="background:${o.status === "ativa" ? (vigente(o, hoje) ? "var(--ok)" : "var(--run)") : "#555"}">${o.status === "ativa" ? (vigente(o, hoje) ? "Em vigor hoje" : "Ativa") : o.status === "suspensa" ? "Suspensa" : "Encerrada"}</span></td>
-      <td>${pode() ? `<button class="sm" data-osed="${o.id}">Editar</button><br><button class="sm" data-osst="${o.id}" style="margin-top:4px">${o.status === "ativa" ? "Suspender" : "Reativar"}</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+      <td>${podeOS(o) ? `<button class="sm" data-osed="${o.id}">Editar</button><br><button class="sm" data-osst="${o.id}" style="margin-top:4px">${o.status === "ativa" ? "Suspender" : "Reativar"}</button>` : ""}</td></tr>`).join("")}</tbody></table>`
       : `<p class="mut">Nenhuma ordem de serviço cadastrada.</p>`;
   }
   function esqueleto() {
@@ -258,12 +259,12 @@ window.GMI_OS = (function () {
     err.textContent = "Salvando…"; $("osSalvar").disabled = true;
     try {
       if (edit) await C.db.collection("ordens").doc(edit).set({ ...o, alteradoPor: C.ME.nome, alteradoEm: Date.now() }, { merge: true });
-      else await C.db.collection("ordens").doc().set({ ...o, status: "ativa", criadoPor: C.ME.nome, criadoUid: C.ME.uid, criadoEm: Date.now() });
+      else await C.db.collection("ordens").doc().set({ ...o, status: "ativa", criadoPor: C.ME.nome, criadoUid: C.ME.uid, criadoNivel: GMI.nivel(C.ME.role), criadoEm: Date.now() });
       $("osForm").hidden = true; pickIdx = null; err.textContent = "";
       document.getElementById("osStatus").textContent = "OS salva. Distribuindo…";
     } catch (e) { err.textContent = "Erro ao salvar: " + (e.code || e.message) + ". Confira as regras do Firestore (ver ORDENS.md)."; }
     $("osSalvar").disabled = false;
   }
 
-  return { iniciar, render, planejar, vigente, candidatas, PODE };
+  return { iniciar, render, planejar, vigente, candidatas };
 })();

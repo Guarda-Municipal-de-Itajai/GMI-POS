@@ -2,7 +2,7 @@
 
 Página do GMI-POS onde cada guarda vê os próprios horários da escala híbrida (24x72 com 12x12x12x60): o que está fazendo agora, o próximo plantão, a rotina de pausas, o calendário do mês e as noites de hora extra. Também exporta os plantões para a agenda do celular (.ics).
 
-- **Login:** o mesmo do aplicativo (`users`, papéis `guarnicao`, `supervisao`, `central` e `comando`).
+- **Login:** o mesmo do aplicativo. Quem publica a escala é definido pela hierarquia (ver `HIERARQUIA.md`).
 - **Botões:** "Minha escala" na tela de início de turno (`index.html`) e "Escala" no topo da Central (`central.html`).
 
 ## Onde ficam os nomes
@@ -24,7 +24,7 @@ Página do GMI-POS onde cada guarda vê os próprios horários da escala híbrid
 1. Se o cadastro em `users/{uid}` tiver o campo `escalaNome`, a página abre direto nesse nome e o guarda não pode trocar.
 2. Se não tiver, o guarda escolhe o nome uma vez na lista. A página tenta gravar `escalaNome` no cadastro dele; se as regras não deixarem, a escolha fica só no celular.
 
-Gestores (Supervisão, Central e Comando) podem ver a escala de qualquer guarda pelo botão "Trocar nome".
+Gestores (níveis 1 a 4 da hierarquia) podem ver a escala de qualquer guarda pelo botão "Trocar nome".
 
 ## Regras do Firestore
 
@@ -38,10 +38,7 @@ Opcional: o próprio guarda grava `escalaNome` no seu cadastro.
 Se as regras atuais já cobrem `config/{doc}` dessa forma (a página de Instruções usa `config/instrucao`), não é preciso mudar nada. Se não cobrem, este é um modelo para juntar às regras existentes no console do Firebase (projeto `gmi-pos`, Firestore, Regras). **Não substitua as regras inteiras: junte só o que faltar.**
 
 ```
-function perfil() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
-function aprovado() { return request.auth != null && perfil() in ['guarnicao','supervisao','central','comando']; }
-function gestor() { return request.auth != null && perfil() in ['supervisao','central','comando']; }
-
+// aprovado() e gestor(): ver HIERARQUIA.md
 match /config/escala {
   allow read: if aprovado();
   allow write: if gestor();

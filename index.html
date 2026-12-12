@@ -212,7 +212,7 @@ async function checkPerfil(user){
  try{const d=await db.collection("users").doc(user.uid).get();U=d.exists?{uid:user.uid,...d.data()}:null}catch(e){U=null}
  if(!U){completarCadastro();if(!$("#cErr").textContent)$("#cErr").textContent="Seu login existe, mas o cadastro não foi concluído. Informe nome e matrícula e toque no botão para enviar.";return}
  if(U.role==="pendente"){show("aWait");$("#waitTxt").textContent=`Olá, ${U.nome}. Seu cadastro foi enviado e aguarda aprovação da Central.`;return}
- if(!["guarnicao","supervisao","central","comando"].includes(U.role)){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
+ if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
  $("#mAuth").classList.remove("on");
  ouvirBoletim();ouvirDocs();
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps()}
@@ -412,7 +412,7 @@ const TIPOS={NGA:"Normas Gerais de Ação (NGA)",OS:"Ordens de Serviço",POP:"Pr
 let DOCS=[],docSub=null,docBusca="",docRev=false;
 function ouvirDocs(){
  if(docSub)return;
- const q=["supervisao","central","comando"].includes(U.role)?db.collection("documentos"):db.collection("documentos").where("publico","==","todos");
+ const q=GMI.pode(U,"docsRestritos")?db.collection("documentos"):db.collection("documentos").where("publico","==","todos");
  docSub=q.onSnapshot(sn=>{DOCS=sn.docs.map(x=>({id:x.id,...x.data()}));if(tab==="doc")renderDocs();if($("#mDoc").classList.contains("on"))$("#docBody").innerHTML=docsHTML()},()=>{});
 }
 function docsHTML(){
