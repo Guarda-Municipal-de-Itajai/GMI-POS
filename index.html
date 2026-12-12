@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#001A67">
+<title>GMI – Pontos de Observação (OS 135)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:10px;padding:12px 14px;min-height:44px;font-weight:600;cursor:pointer;background:#2a3655;color:var(--ink)}
+button.pri{background:var(--gold);color:#111}button.ok{background:var(--ok);color:#fff}button.no{background:var(--no);color:#fff}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--navy)}
+header b{font-size:15px}header small{display:block;color:#c8d2ee;font-size:12px}
+#gps{margin-left:auto;font-size:12px;padding:4px 8px;border-radius:20px;background:#55607a}
+#map{flex:1;min-height:45vh}
+#sheet{background:var(--card);max-height:46vh;overflow:auto;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+.tabs{display:flex;gap:6px;position:sticky;top:0;background:var(--card);padding:10px 0;z-index:2}
+.tabs button{flex:1;padding:8px;min-height:40px;font-size:14px}.tabs button.on{background:var(--gold);color:#111}
+.po{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #26304a}
+.po .c{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;border:2px solid var(--navy);background:var(--gold);color:var(--navy)}
+.po .t{flex:1}.po .t small{display:block;color:var(--mut);font-size:12px}
+.realizado .c{background:var(--ok);color:#fff}.nao .c{background:var(--no);color:#fff}.andamento .c{background:var(--run);color:#fff}
+.bar{height:12px;border-radius:6px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.q{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.tip{background:#24304d;border-left:4px solid var(--gold);padding:10px;border-radius:8px;margin:10px 0;font-size:14px}
+#near{position:fixed;left:12px;right:12px;bottom:calc(48vh + 8px);z-index:900;background:var(--gold);color:#111;border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 6px 20px #0008}
+#near span{flex:1;font-weight:600}
+.modal{position:fixed;inset:0;background:#000a;z-index:1000;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}.box{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.row>*{flex:1}
+.mut{color:var(--mut);font-size:13px}
+pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-size:13px}
+.lbl{background:var(--gold);color:var(--navy);border:2px solid var(--navy);border-radius:12px;font-weight:800;font-size:11px;padding:0 5px}
+.lbl.realizado{background:var(--ok);color:#fff}.lbl.nao{background:var(--no);color:#fff}.lbl.andamento{background:var(--run);color:#fff}
+@media print{header,#sheet .tabs,#near,.noprint{display:none!important}#map{height:420px}#sheet{max-height:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+    <div><b>Pontos de Observação – OS 135</b><small id="sub">Guarda Municipal de Itajaí</small></div>
+    <span id="gps">GPS desligado</span>
+  </header>
+  <div id="map"></div>
+  <div id="sheet">
+    <div class="tabs"><button data-t="pos" class="on">POs</button><button data-t="cob">Cobertura</button><button data-t="rel">Relatório</button></div>
+    <div id="t-pos"></div>
+    <div id="t-cob" hidden></div>
+    <div id="t-rel" hidden></div>
+  </div>
+</div>
+<div id="near"><span id="nearTxt"></span><button id="nearBtn" class="pri" style="background:#111;color:#F2C200">Abrir PO</button></div>
+
+<div class="modal" id="mSetup"><div class="box">
+  <h2 style="margin:0 0 4px">Iniciar turno</h2>
+  <p class="mut" style="margin:0">OS nº 135/2026 – rondas e POs para prevenção a furtos.</p>
+  <label for="fSetor">Setor</label>
+  <select id="fSetor"><option value="centro">Setor 1 – Centro</option><option value="cordeiros">Setor 2 – Cordeiros</option><option value="saovicente">Setor 3 – São Vicente</option></select>
+  <label for="fVtr">Viatura</label><input id="fVtr" placeholder="Prefixo da viatura">
+  <label for="fGm">GMs (nome / matrícula, um por linha)</label><textarea id="fGm" rows="3"></textarea>
+  <label for="fRot">Roteiro do dia</label>
+  <select id="fRot"><option value="A">Roteiro A (ordem da tabela)</option><option value="B">Roteiro B (ordem inversa)</option></select>
+  <label for="fIni">PO inicial</label><select id="fIni"></select>
+  <p class="mut">O GPS registra o trajeto somente com o app aberto. Mantenha o celular no suporte com a tela ligada.</p>
+  <div class="row"><button class="pri" id="bStart">Iniciar turno</button></div>
+</div></div>
+
+<div class="modal" id="mPo"><div class="box">
+  <h2 id="poTit" style="margin:0"></h2><p class="mut" id="poSub" style="margin:4px 0 0"></p>
+  <div id="poBody"></div>
+</div></div>
+
+<div class="modal" id="mConf"><div class="box">
+  <p id="confTxt" style="font-weight:600"></p>
+  <div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const SET={
+ centro:{nome:"Setor 1 – Centro",pos:[
+  ["C1","Praça Gov. Irineu Bornhausen (Igreja Matriz)",-26.9075981,-48.662703],["C2","Praça Luiz Gonzaga Lopes",-26.902068,-48.6667289],
+  ["C3","Itajaí Shopping",-26.9036158,-48.6603901],["C4","Calçadão da Rua Hercílio Luz",-26.9057758,-48.6583571],
+  ["C5","Mercado Público",-26.9063919,-48.6543738],["C6","Centreventos",-26.9095824,-48.6534713],
+  ["C7","Praça Dalmo Feminella / Terminal Fazenda",-26.919342,-48.654305],["C8","Univali – Campus Itajaí",-26.9161485,-48.6643891],
+  ["C9","Praça da Ginástica Artística (R. Uruguai)",-26.9125592,-48.6621611],["C10","Hospital Marieta Konder Bornhausen",-26.9105679,-48.6596107]],
+  comp:[["X5","Museu Histórico / Praça Arno Bauer",-26.9069658,-48.661258],["X6","Praça Vidal Ramos / Igrejinha Velha",-26.9046835,-48.6553161],["X7","Entrada do Estádio Dr. Hercílio Luz",-26.9084026,-48.6597802]]},
+ cordeiros:{nome:"Setor 2 – Cordeiros",pos:[
+  ["D1","Praça Dr. Celso Pereira da Silva",-26.8753957,-48.7087309],["D2","CEI Amélia Muller dos Reis",-26.8794693,-48.694643],
+  ["D3","E.B. Melvin Jones",-26.8829732,-48.7009962],["D4","Banco do Brasil",-26.88765,-48.7058479],
+  ["D5","UPA Cordeiros",-26.891411,-48.7058662],["D6","Novo Koch (Av. Mário Uriarte)",-26.8998364,-48.7077052],
+  ["D7","Praça Mal. Cândido Mariano Rondon",-26.8943441,-48.698057],["D8","R. Pedro Camilo Vicente x R. Jovito Anacleto",-26.8908,-48.6908],
+  ["D9","Parque Náutico Odílio Garcia",-26.8878396,-48.6875888],["D10","Igreja São Cristóvão",-26.8879728,-48.6938151]],
+  comp:[["X8","Praça Santos Dumont / E.B. Antônio Ramos",-26.8902424,-48.6978449],["X9","Praça Poliesportiva (R. Gercino J. Corrêa)",-26.8853054,-48.7055473]]},
+ saovicente:{nome:"Setor 3 – São Vicente",pos:[
+  ["V1","Centro Integrado de Saúde (CIS)",-26.9107935,-48.6868911],["V2","UBS São Vicente",-26.9084384,-48.690534],
+  ["V3","E.B. Pedro Paulo Rebello",-26.9115974,-48.6982339],["V4","Av. Gov. Adolfo Konder x Av. Nilo Bittencourt",-26.919,-48.705],
+  ["V5","CEI João Victorino",-26.9043201,-48.7047069],["V6","Passeio São Vicente",-26.9051188,-48.6987298],
+  ["V7","Supermercado Santo Ângelo",-26.9017841,-48.6980142],["V8","Mercado Municipal Vitor J. Soares",-26.8973126,-48.6938789],
+  ["V9","UBS Bambuzal",-26.8975458,-48.6845655],["V10","E.B. Aníbal César",-26.9024769,-48.6883914]],
+  comp:[["X10","Terminal Rodoviário",-26.91439,-48.69431],["X11","Fort Atacadista",-26.9123335,-48.6912867],["X12","Estefano Shopping",-26.90082,-48.688808],["X13","Praça Manoel Bernardino Vicente",-26.9111231,-48.7073571],["X14","CEI Hercílio Bento",-26.8935945,-48.6835957]]}
+};
+const KEY="gmi_os135_turno_v1", NEAR=60, CELL=250;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hhmm=t=>t?new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"--:--";
+const R=6371000,rad=x=>x*Math.PI/180;
+function dist(a,b,c,d){const x=rad(d-b)*Math.cos(rad((a+c)/2)),y=rad(c-a);return R*Math.hypot(x,y)}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const map=L.map("map",{zoomControl:true}).setView([-26.905,-48.68],14);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+let poLayer=L.layerGroup().addTo(map),gridLayer=L.layerGroup().addTo(map),trackLine=L.polyline([],{color:"#3b82f6",weight:5,opacity:.85}).addTo(map);
+let me=null,meAcc=null,watch=null,wake=null,lastFix=null,cells={},nearCode=null;
+
+function setor(){return SET[S.setor]}
+function allPts(){const s=setor();return s.pos.concat(s.comp)}
+function ordem(){const p=setor().pos.map(x=>x[0]);let o=S.roteiro==="B"?p.slice().reverse():p;const i=o.indexOf(S.poInicial);return i>0?o.slice(i).concat(o.slice(0,i)):o}
+function st(code){return S.po[code]||(S.po[code]={status:"pendente"})}
+
+function fillIni(){const s=SET[$("#fSetor").value],p=s.pos.map(x=>x[0]),r=$("#fRot").value==="B"?p.slice().reverse():p;
+ $("#fIni").innerHTML=r.map(c=>`<option>${c}</option>`).join("")}
+$("#fSetor").onchange=fillIni;$("#fRot").onchange=fillIni;
+
+$("#bStart").onclick=()=>{
+ S={setor:$("#fSetor").value,viatura:$("#fVtr").value.trim(),gms:$("#fGm").value.trim(),roteiro:$("#fRot").value,poInicial:$("#fIni").value,
+    inicio:Date.now(),fim:null,track:[],po:{}};
+ save();$("#mSetup").classList.remove("on");boot();startGps();
+};
+
+function centroid(){const p=setor().pos;return[p.reduce((a,x)=>a+x[2],0)/p.length,p.reduce((a,x)=>a+x[3],0)/p.length]}
+function quad(lat,lon){const[c0,c1]=centroid();const dy=(lat-c0),dx=(lon-c1)*Math.cos(rad(c0));return Math.abs(dy)>=Math.abs(dx)?(dy>0?"Norte":"Sul"):(dx>0?"Leste":"Oeste")}
+
+function drawPOs(){
+ poLayer.clearLayers();
+ for(const[c,n,la,lo]of allPts()){
+  const comp=c[0]==="X",s=comp?(S.po[c]||{status:"pendente"}).status:st(c).status;
+  const col={realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[s]||(comp?"#ffffff":"#F2C200");
+  L.circle([la,lo],{radius:NEAR,color:col,weight:1,fillOpacity:.08}).addTo(poLayer);
+  L.circleMarker([la,lo],{radius:comp?7:10,color:"#001A67",weight:2,fillColor:col,fillOpacity:1}).addTo(poLayer)
+   .bindTooltip(c,{permanent:true,direction:"top",offset:[0,-8],className:"lbl "+s}).on("click",()=>openPo(c));
+ }
+}
+function buildGrid(){
+ gridLayer.clearLayers();cells={};
+ const p=allPts(),pad=0.003;let la0=Math.min(...p.map(x=>x[2]))-pad,la1=Math.max(...p.map(x=>x[2]))+pad,lo0=Math.min(...p.map(x=>x[3]))-pad,lo1=Math.max(...p.map(x=>x[3]))+pad;
+ const dLa=CELL/111320,dLo=CELL/(111320*Math.cos(rad(la0)));
+ S.grid={la0,lo0,dLa,dLo,nr:Math.ceil((la1-la0)/dLa),nc:Math.ceil((lo1-lo0)/dLo)};
+ for(let r=0;r<S.grid.nr;r++)for(let c=0;c<S.grid.nc;c++){
+  const b=[[la0+r*dLa,lo0+c*dLo],[la0+(r+1)*dLa,lo0+(c+1)*dLo]];
+  cells[r+"_"+c]=L.rectangle(b,{weight:.5,color:"#e5484d",opacity:.35,fillColor:"#e5484d",fillOpacity:.06,interactive:false}).addTo(gridLayer);
+ }
+ for(const t of S.track)markCell(t[0],t[1]);
+}
+function markCell(la,lo){const g=S.grid;if(!g)return;const r=Math.floor((la-g.la0)/g.dLa),c=Math.floor((lo-g.lo0)/g.dLo),k=r+"_"+c;
+ if(cells[k]&&!cells[k]._v){cells[k]._v=1;cells[k].setStyle({color:"#1fa463",fillColor:"#1fa463",fillOpacity:.22,opacity:.5})}}
+
+function renderList(){
+ const o=ordem();
+ $("#t-pos").innerHTML=`<p class="mut" style="margin:0 0 4px">Roteiro ${esc(S.roteiro)} • ordem sugerida a partir de ${esc(S.poInicial)}. O itinerário é orientativo: patrulhe também as demais vias do setor.</p>`+
+ o.map(c=>{const p=setor().pos.find(x=>x[0]===c),s=st(c);
+  const info={realizado:`Realizado ${hhmm(s.ini)}–${hhmm(s.fim)}${s.abord?` • ${s.abord} abord.`:""}`,nao:`Não realizado: ${esc(s.motivo)}`,andamento:`Em andamento desde ${hhmm(s.ini)}`}[s.status]||"Pendente";
+  return`<div class="po ${s.status}"><div class="c">${c}</div><div class="t">${esc(p[1])}<small>${info}</small></div><button data-po="${c}">Abrir</button></div>`}).join("")+
+ `<h3 style="margin:16px 0 4px;font-size:15px">Pontos complementares</h3>`+
+ setor().comp.map(([c,n])=>{const s=S.po[c]||{status:"pendente"};return`<div class="po ${s.status}"><div class="c" style="background:#fff">${c}</div><div class="t">${esc(n)}<small>${s.status==="realizado"?"Realizado "+hhmm(s.ini):"Quando houver disponibilidade"}</small></div><button data-po="${c}">Abrir</button></div>`}).join("");
+}
+$("#t-pos").onclick=e=>{const b=e.target.closest("[data-po]");if(b)openPo(b.dataset.po)};
+
+function openPo(c){
+ const p=allPts().find(x=>x[0]===c);if(!p)return;const s=st(c);
+ $("#poTit").textContent=c+" – "+p[1];
+ let d=lastFix?Math.round(dist(lastFix[0],lastFix[1],p[2],p[3])):null;
+ $("#poSub").textContent=(d!=null?`Você está a ${d} m do ponto. `:"")+(S.fim?"Turno encerrado.":"");
+ const b=$("#poBody");
+ if(s.status==="pendente"||s.status==="nao"){
+  b.innerHTML=`<div class="row"><button class="ok" id="pIni">Iniciar PO agora</button></div>
+   <label for="pMot">Não realizado – motivo (obrigatório)</label><textarea id="pMot" rows="2" placeholder="Ex.: deslocamento para ocorrência, chuva forte, apoio a outra guarnição">${esc(s.motivo||"")}</textarea>
+   <div class="row"><button class="no" id="pNao">Registrar não realizado</button><button id="pX">Fechar</button></div>`;
+  $("#pIni").onclick=()=>{Object.assign(s,{status:"andamento",ini:Date.now(),motivo:"",lat:lastFix?.[0],lon:lastFix?.[1]});done()};
+  $("#pNao").onclick=()=>{const m=$("#pMot").value.trim();if(m.length<5){$("#pMot").focus();$("#pMot").placeholder="Informe o motivo (mínimo 5 caracteres)";return}
+   Object.assign(s,{status:"nao",motivo:m,hora:Date.now()});done()};
+ }else if(s.status==="andamento"){
+  const min=Math.floor((Date.now()-s.ini)/60000);
+  b.innerHTML=`<p>Iniciado às <b>${hhmm(s.ini)}</b> (${min} min). Duração máxima: 15 min.</p>
+   <label for="pAb">Abordagens realizadas</label><input id="pAb" type="number" min="0" inputmode="numeric" value="${s.abord||0}">
+   <label for="pObs">Observações</label><textarea id="pObs" rows="2">${esc(s.obs||"")}</textarea>
+   <div class="row"><button class="ok" id="pFim">Concluir PO</button><button id="pX">Fechar</button></div>`;
+  $("#pFim").onclick=()=>{Object.assign(s,{status:"realizado",fim:Date.now(),abord:+$("#pAb").value||0,obs:$("#pObs").value.trim()});done()};
+ }else{
+  b.innerHTML=`<p>Realizado das <b>${hhmm(s.ini)}</b> às <b>${hhmm(s.fim)}</b>. Abordagens: ${s.abord||0}.</p><p class="mut">${esc(s.obs||"")}</p>
+   <div class="row"><button id="pRe">Refazer este PO</button><button id="pX">Fechar</button></div>`;
+  $("#pRe").onclick=()=>{S.po[c]={status:"pendente",hist:[...(s.hist||[]),{ini:s.ini,fim:s.fim,abord:s.abord,obs:s.obs}]};done()};
+ }
+ $("#pX").onclick=()=>$("#mPo").classList.remove("on");
+ $("#mPo").classList.add("on");
+ function done(){save();$("#mPo").classList.remove("on");refresh()}
+}
+
+function cover(){
+ const Q={Norte:{m:0,t:0,f:0},Sul:{m:0,t:0,f:0},Leste:{m:0,t:0,f:0},Oeste:{m:0,t:0,f:0}};
+ const T=S.track;for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],d=dist(a[0],a[1],b[0],b[1]);if(d<600)Q[quad((a[0]+b[0])/2,(a[1]+b[1])/2)].m+=d}
+ for(const[c,,la,lo]of setor().pos){const q=Q[quad(la,lo)];q.t++;if(st(c).status==="realizado")q.f++}
+ return Q;
+}
+function km(){let m=0;const T=S.track;for(let i=1;i<T.length;i++){const d=dist(T[i-1][0],T[i-1][1],T[i][0],T[i][1]);if(d<600)m+=d}return m/1000}
+function renderCob(){
+ const Q=cover(),max=Math.max(1,...Object.values(Q).map(q=>q.m));
+ const vis=Object.values(cells).filter(c=>c._v).length,tot=Object.keys(cells).length;
+ const fr=Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>(a[1].f/a[1].t)-(b[1].f/b[1].t)||a[1].m-b[1].m);
+ const pend=setor().pos.filter(p=>!["realizado","andamento"].includes(st(p[0]).status)).map(p=>p[0]);
+ $("#t-cob").innerHTML=`<div class="tip"><b>Direcione a ronda para: ${fr.length?fr[0][0]:"—"}</b><br>Menor proporção de POs cumpridos e menor quilometragem. POs pendentes: ${pend.length?pend.join(", "):"nenhum"}.</div>
+ ${Object.entries(Q).map(([k,q])=>`<div class="q"><b>${k}</b><div class="bar"><i style="width:${Math.round(q.m/max*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km • ${q.f}/${q.t} PO</span></div>`).join("")}
+ <p class="mut">Área do setor percorrida: <b>${tot?Math.round(vis/tot*100):0}%</b> (${vis} de ${tot} quadras de 250 m). No mapa, verde = já patrulhado; vermelho claro = ainda não.</p>
+ <p class="mut">Distância total no turno: <b>${km().toFixed(1)} km</b>.</p>`;
+}
+function relText(){
+ const s=setor(),L=[];
+ L.push("RELATÓRIO – OS 135/2026 – DO",s.nome,`Data: ${new Date(S.inicio).toLocaleDateString("pt-BR")}  Turno: ${hhmm(S.inicio)} às ${S.fim?hhmm(S.fim):"em andamento"}`,
+  `Viatura: ${S.viatura||"-"}  Roteiro: ${S.roteiro}  PO inicial: ${S.poInicial}`,`GMs: ${(S.gms||"-").replace(/\n/g,"; ")}`,"");
+ let ok=0,no=0,ab=0;
+ for(const[c,n]of s.pos){const x=st(c);
+  if(x.status==="realizado"){ok++;ab+=x.abord||0;L.push(`✅ ${c} ${n} – ${hhmm(x.ini)}-${hhmm(x.fim)}${x.abord?` – ${x.abord} abord.`:""}${x.obs?` – ${x.obs}`:""}`)}
+  else if(x.status==="nao"){no++;L.push(`❌ ${c} ${n} – NÃO REALIZADO: ${x.motivo}`)}
+  else L.push(`⬜ ${c} ${n} – ${x.status==="andamento"?"em andamento":"sem registro"}`);
+ }
+ for(const[c,n]of s.comp){const x=S.po[c];if(x&&x.status==="realizado"){ab+=x.abord||0;L.push(`➕ ${c} ${n} – ${hhmm(x.ini)}-${hhmm(x.fim)}`)}}
+ const Q=cover();
+ L.push("",`Realizados: ${ok}/${s.pos.length}  Não realizados: ${no}  Abordagens: ${ab}`,`Distância percorrida: ${km().toFixed(1)} km`,
+  "Ronda por região: "+Object.entries(Q).map(([k,q])=>`${k} ${(q.m/1000).toFixed(1)} km`).join(" | "));
+ return L.join("\n");
+}
+function renderRel(){
+ const t=relText();
+ $("#t-rel").innerHTML=`<pre id="relPre"></pre>
+ <div class="row noprint"><button class="pri" id="rCopy">Copiar texto</button><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener"><button style="width:100%" class="ok">Enviar no WhatsApp</button></a></div>
+ <div class="row noprint"><button id="rGeo">Baixar trajeto (GeoJSON)</button><button id="rPrint">Imprimir / salvar PDF</button></div>
+ <div class="row noprint">${S.fim?`<button class="no" id="rNovo">Novo turno (apaga este)</button>`:`<button class="no" id="rEnd">Encerrar turno</button>`}</div>
+ <p class="mut">Os dados ficam somente neste celular até o envio do relatório.</p>`;
+ $("#relPre").textContent=t;
+ $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
+ $("#rPrint").onclick=()=>window.print();
+ $("#rGeo").onclick=()=>{const gj={type:"FeatureCollection",features:[{type:"Feature",properties:{os:"135/2026",setor:setor().nome,viatura:S.viatura,inicio:new Date(S.inicio).toISOString()},geometry:{type:"LineString",coordinates:S.track.map(p=>[p[1],p[0]])}}].concat(setor().pos.map(([c,n,la,lo])=>({type:"Feature",properties:{po:c,local:n,...st(c)},geometry:{type:"Point",coordinates:[lo,la]}})))};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(gj)],{type:"application/geo+json"}));
+  a.download=`trajeto_${S.setor}_${new Date(S.inicio).toLocaleDateString("pt-BR").replace(/\//g,"-")}.geojson`;document.body.appendChild(a);a.click();a.remove()};
+ const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o turno? O GPS será desligado.",()=>{S.fim=Date.now();save();stopGps();refresh()});
+ const n=$("#rNovo");if(n)n.onclick=()=>confirmar("Apagar este turno e iniciar outro? Envie o relatório antes.",()=>{try{localStorage.removeItem(KEY)}catch(_){}location.reload()});
+}
+function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("on");$("#confNo").onclick=()=>$("#mConf").classList.remove("on");$("#confYes").onclick=()=>{$("#mConf").classList.remove("on");fn()}}
+
+let tab="pos";
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+ ["pos","cob","rel"].forEach(k=>$("#t-"+k).hidden=k!==tab);refresh()};
+function refresh(){drawPOs();renderList();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
+
+function checkNear(){
+ if(!lastFix||S.fim){$("#near").style.display="none";return}
+ let best=null;for(const[c,n,la,lo]of allPts()){const s=(S.po[c]||{}).status||"pendente";if(s==="realizado")continue;const d=dist(lastFix[0],lastFix[1],la,lo);if(d<=NEAR&&(!best||d<best.d))best={c,n,d,s}}
+ if(best){nearCode=best.c;$("#nearTxt").textContent=`${best.c} – ${best.n} (${Math.round(best.d)} m)${best.s==="andamento"?" • em andamento":""}`;$("#near").style.display="flex"}else $("#near").style.display="none";
+}
+$("#nearBtn").onclick=()=>nearCode&&openPo(nearCode);
+
+function startGps(){
+ if(!("geolocation" in navigator)){$("#gps").textContent="Sem GPS";return}
+ $("#gps").textContent="Buscando GPS…";
+ watch=navigator.geolocation.watchPosition(p=>{
+  const{latitude:la,longitude:lo,accuracy:acc}=p.coords;lastFix=[la,lo];
+  $("#gps").textContent=`GPS ±${Math.round(acc)} m`;$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
+  if(!me){me=L.circleMarker([la,lo],{radius:8,color:"#fff",weight:3,fillColor:"#3b82f6",fillOpacity:1}).addTo(map);meAcc=L.circle([la,lo],{radius:acc,weight:0,fillOpacity:.12}).addTo(map);map.setView([la,lo],16)}
+  else{me.setLatLng([la,lo]);meAcc.setLatLng([la,lo]).setRadius(acc)}
+  const t=S.track[S.track.length-1];
+  if(acc<=60&&(!t||dist(t[0],t[1],la,lo)>=15)){S.track.push([+la.toFixed(6),+lo.toFixed(6),Date.now()]);trackLine.addLatLng([la,lo]);markCell(la,lo);save()}
+  checkNear();if(tab==="cob")renderCob();
+ },err=>{$("#gps").textContent=err.code===1?"GPS sem permissão":"GPS indisponível";$("#gps").style.background="#e5484d"},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ lockScreen();
+}
+function stopGps(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$("#gps").textContent="GPS desligado";$("#gps").style.background="#55607a";try{wake&&wake.release()}catch(_){}}
+async function lockScreen(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&watch!=null)lockScreen()});
+
+function boot(){
+ $("#sub").textContent=`${setor().nome} • Vtr ${S.viatura||"-"} • Roteiro ${S.roteiro}`;
+ trackLine.setLatLngs(S.track.map(p=>[p[0],p[1]]));buildGrid();refresh();
+ map.fitBounds(L.latLngBounds(allPts().map(p=>[p[2],p[3]])).pad(.15));
+}
+if(S&&S.setor&&SET[S.setor]){boot();if(!S.fim)startGps()}else{fillIni();$("#mSetup").classList.add("on")}
+}
+</script>
+</body>
+</html>
