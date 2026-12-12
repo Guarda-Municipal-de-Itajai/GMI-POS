@@ -120,7 +120,8 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
   <div id="rotBox"><label for="fRot">Roteiro do dia</label>
   <select id="fRot"><option value="A">Roteiro A (ordem da tabela)</option><option value="B">Roteiro B (ordem inversa)</option></select>
   <label for="fIni">PO inicial</label><select id="fIni"></select></div>
-  <p class="mut">O GPS registra o trajeto somente com o app aberto. Mantenha o celular no suporte, carregando, com a tela ligada. Intervalos sem GPS ficam registrados e são informados à Central.</p>
+  <p class="mut" id="gpsNota">O GPS registra o trajeto somente com o app aberto. Mantenha o celular no suporte, carregando, com a tela ligada. Intervalos sem GPS ficam registrados e são informados à Central.</p>
+  <p id="apkLink" hidden style="margin:6px 0 0"><a href="GMI.apk" style="color:var(--gold);font-weight:700">Baixar o aplicativo Android (grava o trajeto com a tela bloqueada)</a></p>
   <div class="err" id="sErr"></div>
   <div class="row"><button id="bBolSetup">Boletim do dia<span id="nBol2"></span></button><button id="bDocSetup">Normas e OS</button></div>
   <div class="row"><a href="instrucao.html" style="flex:1"><button style="width:100%">Instruções 2027</button></a><a href="escala.html" style="flex:1"><button style="width:100%">Minha escala</button></a></div>
@@ -285,6 +286,8 @@ setInterval(()=>{if(S&&!S.fim)renderSt()},30000);
 /* ---------- cadastro de guarnição ---------- */
 let FROTA=window.GMI_FROTA||[];
 function preencheSetup(){
+ if(NATIVO)$("#gpsNota").textContent="Aplicativo Android: o trajeto continua sendo registrado com a tela bloqueada, enquanto aparecer a notificação “GMI – turno em andamento”. Deixe o celular carregando e desative a economia de bateria para o GMI.";
+ else if(/Android/i.test(navigator.userAgent))$("#apkLink").hidden=false;
  const v=$("#fVtr").value;
  $("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
  if(v)$("#fVtr").value=v;
@@ -601,38 +604,68 @@ $("#nearBtn").onclick=()=>nearCode&&openPo(nearCode);
 
 /* ---------- GPS, intervalos e envio ---------- */
 function registraGap(de,ate){if(ate-de<GAP)return;S.gaps=S.gaps||[];S.gaps.push([de,ate]);save();evento("gps_gap",{de,ate,minutos:Math.round((ate-de)/60000)})}
+/* ---------- GPS: navegador ou aplicativo Android (GPS em segundo plano) ---------- */
+const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+let BG=null,lastFlushT=0;
+if(NATIVO){try{BG=window.Capacitor.registerPlugin("BackgroundGeolocation")}catch(_){BG=null}}
+function onFix(la,lo,acc,tFix){
+ const now=Date.now();
+ if(lastFixT&&now-lastFixT>GAP)registraGap(lastFixT,now);
+ lastFix=[la,lo,Math.round(acc)];lastFixT=now;S.lastT=now;
+ $("#gps").textContent=`GPS ±${Math.round(acc)} m`;$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
+ if($("#mAv").classList.contains("on"))$("#avPos").textContent=`Posição atual: ±${Math.round(acc)} m de precisão.`;
+ if(!me){me=L.circleMarker([la,lo],{radius:8,color:"#fff",weight:3,fillColor:"#3b82f6",fillOpacity:1}).addTo(map);meAcc=L.circle([la,lo],{radius:acc,weight:0,fillOpacity:.12}).addTo(map);map.setView([la,lo],16)}
+ else{me.setLatLng([la,lo]);meAcc.setLatLng([la,lo]).setRadius(acc)}
+ const t=S.track[S.track.length-1];
+ if(acc<=60&&(!t||dist(t[0],t[1],la,lo)>=15)){const pt=[+la.toFixed(6),+lo.toFixed(6),now];S.track.push(pt);S.pend=(S.pend||[]).concat([pt]);trackLine.addLatLng([la,lo]);markCell(la,lo)}
+ save();checkNear();if(tab==="cob")renderCob();
+ // com a tela bloqueada, os temporizadores da página ficam lentos: o próprio GPS dispara o envio
+ if(NATIVO&&document.visibilityState==="hidden"&&now-lastFlushT>=FLUSH)flush();
+}
+function gpsErro(t){$("#gps").textContent=t;$("#gps").style.background="#e5484d"}
+async function pedirNotificacao(){try{const LN=window.Capacitor.registerPlugin("LocalNotifications");const p=await LN.checkPermissions();if(p.display!=="granted")await LN.requestPermissions()}catch(_){}}
 function startGps(){
- if(!("geolocation" in navigator)){$("#gps").textContent="Sem GPS";return}
  $("#gps").textContent="Buscando GPS…";
  if(S.lastT&&Date.now()-S.lastT>GAP)registraGap(S.lastT,Date.now());
- watch=navigator.geolocation.watchPosition(p=>{
-  const{latitude:la,longitude:lo,accuracy:acc}=p.coords,now=Date.now();
-  if(lastFixT&&now-lastFixT>GAP)registraGap(lastFixT,now);
-  lastFix=[la,lo,Math.round(acc)];lastFixT=now;S.lastT=now;
-  $("#gps").textContent=`GPS ±${Math.round(acc)} m`;$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
-  if($("#mAv").classList.contains("on"))$("#avPos").textContent=`Posição atual: ±${Math.round(acc)} m de precisão.`;
-  if(!me){me=L.circleMarker([la,lo],{radius:8,color:"#fff",weight:3,fillColor:"#3b82f6",fillOpacity:1}).addTo(map);meAcc=L.circle([la,lo],{radius:acc,weight:0,fillOpacity:.12}).addTo(map);map.setView([la,lo],16)}
-  else{me.setLatLng([la,lo]);meAcc.setLatLng([la,lo]).setRadius(acc)}
-  const t=S.track[S.track.length-1];
-  if(acc<=60&&(!t||dist(t[0],t[1],la,lo)>=15)){const pt=[+la.toFixed(6),+lo.toFixed(6),now];S.track.push(pt);S.pend=(S.pend||[]).concat([pt]);trackLine.addLatLng([la,lo]);markCell(la,lo)}
-  save();checkNear();if(tab==="cob")renderCob();
- },err=>{$("#gps").textContent=err.code===1?"GPS sem permissão":"GPS indisponível";$("#gps").style.background="#e5484d"},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ if(BG){
+  pedirNotificacao().then(()=>BG.addWatcher({backgroundTitle:"GMI – turno em andamento",backgroundMessage:`VTR ${S.viatura}: registrando o trajeto. Encerre o turno no app para parar.`,requestPermissions:true,stale:false,distanceFilter:10},
+   (loc,err)=>{if(err){if(err.code==="NOT_AUTHORIZED"){gpsErro("GPS sem permissão");if(confirm("O GMI precisa da sua localização durante o turno. Abrir as configurações para permitir?"))BG.openSettings()}else gpsErro("GPS indisponível");return}
+    if(loc)onFix(loc.latitude,loc.longitude,loc.accuracy||0,loc.time)})).then(id=>{watch=id}).catch(()=>gpsErro("GPS indisponível"));
+ }else{
+  if(!("geolocation" in navigator)){$("#gps").textContent="Sem GPS";return}
+  watch=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp),
+   err=>gpsErro(err.code===1?"GPS sem permissão":"GPS indisponível"),{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ }
  clearInterval(flushTimer);flushTimer=setInterval(flush,FLUSH);lockScreen();
+}
+/* Envio pelo HTTP nativo (CapacitorHttp) quando o app está em segundo plano */
+function fsVal(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v==="boolean")return{booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
+ if(typeof v==="string")return{stringValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(fsVal)}};const f={};for(const[k,x]of Object.entries(v))f[k]=fsVal(x);return{mapValue:{fields:f}}}
+async function restPatch(path,obj){
+ const Http=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;if(!Http||!auth.currentUser)throw new Error("sem http");
+ const tok=await auth.currentUser.getIdToken(),pid=window.GMI_FIREBASE.projectId;
+ const url=`https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${path}?`+Object.keys(obj).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
+ const f={};for(const[k,x]of Object.entries(obj))f[k]=fsVal(x);
+ const r=await Http.request({url,method:"PATCH",headers:{"Authorization":"Bearer "+tok,"Content-Type":"application/json"},data:{fields:f}});
+ if(!r||r.status>=300)throw new Error("http "+(r&&r.status));
 }
 // Envio econômico: posição/situação a cada 1 min; trajeto em blocos de 15 min, gravados no máximo a cada 3 min.
 let lastTrailW=0;
 async function flush(force){
  if(!S||!S.turnoId)return;
- const pend=(S.pend||[]).slice(),agora=Date.now();
+ lastFlushT=Date.now();
+ const pend=(S.pend||[]).slice(),agora=Date.now(),fundo=NATIVO&&document.visibilityState==="hidden";
  if(pend.length&&(force===true||agora-lastTrailW>=TRAIL_EVERY)){
   const bks=[...new Set(pend.map(p=>Math.floor(p[2]/BUCKET)))];
   try{for(const b of bks){const pts=S.track.filter(p=>Math.floor(p[2]/BUCKET)===b).map(p=>({lat:p[0],lon:p[1],t:p[2]}));
-    await db.collection("turnos").doc(S.turnoId).collection("trilha").doc("b"+b).set({pts,t:agora})}
+    if(fundo)await restPatch(`turnos/${S.turnoId}/trilha/b${b}`,{pts,t:agora});
+    else await db.collection("turnos").doc(S.turnoId).collection("trilha").doc("b"+b).set({pts,t:agora})}
    S.pend=S.pend.slice(pend.length);lastTrailW=agora;save()}catch(e){}
  }
- syncTurno();
+ if(fundo){try{const {km}=cobertura(S.setor,S.track,S.po);await restPatch(`turnos/${S.turnoId}`,{lastSeen:agora,km:+km.toFixed(2),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{})})}catch(e){}}
+ else syncTurno();
 }
-function stopGps(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;clearInterval(flushTimer);$("#gps").textContent="GPS desligado";$("#gps").style.background="#55607a";try{wake&&wake.release()}catch(_){}}
+function stopGps(){if(watch!=null){if(BG)BG.removeWatcher({id:watch}).catch(()=>{});else navigator.geolocation.clearWatch(watch)}watch=null;clearInterval(flushTimer);$("#gps").textContent="GPS desligado";$("#gps").style.background="#55607a";try{wake&&wake.release()}catch(_){}}
 async function lockScreen(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&watch!=null)flush(true);if(document.visibilityState==="visible"&&watch!=null){lockScreen();if(lastFixT&&Date.now()-lastFixT>GAP)registraGap(lastFixT,Date.now())}});
 function net(){$("#net").textContent=navigator.onLine?"online":"offline";$("#net").style.background=navigator.onLine?"#1f6f4a":"#e5484d"}
