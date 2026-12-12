@@ -11,7 +11,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | 2 | `coordenacao` | Coordenação |
 | 3 | `diretoria` | Diretoria |
 | 4 | `supervisao` | Supervisão |
-| 4 | `nic` | NIC |
+| 4 | `nic` | NIC (Núcleo de Inteligência e Contrainteligência) |
 | 5 | `guarnicao` | Guarnição |
 | — | `pendente` | Pendente: cadastro aguardando aprovação |
 | — | `inativo` | Inativo: sem acesso |

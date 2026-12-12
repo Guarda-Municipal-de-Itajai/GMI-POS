@@ -47,7 +47,7 @@ window.GMI = (function () {
   /* ---------- Hierarquia: perfis, níveis e permissões (ver HIERARQUIA.md) ----------
      Nível 1 é o mais alto. Quem gerencia cadastros só mexe em quem está abaixo dele. */
   const NIVEL = { comando: 1, central: 1, coordenacao: 2, diretoria: 3, supervisao: 4, nic: 4, guarnicao: 5 };
-  const ROTULO = { comando: "Adm", central: "Central", coordenacao: "Coordenação", diretoria: "Diretoria", supervisao: "Supervisão", nic: "NIC", guarnicao: "Guarnição", pendente: "Pendente", inativo: "Inativo" };
+  const ROTULO = { comando: "Adm", central: "Central", coordenacao: "Coordenação", diretoria: "Diretoria", supervisao: "Supervisão", nic: "NIC", /* Núcleo de Inteligência e Contrainteligência */ guarnicao: "Guarnição", pendente: "Pendente", inativo: "Inativo" };
   const PERFIS = ["comando", "central", "coordenacao", "diretoria", "supervisao", "nic", "guarnicao", "pendente", "inativo"];
   /* nível máximo (número) que pode usar cada função */
   const PERM = {
