@@ -7,7 +7,7 @@
    app da viatura já mostra). Ver ORDENS.md.
    ===================================================================== */
 window.GMI_OS = (function () {
-  const AREA_SETOR = { "Setor 1": "centro", "Setor 2": "cordeiros", "Setor 3": "saovicente" };
+  const AREA_SETOR = window.GMI_AREA_OS135 || { "Setor 2": "centro", "Setor 3": "saovicente", "Setor 4": "cordeiros" }; // setores oficiais (dados.js)
   const OPERACIONAIS = ["Rádio Patrulha", "Reforçada", "Guarda Ambiental", "Escola Guardada", "Guardiã Delas"];
   const TIPO_ITEM = { unico: "PO (1 no período)", hora: "PO a cada hora", fixo: "PO fixo (permanência)", ronda: "Ronda (pontos em sequência)" };
   const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];

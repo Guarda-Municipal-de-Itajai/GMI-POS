@@ -35,7 +35,7 @@ Os níveis 1 a 4 da hierarquia: Adm, Central, Coordenação, Diretoria, Supervis
 
 - A distribuição acontece no navegador de quem está com a **Central aberta**. Se ninguém estiver com a Central aberta, as missões do dia só são geradas quando alguém abrir.
 - As missões geradas por uma OS aparecem também no Planejamento. Se forem editadas lá, a próxima distribuição volta a deixá-las como a OS manda: **mude a OS, não a missão**.
-- O setor das guarnições cadastradas pela Central é deduzido assim: "Setor 1" é Centro, "Setor 2" é Cordeiros e "Setor 3" é São Vicente. A guarnição que inicia o turno pelo app informa o setor exato.
+- O setor das guarnições cadastradas pela Central é deduzido assim: "Setor 2" é Centro, "Setor 3" é São Vicente e "Setor 4" é Cordeiros, conforme os setores oficiais em `dados.js` (`GMI_AREAS_BAIRROS` e `GMI_AREA_OS135`). Os Setores 1 (Praias) e 5 ainda não têm POs cadastrados. A guarnição que inicia o turno pelo app informa o setor exato.
 
 ## Regras do Firestore
 

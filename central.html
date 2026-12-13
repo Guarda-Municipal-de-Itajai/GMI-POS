@@ -115,7 +115,7 @@ h3{margin:12px 0 4px;font-size:15px}
         <div class="g3"><div><label for="mIni">Início</label><input id="mIni" type="time" value="18:00"></div><div><label for="mFim">Fim</label><input id="mFim" type="time" value="22:00"></div><div><label for="mDur">Duração do PO (min)</label><input id="mDur" type="number" min="5" value="15"></div></div>
         <label for="mFreq">Frequência</label><select id="mFreq"><option value="unico">1 PO no período</option><option value="hora">1 PO por hora</option><option value="fixo">PO fixo (permanência no local)</option></select>
         <div class="g2"><div><label for="mVtr">Viatura (vazio = qualquer guarnição)</label><input id="mVtr" inputmode="numeric" placeholder="Ex.: 6135"></div>
-        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option><option value="centro">Setor 1 – Centro</option><option value="cordeiros">Setor 2 – Cordeiros</option><option value="saovicente">Setor 3 – São Vicente</option><option value="livre">Serviço geral</option></select></div></div>
+        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option><option value="centro">Centro (Setor 2)</option><option value="saovicente">São Vicente (Setor 3)</option><option value="cordeiros">Cordeiros (Setor 4)</option><option value="livre">Serviço geral</option></select></div></div>
         <label for="mObs">Observações para a guarnição</label><textarea id="mObs" rows="2"></textarea>
         <label for="mAte">Repetir diariamente até (opcional)</label><input id="mAte" type="date">
         <div class="err" id="mErr"></div>
@@ -421,7 +421,7 @@ const TIPOS_GU=window.GMI_SETORES_GU||[],AREAS=window.GMI_AREAS||[];
 let FROTA=(window.GMI_FROTA||[]).slice(),GU=[],guSub=null,guDia=null,guEdit=null,NOMES=[];
 const vtrOpt=()=> '<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
 function iniciarGu(){
- $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option>${esc(x)}</option>`).join("");$("#gVtr").innerHTML=vtrOpt();
+ $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");$("#gVtr").innerHTML=vtrOpt();
  db.collection("config").doc("frota").onSnapshot(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length)FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const v=$("#gVtr").value;$("#gVtr").innerHTML=vtrOpt();$("#gVtr").value=v;$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")},()=>{$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")});
  db.collection("users").get().then(s=>{NOMES=s.docs.map(x=>x.data()).filter(u=>GMI.pode(u,"app")).map(u=>"GM "+u.nome);$("#gNomes").innerHTML=NOMES.map(n=>`<option value="${esc(n)}">`).join("")}).catch(()=>{});
 }

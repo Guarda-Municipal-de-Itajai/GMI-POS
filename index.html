@@ -116,7 +116,7 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
   <datalist id="gmList"></datalist>
   <h3 style="margin:14px 0 0;font-size:15px;color:var(--gold)">Área de patrulha</h3>
   <label for="fSetor">Setor da OS 135 / serviço</label>
-  <select id="fSetor"><option value="centro">Setor 1 – Centro</option><option value="cordeiros">Setor 2 – Cordeiros</option><option value="saovicente">Setor 3 – São Vicente</option><option value="livre">Serviço geral / missões do dia (sem setor)</option></select>
+  <select id="fSetor"><option value="centro">Centro (Setor 2)</option><option value="saovicente">São Vicente (Setor 3)</option><option value="cordeiros">Cordeiros (Setor 4)</option><option value="livre">Serviço geral / missões do dia (sem setor)</option></select>
   <div id="rotBox"><label for="fRot">Roteiro do dia</label>
   <select id="fRot"><option value="A">Roteiro A (ordem da tabela)</option><option value="B">Roteiro B (ordem inversa)</option></select>
   <label for="fIni">PO inicial</label><select id="fIni"></select></div>
@@ -292,7 +292,9 @@ function preencheSetup(){
  $("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
  if(v)$("#fVtr").value=v;
  if(!$("#fMod").options.length){$("#fMod").innerHTML=(window.GMI_SETORES_GU||[]).map(x=>`<option${x==="Rádio Patrulha"?" selected":""}>${esc(x)}</option>`).join("");
-  $("#fArea").innerHTML=(window.GMI_AREAS||[]).map(x=>`<option>${esc(x)}</option>`).join("");
+  $("#fArea").innerHTML=(window.GMI_AREAS||[]).map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");
+  // o setor oficial já sugere a área de POs da OS 135 (Setor 2 Centro, 3 São Vicente, 4 Cordeiros; demais: serviço geral)
+  $("#fArea").onchange=()=>{const a=(window.GMI_AREA_OS135||{})[$("#fArea").value];$("#fSetor").value=a||"livre";fillIni()};
   try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
  if(!$("#fCmd").value&&U)$("#fCmd").value="GM "+String(U.nome).split(" ")[0];
  $("#gmList").innerHTML=nomesRecentes().map(n=>`<option value="${esc(n)}">`).join("");

@@ -1,20 +1,20 @@
 /* Pontos de Observação da OS 135/2026 – edite aqui para mudar POs */
 window.GMI_SET={
- centro:{nome:"Setor 1 – Centro",pos:[
+ centro:{nome:"Centro (Setor 2)",pos:[
   ["C1","Praça Gov. Irineu Bornhausen (Igreja Matriz)",-26.9075981,-48.662703],["C2","Praça Luiz Gonzaga Lopes",-26.902068,-48.6667289],
   ["C3","Itajaí Shopping",-26.9036158,-48.6603901],["C4","Calçadão da Rua Hercílio Luz",-26.9057758,-48.6583571],
   ["C5","Mercado Público",-26.9063919,-48.6543738],["C6","Centreventos",-26.9095824,-48.6534713],
   ["C7","Praça Dalmo Feminella / Terminal Fazenda",-26.919342,-48.654305],["C8","Univali – Campus Itajaí",-26.9161485,-48.6643891],
   ["C9","Praça da Ginástica Artística (R. Uruguai)",-26.9125592,-48.6621611],["C10","Hospital Marieta Konder Bornhausen",-26.9105679,-48.6596107]],
   comp:[["X5","Museu Histórico / Praça Arno Bauer",-26.9069658,-48.661258],["X6","Praça Vidal Ramos / Igrejinha Velha",-26.9046835,-48.6553161],["X7","Entrada do Estádio Dr. Hercílio Luz",-26.9084026,-48.6597802]]},
- cordeiros:{nome:"Setor 2 – Cordeiros",pos:[
+ cordeiros:{nome:"Cordeiros (Setor 4)",pos:[
   ["D1","Praça Dr. Celso Pereira da Silva",-26.8753957,-48.7087309],["D2","CEI Amélia Muller dos Reis",-26.8794693,-48.694643],
   ["D3","E.B. Melvin Jones",-26.8829732,-48.7009962],["D4","Banco do Brasil",-26.88765,-48.7058479],
   ["D5","UPA Cordeiros",-26.891411,-48.7058662],["D6","Novo Koch (Av. Mário Uriarte)",-26.8998364,-48.7077052],
   ["D7","Praça Mal. Cândido Mariano Rondon",-26.8943441,-48.698057],["D8","R. Pedro Camilo Vicente x R. Jovito Anacleto",-26.8908,-48.6908],
   ["D9","Parque Náutico Odílio Garcia",-26.8878396,-48.6875888],["D10","Igreja São Cristóvão",-26.8879728,-48.6938151]],
   comp:[["X8","Praça Santos Dumont / E.B. Antônio Ramos",-26.8902424,-48.6978449],["X9","Praça Poliesportiva (R. Gercino J. Corrêa)",-26.8853054,-48.7055473]]},
- saovicente:{nome:"Setor 3 – São Vicente",pos:[
+ saovicente:{nome:"São Vicente (Setor 3)",pos:[
   ["V1","Centro Integrado de Saúde (CIS)",-26.9107935,-48.6868911],["V2","UBS São Vicente",-26.9084384,-48.690534],
   ["V3","E.B. Pedro Paulo Rebello",-26.9115974,-48.6982339],["V4","Av. Gov. Adolfo Konder x Av. Nilo Bittencourt",-26.919,-48.705],
   ["V5","CEI João Victorino",-26.9043201,-48.7047069],["V6","Passeio São Vicente",-26.9051188,-48.6987298],
@@ -32,3 +32,16 @@ window.GMI_SETORES_GU = ["Comando","Diretoria Administrativa","Diretoria Operaci
 
 /* Setores (área) das guarnições */
 window.GMI_AREAS = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Itajaí","Administrativo","Manutenção"];
+
+/* Setores oficiais da GMI e seus bairros */
+window.GMI_AREAS_BAIRROS = {
+  "Setor 1": "Praias",
+  "Setor 2": "Centro, Vila Operária, São João, São Judas, Dom Bosco, Fazenda",
+  "Setor 3": "Ressacada, São Vicente, Cidade Nova",
+  "Setor 4": "Cordeiros, Espinheiros, Santa Regina, Salseiros, São Roque",
+  "Setor 5": "Itaipava, Paciência, KM 12, Rio do Meio, Canhanduba, Brilhante, Limoeiro"
+};
+/* Setor oficial -> área com POs da OS 135 (Centro, São Vicente e Cordeiros) */
+window.GMI_AREA_OS135 = { "Setor 2": "centro", "Setor 3": "saovicente", "Setor 4": "cordeiros" };
+/* Texto da opção de setor: "Setor 2 – Centro, Vila Operária, …" */
+window.GMI_AREA_ROTULO = function (a) { const b = (window.GMI_AREAS_BAIRROS || {})[a]; return b ? a + " – " + b : a; };
