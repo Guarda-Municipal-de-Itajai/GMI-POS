@@ -100,11 +100,12 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <a href="escala.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Minha escala</a>
         <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
         <button id="bFicha2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Minha ficha</button>
+        <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
         <button id="bSairEu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 12h9M7 8l-4 4 4 4"></path></svg>Sair da conta</button>
       </div>
       <div class="view" id="euSub" hidden>
         <button class="back" id="euBack">‹ Voltar</button>
-        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div>
+        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div>
       </div>
     </section>
   </main>
@@ -277,7 +278,7 @@ async function checkPerfil(user){
  if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
  $("#mAuth").classList.remove("on");
  ouvirBoletim();ouvirDocs();
- if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();
+ if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
  else if(S&&S.fim&&S.uid===U.uid){boot()}
@@ -322,11 +323,14 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
+const VERSAO_APP="2026-12-14b";
+let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:""};
+function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&watch!=null),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||""}}
 function syncTurno(extra){
  if(!S||!S.turnoId)return;
  const {km}=cobertura(S.setor,S.track,S.po);
  const oculto=!NATIVO&&document.visibilityState==="hidden";
- db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),plataforma:plataforma(),segundoPlano:oculto,...(oculto?{ocultoEm:Date.now()}:{}),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
+ db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),plataforma:plataforma(),diag:diagInfo(),segundoPlano:oculto,...(oculto?{ocultoEm:Date.now()}:{}),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
 }
 
 /* ---------- status da guarnição (códigos J) ---------- */
@@ -392,7 +396,7 @@ $("#bStart").onclick=async()=>{
  S.status={cod:"J1",desde:S.inicio,obs:""};S.stHist=[{cod:"J1",t:S.inicio,obs:"início do turno",por:U.nome}];save();
  db.collection("guarnicoes").doc(ref.id).set({...g,data:hoje(),uid:U.uid,turnoId:ref.id,origem:"app",lancadoPor:U.nome,t:Date.now(),status:"J1",statusDesde:S.inicio,statusObs:"",stHist:S.stHist}).catch(()=>{});
  evento("turno_inicio",{guarnicao:g});
- $("#mSetup").classList.remove("on");$("#sErr").textContent="";boot();startGps();
+ $("#mSetup").classList.remove("on");$("#sErr").textContent="";boot();startGps();setTimeout(syncTurno,3000);   // a Central já recebe a plataforma e o diagnóstico
  showTexto(msgGuarnicao(g),"Cadastro de Guarnição");
 };
 
@@ -673,18 +677,32 @@ let view="home";
 function nav(v,sub){
  view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu"}
+ if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu"}
  else tab=v==="lista"?"pos":v;
  if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
  const m=document.querySelector("main");if(m)m.scrollTop=0;
  refresh();
 }
-function abrirTab(t){if(t==="pos"||t==="mis")nav("lista");else if(["bol","doc","cob","rel"].includes(t))nav("eu",t);else nav("home")}
+function abrirTab(t){if(t==="pos"||t==="mis")nav("lista");else if(["bol","doc","cob","rel","diag"].includes(t))nav("eu",t);else nav("home")}
 $("#bnav").onclick=e=>{const b=e.target.closest("button");if(b)nav(b.dataset.v)};
 $("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(b)nav("eu",b.dataset.sub)});
 $("#euBack").onclick=()=>nav("eu");
 $("#bFicha2").onclick=()=>$("#bFicha").onclick();
 $("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o turno antes de sair: Eu › Relatório do turno.");return}confirmar("Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
+
+/* ---------- diagnóstico do GPS (para testar o app Android) ---------- */
+function renderDiag(){
+ const ok=(b,t,f)=>`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><b style="color:${b?"var(--ok)":"var(--no)"}">${b?"✓":"✗"}</b><span style="flex:1">${t}${f?`<br><span class="mut">${f}</span>`:""}</span></div>`;
+ const ag=t=>t?`${hhmm(t)} (há ${Math.round((Date.now()-t)/60000)} min)`:"—";
+ $("#t-diag").innerHTML=`<h2 style="margin:0 0 4px;font-size:19px">Diagnóstico do GPS</h2><p class="mut" style="margin:0 0 6px">Versão ${VERSAO_APP}. Mostre esta tela à Central se o trajeto não aparecer.</p>
+  ${ok(NATIVO,NATIVO?"Rodando no aplicativo Android":"Rodando no navegador",NATIVO?"":"No navegador o GPS para com a tela bloqueada. Use o app GMI (Android).")}
+  ${NATIVO?ok(!!(BG&&watch!=null),"GPS em segundo plano "+(BG&&watch!=null?"ativo":"não iniciado"),DIAG.bgErro||(S&&!S.fim?"":"inicie um turno para ativar")):""}
+  ${NATIVO?ok(DIAG.notif==="granted","Notificações "+(DIAG.notif==="granted"?"permitidas":"não permitidas ("+DIAG.notif+")"),DIAG.notif==="granted"?"":"Sem notificação o Android não mantém o GPS com a tela bloqueada. Configurações › Apps › GMI › Notificações."):""}
+  ${ok(!!lastFixT&&Date.now()-lastFixT<GAP,"Última posição do GPS: "+ag(lastFixT),lastFix?`precisão ±${lastFix[2]} m`:"")}
+  ${ok(!DIAG.erro,"Envio à Central"+(DIAG.envioT?": último pelo modo nativo "+ag(DIAG.envioT):""),DIAG.erro?DIAG.erro+" às "+hhmm(DIAG.erroT):"")}
+  <p class="tip" style="margin-top:12px">Para testar: inicie o turno, bloqueie a tela por 10 minutos e confira na Central se o “último sinal” continua atualizando. ${NATIVO?"Deixe a bateria do GMI como “Sem restrições” (Configurações › Apps › GMI › Bateria).":""}</p>`;
+}
+setInterval(()=>{if(tab==="diag")renderDiag()},5000);
 
 /* ---------- tela Início (cartões) ---------- */
 function proximoPO(){
@@ -745,7 +763,7 @@ function passoSet(n){passo=n;[1,2,3].forEach(i=>$("#st"+i).hidden=i!==n);$("#sPa
 $("#sVoltar").onclick=()=>passoSet(Math.max(1,passo-1));
 $("#sNext").onclick=()=>{if(passo===1&&!$("#fVtr").value){$("#sErr").textContent="Selecione a viatura.";return}
  if(passo===2&&!$("#fCmd").value.trim()){$("#sErr").textContent="Informe o comandante da guarnição.";return}passoSet(passo+1)};
-function refresh(){if(!S)return;renderSt();renderHome();drawPOs();renderList();renderMis();if(tab==="bol")renderBol();if(tab==="doc")renderDocs();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
+function refresh(){if(tab==="diag")renderDiag();if(!S)return;renderSt();renderHome();drawPOs();renderList();renderMis();if(tab==="bol")renderBol();if(tab==="doc")renderDocs();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
 
 function checkNear(){
  if(!lastFix||S.fim||view==="home"){$("#near").style.display="none";return}
@@ -775,14 +793,14 @@ function onFix(la,lo,acc,tFix){
  if(NATIVO&&document.visibilityState==="hidden"&&now-lastFlushT>=FLUSH)flush();
 }
 function gpsErro(t){$("#gps").textContent=t;$("#gps").style.background="#e5484d"}
-async function pedirNotificacao(){try{const LN=window.Capacitor.registerPlugin("LocalNotifications");const p=await LN.checkPermissions();if(p.display!=="granted")await LN.requestPermissions()}catch(_){}}
+async function pedirNotificacao(){try{const LN=window.Capacitor.registerPlugin("LocalNotifications");let p=await LN.checkPermissions();if(p.display!=="granted")p=await LN.requestPermissions();DIAG.notif=p.display}catch(e){DIAG.notif="erro"}}
 function startGps(){
  $("#gps").textContent="Buscando GPS…";
  if(S.lastT&&Date.now()-S.lastT>GAP)registraGap(S.lastT,Date.now());
  if(BG){
   pedirNotificacao().then(()=>BG.addWatcher({backgroundTitle:"GMI – turno em andamento",backgroundMessage:`VTR ${S.viatura}: registrando o trajeto. Encerre o turno no app para parar.`,requestPermissions:true,stale:false,distanceFilter:10},
-   (loc,err)=>{if(err){if(err.code==="NOT_AUTHORIZED"){gpsErro("GPS sem permissão");if(confirm("O GMI precisa da sua localização durante o turno. Abrir as configurações para permitir?"))BG.openSettings()}else gpsErro("GPS indisponível");return}
-    if(loc)onFix(loc.latitude,loc.longitude,loc.accuracy||0,loc.time)})).then(id=>{watch=id}).catch(()=>gpsErro("GPS indisponível"));
+   (loc,err)=>{if(err){DIAG.bgErro=String(err.code||err.message||err);if(err.code==="NOT_AUTHORIZED"){gpsErro("GPS sem permissão");if(confirm("O GMI precisa da sua localização durante o turno. Abrir as configurações para permitir?"))BG.openSettings()}else gpsErro("GPS indisponível");return}
+    if(loc)onFix(loc.latitude,loc.longitude,loc.accuracy||0,loc.time)})).then(id=>{watch=id}).catch(e=>{DIAG.bgErro="falha ao iniciar: "+(e&&e.message||e);gpsErro("GPS indisponível")});
  }else{
   if(!("geolocation" in navigator)){$("#gps").textContent="Sem GPS";return}
   watch=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp),
@@ -799,7 +817,8 @@ async function restPatch(path,obj){
  const url=`https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${path}?`+Object.keys(obj).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
  const f={};for(const[k,x]of Object.entries(obj))f[k]=fsVal(x);
  const r=await Http.request({url,method:"PATCH",headers:{"Authorization":"Bearer "+tok,"Content-Type":"application/json"},data:{fields:f}});
- if(!r||r.status>=300)throw new Error("http "+(r&&r.status));
+ if(!r||r.status>=300){DIAG.erro="envio em 2º plano recusado (HTTP "+(r&&r.status)+")";DIAG.erroT=Date.now();throw new Error("http "+(r&&r.status))}
+ DIAG.envio="nativo (tela bloqueada)";DIAG.envioT=Date.now();
 }
 // Envio econômico: posição/situação a cada 1 min; trajeto em blocos de 15 min, gravados no máximo a cada 3 min.
 let lastTrailW=0;
