@@ -218,7 +218,9 @@ async function checkPerfil(user){
  if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
  $("#mAuth").classList.remove("on");
  ouvirBoletim();ouvirDocs();
- if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps()}
+ if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();
+  // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
+  if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
  else if(S&&S.fim&&S.uid===U.uid){boot()}
  else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on")}
 }
@@ -259,10 +261,13 @@ function evento(tipo,extra){
  if(!S||!S.turnoId)return;
  db.collection("eventos").add({tipo,turnoId:S.turnoId,uid:U.uid,nome:U.nome,matricula:U.matricula,viatura:S.viatura,setor:S.setor,t:Date.now(),data:hoje(),...extra}).catch(()=>{});
 }
+// por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
+function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
 function syncTurno(extra){
  if(!S||!S.turnoId)return;
  const {km}=cobertura(S.setor,S.track,S.po);
- db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
+ const oculto=!NATIVO&&document.visibilityState==="hidden";
+ db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),plataforma:plataforma(),segundoPlano:oculto,...(oculto?{ocultoEm:Date.now()}:{}),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
 }
 
 /* ---------- status da guarnição (códigos J) ---------- */
@@ -299,6 +304,7 @@ function preencheSetup(){
   // o setor oficial já sugere a área de POs da OS 135 (Setor 2 Centro, 3 São Vicente, 4 Cordeiros; demais: serviço geral)
   $("#fArea").onchange=()=>{const a=(window.GMI_AREA_OS135||{})[$("#fArea").value];$("#fSetor").value=a||"livre";fillIni()};
   try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
+ if(!preencheSetup._ok){preencheSetup._ok=1;$("#fArea").onchange&&$("#fArea").onchange()}   // setor e área de POs começam combinando
  if(!$("#fCmd").value&&U)$("#fCmd").value="GM "+String(U.nome).split(" ")[0];
  $("#gmList").innerHTML=nomesRecentes().map(n=>`<option value="${esc(n)}">`).join("");
  db.collection("config").doc("frota").get().then(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length){FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const vv=$("#fVtr").value;$("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';$("#fVtr").value=vv}}).catch(()=>{});
@@ -592,9 +598,13 @@ function renderRel(){
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
  const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o turno? O GPS será desligado.",async()=>{
-  await flush(true);S.fim=Date.now();save();stopGps();evento("turno_fim",{});if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});syncTurno({status:"encerrado",fim:S.fim});refresh()});
+  await encerrarTurno()});
  const n=$("#rNovo");if(n)n.onclick=()=>confirmar("Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
 }
+async function encerrarTurno(quando){
+ await flush(true);S.fim=quando||Date.now();save();stopGps();evento("turno_fim",quando?{automatico:true}:{});
+ if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});
+ syncTurno({status:"encerrado",fim:S.fim});refresh()}
 function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("on");$("#confNo").onclick=()=>$("#mConf").classList.remove("on");$("#confYes").onclick=()=>{$("#mConf").classList.remove("on");fn()}}
 
 let tab="pos";
@@ -674,7 +684,14 @@ async function flush(force){
 }
 function stopGps(){if(watch!=null){if(BG)BG.removeWatcher({id:watch}).catch(()=>{});else navigator.geolocation.clearWatch(watch)}watch=null;clearInterval(flushTimer);$("#gps").textContent="GPS desligado";$("#gps").style.background="#55607a";try{wake&&wake.release()}catch(_){}}
 async function lockScreen(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){}}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&watch!=null)flush(true);if(document.visibilityState==="visible"&&watch!=null){lockScreen();if(lastFixT&&Date.now()-lastFixT>GAP)registraGap(lastFixT,Date.now())}});
+let ocultoT=0;
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden"&&watch!=null){ocultoT=Date.now();flush(true)}   // o sync marca "tela bloqueada" para a Central
+ if(document.visibilityState==="visible"&&watch!=null){lockScreen();
+  const parado=lastFixT?Date.now()-lastFixT:0;if(parado>GAP)registraGap(lastFixT,Date.now());
+  syncTurno();   // limpa o aviso de tela bloqueada na Central
+  if(!NATIVO&&ocultoT&&Date.now()-ocultoT>GAP)toast(`O GPS ficou parado ${Math.round((Date.now()-ocultoT)/60000)} min com a tela bloqueada ou o GMI minimizado. Mantenha a tela ligada${/Android/i.test(navigator.userAgent)?" ou use o aplicativo Android":""}.`);
+  ocultoT=0}});
 function net(){$("#net").textContent=navigator.onLine?"online":"offline";$("#net").style.background=navigator.onLine?"#1f6f4a":"#e5484d"}
 addEventListener("online",()=>{net();flush(true)});addEventListener("offline",net);net();
 

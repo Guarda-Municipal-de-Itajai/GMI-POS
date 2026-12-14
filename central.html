@@ -252,8 +252,11 @@ function iniciar(){
 }
 function ago(t){if(!t)return"—";const m=Math.floor((Date.now()-t)/60000);return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h ${m%60} min`}
 function renderVtrs(){
- const ids=Object.keys(T);
- if(!ids.length){$("#vtrs").innerHTML='<p class="mut">Nenhuma viatura em serviço.</p>';return}
+ const ABAND=12*3600000,todos=Object.keys(T);
+ const ids=todos.filter(id=>Date.now()-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);
+ const esq=todos.filter(id=>!ids.includes(id));
+ const esqHTML=esq.length?`<details class="card" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Turnos não encerrados (${esq.length})</summary><p class="mut">Sem sinal há mais de 12 h: provavelmente esquecidos abertos. Encerrar registra o fim no horário do último sinal.</p>${esq.map(id=>{const d=T[id].d;return`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1"><b>VTR ${esc(d.viatura)}</b> • ${esc(d.comandante)}<br><span class="mut">início ${new Date(d.inicio).toLocaleString("pt-BR")} • último sinal ${ago(d.lastSeen)}</span></span><button class="sm no" data-enc="${id}">Encerrar</button></div>`}).join("")}</details>`:"";
+ if(!ids.length){$("#vtrs").innerHTML='<p class="mut">Nenhuma viatura em serviço.</p>'+esqHTML;return}
  $("#vtrs").innerHTML=ids.map(id=>{const {d,pts}=T[id],s=SET[d.setor]||SET.livre,stale=Date.now()-(d.lastSeen||0)>STALE,P=d.pos||{};
   const ok=s.pos.filter(p=>P[p[0]]?.status==="realizado").length,no=s.pos.filter(p=>P[p[0]]?.status==="nao").length;
   const runK=Object.keys(P).find(k=>P[k].status==="andamento");
@@ -265,12 +268,20 @@ function renderVtrs(){
    if(!T[id].mk)T[id].mk=L.marker(ll,{icon:L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}</span>`,iconAnchor:[30,10]})}).addTo(liveLayer);
    else T[id].mk.setLatLng(ll)}
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
-   <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`:`<span class="badge" style="background:#1f6f4a">online</span>`}</h4>
-   ${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(d.guarnicao.setor)} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
+   <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
+   ${stale?`<p style="color:#ffb3b5">${d.plataforma==="app"?"O app Android parou de enviar: verifique bateria (Sem restrições) e internet.":"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(d.guarnicao.setor)} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
    ${s.pos.length?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b></p>`:""}</div>`}).join("");
+ $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
  const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
 }
+const PLAT={app:"App Android",navegador:"Navegador",iphone:"iPhone",computador:"Computador"};
+$("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-enc]");if(!b)return;e.stopPropagation();
+ if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar?";return}
+ const id=b.dataset.enc,d=(T[id]||{}).d||{},fim=d.lastSeen||Date.now();b.disabled=true;
+ try{await db.collection("turnos").doc(id).set({status:"encerrado",fim,encerradoPor:ME.nome+" (Central)"},{merge:true});
+  db.collection("guarnicoes").doc(id).update({encerrada:true,fim}).catch(()=>{});
+  db.collection("eventos").add({tipo:"turno_fim",turnoId:id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula||"",viatura:d.viatura||"",setor:d.setor||"",t:Date.now(),data:hoje(),automatico:true}).catch(()=>{})}catch(err){b.textContent="Erro"}});
 $("#vtrs").onclick=e=>{const c=e.target.closest(".vt");if(!c)return;const t=T[c.dataset.id];if(t&&t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t&&t.pts.length)map.fitBounds(t.line.getBounds())};
 const TXT={turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
 function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo)}`;
