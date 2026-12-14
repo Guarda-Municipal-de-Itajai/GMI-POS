@@ -15,14 +15,15 @@ Página do GMI-POS onde cada guarda vê os próprios horários da escala híbrid
 | `atualizadoEm` | Data e hora da publicação, em milissegundos. |
 | `atualizadoPor` | Nome de quem publicou. |
 
-- **Publicar a escala:** Central, Supervisão ou Comando abre `escala.html` e, na área "Escala publicada (Central)", escolhe o arquivo `.json` e toca em "Publicar para a tropa".
+- **Publicar a escala:** o caminho normal agora é a aba **Composição** da Central (ver `COMPOSICAO.md`), que grava `config/escala` sem arquivo nenhum. O jeito antigo continua: em `escala.html`, área "Escala publicada (Central)", escolher o `.json` e tocar em "Publicar para a tropa".
 - **Baixar a escala:** o botão "Baixar a escala atual" salva a versão publicada.
 - **Arquivo de janeiro de 2027:** `escala-janeiro-2027.json`. Ele fica **fora** do repositório, e o `.gitignore` bloqueia `escala*.json`.
 
 ## Como cada guarda acha o próprio nome
 
-1. Se o cadastro em `users/{uid}` tiver o campo `escalaNome`, a página abre direto nesse nome e o guarda não pode trocar.
-2. Se não tiver, o guarda escolhe o nome uma vez na lista. A página tenta gravar `escalaNome` no cadastro dele; se as regras não deixarem, a escolha fica só no celular.
+1. Se a conta estiver ligada à ficha da lista de guardas (`GUARDAS.md`), a página abre direto no nome de guerra dele.
+2. Se o cadastro em `users/{uid}` tiver o campo `escalaNome`, a página abre direto nesse nome e o guarda não pode trocar.
+3. Se não tiver, o guarda escolhe o nome uma vez na lista. A página tenta gravar `escalaNome` no cadastro dele; se as regras não deixarem, a escolha fica só no celular.
 
 Gestores (níveis 1 a 4 da hierarquia) podem ver a escala de qualquer guarda pelo botão "Trocar nome".
 

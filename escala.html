@@ -174,6 +174,10 @@ async function carregar(){
  META=d.data();
  try{ATUAL=validar(JSON.parse(META.json))}catch(e){aviso("A escala publicada está com problema: "+escH(e.message)+". Procure a Central.");adm();return}
  q("#aviso").classList.add("hide");
+ /* guarda com a ficha ligada (lista de guardas, GUARDAS.md): abre direto no próprio nome, como a composição publica (nome de guerra) */
+ if(!ME.escalaNome&&!gestor()){try{const f=await db.collection("guardas").where("uid","==",ME.uid).limit(1).get();
+  if(!f.empty){const g=f.docs[0].data(),t=s=>String(s||"").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()),L=JSON.stringify(ATUAL);
+   const nm=[g.nomeGuerra,g.nome].filter(Boolean).map(t).find(x=>L.includes(JSON.stringify(x)));if(nm)ME.escalaNome=nm}}catch(e){}}
  start(ATUAL,ME,db,gestor);adm();
 }
 function aviso(h){const a=q("#aviso");a.innerHTML=h;a.classList.remove("hide")}
