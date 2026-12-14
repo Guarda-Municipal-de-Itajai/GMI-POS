@@ -6,68 +6,119 @@
 <meta name="theme-color" content="#001A67">
 <title>GMI – Guarda Municipal de Itajaí</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6}
+:root{--navy:#001A67;--navy2:#1A3480;--gold:#F2C200;--bg:#F2F4F8;--card:#FFFFFF;--ink:#0F1830;--mut:#5B6478;--line:#E1E5EE;--soft:#EEF1F7;--ok:#1FA463;--no:#D92D20;--run:#2563EB;--mis:#7C3AED;--av:#EA580C}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 button,select,input,textarea{font:inherit}
-button{border:0;border-radius:10px;padding:12px 14px;min-height:44px;font-weight:600;cursor:pointer;background:#2a3655;color:var(--ink)}
-button.pri{background:var(--gold);color:#111}button.ok{background:var(--ok);color:#fff}button.no{background:var(--no);color:#fff}
-button.link{background:none;color:var(--gold);padding:8px;min-height:0}
-input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px}
-label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+button{border:0;border-radius:14px;padding:12px 14px;min-height:46px;font-weight:600;cursor:pointer;background:var(--soft);color:var(--ink)}
+button.pri{background:var(--navy);color:#fff;font-weight:800}button.ok{background:var(--ok);color:#fff}button.no{background:var(--no);color:#fff}
+button.link{background:none;color:var(--navy);padding:8px;min-height:0}
+input,select,textarea{width:100%;padding:12px;border-radius:14px;border:1px solid #C9D1E3;background:#fff;color:var(--ink);font-size:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+a{color:var(--navy)}
 #app{display:flex;flex-direction:column;height:100%}
-header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--navy)}
-header b{font-size:15px}header small{display:block;color:#c8d2ee;font-size:12px}
-#gps{margin-left:auto;font-size:12px;padding:4px 8px;border-radius:20px;background:#55607a;white-space:nowrap}
-#net{font-size:11px;padding:3px 7px;border-radius:20px;background:#55607a}
-#map{flex:1;min-height:45vh}
-#sheet{background:var(--card);max-height:46vh;overflow:auto;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
-.tabs{display:flex;gap:6px;position:sticky;top:0;background:var(--card);padding:10px 0;z-index:2;overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:1 0 auto;padding:8px 10px;min-height:40px;font-size:13px;white-space:nowrap}.tabs button.on{background:var(--gold);color:#111}
-.po{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #26304a}
-.po .c{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;border:2px solid var(--navy);background:var(--gold);color:var(--navy)}
+header{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 18px;border-radius:0 0 26px 26px;flex:none}
+header .top{display:flex;align-items:center;gap:10px}
+header b{font-size:19px;font-weight:800;display:block}header small{display:block;color:#C8D2EE;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:12px;font-weight:600;background:var(--navy2);color:#fff;padding:5px 10px;border-radius:999px}
+#gps{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#55607a;color:#fff;white-space:nowrap}
+#net{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#55607a;color:#fff}
+main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bottom))}
+.view{display:flex;flex-direction:column;gap:12px}.view[hidden]{display:none}
+#v-mapa{flex:1;position:relative;margin-bottom:calc(70px + env(safe-area-inset-bottom))}
+#v-mapa[hidden],main[hidden]{display:none}#map{position:absolute;inset:0}
+.card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 2px 10px rgba(0,26,103,.07)}
+.card.hero{box-shadow:0 8px 24px rgba(0,26,103,.12)}
+.vtit{margin:6px 2px 0;font-size:17px;font-weight:800}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{min-height:100px;border-radius:20px;background:var(--card);box-shadow:0 2px 10px rgba(0,26,103,.07);text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+.tile small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.tag{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px}
+#bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+#bnav button{background:none;min-height:54px;padding:4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);position:relative}
+#bnav button.on{color:var(--navy);font-weight:800}#bnav button.on svg{stroke-width:2.4}
+#bnav .dot{position:absolute;top:2px;left:55%;margin:0}
+.menu button,.menu a{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;background:var(--card);border-radius:16px;padding:0 14px;text-align:left;font-weight:700;color:var(--ink);text-decoration:none;box-shadow:0 2px 10px rgba(0,26,103,.06)}
+.menu{display:flex;flex-direction:column;gap:8px}.menu[hidden]{display:none}.menu span.sub{margin-left:auto;font-size:13px;font-weight:600;color:var(--mut)}
+.back{align-self:flex-start;background:none;color:var(--navy);padding:6px 2px;min-height:40px;font-weight:700}
+.po{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.po .c{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;background:#FFF4C2;color:#5C4A00}
 .po .t{flex:1}.po .t small{display:block;color:var(--mut);font-size:12px}
 .realizado .c{background:var(--ok);color:#fff}.nao .c{background:var(--no);color:#fff}.andamento .c{background:var(--run);color:#fff}
-.bar{height:12px;border-radius:6px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.bar{height:10px;border-radius:5px;background:#E6EAF3;overflow:hidden}.bar i{display:block;height:100%;background:var(--navy)}
 .q{display:grid;grid-template-columns:70px 1fr 100px;gap:8px;align-items:center;margin:8px 0;font-size:14px}
-.tip{background:#24304d;border-left:4px solid var(--gold);padding:10px;border-radius:8px;margin:10px 0;font-size:14px}
-#near{position:fixed;left:12px;right:12px;bottom:calc(48vh + 8px);z-index:900;background:var(--gold);color:#111;border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 6px 20px #0008}
-#near span{flex:1;font-weight:600}
-.modal{position:fixed;inset:0;background:#000a;z-index:1000;display:none;align-items:flex-end;justify-content:center}
-.modal.on{display:flex}.box{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
-.full{align-items:center}.full .box{border-radius:16px;margin:12px}
+.tip{background:#FFF8DB;color:#4A3B00;padding:12px 14px;border-radius:14px;margin:10px 0;font-size:14px}
+#near{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:900;background:var(--gold);color:#1a1400;border-radius:16px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#near span{flex:1;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(15,24,48,.45);z-index:1000;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}.box{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.full{align-items:center}.full .box{border-radius:24px;margin:12px}
+.box h2{font-size:21px;font-weight:800}
+#mSetup{background:var(--bg);align-items:stretch}#mSetup .box{max-width:600px;margin:0 auto;border-radius:0;max-height:none;height:100%;background:var(--bg);display:flex;flex-direction:column}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px}.steps i{height:6px;border-radius:3px;background:#D5DBE8}.steps i.on{background:var(--navy)}
+.sbody{flex:1;overflow:auto;margin:0 -4px;padding:0 4px}
 .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.row>*{flex:1}
-.mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;font-size:14px;min-height:20px;margin-top:8px}
-pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-size:13px}
+.mut{color:var(--mut);font-size:13px}.err{color:var(--no);font-size:14px;min-height:20px;margin-top:8px}
+pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;font-size:13px}
 .lbl{background:var(--gold);color:var(--navy);border:2px solid var(--navy);border-radius:12px;font-weight:800;font-size:11px;padding:0 5px}
 .lbl.realizado{background:var(--ok);color:#fff}.lbl.nao{background:var(--no);color:#fff}.lbl.andamento{background:var(--run);color:#fff}
 .g2f{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-#toast{position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));z-index:1100;background:#a855f7;color:#fff;border-radius:12px;padding:12px;font-weight:600;display:none;box-shadow:0 6px 20px #0008}
-.mis .c{background:#a855f7;color:#fff}.av .c{background:#f97316;color:#fff}
-.mis.realizado .c,.av.realizado .c{background:var(--ok)}.mis.andamento .c,.av.andamento .c{background:var(--run)}
-.bol h3{font-size:15px;margin:14px 0 4px;color:var(--gold)}.bol ul{margin:0;padding-left:20px}.bol li{margin:4px 0}
+#toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:1100;background:var(--navy);color:#fff;border-radius:16px;padding:14px;font-weight:600;display:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.mis .c{background:#EFE7FF;color:#5B21B6}.av .c{background:#FFEDD5;color:#9A3412}
+.mis.realizado .c,.av.realizado .c{background:var(--ok);color:#fff}.mis.andamento .c,.av.andamento .c{background:var(--run);color:#fff}
+.bol h3{font-size:15px;margin:14px 0 4px;color:var(--navy)}.bol ul{margin:0;padding-left:20px}.bol li{margin:4px 0}
 .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--no);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px;margin-left:4px}
-@media print{header,#sheet .tabs,#near,.noprint{display:none!important}#map{height:420px}#sheet{max-height:none}}
+.badge{display:inline-block;border-radius:8px;padding:2px 8px;font-weight:800}
+@media print{header,#bnav,#near,.noprint,.back{display:none!important}main{padding:0}#v-mapa{position:static;height:420px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
-    <div><b>GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
-    <span id="net">—</span><span id="gps">GPS desligado</span>
+    <div class="top">
+      <div style="flex:1"><b id="hTit">GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
+      <span id="net">—</span><span id="gps">GPS desligado</span>
+    </div>
+    <div class="chips" id="hChips"></div>
   </header>
-  <div id="map"></div>
-  <div id="sheet">
-    <div id="stBar" hidden style="display:flex;gap:8px;align-items:center;padding:10px 0 0"><span class="mut" style="font-size:13px">Status:</span><button id="stBtn" style="flex:1;text-align:left"></button></div>
-    <div class="tabs"><button data-t="pos" class="on">POs</button><button data-t="mis">Missões<span id="nMis"></span></button><button data-t="bol">Boletim<span id="nBol"></span></button><button data-t="doc">Normas</button><button data-t="cob">Cobertura</button><button data-t="rel">Relatório</button></div>
-    <div id="t-pos"></div><div id="t-mis" hidden></div><div id="t-bol" hidden></div><div id="t-doc" hidden></div><div id="t-cob" hidden></div><div id="t-rel" hidden></div>
-  </div>
+  <main>
+    <section class="view" id="v-home"></section>
+    <section class="view" id="v-lista" hidden>
+      <h2 class="vtit">Pontos de observação</h2><div class="card" id="t-pos"></div>
+      <h2 class="vtit">Missões da Supervisão</h2><div class="card" id="t-mis"></div>
+    </section>
+    <section class="view" id="v-eu" hidden>
+      <div class="menu" id="euMenu">
+        <button data-sub="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg>Boletim do dia<span class="sub" id="nBol"></span></button>
+        <button data-sub="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg>Relatório do turno<span class="sub">encerrar turno</span></button>
+        <button data-sub="cob"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Cobertura do patrulhamento</button>
+        <button data-sub="doc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path></svg>Normas e ordens de serviço</button>
+        <a href="escala.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Minha escala</a>
+        <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
+        <button id="bFicha2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Minha ficha</button>
+        <button id="bSairEu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 12h9M7 8l-4 4 4 4"></path></svg>Sair da conta</button>
+      </div>
+      <div class="view" id="euSub" hidden>
+        <button class="back" id="euBack">‹ Voltar</button>
+        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div>
+      </div>
+    </section>
+  </main>
+  <section id="v-mapa" hidden><div id="map"></div></section>
+  <div style="display:none"><div id="stBar"><button id="stBtn"></button></div></div>
+  <nav id="bnav" aria-label="Navegação principal">
+    <button data-v="home" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Início</button>
+    <button data-v="lista"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg>POs e missões<span id="nMis"></span></button>
+    <button data-v="mapa"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>Mapa</button>
+    <button data-v="eu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Eu<span id="nBolNav"></span></button>
+  </nav>
 </div>
 <div id="toast"></div>
-<div id="near"><span id="nearTxt"></span><button id="nearBtn" style="background:#111;color:#F2C200">Abrir PO</button></div>
+<div id="near"><span id="nearTxt"></span><button id="nearBtn" class="pri">Abrir PO</button></div>
 
 <!-- Login / cadastro -->
 <div class="modal full" id="mAuth"><div class="box">
@@ -101,32 +152,40 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
   </div>
 </div></div>
 
-<!-- Início de turno -->
+<!-- Início de turno (3 passos) -->
 <div class="modal" id="mSetup"><div class="box">
-  <h2 style="margin:0 0 4px">Iniciar turno</h2>
-  <p class="mut" style="margin:0">Comandante: <b id="sCmt"></b></p>
-  <h3 style="margin:12px 0 0;font-size:15px;color:var(--gold)">Cadastro de Guarnição</h3>
-  <label for="fMod">Guarnição</label><select id="fMod"></select>
-  <div class="g2f"><div><label for="fVtr">VTR</label><select id="fVtr"></select></div>
-  <div><label for="fArea">Setor</label><select id="fArea"></select></div></div>
-  <label for="fMot">Motorista</label><input id="fMot" list="gmList" placeholder="Ex.: GM Henrique" autocomplete="off">
-  <label for="fCmd">Comandante</label><input id="fCmd" list="gmList" autocomplete="off">
-  <label for="fP1">Patrulheiro</label><input id="fP1" list="gmList" placeholder="opcional" autocomplete="off">
-  <label for="fP2">Patrulheiro</label><input id="fP2" list="gmList" placeholder="opcional" autocomplete="off">
-  <datalist id="gmList"></datalist>
-  <h3 style="margin:14px 0 0;font-size:15px;color:var(--gold)">Área de patrulha</h3>
-  <label for="fSetor">Setor da OS 135 / serviço</label>
-  <select id="fSetor"><option value="centro">Centro (Setor 2)</option><option value="saovicente">São Vicente (Setor 3)</option><option value="cordeiros">Cordeiros (Setor 4)</option><option value="livre">Serviço geral / missões do dia (sem setor)</option></select>
-  <div id="rotBox"><label for="fRot">Roteiro do dia</label>
-  <select id="fRot"><option value="A">Roteiro A (ordem da tabela)</option><option value="B">Roteiro B (ordem inversa)</option></select>
-  <label for="fIni">PO inicial</label><select id="fIni"></select></div>
-  <p class="mut" id="gpsNota">O GPS registra o trajeto somente com o app aberto. Mantenha o celular no suporte, carregando, com a tela ligada. Intervalos sem GPS ficam registrados e são informados à Central.</p>
-  <p id="apkLink" hidden style="margin:6px 0 0"><a href="GMI.apk" style="color:var(--gold);font-weight:700">Baixar o aplicativo Android (grava o trajeto com a tela bloqueada)</a></p>
+  <div class="mut" id="sPasso">Passo 1 de 3</div>
+  <h2 style="margin:2px 0 0" id="sTit">Viatura e setor</h2>
+  <p class="mut" style="margin:2px 0 0">Comandante: <b id="sCmt"></b></p>
+  <div class="steps"><i class="on"></i><i></i><i></i></div>
+  <div class="sbody">
+    <div id="st1">
+      <button id="bBolSetup" style="width:100%;margin-top:10px;background:#FFF8DB;color:#4A3B00;text-align:left">Boletim do dia<span id="nBol2"></span></button>
+      <label for="fMod">Guarnição</label><select id="fMod"></select>
+      <label for="fVtr">Viatura</label><select id="fVtr"></select>
+      <label for="fArea">Setor</label><select id="fArea"></select>
+      <p class="mut" id="areaHint" style="margin:6px 2px 0"></p>
+    </div>
+    <div id="st2" hidden>
+      <label for="fCmd">Comandante</label><input id="fCmd" list="gmList" autocomplete="off">
+      <label for="fMot">Motorista</label><input id="fMot" list="gmList" placeholder="Ex.: GM Henrique" autocomplete="off">
+      <label for="fP1">Patrulheiro</label><input id="fP1" list="gmList" placeholder="opcional" autocomplete="off">
+      <label for="fP2">Patrulheiro</label><input id="fP2" list="gmList" placeholder="opcional" autocomplete="off">
+      <datalist id="gmList"></datalist>
+    </div>
+    <div id="st3" hidden>
+      <label for="fSetor">Área de POs</label>
+      <select id="fSetor"><option value="centro">Centro (Setor 2)</option><option value="saovicente">São Vicente (Setor 3)</option><option value="cordeiros">Cordeiros (Setor 4)</option><option value="livre">Serviço geral / missões do dia (sem setor)</option></select>
+      <div id="rotBox"><div class="g2f"><div><label for="fRot">Roteiro</label>
+      <select id="fRot"><option value="A">A – normal</option><option value="B">B – inversa</option></select></div>
+      <div><label for="fIni">PO inicial</label><select id="fIni"></select></div></div></div>
+      <p class="tip" id="gpsNota">O GPS registra o trajeto somente com o GMI aberto. Mantenha o celular no suporte, carregando, com a tela ligada.</p>
+      <p id="apkLink" hidden style="margin:6px 0 0"><a href="GMI.apk" style="font-weight:800">Baixar o aplicativo Android (grava o trajeto com a tela bloqueada)</a></p>
+      <div class="row"><button id="bDocSetup">Normas e OS</button><button id="bFicha">Minha ficha</button></div>
+    </div>
+  </div>
   <div class="err" id="sErr"></div>
-  <div class="row"><button id="bBolSetup">Boletim do dia<span id="nBol2"></span></button><button id="bDocSetup">Normas e OS</button></div>
-  <div class="row"><a href="instrucao.html" style="flex:1"><button style="width:100%">Instruções 2027</button></a><a href="escala.html" style="flex:1"><button style="width:100%">Minha escala</button></a></div>
-  <div class="row"><button id="bFicha">Minha ficha</button></div>
-  <div class="row"><button class="pri" id="bStart">Iniciar turno</button></div>
+  <div class="row" style="flex-wrap:nowrap"><button id="sVoltar" style="flex:0 0 auto;visibility:hidden">Voltar</button><button class="pri" id="sNext">Continuar</button><button class="pri" id="bStart" hidden>Iniciar turno</button></div>
   <div class="row"><button class="link" id="bSair">Sair da conta</button></div>
 </div></div>
 
@@ -206,7 +265,7 @@ $("#bCad").onclick=async()=>{
 function completarCadastro(){show("aCad");const u=auth.currentUser;$("#cEmail").value=u.email||"";$("#cEmail").disabled=true;$("#cSenha").value="";
  $("#cSenha").style.display="none";const l=document.querySelector('label[for="cSenha"]');if(l)l.style.display="none";
  const t=$("#aCad").querySelector("h2,h3");if(t)t.textContent="Completar cadastro"}
-$("#bReset").onclick=async()=>{try{await auth.sendPasswordResetEmail($("#rEmail").value.trim());$("#rErr").style.color="#7ee2a8";$("#rErr").textContent="Link enviado. Verifique seu e-mail (inclusive o spam)."}catch(e){$("#rErr").textContent=GMI.erroAuth(e)}};
+$("#bReset").onclick=async()=>{try{await auth.sendPasswordResetEmail($("#rEmail").value.trim());$("#rErr").style.color="#1F7A4D";$("#rErr").textContent="Link enviado. Verifique seu e-mail (inclusive o spam)."}catch(e){$("#rErr").textContent=GMI.erroAuth(e)}};
 $("#bWaitRe").onclick=()=>auth.currentUser&&checkPerfil(auth.currentUser);
 $("#bWaitOut").onclick=$("#bSair").onclick=()=>sair();
 async function sair(){try{await auth.signOut()}catch(_){}try{localStorage.removeItem("gmi_login_dia")}catch(_){}location.reload()}
@@ -281,7 +340,7 @@ function renderSt(){
 }
 $("#stBtn").onclick=()=>{
  const st=stAtual();$("#stObs").value="";
- $("#stOps").innerHTML=Object.entries(JST).map(([k,[n,cor]])=>`<button data-j="${k}" style="width:100%;margin:4px 0;text-align:left;background:${k===st.cod?cor:"#2a3655"};color:${k===st.cod?"#111":"var(--ink)"}"><b>${k}</b> – ${esc(n)}${k===st.cod?" (atual)":""}</button>`).join("");
+ $("#stOps").innerHTML=Object.entries(JST).map(([k,[n,cor]])=>`<button data-j="${k}" style="width:100%;margin:4px 0;text-align:left;background:${k===st.cod?cor:"#EEF1F7"};color:${k===st.cod?"#111":"var(--ink)"};border-left:0"><b>${k}</b> – ${esc(n)}${k===st.cod?" (atual)":""}</button>`).join("");
  $("#mSt").classList.add("on")};
 $("#stX").onclick=()=>$("#mSt").classList.remove("on");
 $("#stOps").onclick=e=>{const b=e.target.closest("[data-j]");if(!b)return;const cod=b.dataset.j,ant=stAtual();if(cod===ant.cod&&!$("#stObs").value.trim()){$("#mSt").classList.remove("on");return}
@@ -294,6 +353,7 @@ setInterval(()=>{if(S&&!S.fim)renderSt()},30000);
 /* ---------- cadastro de guarnição ---------- */
 let FROTA=window.GMI_FROTA||[];
 function preencheSetup(){
+ passoSet(1);
  if(NATIVO)$("#gpsNota").textContent="Aplicativo Android: o trajeto continua sendo registrado com a tela bloqueada, enquanto aparecer a notificação “GMI – turno em andamento”. Deixe o celular carregando e desative a economia de bateria para o GMI.";
  else if(/Android/i.test(navigator.userAgent))$("#apkLink").hidden=false;
  const v=$("#fVtr").value;
@@ -302,7 +362,7 @@ function preencheSetup(){
  if(!$("#fMod").options.length){$("#fMod").innerHTML=(window.GMI_SETORES_GU||[]).map(x=>`<option${x==="Rádio Patrulha"?" selected":""}>${esc(x)}</option>`).join("");
   $("#fArea").innerHTML=(window.GMI_AREAS||[]).map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");
   // o setor oficial já sugere a área de POs da OS 135 (Setor 2 Centro, 3 São Vicente, 4 Cordeiros; demais: serviço geral)
-  $("#fArea").onchange=()=>{const a=(window.GMI_AREA_OS135||{})[$("#fArea").value];$("#fSetor").value=a||"livre";fillIni()};
+  $("#fArea").onchange=()=>{const v=$("#fArea").value,a=(window.GMI_AREA_OS135||{})[v];$("#fSetor").value=a||"livre";fillIni();const b=(window.GMI_AREAS_BAIRROS||{})[v];$("#areaHint").textContent=b?"Bairros: "+b+(a?". Roteiro de POs da OS 135.":"."):""};
   try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
  if(!preencheSetup._ok){preencheSetup._ok=1;$("#fArea").onchange&&$("#fArea").onchange()}   // setor e área de POs começam combinando
  if(!$("#fCmd").value&&U)$("#fCmd").value="GM "+String(U.nome).split(" ")[0];
@@ -358,7 +418,7 @@ function renderMis(){
  $("#t-mis").innerHTML=`<p class="mut" style="margin:0 0 4px">Missões lançadas pela Supervisão para a VTR ${esc(S.viatura)}${S.setor!=="livre"?` / ${esc(setor().nome)}`:""}.</p>`+
   pontos().filter(p=>p.k==="mis").map(p=>{const m=p.m,s=st(p.c),f=feitos(p.c),e=esperado(m);
    const cls=s.status==="andamento"?"andamento":f>=e?"realizado":"";
-   return`<div class="po mis ${cls}"><div class="c">${p.lab}</div><div class="t"><b>${esc(m.ini)}–${esc(m.fim)}</b> ${esc(m.titulo)}<br>${esc(m.local)}<small>${esc(FREQ[m.freq]||"")} • ${f}/${e} realizado(s)${s.status==="andamento"?" • em andamento":""}${agoraNaJanela(m)?" • <b style='color:var(--gold)'>no horário</b>":""}${m.obs?` • ${esc(m.obs)}`:""}</small>${(m.procedimentos||[]).length?`<details style="font-size:13px;margin-top:4px"><summary>Procedimentos${m.os&&m.os.numero?` da OS ${esc(m.os.numero)}`:""}</summary><ul style="margin:4px 0;padding-left:18px">${m.procedimentos.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:""}</div><button data-po="${p.c}">Abrir</button></div>`}).join("");
+   return`<div class="po mis ${cls}"><div class="c">${p.lab}</div><div class="t"><b>${esc(m.ini)}–${esc(m.fim)}</b> ${esc(m.titulo)}<br>${esc(m.local)}<small>${esc(FREQ[m.freq]||"")} • ${f}/${e} realizado(s)${s.status==="andamento"?" • em andamento":""}${agoraNaJanela(m)?" • <b style='color:var(--navy)'>no horário</b>":""}${m.obs?` • ${esc(m.obs)}`:""}</small>${(m.procedimentos||[]).length?`<details style="font-size:13px;margin-top:4px"><summary>Procedimentos${m.os&&m.os.numero?` da OS ${esc(m.os.numero)}`:""}</summary><ul style="margin:4px 0;padding-left:18px">${m.procedimentos.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:""}</div><button data-po="${p.c}">Abrir</button></div>`}).join("");
 }
 $("#t-mis").onclick=e=>{const b=e.target.closest("[data-po]");if(b)openPo(b.dataset.po)};
 
@@ -394,7 +454,7 @@ function ouvirBoletim(){
 }
 function lidos(){try{return JSON.parse(localStorage.getItem("gmi_bol_lido")||"{}")}catch(_){return{}}}
 function naoLido(b){return b&&lidos()[b.id+"_"+(U&&U.uid)]!==b.versao}
-function marcarBol(){const n=BOLS.filter(naoLido).length,h=n?`<span class="dot">${n}</span>`:"";$("#nBol").innerHTML=h;$("#nBol2").innerHTML=h}
+function marcarBol(){const n=BOLS.filter(naoLido).length,h=n?`<span class="dot">${n}</span>`:"";$("#nBol").innerHTML=h;$("#nBol2").innerHTML=h;$("#nBolNav").innerHTML=n?`<span class="dot">${n}</span>`:""}
 function bolHTML(b){
  if(!b)return'<p class="mut">Nenhum boletim publicado nos últimos 7 dias.</p>';
  const it=b.itens||{};
@@ -432,7 +492,7 @@ function docsHTML(){
   .sort((a,c)=>String(c.data||"").localeCompare(String(a.data||""))||String(c.numero).localeCompare(String(a.numero),undefined,{numeric:true}));
  return`<h2 style="margin:0 0 6px">Normas e Ordens de Serviço</h2><input id="docQ" placeholder="Buscar por número ou assunto" value="${esc(docBusca)}">
  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="docRv" style="width:auto" ${docRev?"checked":""}> Mostrar revogados / encerrados</label>`+
- (L.length?Object.entries(TIPOS).map(([k,t])=>{const g=L.filter(d=>(d.tipo||"OUTRO")===k);return g.length?`<h3 style="font-size:15px;margin:14px 0 4px;color:var(--gold)">${t}</h3>`+g.map(d=>`<div class="po"><div class="t"><b>${esc(d.tipo)} ${esc(d.numero||"")}</b> – ${esc(d.titulo)}<small>${d.data?dataBR(d.data):""}${d.vigente===false?" • REVOGADO/ENCERRADO":""}${d.publico==="supervisao"?" • restrito à supervisão":""} • ${Math.round((d.tamanho||0)/1024)} KB</small></div><button data-doc="${d.id}">Abrir</button></div>`).join(""):""}).join(""):'<p class="mut">Nenhum documento encontrado.</p>');
+ (L.length?Object.entries(TIPOS).map(([k,t])=>{const g=L.filter(d=>(d.tipo||"OUTRO")===k);return g.length?`<h3 style="font-size:15px;margin:14px 0 4px;color:var(--navy)">${t}</h3>`+g.map(d=>`<div class="po"><div class="t"><b>${esc(d.tipo)} ${esc(d.numero||"")}</b> – ${esc(d.titulo)}<small>${d.data?dataBR(d.data):""}${d.vigente===false?" • REVOGADO/ENCERRADO":""}${d.publico==="supervisao"?" • restrito à supervisão":""} • ${Math.round((d.tamanho||0)/1024)} KB</small></div><button data-doc="${d.id}">Abrir</button></div>`).join(""):""}).join(""):'<p class="mut">Nenhum documento encontrado.</p>');
 }
 function renderDocs(){$("#t-doc").innerHTML=docsHTML()}
 async function abrirDoc(id,btn){
@@ -607,13 +667,88 @@ async function encerrarTurno(quando){
  syncTurno({status:"encerrado",fim:S.fim});refresh()}
 function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("on");$("#confNo").onclick=()=>$("#mConf").classList.remove("on");$("#confYes").onclick=()=>{$("#mConf").classList.remove("on");fn()}}
 
-let tab="pos";
-function abrirTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["pos","mis","bol","doc","cob","rel"].forEach(k=>$("#t-"+k).hidden=k!==t);refresh()}
-document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(b)abrirTab(b.dataset.t)};
-function refresh(){if(!S)return;renderSt();drawPOs();renderList();renderMis();if(tab==="bol")renderBol();if(tab==="doc")renderDocs();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
+let tab="home";
+/* ---------- navegação (Início · POs e missões · Mapa · Eu) ---------- */
+let view="home";
+function nav(v,sub){
+ view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
+ document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu"}
+ else tab=v==="lista"?"pos":v;
+ if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
+ const m=document.querySelector("main");if(m)m.scrollTop=0;
+ refresh();
+}
+function abrirTab(t){if(t==="pos"||t==="mis")nav("lista");else if(["bol","doc","cob","rel"].includes(t))nav("eu",t);else nav("home")}
+$("#bnav").onclick=e=>{const b=e.target.closest("button");if(b)nav(b.dataset.v)};
+$("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(b)nav("eu",b.dataset.sub)});
+$("#euBack").onclick=()=>nav("eu");
+$("#bFicha2").onclick=()=>$("#bFicha").onclick();
+$("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o turno antes de sair: Eu › Relatório do turno.");return}confirmar("Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
+
+/* ---------- tela Início (cartões) ---------- */
+function proximoPO(){
+ const P=pontos(),and=P.find(p=>(S.po[p.c]||{}).status==="andamento");if(and)return{p:and,and:true};
+ const ord=ordem();
+ const cand=P.filter(p=>p.k==="mis"?feitos(p.c)<esperado(p.m)&&agoraNaJanela(p.m):p.k==="po"&&((S.po[p.c]||{}).status||"pendente")==="pendente");
+ if(!cand.length)return null;
+ if(lastFix)cand.sort((a,b)=>dist(lastFix[0],lastFix[1],a.la,a.lo)-dist(lastFix[0],lastFix[1],b.la,b.lo));
+ else cand.sort((a,b)=>(a.k==="mis"?-1:ord.indexOf(a.c))-(b.k==="mis"?-1:ord.indexOf(b.c)));
+ return{p:cand[0]};
+}
+function renderHome(){
+ const h=$("#v-home");if(!S){h.innerHTML="";return}
+ const s=setor(),g=S.gu||{};
+ $("#hTit").textContent=`VTR ${S.viatura}${g.tipo?" · "+g.tipo:""}`;
+ $("#sub").textContent=`${g.setor?g.setor+" · ":""}${s.pos.length?"POs do "+s.nome.split(" (")[0]:"serviço geral"} · ${S.fim?"encerrado "+hhmm(S.fim):"desde "+hhmm(S.inicio)}`;
+ $("#hChips").innerHTML=[g.comandante,g.motorista,...(g.patrulheiros||[])].filter(Boolean).map(n=>`<span class="chip">${esc(n)}</span>`).join("");
+ if(S.fim){h.innerHTML=`<div class="card hero"><h2 style="margin:0;font-size:20px">Turno encerrado às ${hhmm(S.fim)}</h2><p class="mut" style="margin:4px 0 12px">Envie o relatório no grupo e libere o aparelho.</p><div class="row"><button class="pri" data-act="rel">Ver relatório</button></div></div>`;return}
+ const tot=s.pos.length,ok=s.pos.filter(p=>st(p[0]).status==="realizado").length;
+ const mm=minhasMissoes(),misPend=mm.filter(m=>feitos("M_"+m.id)<esperado(m)).length;
+ const misTot=mm.reduce((a,m)=>a+esperado(m),0),misOk=mm.reduce((a,m)=>a+Math.min(esperado(m),feitos("M_"+m.id)),0);
+ const nume=tot?ok:misOk,den=tot?tot:misTot,pct=den?nume/den:0,C=213.6;
+ let fraco="";if(tot&&S.track.length>20){const {Q}=cobertura(S.setor,S.track,S.po);const fr=Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>a[1].m-b[1].m)[0];if(fr)fraco=fr[0]}
+ const np=proximoPO();
+ let prox;
+ if(np){const p=np.p,x=S.po[p.c]||{},d=lastFix?Math.round(dist(lastFix[0],lastFix[1],p.la,p.lo)):null;
+  const rot=np.and?`PO EM ANDAMENTO · desde ${hhmm(x.ini)}`:`${p.k==="mis"?"MISSÃO":"PRÓXIMO PO"}${d!=null?` · ${d<1000?d+" m":(d/1000).toFixed(1)+" km"}`:""}`;
+  prox=`<div class="card"><div style="display:flex;align-items:center;gap:12px"><div class="po ${p.k==="mis"?"mis":""} ${np.and?"andamento":""}" style="padding:0;border:0"><div class="c">${esc(p.lab)}</div></div>
+   <div style="flex:1"><div style="font-size:12px;font-weight:800;color:var(--mut)">${rot}</div><div style="font-size:17px;font-weight:800">${esc(p.k==="mis"?p.m.titulo+" – "+p.m.local:p.n)}</div></div></div>
+   <button class="pri" style="width:100%;margin-top:12px;min-height:56px;font-size:17px" data-po="${p.c}">${np.and?"Concluir PO":"Iniciar PO"}</button></div>`}
+ else prox=`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PRÓXIMO PO</div><div style="font-size:17px;font-weight:800;margin:2px 0 10px">Nenhum PO pendente agora</div><button class="pri" style="width:100%" data-act="av">PO em outro local</button></div>`;
+ const sa=stAtual(),j=JST[sa.cod]||JST.J1,min=Math.floor((Date.now()-sa.desde)/60000),alerta=j[2]&&min>j[2];
+ const nb=BOLS.filter(naoLido).length;
+ h.innerHTML=`<div class="card hero" style="display:flex;align-items:center;gap:16px">
+   <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="${nume} de ${den} realizados"><circle cx="42" cy="42" r="34" fill="none" stroke="#E6EAF3" stroke-width="10"></circle><circle cx="42" cy="42" r="34" fill="none" stroke="#001A67" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(pct*C).toFixed(1)} ${C}" transform="rotate(-90 42 42)"></circle><text x="42" y="47" text-anchor="middle" font-size="17" font-weight="800" fill="#0F1830">${nume}/${den}</text></svg>
+   <div style="flex:1"><div style="font-size:18px;font-weight:800">${tot?"POs do setor":"Missões do dia"}</div>
+   <div class="mut" style="margin:2px 0 8px">${tot?`${tot-ok} pendente(s) · prioridade 23h–05h`:"serviço geral, sem roteiro fixo"}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${misPend?`<span class="tag" style="color:#5B21B6;background:#EFE7FF">${misPend} missão(ões)</span>`:""}${fraco?`<span class="tag" style="color:#9A3412;background:#FFEDD5">${fraco} pouco patrulhado</span>`:""}${(S.gaps||[]).length?`<span class="tag" style="color:#B42318;background:#FEE4E2">${S.gaps.length} intervalo(s) sem GPS</span>`:""}</div></div></div>
+  ${prox}
+  <div class="tiles">
+   <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
+   <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
+   <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
+   <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do turno<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
+  </div>`;
+}
+$("#v-home").addEventListener("click",e=>{const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
+ const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
+ if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel")});
+setInterval(()=>{if(S&&view==="home")renderHome()},30000);
+
+/* ---------- início de turno em 3 passos ---------- */
+let passo=1;
+const PASSOS=["Viatura e setor","Quem está na viatura?","Área de POs e roteiro"];
+function passoSet(n){passo=n;[1,2,3].forEach(i=>$("#st"+i).hidden=i!==n);$("#sPasso").textContent=`Passo ${n} de 3`;$("#sTit").textContent=PASSOS[n-1];
+ document.querySelectorAll("#mSetup .steps i").forEach((x,i)=>x.classList.toggle("on",i<n));
+ $("#sVoltar").style.visibility=n>1?"visible":"hidden";$("#sNext").hidden=n===3;$("#bStart").hidden=n!==3;$("#sErr").textContent="";$("#mSetup .sbody").scrollTop=0}
+$("#sVoltar").onclick=()=>passoSet(Math.max(1,passo-1));
+$("#sNext").onclick=()=>{if(passo===1&&!$("#fVtr").value){$("#sErr").textContent="Selecione a viatura.";return}
+ if(passo===2&&!$("#fCmd").value.trim()){$("#sErr").textContent="Informe o comandante da guarnição.";return}passoSet(passo+1)};
+function refresh(){if(!S)return;renderSt();renderHome();drawPOs();renderList();renderMis();if(tab==="bol")renderBol();if(tab==="doc")renderDocs();if(tab==="cob")renderCob();if(tab==="rel")renderRel();checkNear()}
 
 function checkNear(){
- if(!lastFix||S.fim){$("#near").style.display="none";return}
+ if(!lastFix||S.fim||view==="home"){$("#near").style.display="none";return}
  let best=null;for(const p of pontos()){const s=(S.po[p.c]||{}).status||"pendente";if(s==="realizado")continue;const d=dist(lastFix[0],lastFix[1],p.la,p.lo);if(d<=NEAR&&(!best||d<best.d))best={...p,d,s}}
  if(best){nearCode=best.c;$("#nearTxt").textContent=`${best.lab} – ${best.n} (${Math.round(best.d)} m)${best.s==="andamento"?" • em andamento":""}`;$("#near").style.display="flex"}else $("#near").style.display="none";
 }
@@ -700,7 +835,8 @@ function boot(){
  const s=setor();
  $("#sub").textContent=`${s.nome} • VTR ${S.viatura}${s.pos.length?` • Roteiro ${S.roteiro}`:""}`;
  trackLine.setLatLngs(S.track.map(p=>[p[0],p[1]]));buildGrid();ouvirMissoes();refresh();
- const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15));
+ try{const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}catch(_){}   // o mapa pode estar oculto; ajusta ao abrir a aba Mapa
+ nav("home");
 }
 }
 </script>
