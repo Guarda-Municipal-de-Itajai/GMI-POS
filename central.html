@@ -72,7 +72,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div id="map"></div>
   <div id="side">
     <div class="tabs">
-      <button data-t="vivo" class="on">Ao vivo</button><button data-t="st">Status VTRs <span id="nAlert"></span></button><button data-t="pos">POs</button><button data-t="gu">Guarnições</button><button data-t="plan">Planejamento</button><button data-t="os">Ordens de serviço</button>
+      <button data-t="vivo" class="on">Ao vivo</button><button data-t="st">Status VTRs <span id="nAlert"></span></button><button data-t="pos">POs</button><button data-t="gu">Guarnições</button><button data-t="plan">Planejamento</button><button data-t="os">Ordens de serviço</button><button data-t="gd" id="tabGd" hidden>Guardas</button>
       <button data-t="bol">Boletim</button><button data-t="doc">Normas</button><button data-t="cad" id="tabCad" hidden>Cadastros <span id="nPend"></span></button><button data-t="hist">Histórico</button><button data-t="est" id="tabEst" hidden>Estatísticas</button>
     </div>
     <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div><h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
@@ -125,6 +125,7 @@ h3{margin:12px 0 4px;font-size:15px}
     </section>
 
     <section id="t-os" hidden></section>
+    <section id="t-gd" hidden></section>
 
     <section id="t-bol" hidden>
       <div class="g2"><div><label for="bData">Data do boletim</label><input id="bData" type="date"></div><div><label for="bNum">Número</label><input id="bNum" placeholder="Ex.: 001/2027"></div></div>
@@ -180,6 +181,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="dados.js"></script>
 <script src="comum.js"></script>
 <script src="ordens.js"></script>
+<script src="guardas.js"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -214,9 +216,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- tabs ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","bol","doc","cad","hist","est"].forEach(k=>$("#t-"+k).hidden=k!==tab);
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","gd","bol","doc","cad","hist","est"].forEach(k=>$("#t-"+k).hidden=k!==tab);
  histLayer.clearLayers();if(tab!=="est")estLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render()};
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cad"&&isCentral())renderCad()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
@@ -240,6 +242,7 @@ function iniciar(){
  for(const k of ["hData","pData","bData","dData","gData","eDe","eAte"])$("#"+k).value=hoje();
  iniciarGu();iniciarStatus();
  if(window.GMI_OS)GMI_OS.iniciar({db,L,map,ME}); // ordens de serviço: cadastro e distribuição automática (ordens.js)
+ $("#tabGd").hidden=!GMI.pode(ME,"guardasLista");if(window.GMI_GD)GMI_GD.iniciar({db,ME}); // lista de guardas (guardas.js)
  $("#hData").onchange=loadHist;
  $("#mPto").innerHTML='<option value="">ou escolher ponto cadastrado…</option>'+Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${p[0]}">${p[0]} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("");
  ouvirPlan();
@@ -620,7 +623,7 @@ function renderCad(){
  const ord=r=>r==="pendente"?0:r==="inativo"?99:GMI.nivel(r),opts=GMI.perfisAtribuiveis(ME);
  $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):": pode aprovar cadastros e alterar o perfil de quem está abaixo de você"}.</p>
  <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${USERS.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
-  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span></td>
+  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}</td>
   <td>${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
   <p class="mut"><b>Hierarquia</b> (do mais alto ao mais baixo): 1. Adm e Central • 2. Coordenação • 3. Diretoria • 4. Supervisão e NIC • 5. Guarnição.<br>
   <b>Guarnição</b>: app de serviço, escala e instruções. <b>Supervisão e NIC</b> (Núcleo de Inteligência e Contrainteligência): Central de Operações (planejamento, guarnições, boletim, normas, ordens de serviço) e aprovação de guardas. <b>Diretoria</b> e <b>Coordenação</b>: tudo isso, Estatísticas, grupos de instrução e gestão dos níveis abaixo. <b>Adm e Central</b>: acesso total. Somente um Adm pode tornar outra pessoa Adm.</p>`;

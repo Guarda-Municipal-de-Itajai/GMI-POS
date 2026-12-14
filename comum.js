@@ -59,7 +59,10 @@ window.GMI = (function () {
     instrucaoCfg: 4,   // configurar instruções
     cadastros: 4,      // aba Cadastros (cada um só gerencia quem está abaixo)
     instrutores: 3,    // definir grupos de instrução e instrutores
-    estatisticas: 3    // aba Estatísticas
+    estatisticas: 3,   // aba Estatísticas
+    guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
+    guardasFicha: 3,   // ficha completa dos guardas (dados pessoais)
+    guardasImportar: 2 // importar a lista de guardas
   };
   const nivel = r => NIVEL[r] || 99;
   const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0);
