@@ -57,7 +57,7 @@ window.GMI = (function () {
     ordens: 4,         // cadastrar ordens de serviço
     escala: 4,         // publicar a escala
     instrucaoCfg: 4,   // configurar instruções
-    cadastros: 3,      // aba Cadastros: só Diretoria, Coordenação e Adm/Central definem perfis (cada um só gerencia quem está abaixo)
+    cadastros: 3,      // definir perfis: só Diretoria, Coordenação e Adm/Central (cada um só gerencia quem está abaixo); a Supervisão só aprova pendentes (podeAprovar)
     instrutores: 3,    // definir grupos de instrução e instrutores
     estatisticas: 3,   // aba Estatísticas
     guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
@@ -75,18 +75,22 @@ window.GMI = (function () {
   const podeAfastar = (u, tipo) => pode(u, "afastamentos") || (!!u && u.role === "supervisao" && tipo === "licenca_medica");
     /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
   const podeCompor = u => pode(u, "afastamentos") || (!!u && u.role === "supervisao");
+  /* a Supervisão continua aprovando cadastros: só pendentes, como Guarnição (ou recusa, como Inativo) */
+  const supAprova = u => !!u && u.role === "supervisao";
+  const podeAprovar = u => pode(u, "cadastros") || supAprova(u);
     /* "eu" pode alterar o perfil de "alvo"? */
   function podeGerir(eu, alvo) {
-    if (!eu || !alvo || eu.uid === alvo.uid || !pode(eu, "cadastros")) return false;
+    if (!eu || !alvo || eu.uid === alvo.uid) return false;
+    if (!pode(eu, "cadastros")) return supAprova(eu) && alvo.role === "pendente";
     if (alvo.role === "comando") return eu.role === "comando";
     if (alvo.role === "pendente" || alvo.role === "inativo" || !NIVEL[alvo.role]) return true;
     return nivel(eu.role) === 1 || nivel(alvo.role) > nivel(eu.role);
   }
   /* perfis que "eu" pode dar a alguém */
   function perfisAtribuiveis(eu) {
-    if (!pode(eu, "cadastros")) return [];
+    if (!pode(eu, "cadastros")) return supAprova(eu) ? ["guarnicao", "inativo"] : [];
     return PERFIS.filter(r => r !== "pendente" && (r === "inativo" || (r === "comando" ? eu.role === "comando" : (nivel(eu.role) === 1 || nivel(r) > nivel(eu.role)))));
   }
   return { JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor };
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar };
 })();

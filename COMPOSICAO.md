@@ -14,7 +14,7 @@ Aba **Composição** da Central. Nela se monta quem trabalha em cada equipe da e
 | Ver a composição | Níveis 1 a 4 (o NIC só vê) |
 | Montar duplas e trios, mover guarnições entre equipes, trocar inspetor, publicar e "Montar pelo plantão" | Adm/Central, Coordenação, Diretoria e Supervisão |
 | Definir a especializada da GU-3 de cada equipe e marcar uma guarnição como **inseparável** | Adm/Central, Coordenação e Diretoria |
-| Definir o perfil (guarda, supervisor, NIC) e o cargo de cada GM | Adm/Central, Coordenação e Diretoria (abas Cadastros e Guardas) |
+| Definir o perfil (guarda, supervisor, NIC) e o cargo de cada GM | Adm/Central, Coordenação e Diretoria (abas Cadastros e Guardas); a Supervisão só aprova cadastros pendentes |
 
 Guarnição inseparável fica travada: ninguém troca os integrantes nem a remove até a Diretoria, a Coordenação ou o Adm desmarcar. Ela pode ser movida inteira para outra equipe.
 

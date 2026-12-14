@@ -204,7 +204,7 @@ $("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{await au
 $("#lSenha").onkeydown=e=>{if(e.key==="Enter")$("#bLogin").click()};
 $("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
 let ME=null,started=false;// perfil "comando" é exibido como "Adm": mesmas funções da Central
-const isCentral=()=>GMI.pode(ME,"cadastros"),isComando=()=>ME&&ME.role==="comando"; // hierarquia em comum.js (HIERARQUIA.md)
+const isCentral=()=>GMI.podeAprovar(ME),isComando=()=>ME&&ME.role==="comando"; // hierarquia em comum.js (HIERARQUIA.md)
 auth.onAuthStateChanged(async u=>{
  if(!u){$("#mAuth").classList.add("on");return}
  const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
@@ -626,12 +626,12 @@ let USERS=[];
 function renderCad(){
  const p=USERS.filter(u=>u.role==="pendente").length;$("#nPend").textContent=p?`(${p})`:"";
  const ord=r=>r==="pendente"?0:r==="inativo"?99:GMI.nivel(r),opts=GMI.perfisAtribuiveis(ME);
- $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):": pode aprovar cadastros e alterar o perfil de quem está abaixo de você"}.</p>
+ $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):GMI.pode(ME,"cadastros")?": pode aprovar cadastros e alterar o perfil de quem está abaixo de você":": pode aprovar cadastros pendentes como Guarnição (ou recusar, marcando Inativo). Mudar perfis é com a Diretoria e a Coordenação"}.</p>
  <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${USERS.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
   <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}</td>
   <td>${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
   <p class="mut"><b>Hierarquia</b> (do mais alto ao mais baixo): 1. Adm e Central • 2. Coordenação • 3. Diretoria • 4. Supervisão e NIC • 5. Guarnição.<br>
-  <b>Guarnição</b>: app de serviço, escala e instruções. <b>Supervisão e NIC</b> (Núcleo de Inteligência e Contrainteligência): Central de Operações (planejamento, guarnições, boletim, normas, ordens de serviço). <b>Diretoria</b> e <b>Coordenação</b>: tudo isso, Estatísticas, grupos de instrução, cargos e especializadas, e a gestão dos perfis abaixo deles (quem é guarda, quem é supervisor). <b>Adm e Central</b>: acesso total. Somente um Adm pode tornar outra pessoa Adm.</p>`;
+  <b>Guarnição</b>: app de serviço, escala e instruções. <b>Supervisão e NIC</b> (Núcleo de Inteligência e Contrainteligência): Central de Operações (planejamento, guarnições, boletim, normas, ordens de serviço); a Supervisão também aprova cadastros pendentes. <b>Diretoria</b> e <b>Coordenação</b>: tudo isso, Estatísticas, grupos de instrução, cargos e especializadas, e a gestão dos perfis abaixo deles (quem é guarda, quem é supervisor). <b>Adm e Central</b>: acesso total. Somente um Adm pode tornar outra pessoa Adm.</p>`;
 }
 $("#t-cad").onchange=async e=>{const s=e.target.closest("[data-u]");if(!s)return;const u=USERS.find(x=>x.uid===s.dataset.u);
  if(!u||!GMI.podeGerir(ME,u)||!GMI.perfisAtribuiveis(ME).includes(s.value)){renderCad();return}

@@ -26,7 +26,8 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Cadastrar ordens de serviço | 1 a 4 |
 | Publicar a escala | 1 a 4 |
 | Configurar as Instruções | 1 a 4 |
-| Aba Cadastros: aprovar contas e definir perfis (quem é guarda, supervisor, NIC…) | 1 a 3 |
+| Aba Cadastros: definir perfis (quem é guarda, supervisor, NIC…) | 1 a 3 |
+| Aprovar cadastros pendentes (como Guarnição) ou recusá-los (Inativo) | 1 a 3 e a Supervisão |
 | Grupos de instrução e instrutores | 1 a 3 |
 | Estatísticas | 1 a 3 |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
@@ -43,7 +44,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 - **Regra geral:** cada um só altera o perfil de quem está **abaixo** dele e só dá perfis abaixo do seu.
   - **Quem gerencia os níveis são a Diretoria e a Coordenação** (decisão do comando, 13/12/2026), além do Adm/Central: definem quem é guarda, quem é supervisor ou NIC, e o cargo/especializada de cada GM.
   - Uma Diretoria pode aprovar guardas e tornar alguém Supervisão ou NIC, mas não Diretoria nem Coordenação.
-  - Supervisão e NIC **não** aprovam cadastros nem mudam perfis.
+  - A Supervisão **aprova cadastros pendentes** como Guarnição (ou recusa, marcando Inativo), mas não muda o perfil de quem já tem um. O NIC não aprova nem muda perfis.
 - **Nível 1 (Adm e Central):** altera qualquer perfil e dá qualquer perfil, menos um ponto: **só um Adm torna alguém Adm ou altera um Adm**.
 - **Pendentes e inativos:** qualquer pessoa com acesso a Cadastros pode aprovar um pendente ou reativar um inativo, mas só para um perfil abaixo do seu.
 - **O próprio perfil:** ninguém altera o seu.
@@ -68,12 +69,13 @@ function direcao() { return meuNivel() <= 3; }    // perfis, cargos, Estatístic
 
 // eu posso mudar o perfil de quem hoje é "antes" para "novo"?
 function podeMudarPerfil(antes, novo) {
-  return direcao()
-    && (antes == 'comando' ? perfil() == 'comando'
-        : (antes in ['pendente', 'inativo'] || meuNivel() == 1 || nivelDe(antes) > meuNivel()))
-    && (novo == 'inativo'
-        || (novo == 'comando' ? perfil() == 'comando'
-            : (meuNivel() == 1 || nivelDe(novo) > meuNivel())));
+  return (perfil() == 'supervisao' && antes == 'pendente' && novo in ['guarnicao', 'inativo'])
+    || (direcao()
+      && (antes == 'comando' ? perfil() == 'comando'
+          : (antes in ['pendente', 'inativo'] || meuNivel() == 1 || nivelDe(antes) > meuNivel()))
+      && (novo == 'inativo'
+          || (novo == 'comando' ? perfil() == 'comando'
+              : (meuNivel() == 1 || nivelDe(novo) > meuNivel()))));
 }
 
 match /users/{uid} {
