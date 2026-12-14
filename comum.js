@@ -57,20 +57,24 @@ window.GMI = (function () {
     ordens: 4,         // cadastrar ordens de serviço
     escala: 4,         // publicar a escala
     instrucaoCfg: 4,   // configurar instruções
-    cadastros: 4,      // aba Cadastros (cada um só gerencia quem está abaixo)
+    cadastros: 3,      // aba Cadastros: só Diretoria, Coordenação e Adm/Central definem perfis (cada um só gerencia quem está abaixo)
     instrutores: 3,    // definir grupos de instrução e instrutores
     estatisticas: 3,   // aba Estatísticas
     guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
     guardasFicha: 3,   // ficha completa dos guardas (dados pessoais)
     guardasImportar: 2,// importar a lista de guardas
     cargos: 3,         // definir o cargo de cada GM (Adm, Central, Coordenação, Diretoria)
-    afastamentos: 3    // registrar férias, licenças e exoneração (a Supervisão também registra licença médica: podeAfastar)
+    afastamentos: 3,   // registrar férias, licenças e exoneração (a Supervisão também registra licença médica: podeAfastar)
+    composicaoVer: 4,  // ver a composição da escala (equipes, duplas e trios)
+    guarnicaoFixa: 3   // marcar ou desmarcar uma guarnição como inseparável
   };
   const nivel = r => NIVEL[r] || 99;
   const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0);
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
   const podeAfastar = (u, tipo) => pode(u, "afastamentos") || (!!u && u.role === "supervisao" && tipo === "licenca_medica");
+    /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
+  const podeCompor = u => pode(u, "afastamentos") || (!!u && u.role === "supervisao");
     /* "eu" pode alterar o perfil de "alvo"? */
   function podeGerir(eu, alvo) {
     if (!eu || !alvo || eu.uid === alvo.uid || !pode(eu, "cadastros")) return false;
@@ -80,8 +84,9 @@ window.GMI = (function () {
   }
   /* perfis que "eu" pode dar a alguém */
   function perfisAtribuiveis(eu) {
+    if (!pode(eu, "cadastros")) return [];
     return PERFIS.filter(r => r !== "pendente" && (r === "inativo" || (r === "comando" ? eu.role === "comando" : (nivel(eu.role) === 1 || nivel(r) > nivel(eu.role)))));
   }
   return { JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar };
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor };
 })();

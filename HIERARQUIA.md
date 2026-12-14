@@ -26,7 +26,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Cadastrar ordens de serviço | 1 a 4 |
 | Publicar a escala | 1 a 4 |
 | Configurar as Instruções | 1 a 4 |
-| Aba Cadastros | 1 a 4 |
+| Aba Cadastros: aprovar contas e definir perfis (quem é guarda, supervisor, NIC…) | 1 a 3 |
 | Grupos de instrução e instrutores | 1 a 3 |
 | Estatísticas | 1 a 3 |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
@@ -34,12 +34,16 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Importar a lista de guardas | 1 e 2 |
 | Definir o cargo de cada GM | 1 a 3 |
 | Registrar férias, licenças e exoneração | 1 a 3 (a Supervisão registra só licença médica) |
+| Ver a composição da escala (aba Composição) | 1 a 4 |
+| Montar a composição (duplas e trios, equipe e regime de cada guarda), publicar em Minha escala e "Montar pelo plantão" | 1 a 3 e a Supervisão (o NIC só vê) |
+| Definir a especializada da GU-3 de cada equipe e marcar guarnições inseparáveis | 1 a 3 |
 
 ## Quem gerencia quem (aba Cadastros)
 
 - **Regra geral:** cada um só altera o perfil de quem está **abaixo** dele e só dá perfis abaixo do seu.
+  - **Quem gerencia os níveis são a Diretoria e a Coordenação** (decisão do comando, 13/12/2026), além do Adm/Central: definem quem é guarda, quem é supervisor ou NIC, e o cargo/especializada de cada GM.
   - Uma Diretoria pode aprovar guardas e tornar alguém Supervisão ou NIC, mas não Diretoria nem Coordenação.
-  - Supervisão e NIC aprovam cadastros pendentes como Guarnição e podem inativar guardas.
+  - Supervisão e NIC **não** aprovam cadastros nem mudam perfis.
 - **Nível 1 (Adm e Central):** altera qualquer perfil e dá qualquer perfil, menos um ponto: **só um Adm torna alguém Adm ou altera um Adm**.
 - **Pendentes e inativos:** qualquer pessoa com acesso a Cadastros pode aprovar um pendente ou reativar um inativo, mas só para um perfil abaixo do seu.
 - **O próprio perfil:** ninguém altera o seu.
@@ -60,11 +64,11 @@ function perfil() { return get(/databases/$(database)/documents/users/$(request.
 function meuNivel() { return request.auth != null ? nivelDe(perfil()) : 99; }
 function aprovado() { return meuNivel() <= 5; }   // qualquer perfil ativo
 function gestor() { return meuNivel() <= 4; }     // entra na Central
-function direcao() { return meuNivel() <= 3; }    // Estatísticas, instrutores
+function direcao() { return meuNivel() <= 3; }    // perfis, cargos, Estatísticas, instrutores
 
 // eu posso mudar o perfil de quem hoje é "antes" para "novo"?
 function podeMudarPerfil(antes, novo) {
-  return gestor()
+  return direcao()
     && (antes == 'comando' ? perfil() == 'comando'
         : (antes in ['pendente', 'inativo'] || meuNivel() == 1 || nivelDe(antes) > meuNivel()))
     && (novo == 'inativo'
@@ -93,5 +97,5 @@ As outras coleções (`missoes`, `guarnicoes`, `boletins`, `documentos`, `ordens
 ## Como dar um perfil novo
 
 1. A pessoa cria o cadastro no app e fica como Pendente.
-2. Alguém de nível acima abre Central → Cadastros e escolhe o perfil. A lista só mostra os perfis que esse usuário pode dar.
+2. A Diretoria, a Coordenação ou o Adm/Central abre Central → Cadastros e escolhe o perfil. A lista só mostra os perfis que esse usuário pode dar.
 3. **O primeiro Coordenador, Diretor ou NIC** precisa ser definido por um Adm ou Central.
