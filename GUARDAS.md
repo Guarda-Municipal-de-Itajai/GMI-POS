@@ -6,7 +6,7 @@ Cadastro funcional de todos os guardas, importado da planilha "Dados Guardas Mun
 
 - **O repositório é público.** A planilha (`*.xlsx`) e o arquivo convertido (`guardas*.json`) **nunca** entram aqui: o `.gitignore` bloqueia os dois.
 - **A conversão roda no computador,** fora deste repositório, com `gerar_guardas_json.py`, que fica na pasta do projeto da escala. Só saem os campos combinados com o comando.
-- **Não entram no app:** CPF, RG, número do porte, números de registro da CNH e a avaliação.
+- **Não entram no app:** CPF, RG, número do porte, número de registro e validade da CNH, avaliação, filiação, endereço, telefone particular, data de nascimento e escolaridade.
 - **Depois de importar,** apague o `.json` ou guarde-o em local protegido.
 
 ## Campos e quem vê
@@ -14,10 +14,11 @@ Cadastro funcional de todos os guardas, importado da planilha "Dados Guardas Mun
 | Dado | Coleção | Quem lê |
 |---|---|---|
 | Nome, nome de guerra, matrícula, telefone funcional, tipo sanguíneo | `guardas_pub/{matricula}` | Níveis 1 a 4 (Adm, Central, Coordenação, Diretoria, Supervisão, NIC) |
-| Os de cima, mais CNH (categoria e validade), escolaridade, ETSP, nascimento, telefone particular, endereço, filiação | `guardas/{matricula}` | Níveis 1 a 3 (Adm, Central, Coordenação, Diretoria) e **o próprio guarda** |
+| Os de cima, mais categoria da CNH e ETSP | `guardas/{matricula}` | Níveis 1 a 3 (Adm, Central, Coordenação, Diretoria) e **o próprio guarda** |
 
 - **Importar:** só os níveis 1 e 2 (Adm, Central, Coordenação).
-- **Por que duas coleções:** o Firestore não restringe a leitura campo a campo, então os dados pessoais ficam num documento separado.
+- **Por que duas coleções:** o Firestore não restringe a leitura campo a campo, então o que não é de serviço fica num documento separado.
+- **Dados pessoais não entram** (decisão do comando, 13/12/2026): filiação, endereço, telefone particular, data de nascimento, escolaridade e validade da CNH ficam fora do app, para todos os perfis. O conversor nem lê essas colunas.
 
 As permissões estão em `PERM` no `comum.js` (`guardasLista`, `guardasFicha`, `guardasImportar`). Ver `HIERARQUIA.md`.
 

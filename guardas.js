@@ -4,17 +4,17 @@
    Os dados vêm da planilha da Guarda, convertida FORA deste repositório
    (gerar_guardas_json.py) e importada pela Central. NENHUM dado pessoal
    fica no repositório: tudo vai para o Firestore, atrás do login.
-     guardas/{matricula}      ficha completa  – níveis 1 a 3 e o próprio guarda
+     guardas/{matricula}      ficha (CNH, ETSP, conta ligada) – níveis 1 a 3 e o próprio guarda
      guardas_pub/{matricula}  dados de serviço e cargo – níveis 1 a 4
      afastamentos/{id}        férias, licenças, exoneração – níveis 1 a 4
    A ficha é ligada à conta do app pela matrícula (campo uid).
    ===================================================================== */
 window.GMI_GD = (function () {
   const PUB = ["matricula", "nome", "nomeGuerra", "telFuncional", "tipoSanguineo"];
-  const FICHA = PUB.concat(["cnhCategoria", "cnhValidade", "escolaridade", "etsp", "nascimento", "telParticular", "endereco", "filiacao"]);
+  /* dados pessoais (filiação, endereço, telefone particular, nascimento, escolaridade, validade da CNH) NÃO entram no app (decisão do comando) */
+  const FICHA = PUB.concat(["cnhCategoria", "etsp"]);
   const ROT = { matricula: "Matrícula", nome: "Nome", nomeGuerra: "Nome de guerra", telFuncional: "Telefone funcional", tipoSanguineo: "Tipo sanguíneo",
-    cnhCategoria: "CNH – categoria", cnhValidade: "CNH – validade", escolaridade: "Escolaridade", etsp: "ETSP", nascimento: "Nascimento",
-    telParticular: "Telefone particular", endereco: "Endereço", filiacao: "Filiação", cargo: "Cargo" };
+    cnhCategoria: "CNH – categoria", etsp: "ETSP", cargo: "Cargo" };
   /* cargo (função) de cada GM – não confundir com o perfil de acesso ao app (HIERARQUIA.md) */
   const CARGOS = { radio_patrulha: "Rádio Patrulha", reforcada: "Reforçada", escola_guardada: "Escola Guardada", guardia_delas: "Guardiã Delas",
     nic: "NIC", drones: "Drones", coi: "COI", administrativo: "Administrativo", supervisor: "Supervisor", diretor: "Diretor",
@@ -192,7 +192,7 @@ window.GMI_GD = (function () {
   }
   function cardImport() {
     return `<div class="card"><h3 style="margin-top:0">Importar lista de guardas</h3>
-      <p class="mut">Escolha o arquivo <b>guardas-AAAA.json</b>, gerado no computador a partir da planilha por <code>gerar_guardas_json.py</code>. CPF, RG, porte, números da CNH e avaliação não entram. Guardas que saíram da planilha não são apagados.</p>
+      <p class="mut">Escolha o arquivo <b>guardas-AAAA.json</b>, gerado no computador a partir da planilha por <code>gerar_guardas_json.py</code>. Dados pessoais (CPF, RG, porte, CNH, filiação, endereço, telefone particular, nascimento, escolaridade) e avaliação não entram. Guardas que saíram da planilha não são apagados.</p>
       <input type="file" id="gdFile" accept=".json,application/json">
       <div id="gdPrev">${prev ? prevHtml() : ""}</div></div>`;
   }

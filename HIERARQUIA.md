@@ -30,7 +30,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Grupos de instrução e instrutores | 1 a 3 |
 | Estatísticas | 1 a 3 |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
-| Ficha completa dos guardas (dados pessoais) | 1 a 3, e o próprio guarda |
+| Ficha dos guardas (categoria da CNH, ETSP e conta ligada) | 1 a 3, e o próprio guarda |
 | Importar a lista de guardas | 1 e 2 |
 | Definir o cargo de cada GM | 1 a 3 |
 | Registrar férias, licenças e exoneração | 1 a 3 (a Supervisão registra só licença médica) |
