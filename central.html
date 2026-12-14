@@ -426,11 +426,11 @@ const vtrOpt=()=> '<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`
 function iniciarGu(){
  $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");$("#gVtr").innerHTML=vtrOpt();
  db.collection("config").doc("frota").onSnapshot(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length)FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const v=$("#gVtr").value;$("#gVtr").innerHTML=vtrOpt();$("#gVtr").value=v;$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")},()=>{$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")});
- db.collection("users").get().then(s=>{NOMES=s.docs.map(x=>x.data()).filter(u=>GMI.pode(u,"app")).map(u=>"GM "+u.nome);$("#gNomes").innerHTML=NOMES.map(n=>`<option value="${esc(n)}">`).join("")}).catch(()=>{});
+ db.collection("users").get().then(s=>{NOMES=s.docs.map(x=>x.data()).filter(u=>GMI.pode(u,"app")).map(u=>"GM "+u.nome);$("#gNomes").innerHTML=NOMES.map(n=>`<option value="${esc(n)}">`).join("");if(window.GMI_GD)GMI_GD.nomesGu()}).catch(()=>{});
 }
 function ouvirGu(){const d=$("#gData").value||hoje();if(d===guDia&&guSub)return;guDia=d;guSub&&guSub();
  guSub=db.collection("guarnicoes").where("data","==",d).onSnapshot(s=>{GU=s.docs.map(x=>({id:x.id,...x.data()}));renderGu()},e=>{$("#gList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`})}
-function mudaDiaGu(d){$("#gData").value=d;guSub=null;ouvirGu()}
+function mudaDiaGu(d){$("#gData").value=d;guSub=null;ouvirGu();if(window.GMI_GD)GMI_GD.nomesGu()}
 $("#gData").onchange=()=>mudaDiaGu($("#gData").value);$("#gPrev").onclick=()=>mudaDiaGu(addDia($("#gData").value,-1));$("#gNext").onclick=()=>mudaDiaGu(addDia($("#gData").value,1));$("#gHoje").onclick=()=>mudaDiaGu(hoje());
 function ordGu(){const o=t=>{const i=TIPOS_GU.indexOf(t);return i<0?99:i};return GU.slice().sort((a,b)=>o(a.tipo)-o(b.tipo)||String(a.vtr).localeCompare(String(b.vtr)))}
 const membros=g=>[g.motorista&&["Motorista",g.motorista],g.comandante&&["Comandante",g.comandante],...(g.patrulheiros||[]).map(p=>["Patrulheiro",p])].filter(Boolean);
@@ -440,7 +440,7 @@ function renderGu(){
  for(const g of ordGu()){if(g.tipo!==last){last=g.tipo;h+=`<h3>${esc(g.tipo||"Sem tipo")}</h3>`}
   h+=`<div class="card" style="margin:6px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="flex:1">${g.vtr==="Sem VTR"?"Sem viatura":"VTR "+esc(g.vtr)} <span class="badge">${esc(g.setor||"")}</span> ${g.origem==="app"?'<span class="badge" style="background:#1f6f4a">pelo app</span>':""}</b>
   <button class="sm" data-ge="${g.id}">Editar</button><button class="sm no" data-gd="${g.id}">Excluir</button></div>
-  <p class="mut" style="margin:4px 0 0">${membros(g).map(([f,n])=>`${f}: <b style="color:var(--ink)">${esc(n)}</b>`).join(" • ")}</p></div>`}
+  <p class="mut" style="margin:4px 0 0">${membros(g).map(([f,n])=>`${f}: <b style="color:var(--ink)">${esc(n)}</b>`).join(" • ")}</p>${(()=>{const b=window.GMI_GD?GMI_GD.bloqueados(membros(g).map(m=>m[1]),$("#gData").value):[];return b.length?`<p style="margin:4px 0 0;color:var(--no)">⚠ Afastado(s) nesta data: ${esc(b.map(GMI_GD.textoBloq).join("; "))}. Edite a guarnição.</p>`:""})()}</div>`}
  $("#gList").innerHTML=`<p class="mut">${GU.length} guarnição(ões) • ${tot} integrante(s).</p>`+h;
 }
 function abrirGu(g){guEdit=g?g.id:null;$("#gForm").hidden=false;$("#gFormTit").textContent=g?"Editar guarnição":"Cadastro de Guarnição";$("#gErr").textContent="";
@@ -452,6 +452,8 @@ $("#gSalvar").onclick=async()=>{
  const g={tipo:$("#gTipo").value,vtr,placa:fr?fr[1]:"",setor:$("#gSetor").value,motorista:$("#gMot").value.trim(),comandante:$("#gCmd").value.trim(),patrulheiros:[$("#gP1").value.trim(),$("#gP2").value.trim()].filter(Boolean)};
  if(!vtr){$("#gErr").textContent="Selecione a VTR (ou Sem viatura).";return}
  if(!membros(g).length){$("#gErr").textContent="Informe ao menos um integrante.";return}
+ const bloq=window.GMI_GD?GMI_GD.bloqueados(membros(g).map(m=>m[1]),$("#gData").value):[]; // afastados não entram na escala (guardas.js)
+ if(bloq.length){$("#gErr").textContent="Afastado(s) em "+dataBR($("#gData").value)+" – "+bloq.map(GMI_GD.textoBloq).join("; ")+". Troque o integrante ou corrija o afastamento em Guardas.";return}
  const dup=GU.find(x=>x.vtr===vtr&&vtr!=="Sem VTR"&&x.id!==guEdit);if(dup&&!$("#gSalvar").dataset.ok){$("#gErr").textContent=`A VTR ${vtr} já está em outra guarnição (${dup.tipo}). Toque em Salvar de novo para confirmar.`;$("#gSalvar").dataset.ok="1";return}
  delete $("#gSalvar").dataset.ok;
  try{if(guEdit)await db.collection("guarnicoes").doc(guEdit).update({...g,alteradoPor:ME.nome,alteradoEm:Date.now()});

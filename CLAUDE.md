@@ -15,7 +15,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `instrucao.html` | Instruções 2027: calendário, área do instrutor e avaliações |
 | `escala.html` | Minha escala: horários de cada guarda na escala híbrida 24x72 com 12x12x12x60 (ver `ESCALA.md`) |
 | `ordens.js` | Ordens de serviço: cadastro na Central (aba "Ordens de serviço") e distribuição automática das OS em missões para as guarnições (ver `ORDENS.md`) |
-| `guardas.js` | Lista de guardas: aba "Guardas" na Central, importação da planilha e "Minha ficha" no app (ver `GUARDAS.md`; os dados ficam só no Firestore) |
+| `guardas.js` | Lista de guardas: aba "Guardas" na Central, importação da planilha, cargo de cada GM, afastamentos (férias, licenças, exoneração) que bloqueiam a escala nas Guarnições, e "Minha ficha" no app (ver `GUARDAS.md`; os dados ficam só no Firestore) |
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |
 | `dados.js` | Pontos de Observação por setor |
 | `config.js` | Identificação do projeto Firebase (pública; a proteção vem do login e das regras) |

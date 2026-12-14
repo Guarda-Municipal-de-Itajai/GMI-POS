@@ -32,6 +32,8 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
 | Ficha completa dos guardas (dados pessoais) | 1 a 3, e o próprio guarda |
 | Importar a lista de guardas | 1 e 2 |
+| Definir o cargo de cada GM | 1 a 3 |
+| Registrar férias, licenças e exoneração | 1 a 3 (a Supervisão registra só licença médica) |
 
 ## Quem gerencia quem (aba Cadastros)
 
