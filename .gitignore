@@ -1,5 +1,7 @@
 # Dados internos: nunca publicar (o repositório é público)
 escala*.json
+guardas*.json
+*.xlsx
 codigo-de-acesso.txt
 *.zip
 .DS_Store

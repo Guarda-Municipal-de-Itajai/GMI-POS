@@ -59,12 +59,19 @@ window.GMI = (function () {
     instrucaoCfg: 4,   // configurar instruções
     cadastros: 4,      // aba Cadastros (cada um só gerencia quem está abaixo)
     instrutores: 3,    // definir grupos de instrução e instrutores
-    estatisticas: 3    // aba Estatísticas
+    estatisticas: 3,   // aba Estatísticas
+    guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
+    guardasFicha: 3,   // ficha completa dos guardas (dados pessoais)
+    guardasImportar: 2,// importar a lista de guardas
+    cargos: 3,         // definir o cargo de cada GM (Adm, Central, Coordenação, Diretoria)
+    afastamentos: 3    // registrar férias, licenças e exoneração (a Supervisão também registra licença médica: podeAfastar)
   };
   const nivel = r => NIVEL[r] || 99;
   const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0);
   const rotulo = r => ROTULO[r] || r || "—";
-  /* "eu" pode alterar o perfil de "alvo"? */
+  /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
+  const podeAfastar = (u, tipo) => pode(u, "afastamentos") || (!!u && u.role === "supervisao" && tipo === "licenca_medica");
+    /* "eu" pode alterar o perfil de "alvo"? */
   function podeGerir(eu, alvo) {
     if (!eu || !alvo || eu.uid === alvo.uid || !pode(eu, "cadastros")) return false;
     if (alvo.role === "comando") return eu.role === "comando";
@@ -76,5 +83,5 @@ window.GMI = (function () {
     return PERFIS.filter(r => r !== "pendente" && (r === "inativo" || (r === "comando" ? eu.role === "comando" : (nivel(eu.role) === 1 || nivel(r) > nivel(eu.role)))));
   }
   return { JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis };
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar };
 })();

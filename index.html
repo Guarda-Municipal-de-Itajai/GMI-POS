@@ -125,6 +125,7 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
   <div class="err" id="sErr"></div>
   <div class="row"><button id="bBolSetup">Boletim do dia<span id="nBol2"></span></button><button id="bDocSetup">Normas e OS</button></div>
   <div class="row"><a href="instrucao.html" style="flex:1"><button style="width:100%">Instruções 2027</button></a><a href="escala.html" style="flex:1"><button style="width:100%">Minha escala</button></a></div>
+  <div class="row"><button id="bFicha">Minha ficha</button></div>
   <div class="row"><button class="pri" id="bStart">Iniciar turno</button></div>
   <div class="row"><button class="link" id="bSair">Sair da conta</button></div>
 </div></div>
@@ -153,6 +154,7 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
 
 <div class="modal" id="mSt"><div class="box"><h2 style="margin:0 0 4px">Status da guarnição</h2><p class="mut" style="margin:0 0 6px">A Central vê a mudança na hora.</p><div id="stOps"></div><label for="stObs">Observação (opcional)</label><input id="stObs" placeholder="Ex.: missão determinada pelo Supervisor; posto da Av. Sete"><div class="row"><button id="stX">Fechar</button></div></div></div>
 
+<div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
 <div class="modal" id="mConf"><div class="box"><p id="confTxt" style="font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
@@ -164,6 +166,7 @@ pre{white-space:pre-wrap;background:#0c1220;padding:10px;border-radius:8px;font-
 <script src="config.js"></script>
 <script src="dados.js"></script>
 <script src="comum.js"></script>
+<script src="guardas.js"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -447,6 +450,8 @@ function docInput(e){if(e.target.id==="docQ"){docBusca=e.target.value;const el=e
  if(e.target.id==="docRv"){docRev=e.target.checked;e.currentTarget.innerHTML=docsHTML()}}
 for(const el of [$("#t-doc"),$("#docBody")]){el.addEventListener("click",docClick);el.addEventListener("input",docInput);el.addEventListener("change",e=>{if(e.target.id==="docRv")docInput(e)})}
 $("#docX").onclick=()=>$("#mDoc").classList.remove("on");
+$("#bFicha").onclick=async()=>{$("#fichaBody").innerHTML='<p class="mut">Carregando…</p>';$("#mFicha").classList.add("on");try{$("#fichaBody").innerHTML=await GMI_GD.minhaFicha(db,U)}catch(e){$("#fichaBody").innerHTML=`<p class="err">Não foi possível abrir a ficha (${esc(e.code||e.message)}).</p>`}};
+$("#fichaX").onclick=()=>$("#mFicha").classList.remove("on");
 $("#bDocSetup").onclick=()=>{$("#docBody").innerHTML=docsHTML();$("#mDoc").classList.add("on")};
 
 /* ---------- mapa: POs e quadras ---------- */
