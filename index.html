@@ -323,7 +323,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-14d";
+const VERSAO_APP="2026-12-14e";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT}}
 function syncTurno(extra){
@@ -786,6 +786,10 @@ if(NATIVO){BG=pluginNativo("BackgroundGeolocation");
  if(!BG){const C=window.Capacitor||{};DIAG.bgErro="plugin de GPS não encontrado no app (disponíveis: "+Object.keys(C.Plugins||{}).join(", ")+")"}}
 function onFix(la,lo,acc,tFix){
  const now=Date.now();
+ // viatura parada: o GPS nativo manda posição toda hora; só processa a cada 15 s se não andou 10 m (mas mantém o envio à Central)
+ if(NATIVO&&lastFix&&now-lastFixT<15000&&dist(lastFix[0],lastFix[1],la,lo)<10){
+  if(document.visibilityState==="hidden"){DIAG.fundoN++;DIAG.fundoT=now;if(now-lastFlushT>=FLUSH)flush()}
+  return}
  if(lastFixT&&now-lastFixT>GAP)registraGap(lastFixT,now);
  lastFix=[la,lo,Math.round(acc)];lastFixT=now;S.lastT=now;
  $("#gps").textContent=`GPS ±${Math.round(acc)} m`;$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
@@ -813,7 +817,7 @@ function startGps(){
  if(S.lastT&&Date.now()-S.lastT>GAP)registraGap(S.lastT,Date.now());
  if(BG){
   pedirNotificacao();DIAG.etapa="iniciando GPS nativo";DIAG.nativoN=0;
-  comPrazo(BG.addWatcher({backgroundTitle:"GMI – turno em andamento",backgroundMessage:`VTR ${S.viatura}: registrando o trajeto. Encerre o turno no app para parar.`,requestPermissions:true,stale:false,distanceFilter:10},
+  comPrazo(BG.addWatcher({backgroundTitle:"GMI – turno em andamento",backgroundMessage:`VTR ${S.viatura}: registrando o trajeto. Encerre o turno no app para parar.`,requestPermissions:true,stale:false,distanceFilter:0},
    (loc,err)=>{if(err){DIAG.bgErro=String(err.code||err.message||err);if(err.code==="NOT_AUTHORIZED"){gpsErro("GPS sem permissão");if(confirm("O GMI precisa da sua localização durante o turno. Abrir as configurações para permitir?"))BG.openSettings()}else gpsErro("GPS indisponível");return}
     if(loc){DIAG.nativoN++;if(watch==null&&!DIAG.watchId)DIAG.etapa="GPS nativo enviando posições";onFix(loc.latitude,loc.longitude,loc.accuracy||0,loc.time)}}),15000)
    .then(id=>{watch=id;DIAG.watchId=id;DIAG.etapa="GPS nativo ativo";DIAG.bgErro="";syncTurno()})
