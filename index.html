@@ -323,7 +323,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-14c";
+const VERSAO_APP="2026-12-14d";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT}}
 function syncTurno(extra){
@@ -780,7 +780,10 @@ function registraGap(de,ate){if(ate-de<GAP)return;S.gaps=S.gaps||[];S.gaps.push(
 /* ---------- GPS: navegador ou aplicativo Android (GPS em segundo plano) ---------- */
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 let BG=null,lastFlushT=0,gpsOn=false;
-if(NATIVO){try{BG=window.Capacitor.registerPlugin("BackgroundGeolocation")}catch(_){BG=null}}
+// O app abre o site remoto: o @capacitor/core não está na página, então os plugins vêm de Capacitor.Plugins (ponte nativa)
+function pluginNativo(n){const C=window.Capacitor||{};if(C.Plugins&&C.Plugins[n])return C.Plugins[n];if(typeof C.registerPlugin==="function"){try{return C.registerPlugin(n)}catch(_){}}return null}
+if(NATIVO){BG=pluginNativo("BackgroundGeolocation");
+ if(!BG){const C=window.Capacitor||{};DIAG.bgErro="plugin de GPS não encontrado no app (disponíveis: "+Object.keys(C.Plugins||{}).join(", ")+")"}}
 function onFix(la,lo,acc,tFix){
  const now=Date.now();
  if(lastFixT&&now-lastFixT>GAP)registraGap(lastFixT,now);
@@ -800,7 +803,7 @@ function comPrazo(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=
 async function pedirNotificacao(){
  const C=window.Capacitor;
  if(C.isPluginAvailable&&!C.isPluginAvailable("LocalNotifications")){DIAG.notif="plugin ausente no app";return}
- try{const LN=(C.Plugins&&C.Plugins.LocalNotifications)||C.registerPlugin("LocalNotifications");
+ try{const LN=pluginNativo("LocalNotifications");if(!LN){DIAG.notif="plugin ausente no app";return}
   let p=await comPrazo(LN.checkPermissions(),5000);DIAG.notif=p.display||"?";
   if(p.display!=="granted"){p=await comPrazo(LN.requestPermissions(),60000);DIAG.notif=p.display||"?"}}
  catch(e){DIAG.notif="erro: "+(e&&e.message||e)}
@@ -816,6 +819,7 @@ function startGps(){
    .then(id=>{watch=id;DIAG.watchId=id;DIAG.etapa="GPS nativo ativo";DIAG.bgErro="";syncTurno()})
    .catch(e=>{if(DIAG.nativoN){DIAG.etapa="GPS nativo enviando posições";syncTurno();return}DIAG.bgErro="falha ao iniciar: "+(e&&e.message||e);DIAG.etapa="falhou";gpsErro("GPS indisponível");syncTurno()});
  }else{
+  if(NATIVO){pedirNotificacao();DIAG.etapa="usando o GPS do navegador (sem segundo plano)"}
   if(!("geolocation" in navigator)){$("#gps").textContent="Sem GPS";return}
   watch=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp),
    err=>gpsErro(err.code===1?"GPS sem permissão":"GPS indisponível"),{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
