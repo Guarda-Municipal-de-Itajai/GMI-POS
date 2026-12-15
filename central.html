@@ -19,12 +19,28 @@ label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
 header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--navy)}
 header b{font-size:16px}header small{display:block;color:#c8d2ee;font-size:12px}
 #clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
-#wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(400px,1fr);height:calc(100% - 56px)}
+#shell{display:grid;grid-template-columns:210px minmax(0,1fr);height:calc(100% - 56px)}
+#wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(400px,1fr);height:100%;min-height:0}
+#menu{background:#0a1430;border-right:1px solid var(--line);overflow:auto;padding:8px 8px 16px}
+#menu .gt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7f8db3;margin:14px 8px 4px;font-weight:700}
+#menu .gt:first-child{margin-top:4px}
+#menu button{display:flex;align-items:center;gap:9px;width:100%;background:transparent;color:#d9e1f5;text-align:left;font-weight:600;font-size:13.5px;padding:7px 9px;min-height:36px;border-radius:9px;margin:1px 0}
+#menu button:hover{background:#1a2850}#menu button.on{background:var(--gold);color:#111}
+#menu button[hidden],#menu .gt[hidden]{display:none}
+#menu button svg{flex:none;width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menu .n{margin-left:auto;font-size:11.5px;font-weight:800;border-radius:20px;padding:1px 7px;background:#26335c;color:#d9e1f5}
+#menu .n:empty{display:none}#menu .n.r{background:var(--no);color:#fff}#menu .n.a{background:var(--gold);color:#111}
+#menu button.on .n{background:#111;color:var(--gold)}
+#bMenu{display:none}
+#alertas{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--card);padding:10px 0 8px;z-index:5;border-bottom:1px solid var(--line);margin-bottom:6px}
+#alertas button{min-height:28px;padding:3px 10px;font-size:12.5px;border-radius:20px;font-weight:700}
+#alertas .ok{background:#16382a;color:#8ee2b5}#alertas .no{background:#4a1a22;color:#ffb3b5}#alertas .w{background:#3b3214;color:#ffd75e}#alertas .i{background:#22305a;color:#c8d2ee}
+#busca{position:fixed;inset:0;background:#000a;z-index:3000;display:none;align-items:flex-start;justify-content:center;padding-top:12vh}
+#busca.on{display:flex}#busca .box{max-width:460px;padding:12px}#buscaR button{display:block;width:100%;text-align:left;background:transparent;margin:2px 0}#buscaR button.sel,#buscaR button:hover{background:#2a3655}
+@media(max-width:900px){#shell{grid-template-columns:1fr;height:auto}#menu{display:none;position:fixed;top:0;left:0;bottom:0;width:250px;z-index:2500;box-shadow:0 0 0 100vmax #0008}#menu.on{display:block}#bMenu{display:inline-flex;flex:none}#bBusca{display:none}header{flex-wrap:wrap;gap:8px}header b{font-size:14px}header a button,#bOut{min-height:32px;padding:4px 9px;font-size:13px}#clock{display:none}}
 #map{height:100%}
 #side{background:var(--card);overflow:auto;padding:0 12px 16px;border-left:1px solid var(--line)}
 @media(max-width:900px){#wrap{grid-template-columns:1fr;grid-template-rows:45vh auto;height:auto}#side{border:0}}
-.tabs{display:flex;gap:5px;position:sticky;top:0;background:var(--card);padding:10px 0;z-index:5;flex-wrap:wrap}
-.tabs button{flex:1 0 auto;font-size:13px;padding:6px 8px}.tabs button.on{background:var(--gold);color:#111}
 .badge{display:inline-block;border-radius:20px;padding:1px 8px;font-size:12px;font-weight:700}
 .vt{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer;border-left-width:6px}
 .vt.stale{background:#3a1d24}.vt h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -64,17 +80,26 @@ h3{margin:12px 0 4px;font-size:15px}
 </head>
 <body>
 <header>
+  <button id="bMenu" aria-label="Abrir menu">☰</button>
   <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
   <div><b>Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
-  <span id="clock"></span><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
+  <span id="clock"></span><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
 </header>
+<div id="shell">
+<nav id="menu" class="tabs" aria-label="Menu da Central">
+  <div class="gt">Operação agora</div>
+  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button>
+  <div class="gt">Planejamento</div>
+  <button data-t="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h3"/></svg><span>Missões do dia</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
+  <div class="gt">Pessoal</div>
+  <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
+  <div class="gt">Análise</div>
+  <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button>
+</nav>
 <div id="wrap">
   <div id="map"></div>
   <div id="side">
-    <div class="tabs">
-      <button data-t="vivo" class="on">Ao vivo</button><button data-t="st">Status VTRs <span id="nAlert"></span></button><button data-t="pos">POs</button><button data-t="gu">Guarnições</button><button data-t="plan">Planejamento</button><button data-t="os">Ordens de serviço</button><button data-t="gd" id="tabGd" hidden>Guardas</button><button data-t="cp" id="tabCp" hidden>Composição</button>
-      <button data-t="bol">Boletim</button><button data-t="doc">Normas</button><button data-t="cad" id="tabCad" hidden>Cadastros <span id="nPend"></span></button><button data-t="hist">Histórico</button><button data-t="est" id="tabEst" hidden>Estatísticas</button>
-    </div>
+    <div id="alertas"></div>
     <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div><h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
     <section id="t-pos" hidden></section>
 
@@ -166,6 +191,7 @@ h3{margin:12px 0 4px;font-size:15px}
     </section>
   </div>
 </div>
+</div>
 <div class="modal on" id="mAuth"><div class="box">
   <h2 style="margin:0">Central de Operações</h2><p class="mut" style="margin:4px 0 0">Acesso restrito à Central e à Supervisão.</p>
   <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
@@ -174,6 +200,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div class="acts"><button class="pri" id="bLogin" style="flex:1">Entrar</button></div>
 </div></div>
 
+<div id="busca"><div class="box"><input id="buscaI" placeholder="Tela, VTR (ex.: 5116) ou guarnição" autocomplete="off"><div id="buscaR" style="margin-top:8px;max-height:50vh;overflow:auto"></div></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -213,11 +240,12 @@ auth.onAuthStateChanged(async u=>{
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");
  $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${GMI.rotulo(ME.role)}`;
  if(!started){started=true;iniciar()}
+ setTimeout(()=>{renderAlertas();let a="";try{a=localStorage.gmiCentralAba||""}catch(_){}if(a&&a!=="vivo")irPara(a)},600);
 });
 
-/* ---- tabs ---- */
+/* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
-document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","gd","cp","bol","doc","cad","hist","est"].forEach(k=>$("#t-"+k).hidden=k!==tab);
  histLayer.clearLayers();if(tab!=="est")estLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
  if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="cad"&&isCentral())renderCad()};
@@ -256,7 +284,7 @@ function renderVtrs(){
  const ids=todos.filter(id=>Date.now()-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);
  const esq=todos.filter(id=>!ids.includes(id));
  const esqHTML=esq.length?`<details class="card" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Turnos não encerrados (${esq.length})</summary><p class="mut">Sem sinal há mais de 12 h: provavelmente esquecidos abertos. Encerrar registra o fim no horário do último sinal.</p>${esq.map(id=>{const d=T[id].d;return`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1"><b>VTR ${esc(d.viatura)}</b> • ${esc(d.comandante)}<br><span class="mut">início ${new Date(d.inicio).toLocaleString("pt-BR")} • último sinal ${ago(d.lastSeen)}</span></span><button class="sm no" data-enc="${id}">Encerrar</button></div>`}).join("")}</details>`:"";
- if(!ids.length){$("#vtrs").innerHTML='<p class="mut">Nenhuma viatura em serviço.</p>'+esqHTML;return}
+ if(!ids.length){$("#vtrs").innerHTML='<p class="mut">Nenhuma viatura em serviço.</p>'+esqHTML;renderAlertas();return}
  $("#vtrs").innerHTML=ids.map(id=>{const {d,pts}=T[id],s=SET[d.setor]||SET.livre,stale=Date.now()-(d.lastSeen||0)>STALE,P=d.pos||{};
   const ok=s.pos.filter(p=>P[p[0]]?.status==="realizado").length,no=s.pos.filter(p=>P[p[0]]?.status==="nao").length;
   const runK=Object.keys(P).find(k=>P[k].status==="andamento");
@@ -273,8 +301,46 @@ function renderVtrs(){
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
    ${s.pos.length?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b></p>`:""}</div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
+ renderAlertas();
  const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
 }
+/* ---- alertas no topo (todas as telas), contadores do menu e busca rápida ---- */
+function irPara(t){const b=document.querySelector(`#menu [data-t="${t}"]`);if(b&&!b.hidden)b.click()}
+function verVtr(id){irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
+ setTimeout(()=>{const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.style.outline="2px solid var(--gold)";setTimeout(()=>c.style.outline="",2500)}},120)}
+function renderAlertas(){
+ if(!ME)return;
+ const ABAND=12*3600000,agora=Date.now(),todos=Object.keys(T),ids=todos.filter(id=>agora-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);
+ const sem=ids.filter(id=>agora-(T[id].d.lastSeen||0)>STALE),esq=todos.length-ids.length;
+ const pausas=Object.values(STB).map(g=>({g,i:stInfo(g)})).filter(x=>x.i.al);
+ const pend=isCentral()?USERS.filter(u=>u.role==="pendente").length:0;
+ let feitos=0,total=0;ids.forEach(id=>{const d=T[id].d,s=SET[d.setor]||SET.livre,P=d.pos||{};total+=s.pos.length;feitos+=s.pos.filter(p=>P[p[0]]?.status==="realizado").length});
+ $("#nVivo").textContent=ids.length||"";$("#nPos").textContent=total?feitos+"/"+total:"";
+ const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
+ sem.forEach(id=>a.push(`<button class="no" data-vtr="${id}" title="Ver no mapa">VTR ${esc(T[id].d.viatura)} sem sinal ${ago(T[id].d.lastSeen)}</button>`));
+ pausas.forEach(({g,i})=>a.push(`<button class="w" data-ir="st">${i.cod} ${esc(i.j[0])} há ${i.min} min · VTR ${esc(g.vtr||"")}</button>`));
+ if(esq)a.push(`<button class="i" data-ir="vivo">${esq} turno${esq>1?"s":""} não encerrado${esq>1?"s":""}</button>`);
+ if(pend)a.push(`<button class="i" data-ir="cad">${pend} cadastro${pend>1?"s":""} pendente${pend>1?"s":""}</button>`);
+ $("#alertas").innerHTML=a.join("");
+ document.querySelectorAll("#menu .gt").forEach(h=>{let e=h.nextElementSibling,vis=false;while(e&&!e.classList.contains("gt")){if(!e.hidden)vis=true;e=e.nextElementSibling}h.hidden=!vis});
+}
+$("#alertas").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.vtr)verVtr(b.dataset.vtr);else irPara(b.dataset.ir)};
+setInterval(renderAlertas,30000);
+$("#bMenu").onclick=()=>$("#menu").classList.toggle("on");
+let buscaSel=0;
+function abrirBusca(){$("#busca").classList.add("on");$("#buscaI").value="";buscaSel=0;buscaRender();setTimeout(()=>$("#buscaI").focus(),30)}
+function buscaItens(){const q=$("#buscaI").value.trim().toLowerCase(),r=[];
+ document.querySelectorAll("#menu button").forEach(b=>{if(b.hidden)return;const n=b.querySelector("span").textContent;if(!q||n.toLowerCase().includes(q))r.push({t:"Tela: "+n,f:()=>b.click()})});
+ Object.keys(T).forEach(id=>{const d=T[id].d,n=`VTR ${d.viatura} · ${d.comandante||""}${d.guarnicao?" · "+d.guarnicao.tipo:""}`;if(q&&n.toLowerCase().includes(q))r.push({t:n,f:()=>verVtr(id)})});
+ return r.slice(0,12)}
+function buscaRender(){const r=buscaItens();buscaSel=Math.min(buscaSel,Math.max(0,r.length-1));$("#buscaR").innerHTML=r.length?r.map((x,i)=>`<button data-i="${i}" class="${i===buscaSel?"sel":""}">${esc(x.t)}</button>`).join(""):'<p class="mut">Nada encontrado.</p>'}
+function buscaIr(i){const r=buscaItens()[i];$("#busca").classList.remove("on");if(r)r.f()}
+$("#buscaI").oninput=()=>{buscaSel=0;buscaRender()};
+$("#buscaI").onkeydown=e=>{const n=buscaItens().length;if(e.key==="ArrowDown"){buscaSel=Math.min(n-1,buscaSel+1);buscaRender();e.preventDefault()}else if(e.key==="ArrowUp"){buscaSel=Math.max(0,buscaSel-1);buscaRender();e.preventDefault()}else if(e.key==="Enter")buscaIr(buscaSel);else if(e.key==="Escape")$("#busca").classList.remove("on")};
+$("#buscaR").onclick=e=>{const b=e.target.closest("button");if(b)buscaIr(+b.dataset.i)};
+$("#busca").onclick=e=>{if(e.target.id==="busca")$("#busca").classList.remove("on")};
+$("#bBusca").onclick=()=>{if(ME)abrirBusca()};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&ME){e.preventDefault();abrirBusca()}});
 const PLAT={app:"App Android",navegador:"Navegador",iphone:"iPhone",computador:"Computador"};
 $("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-enc]");if(!b)return;e.stopPropagation();
  if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar?";return}
@@ -413,7 +479,7 @@ function stInfo(g){const cod=g.status||"J1",j=JST[cod]||JST.J1,desde=g.statusDes
 function renderStatus(){
  const L=Object.values(STB),o=t=>{const i=TIPOS_GU.indexOf(t);return i<0?99:i};L.sort((a,b)=>o(a.tipo)-o(b.tipo)||String(a.vtr).localeCompare(String(b.vtr)));
  const cont={};let al=0;L.forEach(g=>{const i=stInfo(g);cont[i.cod]=(cont[i.cod]||0)+1;if(i.al)al++});
- $("#nAlert").innerHTML=al?`<span class="badge" style="background:var(--no)">${al}</span>`:"";
+ $("#nAlert").textContent=al||"";renderAlertas();
  $("#stResumo").innerHTML=Object.entries(JST).map(([k,[n,cor]])=>`<span class="badge" style="background:${cor};color:#111;font-size:13px;padding:4px 10px">${k} ${esc(n)}: ${cont[k]||0}</span>`).join("");
  if(tab!=="st")return;
  $("#stBoard").innerHTML=L.length?`<div class="stg">${L.map(g=>{const i=stInfo(g),h=(g.stHist||[]).slice(-4).reverse();
@@ -635,7 +701,7 @@ $("#dList").onclick=async e=>{
 /* ---- cadastros: cada perfil gerencia quem está abaixo dele (hierarquia em comum.js) ---- */
 let USERS=[];
 function renderCad(){
- const p=USERS.filter(u=>u.role==="pendente").length;$("#nPend").textContent=p?`(${p})`:"";
+ const p=USERS.filter(u=>u.role==="pendente").length;$("#nPend").textContent=p||"";renderAlertas();
  const ord=r=>r==="pendente"?0:r==="inativo"?99:GMI.nivel(r),opts=GMI.perfisAtribuiveis(ME);
  $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):GMI.pode(ME,"cadastros")?": pode aprovar cadastros e alterar o perfil de quem está abaixo de você":": pode aprovar cadastros pendentes como Guarnição (ou recusar, marcando Inativo). Mudar perfis é com a Diretoria e a Coordenação"}.</p>
  <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${USERS.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
