@@ -75,6 +75,10 @@ h3{margin:12px 0 4px;font-size:15px}
 .att{border-left:4px solid var(--no);background:#2a1a22;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13.5px}.att.w{border-color:var(--gold);background:#2a2614}
 .hb{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:6px}.hb i{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:1px;position:relative}
 .hbl{display:flex;gap:2px;font-size:9.5px;color:var(--mut)}.hbl span{flex:1;text-align:center}
+.leg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin:4px 0 8px}.leg i{flex:1;height:10px;border-radius:6px}
+.lay{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}.lay label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px}.lay input{width:18px;height:18px}
+.dir{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.dir b.k{background:#a855f7;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12.5px}
+.dnum{background:#a855f7;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font:800 12px system-ui}
 .jb{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.jb button{min-height:30px;padding:3px 8px;font-size:12.5px}
 </style>
 </head>
@@ -94,7 +98,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div class="gt">Pessoal</div>
   <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
   <div class="gt">Análise</div>
-  <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button>
+  <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button><button data-t="oco" id="tabOco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Furtos e roubos</span><span class="n" style="background:#3b3214;color:#ffd75e">teste</span></button>
 </nav>
 <div id="wrap">
   <div id="map"></div>
@@ -181,9 +185,30 @@ h3{margin:12px 0 4px;font-size:15px}
       <div class="g3"><div><label for="eDe">De</label><input id="eDe" type="date"></div><div><label for="eAte">Até</label><input id="eAte" type="date"></div>
       <div><label for="eTurno">Turno</label><select id="eTurno"><option value="">Todos</option><option value="d">Diurno (início 06h–18h)</option><option value="n">Noturno (início 18h–06h)</option></select></div></div>
       <div class="acts" style="align-items:center"><button class="sm" data-ep="0">Hoje</button><button class="sm" data-ep="1">Ontem</button><button class="sm" data-ep="7">7 dias</button><button class="sm" data-ep="30">30 dias</button>
-      <label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" id="eTrj" style="width:18px;height:18px" checked> trajetos no mapa</label></div>
+      <label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" id="eTrj" style="width:18px;height:18px" checked> carregar trajetos (mapa de calor)</label></div>
       <div class="acts"><button class="pri" id="eGo">Gerar estatísticas</button><button id="ePrint" disabled>Imprimir relatório</button><button class="sm" id="eFull">Tela cheia</button></div>
+      <div class="lay" id="eLay"><span class="mut">No mapa:</span><label><input type="checkbox" data-lay="heat" checked> calor do patrulhamento</label><label><input type="checkbox" data-lay="trj"> trajetos</label><label><input type="checkbox" data-lay="po" checked> POs</label><label><input type="checkbox" data-lay="oco" checked> furtos e roubos</label><label><input type="checkbox" data-lay="dir" checked> direcionar</label></div>
       <div id="eOut"><p class="mut">Escolha o período e toque em Gerar estatísticas.</p></div>
+    </section>
+    <section id="t-oco" hidden>
+      <div class="att w" style="margin-top:4px"><b>Em fase de teste.</b> Registre só o fato e o local. <b>Não</b> informe nome, CPF, telefone ou endereço de vítimas e suspeitos. Os registros ficam apenas no banco de dados da Central (nunca no GitHub) e só a Central e a Supervisão podem ver.</div>
+      <div class="acts"><button class="pri" id="oNova">+ Registrar furto ou roubo</button><button id="oCsv">Exportar planilha (CSV)</button></div>
+      <div class="card" id="oForm" hidden>
+        <h3 style="margin-top:0" id="oFormTit">Registrar furto ou roubo</h3>
+        <div class="g3"><div><label for="oTipo">Tipo</label><select id="oTipo"><option>Furto</option><option>Roubo</option><option>Furto de veículo</option><option>Roubo de veículo</option><option>Furto em residência</option><option>Furto em comércio</option><option>Tentativa de furto</option><option>Tentativa de roubo</option></select></div><div><label for="oData">Data</label><input id="oData" type="date"></div><div><label for="oHora">Hora aproximada</label><input id="oHora" type="time"></div></div>
+        <div class="g2"><div><label for="oLocal">Local (rua e referência)</label><input id="oLocal" placeholder="Ex.: R. Hercílio Luz, em frente à farmácia"></div><div><label for="oBairro">Bairro</label><input id="oBairro" list="oBairros" autocomplete="off"></div></div><datalist id="oBairros"></datalist>
+        <label>Posição no mapa</label>
+        <div class="acts" style="margin-top:0"><button id="oPick" class="sm">Marcar no mapa</button><input id="oBusca" placeholder="ou buscar endereço em Itajaí" style="flex:1"><button id="oBuscaB" class="sm">Buscar</button></div>
+        <div id="oBuscaR"></div><p class="mut" id="oPos">Nenhuma posição marcada.</p>
+        <div class="g2"><div><label for="oDesc">O que foi levado / modo de agir</label><input id="oDesc" placeholder="Ex.: celular; arrombamento de porta"></div><div><label for="oFonte">Fonte</label><select id="oFonte"><option>Boletim de ocorrência</option><option>Central / 153</option><option>Guarnição</option><option>Outro</option></select></div></div>
+        <label for="oBO">Nº do BO (opcional)</label><input id="oBO">
+        <div class="err" id="oErr"></div>
+        <div class="acts"><button class="ok" id="oSalvar">Salvar</button><button id="oCancel">Cancelar</button></div>
+      </div>
+      <div class="g3"><div><label for="oDe">De</label><input id="oDe" type="date"></div><div><label for="oAte">Até</label><input id="oAte" type="date"></div><div><label for="oFTipo">Tipo</label><select id="oFTipo"><option value="">Todos</option><option>Furto</option><option>Roubo</option><option>Furto de veículo</option><option>Roubo de veículo</option><option>Furto em residência</option><option>Furto em comércio</option><option>Tentativa de furto</option><option>Tentativa de roubo</option></select></div></div>
+      <div class="acts" style="align-items:center"><button class="sm" data-op="7">7 dias</button><button class="sm" data-op="30">30 dias</button><button class="sm" data-op="90">90 dias</button><button class="sm" data-op="365">12 meses</button></div>
+      <div class="lay"><span class="mut">No mapa:</span><label><input type="checkbox" id="oHeat" checked> mapa de calor</label><label><input type="checkbox" id="oPts" checked> pontos</label></div>
+      <div id="oResumo"></div><div id="oList"></div>
     </section>
     <section id="t-hist" hidden>
       <label for="hData">Data</label><input id="hData" type="date">
@@ -246,9 +271,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","gd","cp","bol","doc","cad","hist","est"].forEach(k=>$("#t-"+k).hidden=k!==tab);
- histLayer.clearLayers();if(tab!=="est")estLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="cad"&&isCentral())renderCad()};
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","gd","cp","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);
+ histLayer.clearLayers();if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
@@ -276,7 +301,7 @@ function iniciar(){
  $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer");if(window.GMI_CP)GMI_CP.iniciar({db,ME}); // composição da escala e "Montar pelo plantão" (composicao.js)
  $("#hData").onchange=loadHist;
  $("#mPto").innerHTML='<option value="">ou escolher ponto cadastrado…</option>'+Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${p[0]}">${p[0]} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("");
- ouvirPlan();
+ ouvirPlan();ouvirOco();
 }
 function ago(t){if(!t)return"—";const m=Math.floor((Date.now()-t)/60000);return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h ${m%60} min`}
 function renderVtrs(){
@@ -382,6 +407,33 @@ function renderPOs(){
 
 /* ---- estatísticas (Adm / Central) ---- */
 const estLayer=L.layerGroup().addTo(map);let EST=null;
+const LAY={heat:L.layerGroup(),trj:L.layerGroup(),po:L.layerGroup(),oco:L.layerGroup(),dir:L.layerGroup()};
+function estLimpa(){estLayer.clearLayers();for(const g of Object.values(LAY)){g.clearLayers();if(map.hasLayer(g))map.removeLayer(g)}}
+function estCamadas(){document.querySelectorAll("#eLay [data-lay]").forEach(c=>{const g=LAY[c.dataset.lay];if(c.checked&&tab==="est"){if(!map.hasLayer(g))g.addTo(map)}else if(map.hasLayer(g))map.removeLayer(g)})}
+$("#eLay").onchange=estCamadas;
+/* ---- mapa de calor em grade (~130 m), sem bibliotecas externas ---- */
+const CEL=0.0012,REND=L.canvas?L.canvas({padding:.3}):undefined;
+const celula=(la,lo)=>Math.floor(la/CEL)+":"+Math.floor(lo/CEL);
+const celXY=k=>k.split(":").map(Number);
+const celCentro=k=>{const[a,b]=celXY(k);return[(a+.5)*CEL,(b+.5)*CEL]};
+function suaviza(G){const R={};for(const[k,v]of Object.entries(G)){const[a,b]=celXY(k);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const w=i&&j?.2:i||j?.45:1,kk=(a+i)+":"+(b+j);R[kk]=(R[kk]||0)+v*w}}return R}
+function vizinhanca(G,k){const[a,b]=celXY(k);let s=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)s+=G[(a+i)+":"+(b+j)]||0;return s}
+function corCalor(t,pal){t=Math.max(0,Math.min(1,t));if(pal==="oco")return`hsl(${Math.round(48-48*t)},95%,${Math.round(60-22*t)}%)`;return`hsl(${Math.round(230-230*t)},90%,${Math.round(52-4*t)}%)`}
+function desenhaCalor(layer,G,pal,tip){const S=suaviza(G),vals=Object.values(S).sort((a,b)=>a-b);if(!vals.length)return;const mx=vals[Math.floor(vals.length*.97)]||vals[vals.length-1];
+ for(const[k,v]of Object.entries(S)){if(v<mx*.04)continue;const t=Math.min(1,v/mx),[a,b]=celXY(k);
+  const r=L.rectangle([[a*CEL,b*CEL],[(a+1)*CEL,(b+1)*CEL]],{renderer:REND,stroke:false,fillColor:corCalor(t,pal),fillOpacity:.18+.5*t,interactive:!!tip});if(tip&&G[k])r.bindTooltip(tip(G[k]));r.addTo(layer)}}
+function calorPatrulha(trilhas){const G={};for(const p of Object.values(trilhas))for(let i=0;i<p.length;i++){const dt=i<p.length-1?Math.min(3,Math.max(0,(p[i+1][2]-p[i][2])/60000)):.5;const k=celula(p[i][0],p[i][1]);G[k]=(G[k]||0)+Math.max(dt,.2)}return G}
+const legenda=(pal,a,b)=>`<div class="leg"><span>${a}</span><i style="background:linear-gradient(90deg,${[0,.33,.66,1].map(t=>corCalor(t,pal)).join(",")})"></i><span>${b}</span></div>`;
+/* nomes das ruas (OpenStreetMap), guardados no navegador para não repetir a consulta */
+const RUA={};try{Object.assign(RUA,JSON.parse(localStorage.gmiRuas||"{}"))}catch(_){}
+async function nomeRua(k){if(RUA[k]!==undefined)return RUA[k];const[la,lo]=celCentro(k);
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}`,{headers:{"Accept-Language":"pt-BR"}});const j=await r.json();const a=j.address||{};
+  RUA[k]=[a.road||a.pedestrian||a.square||"",a.suburb||a.neighbourhood||a.quarter||""].join("|")}catch(_){return"|"}
+ try{localStorage.gmiRuas=JSON.stringify(RUA)}catch(_){}await new Promise(r=>setTimeout(r,1100));return RUA[k]}
+async function preencheRuas(S){const el=$("#eRuas");if(!el||!S.topCel.length)return;const ag={};let n=0;
+ for(const[k,min]of S.topCel){if(EST!==S)return;const[rua,bai]=(await nomeRua(k)).split("|");n++;const nm=rua||"Trecho sem nome";const key=nm+"|"+bai;ag[key]=ag[key]||{rua:nm,bai,min:0};ag[key].min+=min;
+  S.ruas=Object.values(ag).sort((a,b)=>b.min-a.min);if($("#eRuas"))$("#eRuas").innerHTML=ruasHTML(S)+(n<S.topCel.length?`<p class="mut">Buscando nomes das ruas… ${n}/${S.topCel.length}</p>`:"")}}
+function ruasHTML(S){return S.ruas&&S.ruas.length?`<table><tbody>${S.ruas.slice(0,10).map((r,i)=>`<tr><td style="width:26px">${i+1}</td><td><b>${esc(r.rua)}</b>${r.bai?` <span class="mut">${esc(r.bai)}</span>`:""}</td><td style="width:80px">${fmtMin(r.min)}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Buscando nomes das ruas…</p>'}
 document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1))});
 $("#eFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#eFull").textContent=w.classList.contains("full")?"Mostrar mapa":"Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)};
 const fmtMin=m=>m>=60?`${Math.floor(m/60)}h${String(Math.round(m%60)).padStart(2,"0")}`:`${Math.round(m)} min`;
@@ -399,9 +451,10 @@ $("#eGo").onclick=async()=>{
   const ids=new Set(T.map(t=>t.id));if(tf){E=E.filter(e=>ids.has(e.turnoId));G=G.filter(g=>g.turnoId?ids.has(g.turnoId):true)}
   // trajetos
   const trilhas={};
-  if($("#eTrj").checked&&T.length<=80){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
+  if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
    await Promise.all(T.map(async t=>{const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
-  EST=calcEst(T,E,M,G,trilhas,de,ate,tf);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T);$("#ePrint").disabled=false;
+  const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
+  EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST);
  }catch(e){out.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
  $("#eGo").disabled=false;
 };
@@ -432,7 +485,19 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  // por turno
  const linhas=T.slice().sort((a,b)=>a.inicio-b.inicio).map(t=>{const ev=E.filter(e=>e.turnoId===t.id),f=ev.filter(e=>e.tipo==="po_fim");const g=G.find(x=>x.turnoId===t.id)||{};
   return{t,g,s:f.filter(e=>!e.missao&&!e.avulso).length,mi:f.filter(e=>e.missao).length,av:f.filter(e=>e.avulso).length,nao:ev.filter(e=>e.tipo==="po_nao").length,ab:f.reduce((a,e)=>a+(+e.abord||0),0),gap:ev.filter(e=>e.tipo==="gps_gap").reduce((a,e)=>a+(+e.minutos||0),0)}});
- return{de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+(+e.minutos||0),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
+ const heat=calorPatrulha(trilhas),topCel=Object.entries(heat).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ return{heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+(+e.minutos||0),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
+}
+/* onde direcionar: POs sem visita e locais de furto/roubo com pouca patrulha por perto */
+function estDirecionar(S,OCp,temTrj,muitos){
+ const H=temTrj?S.heat:{};S.temTrj=temTrj;S.muitos=muitos;S.nOc=OCp.length;
+ const cand=[];
+ if(temTrj)for(const p of S.pontos){const k=celula(p.la,p.lo),m=vizinhanca(H,k);if(!p.v||m<10)cand.push({la:p.la,lo:p.lo,score:(p.v?2:5)/(1+m/5),txt:`<b>${p.c} – ${esc(p.n)}</b> (${esc(nomeSetor(p.setor))}): ${p.v?p.v+" visita(s)":"nenhuma visita ao PO"} e ${fmtMin(m)} de patrulha no entorno.`})}
+ const og={};for(const o of OCp){if(o.lat==null)continue;const k=celula(o.lat,o.lon);(og[k]=og[k]||[]).push(o)}
+ for(const[k,L2]of Object.entries(og)){const m=temTrj?vizinhanca(H,k):0,[la,lo]=celCentro(k),loc=L2[0].local||L2[0].bairro||"local sem nome";
+  cand.push({la,lo,score:L2.length*3/(1+m/5),txt:`<b>${esc(loc)}</b>${L2[0].bairro?" – "+esc(L2[0].bairro):""}: ${L2.length} furto(s)/roubo(s) no período${temTrj?` e ${fmtMin(m)} de patrulha no entorno`:""}.`})}
+ const m2=(a,b)=>Math.hypot((a.la-b.la)*111320,(a.lo-b.lo)*99800);S.dir=[];   // um ponto por região (300 m)
+ for(const c of cand.sort((a,b)=>b.score-a.score)){if(S.dir.length>=8)break;if(!S.dir.some(d=>m2(d,c)<300))S.dir.push(c)}
 }
 function htmlEst(S){
  const per=S.de===S.ate?dataBR(S.de):`${dataBR(S.de)} a ${dataBR(S.ate)}`,tn={"":"todos os turnos",d:"turno diurno",n:"turno noturno"}[S.tf];
@@ -451,17 +516,24 @@ function htmlEst(S){
  <div class="kpi"><div><b>${S.T.length}</b><span>turnos de viatura</span></div><div><b>${S.vtrs}</b><span>viaturas distintas</span></div><div><b>${S.km.toFixed(1)}</b><span>km patrulhados</span></div>
  <div><b>${S.fim.length}</b><span>POs realizados</span></div><div><b>${S.fSet.length}/${S.fMis.length}/${S.fAv.length}</b><span>setor / missão / outro local</span></div><div><b>${S.nao.length}</b><span>POs não realizados</span></div>
  <div><b>${S.abord}</b><span>abordagens</span></div><div><b>${fmtMin(S.durMed)}</b><span>duração média do PO</span></div><div><b>${pct==null?"—":pct+"%"}</b><span>missões cumpridas (${S.okT}/${S.espT} POs)</span></div><div><b>${fmtMin(S.gapMin)}</b><span>sem GPS</span></div></div>
+ <h3>Mapa de calor do patrulhamento</h3>${S.temTrj?legenda("pat","pouco","muito patrulhado")+'<p class="mut" style="margin:0">Cada quadra de ~130 m é colorida pelo tempo que as viaturas passaram ali. Onde não há cor, não houve patrulha no período.</p>':`<p class="mut">${S.muitos?"Período com mais de 150 turnos: reduza o período para ver o mapa de calor.":"Marque “carregar trajetos” e gere de novo para ver o mapa de calor."}</p>`}
+ ${S.temTrj?`<h3>Ruas mais patrulhadas</h3><div id="eRuas">${ruasHTML(S)}</div>`:""}
+ <h3>Onde direcionar o patrulhamento</h3>${S.dir.length?`<p class="mut" style="margin:0 0 4px">Pontos numerados em roxo no mapa: POs pouco visitados e locais de furto e roubo com pouca patrulha por perto${S.nOc?"":" (nenhum furto ou roubo registrado no período)"}.</p>`+S.dir.map((d,i)=>`<div class="dir"><b class="k">${i+1}</b><span>${d.txt}</span></div>`).join(""):'<p class="mut">Nada a direcionar: os POs foram visitados e não há furtos ou roubos registrados sem patrulha por perto.</p>'}
  <h3>Onde merece atenção</h3>${att.length?att.map(([c,t])=>`<div class="att ${c}">${t}</div>`).join(""):'<p class="mut">Nenhum ponto de atenção no período.</p>'}
  <h3>POs por horário</h3><div class="hb">${hr.map(h=>`<i style="height:${Math.round(S.hora[h]/mx*100)}%;${h>=23||h<5?"background:#f97316":""}" title="${h}h: ${S.hora[h]} PO(s)"></i>`).join("")}</div><div class="hbl">${hr.map(h=>`<span>${h%3===0?h:""}</span>`).join("")}</div><p class="mut" style="margin:2px 0">Em laranja, a faixa prioritária da OS 135 (23h às 05h).</p>
  ${Object.keys(S.jt).length?`<h3>Tempo por status</h3><div class="kpi">${Object.entries(JST).map(([k,[n,cor]])=>`<div style="border-top:4px solid ${cor}"><b>${fmtMin(S.jt[k]||0)}</b><span>${k} – ${esc(n)}</span></div>`).join("")}</div>`:""}
  ${S.pontos.length?`<h3>Visitas por PO do setor</h3><table><tbody>${[...new Set(S.pontos.map(p=>p.setor))].map(k=>`<tr><td colspan="2" style="color:var(--gold);font-weight:700">${esc(nomeSetor(k))}</td></tr>`+S.pontos.filter(p=>p.setor===k).map(p=>`<tr><td>${p.c} ${esc(p.n)}</td><td style="width:70px;${p.v?"":"color:#ff8a8d;font-weight:700"}">${p.v}</td></tr>`).join("")).join("")}</tbody></table>`:""}
  <h3>O que foi feito – por guarnição</h3><table><thead><tr><th>Data / VTR</th><th>Guarnição</th><th>Turno</th><th>POs (S/M/O)</th><th>Abord.</th><th>km</th></tr></thead><tbody>${S.linhas.map(l=>`<tr><td>${dataBR(l.t.data).slice(0,5)}<br><b>VTR ${esc(l.t.viatura)}</b></td><td>${esc((l.g.tipo||(SET[l.t.setor]||{}).nome||""))}<br><span class="mut">${esc(l.t.comandante)}</span></td><td>${hhmm(l.t.inicio)}–${l.t.fim?hhmm(l.t.fim):"…"}${l.gap?`<br><span class="err" style="font-size:12px">${fmtMin(l.gap)} sem GPS</span>`:""}</td><td>${l.s}/${l.mi}/${l.av}${l.nao?`<br><span class="mut">${l.nao} não real.</span>`:""}</td><td>${l.ab}</td><td>${(+l.t.km||0).toFixed(1)}</td></tr>`).join("")}</tbody></table>`;
 }
-function desenhaEst(S,trilhas,T){
- estLayer.clearLayers();if(!map.hasLayer(estLayer))estLayer.addTo(map);
- const b=[];for(const t of T){const p=trilhas[t.id];if(!p||!p.length)continue;const ll=p.map(x=>[x[0],x[1]]);b.push(...ll);L.polyline(ll,{color:COR[t.setor]||"#fff",weight:3,opacity:.45}).addTo(estLayer)}
- for(const p of S.pontos)L.circleMarker([p.la,p.lo],{radius:5+Math.min(10,p.v*2),color:"#111",weight:2,fillColor:p.v?"#1fa463":"#e5484d",fillOpacity:.9}).bindTooltip(`${p.c} – ${esc(p.n)}: ${p.v} visita(s)`).addTo(estLayer);
- for(const a of S.avLoc)if(a.lat!=null)L.circleMarker([a.lat,a.lon],{radius:5+Math.min(10,a.n*2),color:"#111",weight:2,fillColor:"#f97316",fillOpacity:.9}).bindTooltip(`${esc(a.k)}: ${a.n}`).addTo(estLayer);
+function desenhaEst(S,trilhas,T,OCp){
+ estLimpa();
+ const b=[];for(const t of T){const p=trilhas[t.id];if(!p||!p.length)continue;const ll=p.map(x=>[x[0],x[1]]);b.push(...ll);L.polyline(ll,{color:COR[t.setor]||"#fff",weight:3,opacity:.45}).addTo(LAY.trj)}
+ desenhaCalor(LAY.heat,S.heat,"pat",m=>`Patrulha: ${fmtMin(m)}`);
+ for(const p of S.pontos)L.circleMarker([p.la,p.lo],{radius:5+Math.min(10,p.v*2),color:"#111",weight:2,fillColor:p.v?"#1fa463":"#e5484d",fillOpacity:.9}).bindTooltip(`${p.c} – ${esc(p.n)}: ${p.v} visita(s)`).addTo(LAY.po);
+ for(const a of S.avLoc)if(a.lat!=null)L.circleMarker([a.lat,a.lon],{radius:5+Math.min(10,a.n*2),color:"#111",weight:2,fillColor:"#f97316",fillOpacity:.9}).bindTooltip(`${esc(a.k)}: ${a.n}`).addTo(LAY.po);
+ for(const o of OCp||[])if(o.lat!=null)L.circleMarker([o.lat,o.lon],{radius:5,color:"#fff",weight:1.5,fillColor:/roubo/i.test(o.tipo)?"#dc2626":"#f59e0b",fillOpacity:1}).bindTooltip(`${esc(o.tipo)} – ${dataBR(o.data)} ${esc(o.hora||"")}<br>${esc(o.local||"")}`).addTo(LAY.oco);
+ S.dir.forEach((d,i)=>{L.circle([d.la,d.lo],{radius:160,color:"#a855f7",weight:2,dashArray:"6 5",fillOpacity:.08}).addTo(LAY.dir);L.marker([d.la,d.lo],{icon:L.divIcon({className:"",html:`<span class="dnum">${i+1}</span>`,iconSize:[24,24],iconAnchor:[12,12]})}).addTo(LAY.dir)});
+ estCamadas();
  if(b.length)map.fitBounds(L.latLngBounds(b).pad(.05));
 }
 $("#ePrint").onclick=()=>{if(!EST)return;const w=window.open("","_blank");if(!w)return;
@@ -715,6 +787,60 @@ function renderCad(){
 $("#t-cad").onchange=async e=>{const s=e.target.closest("[data-u]");if(!s)return;const u=USERS.find(x=>x.uid===s.dataset.u);
  if(!u||!GMI.podeGerir(ME,u)||!GMI.perfisAtribuiveis(ME).includes(s.value)){renderCad();return}
  s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
+
+/* ---- furtos e roubos (fase de teste) – coleção "ocorrencias", só Central/Supervisão ---- */
+let OC=[],ocSub=null,ocEdit=null,ocPickPos=null,ocPicking=false,ocPickMk=null,ocErro="";
+const ocoLayer=L.layerGroup().addTo(map);
+function ouvirOco(){if(ocSub)return;ocSub=db.collection("ocorrencias").onSnapshot(s=>{OC=s.docs.map(x=>({id:x.id,...x.data()}));ocErro="";if(tab==="oco")renderOco()},e=>{ocErro=e.code||e.message;OC=[];if(tab==="oco")renderOco()})}
+$("#oBairros").innerHTML=Object.values(window.GMI_AREAS_BAIRROS||{}).join(", ").split(",").map(x=>x.trim()).filter(x=>x&&x!=="Praias").concat(["Praia Brava","Cabeçudas","Atalaia","Praia do Atalaia"]).map(b=>`<option value="${esc(b)}">`).join("");
+{const a=hoje();$("#oAte").value=a;$("#oDe").value=addDia(a,-29);$("#oData").value=a}
+document.querySelector("#t-oco").addEventListener("click",e=>{const b=e.target.closest("[data-op]");if(!b)return;$("#oAte").value=hoje();$("#oDe").value=addDia(hoje(),-(+b.dataset.op-1));renderOco()});
+["oDe","oAte","oFTipo","oHeat","oPts"].forEach(k=>$("#"+k).onchange=renderOco);
+function ocFiltro(){const de=$("#oDe").value||"0000",ate=$("#oAte").value||"9999",tp=$("#oFTipo").value;return OC.filter(o=>o.data>=de&&o.data<=ate&&(!tp||o.tipo===tp)).sort((a,b)=>(b.data+(b.hora||"")).localeCompare(a.data+(a.hora||"")))}
+function renderOco(){
+ ocoLayer.clearLayers();
+ if(ocErro){$("#oResumo").innerHTML=`<p class="err">Sem acesso aos registros (${esc(ocErro)}). Atualize as regras do Firebase com o bloco “ocorrencias” do arquivo firestore.rules.</p>`;$("#oList").innerHTML="";return}
+ const L2=ocFiltro(),by=f=>Object.entries(L2.reduce((o,x)=>{const k=f(x)||"—";o[k]=(o[k]||0)+1;return o},{})).sort((a,b)=>b[1]-a[1]);
+ const G={};L2.forEach(o=>{if(o.lat!=null){const k=celula(o.lat,o.lon);G[k]=(G[k]||0)+1}});
+ if($("#oHeat").checked)desenhaCalor(ocoLayer,G,"oco",n=>`${n} registro(s) nesta quadra`);
+ if($("#oPts").checked)L2.forEach(o=>{if(o.lat!=null)L.circleMarker([o.lat,o.lon],{radius:6,color:"#fff",weight:1.5,fillColor:/roubo/i.test(o.tipo)?"#dc2626":"#f59e0b",fillOpacity:1}).bindTooltip(`${esc(o.tipo)} – ${dataBR(o.data)} ${esc(o.hora||"")}<br>${esc(o.local||"")}${o.bairro?" – "+esc(o.bairro):""}`).addTo(ocoLayer)});
+ const hr=Array(24).fill(0);L2.forEach(o=>{if(o.hora)hr[+o.hora.slice(0,2)]++});const mx=Math.max(1,...hr),sem=L2.filter(o=>o.lat==null).length;
+ $("#oResumo").innerHTML=`<div class="kpi"><div><b>${L2.length}</b><span>registros no período</span></div><div><b>${L2.filter(o=>/furto/i.test(o.tipo)).length}</b><span>furtos</span></div><div><b>${L2.filter(o=>/roubo/i.test(o.tipo)).length}</b><span>roubos</span></div><div><b>${by(o=>o.bairro)[0]?esc(by(o=>o.bairro)[0][0]):"—"}</b><span>bairro com mais registros</span></div></div>
+  ${L2.length?legenda("oco","menos","mais registros")+(sem?`<p class="mut">${sem} registro(s) sem posição no mapa.</p>`:"")+`<h3>Por bairro</h3><p class="mut" style="margin:0">${by(o=>o.bairro).slice(0,8).map(([k,n])=>`${esc(k)}: <b style="color:var(--ink)">${n}</b>`).join(" • ")}</p><h3>Por tipo</h3><p class="mut" style="margin:0">${by(o=>o.tipo).map(([k,n])=>`${esc(k)}: <b style="color:var(--ink)">${n}</b>`).join(" • ")}</p>
+  <h3>Por horário</h3><div class="hb">${hr.map((n,h)=>`<i style="height:${Math.round(n/mx*100)}%;background:#ef4444" title="${h}h: ${n}"></i>`).join("")}</div><div class="hbl">${hr.map((n,h)=>`<span>${h%3===0?h:""}</span>`).join("")}</div>`:""}`;
+ $("#oList").innerHTML=L2.length?`<h3>Registros</h3><table><thead><tr><th>Data</th><th>Tipo / local</th><th></th></tr></thead><tbody>${L2.map(o=>`<tr><td>${dataBR(o.data).slice(0,5)}<br><span class="mut">${esc(o.hora||"")}</span></td><td><b style="color:${/roubo/i.test(o.tipo)?"#ff8a8d":"#ffd75e"}">${esc(o.tipo)}</b> – ${esc(o.local||"")}${o.bairro?` <span class="mut">(${esc(o.bairro)})</span>`:""}<br><span class="mut">${esc(o.desc||"")}${o.fonte?" • "+esc(o.fonte):""}${o.bo?" • BO "+esc(o.bo):""}${o.lat==null?' • <b style="color:#ff8a8d">sem posição</b>':""}</span></td><td style="width:84px"><button class="sm" data-oe="${o.id}">Editar</button><br><button class="sm no" data-od="${o.id}" style="margin-top:4px">Excluir</button></td></tr>`).join("")}</tbody></table>`:`<p class="mut">Nenhum furto ou roubo registrado em ${dataBR($("#oDe").value)} a ${dataBR($("#oAte").value)}.</p>`;
+}
+function ocLimparPick(){ocPickPos=null;ocPicking=false;if(ocPickMk){map.removeLayer(ocPickMk);ocPickMk=null}$("#map").classList.remove("pick");$("#oPos").textContent="Nenhuma posição marcada."}
+function ocSetPick(la,lo,txt){ocPickPos=[+(+la).toFixed(6),+(+lo).toFixed(6)];if(!ocPickMk)ocPickMk=L.marker(ocPickPos,{draggable:true}).addTo(map).on("dragend",e=>{const p=e.target.getLatLng();ocPickPos=[+p.lat.toFixed(6),+p.lng.toFixed(6)];$("#oPos").textContent=`Posição: ${ocPickPos.join(", ")} (arraste para ajustar)`});else ocPickMk.setLatLng(ocPickPos);
+ map.setView(ocPickPos,17);$("#oPos").textContent=`Posição: ${ocPickPos.join(", ")}${txt?" – "+txt:""} (arraste para ajustar)`}
+$("#oPick").onclick=()=>{ocPicking=true;$("#map").classList.add("pick");$("#oPos").textContent="Clique no mapa no local do fato."};
+map.on("click",e=>{if(!ocPicking)return;ocPicking=false;$("#map").classList.remove("pick");ocSetPick(e.latlng.lat,e.latlng.lng)});
+$("#oBuscaB").onclick=async()=>{const q=$("#oBusca").value.trim();if(!q)return;$("#oBuscaR").innerHTML='<p class="mut">Buscando…</p>';
+ try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&viewbox=-48.85,-26.80,-48.58,-27.02&bounded=1&q="+encodeURIComponent(q+", Itajaí"),{headers:{"Accept-Language":"pt-BR"}});const j=await r.json();
+  $("#oBuscaR").innerHTML=j.length?j.map((x,i)=>`<div class="acts" style="margin:4px 0"><button class="sm" data-og="${i}">Usar</button><span class="mut" style="flex:1">${esc(x.display_name)}</span></div>`).join(""):'<p class="mut">Nada encontrado. Marque no mapa.</p>';
+  $("#oBuscaR").onclick=e=>{const b=e.target.closest("[data-og]");if(!b)return;const x=j[+b.dataset.og];ocSetPick(+x.lat,+x.lon);$("#oBuscaR").innerHTML=""};
+ }catch(e){$("#oBuscaR").innerHTML='<p class="err">Busca indisponível. Marque no mapa.</p>'}};
+function abrirOc(o){ocEdit=o?o.id:null;$("#oForm").hidden=false;$("#oFormTit").textContent=o?"Editar registro":"Registrar furto ou roubo";$("#oErr").textContent="";ocLimparPick();
+ $("#oTipo").value=o?o.tipo:"Furto";$("#oData").value=o?o.data:hoje();$("#oHora").value=o?o.hora||"":"";$("#oLocal").value=o?o.local||"":"";$("#oBairro").value=o?o.bairro||"":"";$("#oDesc").value=o?o.desc||"":"";$("#oFonte").value=o?o.fonte||"Boletim de ocorrência":"Boletim de ocorrência";$("#oBO").value=o?o.bo||"":"";$("#oBusca").value="";
+ if(o&&o.lat!=null)ocSetPick(o.lat,o.lon);$("#oForm").scrollIntoView({behavior:"smooth"})}
+$("#oNova").onclick=()=>abrirOc(null);$("#oCancel").onclick=()=>{$("#oForm").hidden=true;ocLimparPick()};
+const PESSOAL=/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\(?\d{2}\)?\s?9?\d{4}-?\d{4}/;   // CPF ou telefone digitados por engano
+$("#oSalvar").onclick=async()=>{
+ const o={tipo:$("#oTipo").value,data:$("#oData").value,hora:$("#oHora").value,local:$("#oLocal").value.trim(),bairro:$("#oBairro").value.trim(),desc:$("#oDesc").value.trim().slice(0,200),fonte:$("#oFonte").value,bo:$("#oBO").value.trim().slice(0,40),lat:ocPickPos?ocPickPos[0]:null,lon:ocPickPos?ocPickPos[1]:null};
+ if(!o.data||!o.local){$("#oErr").textContent="Informe a data e o local.";return}
+ if(!ocPickPos){$("#oErr").textContent="Marque a posição no mapa (necessária para o mapa de calor).";return}
+ if(PESSOAL.test(o.local+" "+o.desc)){$("#oErr").textContent="Parece haver CPF ou telefone no texto. Retire dados pessoais antes de salvar.";return}
+ $("#oSalvar").disabled=true;$("#oErr").textContent="Salvando…";
+ try{if(ocEdit)await db.collection("ocorrencias").doc(ocEdit).update({...o,alteradoPor:ME.nome,alteradoEm:Date.now()});
+  else await db.collection("ocorrencias").add({...o,criadoPor:ME.nome,criadoUid:ME.uid,criadoEm:Date.now(),teste:true});
+  $("#oForm").hidden=true;ocLimparPick();$("#oErr").textContent=""}catch(e){$("#oErr").textContent="Erro ao salvar: "+(e.code||e.message)+(String(e.code).includes("permission")?" – atualize as regras do Firebase (bloco ocorrencias).":"")}
+ $("#oSalvar").disabled=false};
+$("#oList").onclick=async e=>{const ed=e.target.closest("[data-oe]");if(ed){abrirOc(OC.find(o=>o.id===ed.dataset.oe));return}
+ const d=e.target.closest("[data-od]");if(!d)return;if(d.dataset.ok!=="1"){d.dataset.ok="1";d.textContent="Confirmar?";setTimeout(()=>{d.dataset.ok="";d.textContent="Excluir"},4000);return}
+ try{await db.collection("ocorrencias").doc(d.dataset.od).delete()}catch(err){d.textContent="Erro"}};
+$("#oCsv").onclick=()=>{const L2=ocFiltro(),c=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
+ const t=["Data;Hora;Tipo;Local;Bairro;O que foi levado / modo;Fonte;BO;Latitude;Longitude"].concat(L2.map(o=>[dataBR(o.data),o.hora,o.tipo,o.local,o.bairro,o.desc,o.fonte,o.bo,o.lat,o.lon].map(c).join(";"))).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=`furtos-roubos_${$("#oDe").value}_${$("#oAte").value}.csv`;a.click()};
 
 /* ---- histórico ---- */
 async function loadHist(){
