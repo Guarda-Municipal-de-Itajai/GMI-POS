@@ -323,9 +323,9 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-14e";
+const VERSAO_APP="2026-12-15a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
-function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT}}
+function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
  if(!S||!S.turnoId)return;
  const {km}=cobertura(S.setor,S.track,S.po);
@@ -700,7 +700,7 @@ function renderDiag(){
   ${NATIVO?ok(DIAG.notif==="granted","Notificações "+(DIAG.notif==="granted"?"permitidas":"não permitidas ("+DIAG.notif+")"),DIAG.notif==="granted"?"":"Sem notificação o Android não mantém o GPS com a tela bloqueada. Configurações › Apps › GMI › Notificações."):""}
   ${ok(!!lastFixT&&Date.now()-lastFixT<GAP,"Última posição do GPS: "+ag(lastFixT),lastFix?`precisão ±${lastFix[2]} m`:"")}
   ${NATIVO&&S&&!S.fim?`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><b style="color:${DIAG.fundoN?"var(--ok)":"var(--mut,#667)"}">${DIAG.fundoN?"✓":"?"}</b><span style="flex:1">Posições com a tela bloqueada: ${DIAG.fundoN}${DIAG.fundoT?" · última "+hhmm(DIAG.fundoT):""}<br><span class="mut">${DIAG.fundoN?"O GPS em segundo plano funcionou neste celular.":"Bloqueie a tela por 5 min e volte aqui. Se continuar 0, o Android está parando o GMI."}</span></span></div>`:""}
-  ${ok(!DIAG.erro,"Envio à Central"+(DIAG.envioT?": último pelo modo nativo "+ag(DIAG.envioT):""),DIAG.erro?DIAG.erro+" às "+hhmm(DIAG.erroT):"")}
+  ${ok(!DIAG.erro,"Envio à Central"+(DIAG.envioT?": último pelo modo nativo "+ag(DIAG.envioT):""),(DIAG.erro?DIAG.erro+" às "+hhmm(DIAG.erroT):"")+(DIAG.tokT?(DIAG.erro?" • ":"")+"acesso renovado pelo app às "+hhmm(DIAG.tokT):""))}
   ${NATIVO&&S&&!S.fim?'<button class="pri" id="bReGps" style="margin-top:12px;width:100%">Reiniciar o GPS</button>':""}
   <p class="tip" style="margin-top:12px">Para testar: inicie o turno, bloqueie a tela por 10 minutos e confira na Central se o “último sinal” continua atualizando. ${NATIVO?"Deixe a bateria do GMI como “Sem restrições” (Configurações › Apps › GMI › Bateria).":""}</p>`;
 }
@@ -833,12 +833,24 @@ function startGps(){
 /* Envio pelo HTTP nativo (CapacitorHttp) quando o app está em segundo plano */
 function fsVal(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v==="boolean")return{booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
  if(typeof v==="string")return{stringValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(fsVal)}};const f={};for(const[k,x]of Object.entries(v))f[k]=fsVal(x);return{mapValue:{fields:f}}}
-async function restPatch(path,obj){
+/* O acesso ao Firebase vale 1 hora. Com a tela bloqueada o Android pode impedir o Firebase de renovar sozinho,
+   então a renovação é feita pela conexão nativa do app (securetoken), que não é pausada. */
+let TOK={t:"",exp:0};
+async function tokenAcesso(Http,forcar){
+ const u=auth.currentUser;if(!u)throw new Error("sem login");
+ if(!forcar&&TOK.t&&Date.now()<TOK.exp-5*60000)return TOK.t;
+ if(document.visibilityState==="visible"){try{const r=await u.getIdTokenResult(!!forcar);TOK={t:r.token,exp:Date.parse(r.expirationTime)||Date.now()+3e6};return TOK.t}catch(_){}}
+ const r=await Http.request({url:"https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(window.GMI_FIREBASE.apiKey),method:"POST",headers:{"Content-Type":"application/json"},data:{grant_type:"refresh_token",refresh_token:u.refreshToken}});
+ const d=r&&(typeof r.data==="string"?(()=>{try{return JSON.parse(r.data)}catch(_){return{}}})():r.data)||{};
+ if(!r||r.status>=300||!d.id_token){DIAG.erro="renovação do acesso recusada (HTTP "+(r&&r.status)+")";DIAG.erroT=Date.now();throw new Error("token "+(r&&r.status))}
+ TOK={t:d.id_token,exp:Date.now()+(+d.expires_in||3600)*1000};DIAG.tokT=Date.now();return TOK.t}
+async function restPatch(path,obj,tentativa){
  const Http=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;if(!Http||!auth.currentUser)throw new Error("sem http");
- const tok=await auth.currentUser.getIdToken(),pid=window.GMI_FIREBASE.projectId;
+ const tok=await tokenAcesso(Http,!!tentativa),pid=window.GMI_FIREBASE.projectId;
  const url=`https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${path}?`+Object.keys(obj).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
  const f={};for(const[k,x]of Object.entries(obj))f[k]=fsVal(x);
  const r=await Http.request({url,method:"PATCH",headers:{"Authorization":"Bearer "+tok,"Content-Type":"application/json"},data:{fields:f}});
+ if(r&&(r.status===401||r.status===403)&&!tentativa){TOK={t:"",exp:0};return restPatch(path,obj,1)}   // acesso vencido: renova e tenta de novo
  if(!r||r.status>=300){DIAG.erro="envio em 2º plano recusado (HTTP "+(r&&r.status)+")";DIAG.erroT=Date.now();throw new Error("http "+(r&&r.status))}
  DIAG.envio="nativo (tela bloqueada)";DIAG.envioT=Date.now();
 }
@@ -862,7 +874,8 @@ function stopGps(){gpsOn=false;if(watch!=null){if(BG)BG.removeWatcher({id:watch}
 async function lockScreen(){try{if("wakeLock" in navigator)wake=await navigator.wakeLock.request("screen")}catch(_){}}
 let ocultoT=0;
 document.addEventListener("visibilitychange",()=>{
- if(document.visibilityState==="hidden"&&gpsOn){ocultoT=Date.now();flush(true)}   // o sync marca "tela bloqueada" para a Central
+ if(document.visibilityState==="hidden"&&gpsOn){ocultoT=Date.now();flush(true)}
+ if(document.visibilityState==="visible"&&NATIVO&&auth.currentUser){TOK={t:"",exp:0};try{auth.currentUser.getIdTokenResult(true).then(r=>{TOK={t:r.token,exp:Date.parse(r.expirationTime)||Date.now()+3e6}}).catch(()=>{})}catch(_){}}   // ao desbloquear, renova o acesso por mais 1 h   // o sync marca "tela bloqueada" para a Central
  if(document.visibilityState==="visible"&&gpsOn){lockScreen();
   const parado=lastFixT?Date.now()-lastFixT:0;if(parado>GAP)registraGap(lastFixT,Date.now());
   syncTurno();   // limpa o aviso de tela bloqueada na Central
