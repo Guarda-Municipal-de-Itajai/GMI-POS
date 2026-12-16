@@ -31,7 +31,7 @@ window.GMI_FROTA = [["DESC","TPS4I12"],["5019","TPT8E12"],["3025","TPR6E42"],["1
 window.GMI_SETORES_GU = ["Comando","Diretoria Administrativa","Diretoria Operacional","Supervisão","Guarda Ambiental","Escola Guardada","Guardiã Delas","Reforçada","Rádio Patrulha","Inteligência","Manutenção"];
 
 /* Setores (área) das guarnições */
-window.GMI_AREAS = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Itajaí","Administrativo","Manutenção"];
+window.GMI_AREAS = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Itajaí","Atividade física","Administrativo","Manutenção"];
 
 /* Setores oficiais da GMI e seus bairros */
 window.GMI_AREAS_BAIRROS = {

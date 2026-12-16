@@ -93,6 +93,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
     </section>
     <section class="view" id="v-eu" hidden>
       <div class="menu" id="euMenu">
+        <button data-sub="alt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M16 4l3 3-3 3M19 7h-5"></path></svg>Alterar guarnição<span class="sub">setor, viatura ou integrantes</span></button>
         <button data-sub="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg>Boletim do dia<span class="sub" id="nBol"></span></button>
         <button data-sub="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg>Relatório do turno<span class="sub">encerrar turno</span></button>
         <button data-sub="cob"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Cobertura do patrulhamento</button>
@@ -105,7 +106,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       </div>
       <div class="view" id="euSub" hidden>
         <button class="back" id="euBack">‹ Voltar</button>
-        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div>
+        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div>
       </div>
     </section>
   </main>
@@ -323,7 +324,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-15a";
+const VERSAO_APP="2026-12-16a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -375,6 +376,57 @@ function preencheSetup(){
 }
 function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
 function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
+/* ---------- alterar a guarnição durante o turno (ex.: atividade física -> setor) ---------- */
+function renderAlt(){
+ if(!S||S.fim){$("#t-alt").innerHTML='<p class="mut">Inicie um turno para alterar a guarnição.</p>';return}
+ const g=S.gu||{},A=S.alts||[];
+ $("#t-alt").innerHTML=`<h3 style="margin-top:0">Alterar guarnição</h3>
+  <p class="mut" style="margin:0 0 6px">Use quando a guarnição mudar durante o turno: fim da atividade física, troca de viatura ou de integrantes. O turno continua o mesmo e cada alteração fica registrada para a Central.</p>
+  <label for="aArea">Setor</label><select id="aArea">${$("#fArea").innerHTML}</select>
+  <label for="aSetor">Área de POs</label><select id="aSetor">${$("#fSetor").innerHTML}</select>
+  <label for="aVtr">Viatura</label><select id="aVtr">${$("#fVtr").innerHTML}</select>
+  <label for="aCmd">Comandante</label><input id="aCmd" list="gmList" autocomplete="off">
+  <label for="aMot2">Motorista</label><input id="aMot2" list="gmList" autocomplete="off">
+  <label for="aP1">Patrulheiro</label><input id="aP1" list="gmList" placeholder="opcional" autocomplete="off">
+  <label for="aP2">Patrulheiro</label><input id="aP2" list="gmList" placeholder="opcional" autocomplete="off">
+  <label for="aMotivo">Motivo (opcional)</label><input id="aMotivo" placeholder="Ex.: fim da atividade física">
+  <div class="err" id="aErr"></div>
+  <div class="row"><button class="pri" id="aSalvar">Salvar alteração</button></div>
+  <h3>Alterações neste turno</h3>${A.length?A.slice().reverse().map(x=>`<p style="margin:4px 0"><b>${hhmm(x.t)}</b> ${x.mud.map(esc).join("; ")}${x.motivo?` <span class="mut">(${esc(x.motivo)})</span>`:""}</p>`).join(""):'<p class="mut">Nenhuma alteração.</p>'}`;
+ $("#aArea").value=g.setor||"";$("#aSetor").value=S.setor;$("#aVtr").value=S.viatura;$("#aCmd").value=g.comandante||"";$("#aMot2").value=g.motorista||"";
+ const p=g.patrulheiros||[];$("#aP1").value=p[0]||"";$("#aP2").value=p[1]||"";
+ $("#aArea").onchange=()=>{const a=(window.GMI_AREA_OS135||{})[$("#aArea").value];$("#aSetor").value=a||"livre"};
+ $("#aSalvar").onclick=salvarAlt;
+}
+async function salvarAlt(){
+ const old=S.gu||{},vtr=$("#aVtr").value,area=$("#aSetor").value;
+ if(!vtr){$("#aErr").textContent="Selecione a viatura.";return}
+ const fr=FROTA.find(x=>x[0]===vtr);
+ const novo={...old,vtr,placa:fr?fr[1]:"",setor:$("#aArea").value,comandante:$("#aCmd").value.trim(),motorista:$("#aMot2").value.trim(),patrulheiros:[$("#aP1").value.trim(),$("#aP2").value.trim()].filter(Boolean)};
+ if(!novo.comandante){$("#aErr").textContent="Informe o comandante da guarnição.";return}
+ const nomeArea=k=>(SET[k]||SET.livre).nome,lista=a=>(a||[]).join(", ")||"nenhum",mud=[];
+ if(novo.setor!==old.setor)mud.push(`Setor: ${old.setor||"—"} → ${novo.setor}`);
+ if(area!==S.setor)mud.push(`Área de POs: ${nomeArea(S.setor)} → ${nomeArea(area)}`);
+ if(vtr!==S.viatura)mud.push(`VTR: ${S.viatura} → ${vtr}`);
+ if(novo.comandante!==(old.comandante||""))mud.push(`Comandante: ${old.comandante||"—"} → ${novo.comandante}`);
+ if(novo.motorista!==(old.motorista||""))mud.push(`Motorista: ${old.motorista||"—"} → ${novo.motorista||"—"}`);
+ if(lista(novo.patrulheiros)!==lista(old.patrulheiros))mud.push(`Patrulheiros: ${lista(old.patrulheiros)} → ${lista(novo.patrulheiros)}`);
+ if(!mud.length){$("#aErr").textContent="Nada foi alterado.";return}
+ if($("#aSalvar").dataset.ok!=="1"){$("#aSalvar").dataset.ok="1";$("#aSalvar").textContent="Confirmar alteração";$("#aErr").innerHTML='<span style="color:var(--ink)">'+mud.map(esc).join("<br>")+"</span>";return}
+ const motivo=$("#aMotivo").value.trim().slice(0,120),agora=Date.now();
+ const alt={t:agora,por:U.nome,motivo,mud,de:{vtr:S.viatura,setor:old.setor||"",area:S.setor,comandante:old.comandante||"",motorista:old.motorista||"",patrulheiros:old.patrulheiros||[]},para:{vtr,setor:novo.setor,area,comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros}};
+ const livre=area==="livre";
+ if(area!==S.setor){S.roteiro=livre?"-":"A";S.poInicial=livre?"-":((SET[area].pos[0]||[])[0]||"-")}
+ S.gu=novo;S.viatura=vtr;S.setor=area;S.alts=(S.alts||[]).concat([alt]).slice(-30);
+ S.gms=[novo.motorista&&("Motorista: "+novo.motorista),...novo.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
+ save();guardaNomes([novo.motorista,novo.comandante,...novo.patrulheiros]);
+ try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:novo.tipo,setor:novo.setor,vtr,motorista:novo.motorista,p1:novo.patrulheiros[0]||"",p2:novo.patrulheiros[1]||""}))}catch(_){}
+ db.collection("turnos").doc(S.turnoId).set({viatura:vtr,guarnicao:novo,gms:S.gms,setor:area,roteiro:S.roteiro,poInicial:S.poInicial,alteracoes:S.alts,lastSeen:agora},{merge:true}).catch(()=>{});
+ db.collection("guarnicoes").doc(S.turnoId).set({vtr,placa:novo.placa,setor:novo.setor,comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros,alteracoes:S.alts},{merge:true}).catch(()=>{});
+ evento("guarnicao_alterada",{mudancas:mud,motivo,de:alt.de,para:alt.para});
+ boot();toast("Guarnição alterada e registrada.");
+ showTexto(msgGuarnicao(novo).replace("*Cadastro de Guarnição*","*Alteração de Guarnição*")+(motivo?"\nMotivo: "+motivo:""),"Alteração de Guarnição");
+}
 function msgGuarnicao(g){return["*Cadastro de Guarnição*",`Guarnição: ${g.tipo}`,`VTR: ${g.vtr}`,`Setor: ${g.setor}`,g.motorista&&`Motorista: ${g.motorista}`,g.comandante&&`Comandante: ${g.comandante}`,...(g.patrulheiros||[]).map(p=>`Patrulheiro: ${p}`)].filter(Boolean).join("\n")}
 function showTexto(t,tit){$("#waTxt").textContent=t;$("#waLink").href="https://wa.me/?text="+encodeURIComponent(t);const h=$("#mWa").querySelector("h2");if(h)h.textContent=tit||"Mensagem para o grupo";
  $("#waCopy").textContent="Copiar";$("#waCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione o texto e copie"}};
@@ -677,7 +729,7 @@ let view="home";
 function nav(v,sub){
  view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu"}
+ if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="alt")renderAlt()}
  else tab=v==="lista"?"pos":v;
  if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
  const m=document.querySelector("main");if(m)m.scrollTop=0;
