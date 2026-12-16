@@ -2,7 +2,7 @@
 
 Leia este arquivo inteiro antes de mexer. Responda sempre em português.
 
-Projeto mantido por **duas pessoas, cada uma com o seu Claude**: Carlos Eduardo (dono do repositório e do Firebase) e João. As duas podem modificar o app livremente, seguindo as regras abaixo.
+Projeto mantido por **três pessoas, cada uma com o seu Claude**: Carlos Eduardo (dono do repositório e do Firebase), João e Ettore. As três podem modificar o app livremente, seguindo as regras abaixo.
 
 ## O que é
 
@@ -29,13 +29,13 @@ Perfis em `users/{uid}.role`, em hierarquia (ver `HIERARQUIA.md`): 1. `comando` 
 - A escala vai pela página (`escala.html`, área da Central), a partir de um `.json` guardado fora do repositório. O `.gitignore` bloqueia `escala*.json`.
 - Antes de cada commit, confira o diff procurando nomes.
 
-## Trabalhando em dois
+## Trabalhando em equipe
 
 1. **Sempre começar com `git pull`.** Ao terminar, faça commit e `git push`. Não suba arquivos pelo site do GitHub enquanto houver mudanças locais sem push.
-2. **Mudança grande:** crie uma branch e abra um pull request, para o outro ver antes. Correção pequena pode ir direto na `main`.
+2. **Mudança grande:** crie uma branch e abra um pull request, para os outros verem antes. Correção pequena pode ir direto na `main`.
 3. **Nunca forçar push** (`git push --force`) nem reescrever o histórico da `main`.
 4. **Avise no WhatsApp** quando for mexer em `central.html` ou `index.html` por muito tempo, para evitar conflito no mesmo arquivo.
-5. **Regras do Firestore e configurações do Firebase:** quem tiver acesso ao console muda, e conta para o outro o que mudou.
+5. **Regras do Firestore e configurações do Firebase:** quem tiver acesso ao console muda, e conta para os outros o que mudou.
 6. **Teste antes do push.** A `main` vai direto para o ar e é usada pelas viaturas em serviço.
 7. **Não apagar** coleções do Firestore, usuários ou arquivos sem combinar.
 
