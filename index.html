@@ -33,6 +33,9 @@ main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bott
 .card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 2px 10px rgba(0,26,103,.07)}
 .card.hero{box-shadow:0 8px 24px rgba(0,26,103,.12)}
 .vtit{margin:6px 2px 0;font-size:17px;font-weight:800}
+#ovSup{position:fixed;inset:0;z-index:3000;background:#0f1626;display:flex;flex-direction:column}#ovSup[hidden]{display:none}
+#ovSup .bar{flex:none;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#001A67;color:#fff}#ovSup .bar button{background:#F2C200;color:#111;border:0;border-radius:10px;padding:8px 12px;font-weight:800}
+#ovSup iframe{flex:1;min-height:0;border:0;width:100%;background:#0f1626}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tile{min-height:100px;border-radius:20px;background:var(--card);box-shadow:0 2px 10px rgba(0,26,103,.07);text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
 .tile small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
@@ -98,6 +101,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button data-sub="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg>Relatório do turno<span class="sub">encerrar turno</span></button>
         <button data-sub="cob"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Cobertura do patrulhamento</button>
         <button data-sub="doc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path></svg>Normas e ordens de serviço</button>
+        <button id="mSupEu" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Painel da supervisão<span class="sub">sem sair da sua guarnição</span></button>
         <a href="central.html" id="mCentral" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>Central de Operações<span class="sub">guardas, composição, cadastros</span></a>
         <a href="escala.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Minha escala</a>
         <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
@@ -220,6 +224,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div class="modal" id="mSt"><div class="box"><h2 style="margin:0 0 4px">Status da guarnição</h2><p class="mut" style="margin:0 0 6px">A Central vê a mudança na hora.</p><div id="stOps"></div><label for="stObs">Observação (opcional)</label><input id="stObs" placeholder="Ex.: missão determinada pelo Supervisor; posto da Av. Sete"><div class="row"><button id="stX">Fechar</button></div></div></div>
 
 <div class="modal" id="mBase"><div class="box"><h2 style="margin:0 0 4px">Chegada na base</h2><p class="mut" style="margin:0 0 6px" id="baseTxt">O que a guarnição veio fazer na base?</p><div id="baseOps"></div><label for="baseOutro">Outro motivo</label><input id="baseOutro" placeholder="Ex.: troca de equipamento"><div class="err" id="baseErr"></div><div class="row"><button class="pri" id="baseOk">Registrar outro motivo</button></div></div></div>
+<div id="ovSup" hidden><div class="bar"><button id="supVoltar">‹ Minha guarnição</button><b style="overflow:hidden;text-overflow:ellipsis">Painel da supervisão</b></div><iframe id="supFrame" title="Painel da supervisão"></iframe></div>
 <div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
@@ -284,7 +289,8 @@ async function checkPerfil(user){
  if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
  $("#mAuth").classList.remove("on");
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
- {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral")]){e.hidden=!g;e.style.display=g?"":"none"}}
+ {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral"),$("#mSupEu")]){e.hidden=!g;e.style.display=g?"":"none"}}
+ $("#mSupEu").onclick=abrirPainelSup;
  ouvirBoletim();ouvirDocs();
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
@@ -326,16 +332,19 @@ function feitos(c){const s=S.po[c]||{};return (s.hist||[]).length+(s.status==="r
    Cada opção (Setor 1–5 ou especializada) pode ter um roteiro publicado na Central para o dia e o turno.
    Sem roteiro publicado, os setores 2, 3 e 4 usam os POs da OS 135. Com 2 áreas, os pontos somam. */
 const ROT_OPCOES=window.GMI_ROT_OPCOES||[];
-const opcoesHTML=(vazio)=>(vazio?`<option value="">${vazio}</option>`:"")+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")+'<option value="livre">Serviço geral / missões do dia (sem roteiro)</option>';
+const opcoesHTML=(vazio)=>(vazio?`<option value="">${vazio}</option>`:"")+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o)}</option>`).join("")+'<option value="livre">Serviço geral / missões do dia (sem roteiro)</option>';
 const opcaoDoSetor=v=>ROT_OPCOES.includes(v)?v:"livre";
 function turnoDe(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
 let RDOCS={},rotSubs=[],rotDia="";
-function rotDoc(op,ts){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r=>r.opcao===op&&r.data===t.data&&(r.itens||[]).length);return L.find(r=>r.turno===t.turno)||L.find(r=>r.turno==="Dia todo")||null}
-function montaRot(ops,ts){
+/* roteiro de uma opção: o do setor da guarnição (se a Supervisão escolheu setor) ou o de qualquer setor */
+function rotDocs(op,ts,sets){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r=>r.opcao===op&&r.data===t.data&&(r.itens||[]).length),melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
+ const esp=[...new Set(sets)].map(x=>melhor(L.filter(r=>r.setor===x))).filter(Boolean);if(esp.length)return esp;const g=melhor(L.filter(r=>!r.setor));return g?[g]:[]}
+const setsDe=g=>[g&&g.setor,g&&g.setor2].filter(Boolean),setsSetup=()=>[$("#fArea").value,$("#fArea2").value].filter(Boolean);
+function montaRot(ops,ts,sets){
  const pos=[],comp=[],vis=new Set(),fontes=[];
- for(const op of ops){const r=rotDoc(op,ts);
-  if(r){fontes.push(`${op}: roteiro da Supervisão (${r.turno.toLowerCase()}, ${(r.itens||[]).length} ponto(s))`);
-   for(const it of r.itens||[]){const kk=it.ponto?"p:"+it.ponto:it.cod;if(vis.has(kk)||vis.has(it.cod))continue;vis.add(kk);vis.add(it.cod);pos.push({c:it.cod,n:it.nome,la:it.lat,lo:it.lon,tipo:it.tipo||"PO",ini:it.ini||"",dur:+it.dur||0,obs:it.obs||"",op})}}
+ for(const op of ops){const RR=rotDocs(op,ts,sets||[]);
+  if(RR.length){for(const r of RR){fontes.push(`${op}${r.setor?" – "+r.setor:""}: roteiro da Supervisão (${r.turno.toLowerCase()}, ${(r.itens||[]).length} ponto(s))`);
+   for(const it of r.itens||[]){const kk=it.ponto?"p:"+it.ponto:it.cod+"|"+it.lat+"|"+it.lon;if(vis.has(kk))continue;let cc=it.cod;if(vis.has(cc))cc=it.cod+"-"+(String(r.setor||"").replace(/\D/g,"")||"b");vis.add(kk);vis.add(cc);pos.push({c:cc,n:it.nome,la:it.lat,lo:it.lon,tipo:it.tipo||"PO",ini:it.ini||"",dur:+it.dur||0,obs:it.obs||"",op})}}}
   else{const a=(window.GMI_AREA_OS135||{})[op];
    if(a&&SET[a]){fontes.push(`${op}: POs da OS 135 (sem roteiro da Supervisão)`);for(const p of SET[a].pos)if(!vis.has(p[0])){vis.add(p[0]);pos.push({c:p[0],n:p[1],la:p[2],lo:p[3],tipo:"PO",op})}for(const p of SET[a].comp)if(!vis.has(p[0])){vis.add(p[0]);comp.push({c:p[0],n:p[1],la:p[2],lo:p[3],op})}}
    else fontes.push(`${op}: sem roteiro da Supervisão para este turno`)}}
@@ -351,14 +360,14 @@ function ouvirRoteiros(){
 function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
  if(!S||S.fim||!S.opcoes)return;
- const r=montaRot(S.opcoes,S.inicio);if(JSON.stringify(r.pos)===JSON.stringify((S.rot||{}).pos||[]))return;
+ const r=montaRot(S.opcoes,S.inicio,setsDe(S.gu));if(JSON.stringify(r.pos)===JSON.stringify((S.rot||{}).pos||[]))return;
  S.rot={nome:r.nome,pos:r.pos,comp:r.comp};regRot(S.setor,S.rot);
  if(r.pos.length&&!r.pos.some(p=>p.c===S.poInicial)){S.roteiro="A";S.poInicial=r.pos[0].c}
  save();db.collection("turnos").doc(S.turnoId).set({rot:S.rot,roteiro:S.roteiro,poInicial:S.poInicial},{merge:true}).catch(()=>{});
  buildGrid();refresh();toast("Roteiro do dia atualizado pela Supervisão.");
 }
 function fillIni(){
- const ops=opsSetup(),r=montaRot(ops,Date.now());regRot("rot:prev",r);
+ const ops=opsSetup(),r=montaRot(ops,Date.now(),setsSetup());regRot("rot:prev",r);
  $("#rotInfo").innerHTML=ops.length?r.fontes.map(esc).join("<br>")+(r.pos.length?`<br><b>${r.pos.length} ponto(s) no roteiro.</b>`:""):"Sem roteiro: serviço geral e missões do dia.";
  $("#rotBox").hidden=!r.pos.length;if(!r.pos.length)return;
  const p=r.pos.map(x=>x.c),o=$("#fRot").value==="B"?p.slice().reverse():p,v=$("#fIni").value;$("#fIni").innerHTML=o.map(c=>`<option>${esc(c)}</option>`).join("");if(o.includes(v))$("#fIni").value=v}
@@ -371,7 +380,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-16f";
+const VERSAO_APP="2026-12-16i";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -478,7 +487,7 @@ async function salvarAlt(){
  if($("#aSalvar").dataset.ok!=="1"){$("#aSalvar").dataset.ok="1";$("#aSalvar").textContent="Confirmar alteração";$("#aErr").innerHTML='<span style="color:var(--ink)">'+mud.map(esc).join("<br>")+"</span>";return}
  const motivo=$("#aMotivo").value.trim().slice(0,120),agora=Date.now();
  const alt={t:agora,por:U.nome,motivo,mud,de:{vtr:S.viatura,setor:setorTxt(old),area:nomeOps(ops0),comandante:old.comandante||"",motorista:old.motorista||"",patrulheiros:old.patrulheiros||[]},para:{vtr,setor:setorTxt(novo),area:nomeOps(ops),comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros}};
- if(mudouOps){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio);S.rot={nome:r.nome,pos:r.pos,comp:r.comp};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
+ if(mudouOps||setorTxt(novo)!==setorTxt(old)){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio,setsDe(novo));S.rot={nome:r.nome,pos:r.pos,comp:r.comp};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
  S.gu=novo;S.viatura=vtr;S.alts=(S.alts||[]).concat([alt]).slice(-30);
  S.gms=[novo.motorista&&("Motorista: "+novo.motorista),...novo.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
  save();guardaNomes([novo.motorista,novo.comandante,...novo.patrulheiros]);
@@ -502,7 +511,7 @@ $("#bStart").onclick=async()=>{
  $("#sErr").textContent="Iniciando…";
  try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:g.tipo,setor:g.setor,setor2:g.setor2,vtr,motorista:g.motorista,p1:g.patrulheiros[0]||"",p2:g.patrulheiros[1]||""}))}catch(_){}
  guardaNomes([g.motorista,g.comandante,...g.patrulheiros]);
- const ref=db.collection("turnos").doc(),ops=opsSetup(),key="rot:"+ref.id,rot0=montaRot(ops,Date.now()),rot={nome:rot0.nome,pos:rot0.pos,comp:rot0.comp},livre=!rot.pos.length;regRot(key,rot);
+ const ref=db.collection("turnos").doc(),ops=opsSetup(),key="rot:"+ref.id,rot0=montaRot(ops,Date.now(),setsSetup()),rot={nome:rot0.nome,pos:rot0.pos,comp:rot0.comp},livre=!rot.pos.length;regRot(key,rot);
  const gms=[g.motorista&&("Motorista: "+g.motorista),...g.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
  S={turnoId:ref.id,uid:U.uid,setor:key,opcoes:ops,rot,viatura:vtr,gu:g,gms,roteiro:livre?"-":$("#fRot").value,poInicial:livre?"-":$("#fIni").value,inicio:Date.now(),fim:null,track:[],pend:[],seq:0,po:{},extras:{}};
  save();
@@ -885,12 +894,16 @@ function renderHome(){
    <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
    <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
+   ${GMI.pode(U,"central")?'<button class="tile" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
    <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do turno<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
   </div>`;
 }
 $("#v-home").addEventListener("click",e=>{const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel")});
+ if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
+/* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
+function abrirPainelSup(){if(!GMI.pode(U,"central"))return;const f=$("#supFrame");if(!f.src)f.src="central.html?embed=sup";$("#ovSup").hidden=false}
+$("#supVoltar").onclick=()=>{$("#ovSup").hidden=true;refresh()};
 setInterval(()=>{if(S&&view==="home")renderHome()},30000);
 
 /* ---------- início de turno em 3 passos ---------- */

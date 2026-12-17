@@ -33,18 +33,21 @@ window.GMI_SETORES_GU = ["Comando","Diretoria Administrativa","Diretoria Operaci
 /* Setores (área) das guarnições */
 window.GMI_AREAS = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Itajaí","Atividade física","Administrativo","Manutenção"];
 
-/* Setores oficiais da GMI e seus bairros */
+/* Setores oficiais da GMI e seus bairros (divisão da SMSP de 15/12/2026, documento "Setores da GMI") */
+window.GMI_SETOR_NOME = { "Setor 1": "Praias e Fazenda", "Setor 2": "Centro", "Setor 3": "São Vicente", "Setor 4": "Cordeiros", "Setor 5": "Rural" };
 window.GMI_AREAS_BAIRROS = {
-  "Setor 1": "Praias",
-  "Setor 2": "Centro, Vila Operária, São João, São Judas, Dom Bosco, Fazenda",
-  "Setor 3": "Ressacada, São Vicente, Cidade Nova",
-  "Setor 4": "Cordeiros, Espinheiros, Santa Regina, Salseiros, São Roque",
-  "Setor 5": "Itaipava, Paciência, KM 12, Rio do Meio, Canhanduba, Brilhante, Limoeiro"
+  "Setor 1": "Cabeçudas, Praia Brava, Fazenda, Fazendinha",
+  "Setor 2": "Centro, São João, Vila Operária, São Judas, Dom Bosco, Barra do Rio, Imaruí, Nossa Senhora das Graças",
+  "Setor 3": "São Vicente, Cidade Nova, Carvalho, Ressacada",
+  "Setor 4": "Cordeiros, Murta, Salseiros, Espinheiros, Santa Regina, São Roque",
+  "Setor 5": "Itaipava, Canhanduba, Rio do Meio, Rio Novo, Baia, Brilhante, Brilhante II, Paciência, Limoeiro, Campeche, Laranjeiras, Arraial dos Cunha, KM12"
 };
+/* setor de um bairro (ex.: "Fazenda" -> "Setor 1"); compara sem acento e sem maiúsculas */
+window.GMI_SETOR_DO_BAIRRO = function (b) { const n = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); const x = n(b); if (!x) return ""; for (const [s, l] of Object.entries(window.GMI_AREAS_BAIRROS)) if (l.split(",").some(y => n(y) === x)) return s; return ""; };
 /* Setor oficial -> área com POs da OS 135 (Centro, São Vicente e Cordeiros) */
 window.GMI_AREA_OS135 = { "Setor 2": "centro", "Setor 3": "saovicente", "Setor 4": "cordeiros" };
 /* Texto da opção de setor: "Setor 2 – Centro, Vila Operária, …" */
-window.GMI_AREA_ROTULO = function (a) { const b = (window.GMI_AREAS_BAIRROS || {})[a]; return b ? a + " – " + b : a; };
+window.GMI_AREA_ROTULO = function (a) { const n = (window.GMI_SETOR_NOME || {})[a]; return n ? a + " – " + n : a; };
 
 /* Áreas de POs e roteiro: setores e especializadas. A Supervisão publica um roteiro por opção, dia e turno (Central › Roteiros do dia). */
 window.GMI_ROT_OPCOES = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Supervisão","Guarda Ambiental","Escola Guardada","Guardiã Delas","Reforçadas"];
