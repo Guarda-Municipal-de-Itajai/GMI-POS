@@ -27,6 +27,14 @@ Cadastro de vagas de hora extra, reserva pelos guardas, confirmação pela Super
 
    É um CSV com ponto e vírgula, que abre direto no Excel. É baixada na Central e enviada aos diretores (eles também a baixam, pela mesma aba).
 
+## No app Android (GMI.apk)
+
+O APK é um WebView que abre o site, então tudo já vem do site: o guarda entra por Eu → Horas extras, e o gestor pelo atalho "Central de Operações" → Horas extras. Duas diferenças, porque o WebView não abre nova janela nem baixa arquivo (`GMI_HE.NATIVO` detecta o app pelo Capacitor):
+- **Confirmação no WhatsApp:** o link abre na mesma janela, e o Android passa a mensagem para o WhatsApp do celular.
+- **Planilha:** no app não aparece "Baixar". Há "Ver na tela" (a mesma planilha, em tabela) e "Enviar resumo no WhatsApp" (total por GM, para os diretores). O arquivo para o Excel sai pela Central no computador.
+
+Não é preciso gerar um APK novo.
+
 ## Regras (o app barra na reserva e na confirmação)
 
 Da OS da hora extra:

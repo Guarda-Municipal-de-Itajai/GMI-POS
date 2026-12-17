@@ -22,6 +22,10 @@ window.GMI_HE = (function () {
   const ATIVAS = ["pendente", "confirmada"];
   const SIT = { pendente: "Aguardando confirmação", confirmada: "Confirmada", recusada: "Recusada", desistiu: "Desistiu", cancelada: "Vaga cancelada" };
   const esc = s => GMI.esc(s);
+  /* app Android (Capacitor, WebView que abre o site): não abre nova janela nem baixa arquivo */
+  const NATIVO = !!(window.Capacitor && (typeof Capacitor.isNativePlatform === "function" ? Capacitor.isNativePlatform() : (Capacitor.platform && Capacitor.platform !== "web")));
+  /* abre um link externo (WhatsApp): no app, na mesma janela, e o Android passa para o WhatsApp */
+  const abrirFora = url => { if (NATIVO) location.href = url; else window.open(url, "_blank", "noopener"); };
 
   /* ---------- tempo: minutos no relógio de Itajaí (sem horário de verão) ---------- */
   const min = (data, hhmm) => { const [y, m, d] = data.split("-").map(Number), [h, mi] = String(hhmm || "00:00").split(":").map(Number); return Date.UTC(y, m - 1, d, h, mi) / 6e4; };
@@ -91,7 +95,7 @@ window.GMI_HE = (function () {
   }
   /* planilha de controle (CSV que o Excel abre direto: ponto e vírgula, UTF-8 com BOM) */
   function planilha(vagas, mes, nomeDe) {
-    const q = x => `"${String(x ?? "").replace(/"/g, '""')}"`, L = [], tot = {};
+    const q = x => `"${String(x ?? "").replace(/"/g, '""')}"`, L = [];
     L.push(["Data", "Início", "Fim", "Horas", "Missão", "Local", "GM", "Matrícula", "Situação", "Confirmada/recusada por", "Em"].map(q).join(";"));
     const vs = vagas.filter(v => v.data.slice(0, 7) === mes).sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
     for (const v of vs) {
@@ -100,17 +104,33 @@ window.GMI_HE = (function () {
       for (const [, r] of R) {
         const st = v.cancelada && ATIVAS.includes(r.status) ? "cancelada" : r.status;
         L.push([GMI.dataBR(v.data), hhmm(v.inicio), fimTxt(v), String(horas(v)).replace(".", ","), v.missao, v.local, nomeDe(r), r.mat, SIT[st] || st, r.por || "", r.em ? new Date(r.em).toLocaleString("pt-BR") : ""].map(q).join(";"));
-        if (st === "confirmada") { const k = r.mat || r.nome; tot[k] = tot[k] || { nome: nomeDe(r), mat: r.mat, h: 0, n: 0 }; tot[k].h += horas(v); tot[k].n++; }
       }
     }
     L.push("", [q("Total confirmado por GM"), q(""), q("")].join(";"), ["GM", "Matrícula", "Horas extras", "Quantidade", `Margem até ${REGRAS.limiteMes}h`].map(q).join(";"));
-    for (const t of Object.values(tot).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt")))
+    for (const t of totais(vagas, mes, nomeDe))
       L.push([t.nome, t.mat, String(t.h).replace(".", ","), t.n, String(REGRAS.limiteMes - t.h).replace(".", ",")].map(q).join(";"));
     return "﻿" + L.join("\r\n");
   }
 
+  /* total confirmado por GM no mês */
+  function totais(vagas, mes, nomeDe) {
+    const tot = {};
+    for (const v of vagas) if (v.data.slice(0, 7) === mes && !v.cancelada) for (const r of Object.values(v.res || {})) if (r.status === "confirmada") {
+      const k = r.mat || r.nome; tot[k] = tot[k] || { nome: nomeDe(r), mat: r.mat, h: 0, n: 0 }; tot[k].h += horas(v); tot[k].n++;
+    }
+    return Object.values(tot).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt"));
+  }
+  /* resumo em texto, para mandar aos diretores pelo WhatsApp (o app Android não baixa arquivos) */
+  function resumo(vagas, mes, nomeDe) {
+    const T = totais(vagas, mes, nomeDe), h = T.reduce((s, t) => s + t.h, 0), br = n => n.toLocaleString("pt-BR");
+    const vs = vagas.filter(v => v.data.slice(0, 7) === mes && !v.cancelada);
+    return `GMI – Controle de horas extras ${mes.slice(5)}/${mes.slice(0, 4)}\n${vs.length} vaga(s) aberta(s); ${T.reduce((s, t) => s + t.n, 0)} hora(s) extra(s) confirmada(s), ${br(h)}h no total.\n\nPor GM (confirmadas):\n` +
+      (T.length ? T.map(t => `• ${t.nome} (${t.mat || "—"}): ${br(t.h)}h em ${t.n} (margem ${br(REGRAS.limiteMes - t.h)}h)`).join("\n") : "nenhuma ainda") +
+      `\n\nPlanilha completa: Central de Operações › Horas extras › Planilha de controle.`;
+  }
+
   /* ---------- tela (Central: aba "Horas extras"; app: horasextras.html) ---------- */
-  let K = null, VAGAS = [], ESC = null, MINHA = null, msg = "", ultimo = null, aberto = false, limpar = false;
+  let K = null, VAGAS = [], ESC = null, MINHA = null, msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
   const gestor = () => K && GMI.podeHE(K.ME);
   const el = () => document.querySelector(K.alvo);
   const nomeDe = r => r.nome || ("Matrícula " + (r.mat || "?"));
@@ -179,7 +199,7 @@ window.GMI_HE = (function () {
       <p class="mut">Cadastre as vagas; os guardas reservam pelo app (menu "Horas extras") e cada reserva ocupa uma vaga. Confirme ou recuse aqui: ao confirmar, abra a mensagem pronta no WhatsApp do guarda. O app já barra o que fere a OS: hora extra no plantão, menos de ${REGRAS.antes}h antes do plantão, menos de ${REGRAS.depois}h depois dele e mais de ${REGRAS.limiteMes}h no mês.</p>
       <p class="err">${esc(msg)}</p>
       ${ultimo ? `<div class="he-ok"><b>✓ Confirmada: ${esc(ultimo.nome)}</b> – ${esc(GMI.dataBR(ultimo.v.data))}, ${esc(hhmm(ultimo.v.inicio))}.
-        ${ultimo.link ? `<a href="${esc(ultimo.link)}" target="_blank" rel="noopener"><button class="ok">Enviar confirmação no WhatsApp</button></a>` : `<span class="mut">Sem telefone funcional na lista de guardas: avise o guarda por outro meio. Ele também vê a confirmação no app.</span>`}
+        ${ultimo.link ? `<button class="ok" data-hefora="${esc(ultimo.link)}">Enviar confirmação no WhatsApp</button>` : `<span class="mut">Sem telefone funcional na lista de guardas: avise o guarda por outro meio. Ele também vê a confirmação no app.</span>`}
         <button class="sm" data-hefecha="1">Fechar</button></div>` : ""}
       <details ${aberto ? "open" : ""} id="heNovaD"><summary><b>+ Nova vaga de hora extra</b></summary>
         <div class="g2"><div><label for="heData">Dia</label><input type="date" id="heData" value="${esc(hoje)}"></div>
@@ -203,15 +223,25 @@ window.GMI_HE = (function () {
           <div class="acts"><button class="sm" data-hemais="${esc(v.id)}">+1 vaga</button>${+v.vagas > Math.max(1, ocupadas(v)) ? `<button class="sm" data-hemenos="${esc(v.id)}">−1 vaga</button>` : ""}<button class="sm no" data-hecanc="${esc(v.id)}">Cancelar vaga</button></div></div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta.</p>`}</div>
 
       <div class="card"><h3 style="margin-top:0">Planilha de controle</h3>
-      <p class="mut">Todas as horas extras do mês, com quem fez, situação e quem confirmou, e o total confirmado por GM (margem até ${REGRAS.limiteMes}h). Abre no Excel; envie aos diretores.</p>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="heMes" style="width:auto">${meses.map(m => `<option value="${m}">${m.slice(5)}/${m.slice(0, 4)}</option>`).join("")}</select><button id="hePlan">Baixar planilha (Excel)</button></div></div>
+      <p class="mut">Todas as horas extras do mês, com quem fez, situação e quem confirmou, e o total confirmado por GM (margem até ${REGRAS.limiteMes}h). Abre no Excel; envie aos diretores (ou mande o resumo pelo WhatsApp).</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="heMes" style="width:auto">${meses.map(m => `<option value="${m}">${m.slice(5)}/${m.slice(0, 4)}</option>`).join("")}</select>${NATIVO ? "" : `<button id="hePlan">Baixar planilha (Excel)</button>`}<button id="heVer">${verMes ? "Fechar" : "Ver na tela"}</button><button class="ok" id="heResumo">Enviar resumo no WhatsApp</button></div>
+      ${NATIVO ? `<p class="mut" style="margin-bottom:0">No app do celular a planilha não é baixada: veja na tela ou envie o resumo. O arquivo para o Excel sai pela Central no computador.</p>` : ""}
+      ${verMes ? tabela(verMes) : ""}</div>
       <details class="card"><summary><b>Minhas horas extras (como guarda)</b></summary>${blocoGuarda}</details>`;
     if (!limpar) guarda.forEach(([s, v]) => { const x = document.querySelector(s); if (x) x.value = v; });
     limpar = false; t.onclick = clique;
   }
+  /* a planilha na tela (o mesmo conteúdo do CSV) */
+  function tabela(mes) {
+    const linhas = planilha(VAGAS, mes, nomeDe).replace(/^\ufeff/, "").split("\r\n").map(l => l ? l.split(";").map(c => c.replace(/^"|"$/g, "").replace(/""/g, '"')) : null);
+    let h = `<div style="overflow:auto;margin-top:10px"><table class="he-tab">`;
+    for (const l of linhas) h += l ? `<tr>${l.map(c => `<td>${esc(c)}</td>`).join("")}</tr>` : `<tr><td colspan="11">&nbsp;</td></tr>`;
+    return h + `</table></div>`;
+  }
   function estilo() {
     return `<style>.he-it{border-top:1px solid var(--line,#26304a);padding:10px 0}.he-it:first-of-type{border-top:0}.he-err{color:var(--no,#ff8a8d);margin:6px 0 0;padding-left:18px}
       .he-pendente{background:#3b3214;color:#ffd75e}.he-confirmada{background:#123b22;color:#7ee2a0}.he-recusada,.he-cancelada,.he-desistiu{background:#3b1717;color:#ff9a9a}
+      .he-tab{border-collapse:collapse;font-size:13px;white-space:nowrap}.he-tab td{border:1px solid var(--line,#26304a);padding:3px 6px}.he-tab tr:first-child td{font-weight:700}
       .he-ok{border:1px solid #2e7d4f;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}</style>`;
   }
 
@@ -260,6 +290,9 @@ window.GMI_HE = (function () {
       if (d.hemais || d.hemenos) { const id = d.hemais || d.hemenos, v = VAGAS.find(x => x.id === id); if (!v) return;
         const n = (+v.vagas || 0) + (d.hemais ? 1 : -1); if (n < Math.max(1, ocupadas(v))) return; await col.doc(id).update({ vagas: n }); }
       if (d.hecanc) { if (!ok()) return; await col.doc(d.hecanc).update({ cancelada: true, canceladaPor: quem, canceladaEm: Date.now() }); msg = "Vaga cancelada. Avise quem tinha reserva; no app aparece como \"Vaga cancelada\"."; }
+      if (d.hefora) { abrirFora(d.hefora); return; }
+      if (b.id === "heVer") verMes = verMes ? null : val("#heMes");
+      if (b.id === "heResumo") abrirFora("https://wa.me/?text=" + encodeURIComponent(resumo(VAGAS, val("#heMes"), nomeDe)));
       if (b.id === "hePlan") {
         const mes = val("#heMes"), csv = planilha(VAGAS, mes, nomeDe), l = document.createElement("a");
         l.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); l.download = `horas-extras-${mes}.csv`; document.body.appendChild(l); l.click(); l.remove();
@@ -276,5 +309,5 @@ window.GMI_HE = (function () {
     return linkWhats(tel, mensagem(v, r.nomeEscala || r.nome));
   }
 
-  return { iniciar, render, REGRAS, intervalo, horas, naEscala, plantoes, checar, mensagem, linkWhats, planilha, livres, ocupadas };
+  return { iniciar, render, REGRAS, intervalo, horas, naEscala, plantoes, checar, mensagem, linkWhats, planilha, totais, resumo, livres, ocupadas, NATIVO };
 })();
