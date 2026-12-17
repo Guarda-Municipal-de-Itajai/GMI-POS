@@ -380,7 +380,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17a";
+const VERSAO_APP="2026-12-17b";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -446,16 +446,19 @@ function preencheSetup(){
 function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
 function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
 /* ---------- alterar a guarnição durante o turno (ex.: atividade física -> setor) ---------- */
+/* opções montadas direto dos dados: com o serviço retomado (app reaberto) o cadastro inicial não é preenchido */
+const areasHTML=vazio=>(vazio?`<option value="">${vazio}</option>`:"")+(window.GMI_AREAS||[]).map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");
+const vtrHTML=()=>'<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
 function renderAlt(){
  if(!S||S.fim){$("#t-alt").innerHTML='<p class="mut">Inicie um turno para alterar a guarnição.</p>';return}
  const g=S.gu||{},A=S.alts||[];
  $("#t-alt").innerHTML=`<h3 style="margin-top:0">Alterar guarnição</h3>
   <p class="mut" style="margin:0 0 6px">Use quando a guarnição mudar durante o turno: fim da atividade física, troca de viatura ou de integrantes. O turno continua o mesmo e cada alteração fica registrada para a Central.</p>
-  <label for="aArea">Setor</label><select id="aArea">${$("#fArea").innerHTML}</select>
-  <label for="aArea2">2º setor (opcional)</label><select id="aArea2">${$("#fArea2").innerHTML}</select>
+  <label for="aArea">Setor</label><select id="aArea">${areasHTML()}</select>
+  <label for="aArea2">2º setor (opcional)</label><select id="aArea2">${areasHTML("Nenhum")}</select>
   <label for="aSetor">Área de POs e roteiro</label><select id="aSetor">${opcoesHTML()}</select>
   <label for="aSetor2">2ª área de POs e roteiro (opcional)</label><select id="aSetor2">${opcoesHTML("Nenhuma")}</select>
-  <label for="aVtr">Viatura</label><select id="aVtr">${$("#fVtr").innerHTML}</select>
+  <label for="aVtr">Viatura</label><select id="aVtr">${vtrHTML()}</select>
   <label for="aCmd">Comandante</label><input id="aCmd" list="gmList" autocomplete="off">
   <label for="aMot2">Motorista</label><input id="aMot2" list="gmList" autocomplete="off">
   <label for="aP1">Patrulheiro</label><input id="aP1" list="gmList" placeholder="opcional" autocomplete="off">
@@ -464,6 +467,7 @@ function renderAlt(){
   <div class="err" id="aErr"></div>
   <div class="row"><button class="pri" id="aSalvar">Salvar alteração</button></div>
   <h3>Alterações neste turno</h3>${A.length?A.slice().reverse().map(x=>`<p style="margin:4px 0"><b>${hhmm(x.t)}</b> ${x.mud.map(esc).join("; ")}${x.motivo?` <span class="mut">(${esc(x.motivo)})</span>`:""}</p>`).join(""):'<p class="mut">Nenhuma alteração.</p>'}`;
+ $("#gmList").innerHTML=nomesRecentes().map(n=>`<option value="${esc(n)}">`).join("");
  const ops0=opsAtuais();$("#aArea").value=g.setor||"";$("#aArea2").value=g.setor2||"";$("#aSetor").value=ops0[0]||"livre";$("#aSetor2").value=ops0[1]||"";$("#aVtr").value=S.viatura;$("#aCmd").value=g.comandante||"";$("#aMot2").value=g.motorista||"";
  const p=g.patrulheiros||[];$("#aP1").value=p[0]||"";$("#aP2").value=p[1]||"";
  $("#aArea").onchange=()=>{$("#aSetor").value=opcaoDoSetor($("#aArea").value)};$("#aArea2").onchange=()=>{const v=$("#aArea2").value;$("#aSetor2").value=v&&ROT_OPCOES.includes(v)?v:""};
