@@ -241,9 +241,9 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js?v=20261217b"></script>
-<script src="comum.js?v=20261217b"></script>
-<script src="guardas.js?v=20261217b"></script>
+<script src="dados.js?v=20261217c"></script>
+<script src="comum.js?v=20261217c"></script>
+<script src="guardas.js?v=20261217c"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -407,7 +407,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17h";
+const VERSAO_APP="2026-12-17i";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -419,7 +419,7 @@ function syncTurno(extra){
 
 /* ---------- status da guarnição (códigos J) ---------- */
 const JST=GMI.JST;
-function stAtual(){return(S&&S.status)||{cod:"J1",desde:S?S.inicio:Date.now()}}
+function stAtual(){const s=(S&&S.status)||{cod:"J1",desde:S?S.inicio:Date.now()};return s.cod==="NB"?{...s,cod:"J12",local:s.local||"motivo não informado"}:s}   // NB antigo = J12
 function renderSt(){
  const b=$("#stBar");if(!S||S.fim||!S.gu){b.hidden=true;b.style.display="none";return}b.hidden=false;b.style.display="flex";
  const st=stAtual(),j=JST[st.cod]||JST.J1,min=Math.floor((Date.now()-st.desde)/60000),alerta=j[2]&&min>j[2];

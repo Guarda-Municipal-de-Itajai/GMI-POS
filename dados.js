@@ -56,6 +56,6 @@ window.GMI_ROT_ABR = {"Setor 1":"S1","Setor 2":"S2","Setor 3":"S3","Setor 4":"S4
 
 /* Base da GMI: ao entrar no raio, a guarnição informa o que foi fazer (tempo e motivo vão para a Supervisão e as Estatísticas) */
 window.GMI_BASE = { nome: "Base da GMI", lat: -26.8922066549744, lon: -48.67536937889156, raio: 50 };
-window.GMI_BASE_MOTIVOS = ["J4","J6","J8","Descanso"];   /* "Descanso" e motivo escrito: status J12 (na base) com o motivo ao lado */
+window.GMI_BASE_MOTIVOS = ["J4","J5","J6","J8","Descanso"];   /* "Descanso" e motivo escrito: status J12 (na base) com o motivo ao lado */
 /* J2 – missão específica: locais pré-definidos (a guarnição fica indisponível para ocorrências) */
 window.GMI_J2_LOCAIS = ["Delegacia de Polícia","Central de Plantão Policial","Penitenciária / Presídio","Hospital / UPA","IML","Fórum","Conselho Tutelar","Ministério Público","Escolta / transporte de preso","Apoio a outro órgão"];
