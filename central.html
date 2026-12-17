@@ -683,6 +683,9 @@ $("#stBoard").onclick=async e=>{const b=e.target.closest("[data-sj]");if(!b)retu
  const obs=prompt(`Mudar VTR ${g.vtr} para ${cod} – ${JST[cod][0]}.\nObservação (opcional):`,"");if(obs===null)return;const agora=Date.now();
  const stHist=(g.stHist||[]).concat([{cod,t:agora,obs,por:ME.nome+" (Central)"}]).slice(-50);
  try{await db.collection("guarnicoes").doc(g.id).set({status:cod,statusDesde:agora,statusObs:obs,statusLocal:(cod==="J2"||cod==="J12")?obs:"",statusPor:ME.nome,stHist},{merge:true});
+  const tb=(T[g.id]||{}).d;if(tb&&tb.naBase&&!["J4","J5","J6","J8","J12"].includes(cod)){const v=tb.naBase,sai=agora,min=Math.max(0,Math.round((sai-v.ent)/60000));
+   db.collection("turnos").doc(g.id).set({naBase:null,baseVisitas:(tb.baseVisitas||[]).concat([{ent:v.ent,sai,min,mot:v.mot||"sem resposta",txt:v.txt||"",central:true}]).slice(-40)},{merge:true}).catch(()=>{});
+   db.collection("eventos").add({tipo:"base_saida",turnoId:g.id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula,viatura:g.vtr,setor:"",t:sai,data:hoje(),ent:v.ent,sai,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||"",central:true}).catch(()=>{})}
   db.collection("eventos").add({tipo:"status",turnoId:g.turnoId||null,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula,viatura:g.vtr,setor:"",t:agora,data:hoje(),cod,desc:JST[cod][0],obs,anterior:ant.cod,minutosAnterior:ant.min}).catch(()=>{})}catch(err){alert("Erro: "+(err.code||err.message))}};
 $("#stFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#stFull").textContent=w.classList.contains("full")?"Mostrar mapa":"Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)};
 

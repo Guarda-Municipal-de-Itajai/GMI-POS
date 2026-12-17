@@ -403,17 +403,26 @@ const setorTxt=g=>[g.setor,g.setor2].filter(Boolean).join(" e ");
 
 function evento(tipo,extra){
  if(!S||!S.turnoId)return;
- db.collection("eventos").add({tipo,turnoId:S.turnoId,uid:U.uid,nome:U.nome,matricula:U.matricula,viatura:S.viatura,setor:S.setor,t:Date.now(),data:hoje(),...extra}).catch(()=>{});
+ const ev={tipo,turnoId:S.turnoId,uid:U.uid,nome:U.nome,matricula:U.matricula,viatura:S.viatura,setor:S.setor,t:Date.now(),data:hoje(),...extra};
+ if(emFundo()){grava("eventos",db.collection("eventos").doc().id,ev);return}
+ db.collection("eventos").add(ev).catch(()=>{});
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17i";
+const VERSAO_APP="2026-12-17j";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
+/* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
+   então base, status, paradas, saída de PO e eventos vão pelo HTTP nativo (restPatch), como as posições. */
+const emFundo=()=>NATIVO&&document.visibilityState==="hidden";
+function grava(col,id,obj){
+ if(emFundo())return restPatch(`${col}/${id}`,obj).catch(()=>db.collection(col).doc(id).set(obj,{merge:true}).catch(()=>{}));
+ return db.collection(col).doc(id).set(obj,{merge:true}).catch(()=>{})}
 function syncTurno(extra){
  if(!S||!S.turnoId)return;
  const {km}=cobertura(S.setor,S.track,S.po);
  const oculto=!NATIVO&&document.visibilityState==="hidden";
+ if(emFundo()){grava("turnos",S.turnoId,{pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),diag:diagInfo(),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})});return}
  db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),plataforma:plataforma(),diag:diagInfo(),segundoPlano:oculto,...(oculto?{ocultoEm:Date.now()}:{}),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
 }
 
@@ -434,7 +443,7 @@ $("#stX").onclick=()=>$("#mSt").classList.remove("on");
 function mudaStatus(cod,obs,extra){
  const ant=stAtual(),agora=Date.now(),local=(extra&&extra.local)||"",desc=(JST[cod]||[cod])[0];
  S.status={cod,desde:agora,obs,local};S.stHist=(S.stHist||[]).concat([{cod,t:agora,obs,local,por:U.nome,...(extra&&extra.base?{base:true}:{})}]).slice(-50);save();
- db.collection("guarnicoes").doc(S.turnoId).set({status:cod,statusDesde:agora,statusObs:obs,statusLocal:local,statusPor:U.nome,stHist:S.stHist},{merge:true}).catch(()=>{});
+ grava("guarnicoes",S.turnoId,{status:cod,statusDesde:agora,statusObs:obs,statusLocal:local,statusPor:U.nome,stHist:S.stHist}).catch(()=>{});
  evento("status",{cod,desc,obs,local,anterior:ant.cod,minutosAnterior:Math.round((agora-ant.desde)/60000),...(extra&&extra.base?{base:true}:{})});
  renderSt();refresh()}
 $("#stOps").onclick=e=>{
@@ -834,11 +843,16 @@ function novoServico(){
 }
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="bNovoServ")novoServico()});
 /* a Central pode encerrar o serviço: o app escuta o próprio turno e encerra aqui também */
-let meuTurnoSub=null;
+let meuStSub=null,meuTurnoSub=null;
 function ouvirMeuTurno(){
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
  if(!S||!S.turnoId||S.fim)return;const id=S.turnoId;
+ if(meuStSub){meuStSub();meuStSub=null}
+ meuStSub=db.collection("guarnicoes").doc(id).onSnapshot(d=>{const g=d&&d.data&&d.data();if(!g||!S||S.turnoId!==id||S.fim||!g.status)return;   // status mudado pela Central
+  const s=stAtual();if(/\(Central\)$/.test(String((g.stHist||[]).slice(-1)[0]?.por||""))&&(g.statusDesde||0)>(s.desde||0)&&g.status!==s.cod){S.status={cod:g.status,desde:g.statusDesde,obs:g.statusObs||"",local:g.statusLocal||""};S.stHist=g.stHist||S.stHist;save();renderSt();refresh();toast(`A Central mudou o status para ${g.status}.`)}},()=>{});
  meuTurnoSub=db.collection("turnos").doc(id).onSnapshot(d=>{const x=d&&d.data&&d.data();
+  if(x&&S&&S.turnoId===id&&!S.fim&&S.base&&x.naBase===null&&(x.baseVisitas||[]).some(v=>v.central&&v.ent===S.base.ent)){   // a Central registrou a saída da base
+   S.baseHist=x.baseVisitas.slice(-40);S.base=null;S.baseFora=0;save();$("#mBase").classList.remove("on")}
   if(!x||x.status!=="encerrado"||!S||S.turnoId!==id||S.fim)return;
   S.fim=x.fim||Date.now();S.encCentral=String(x.encerradoPor||"").replace(/ \(Central\)$/,"")||true;save();stopGps();
   if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
@@ -990,7 +1004,7 @@ function motivoBase(cod,txt){
  evento("base_motivo",{ent:S.base.ent,motivo:S.base.mot,texto:S.base.txt});
  if(JST[cod])mudaStatus(cod,"na base",{base:true});
  else mudaStatus("J12","na base",{base:true,local:S.base.txt});   // J12 = na base, com o motivo ao lado para a Central
- db.collection("turnos").doc(S.turnoId).set({naBase:{ent:S.base.ent,mot:S.base.mot,txt:S.base.txt,semResposta:false}},{merge:true}).catch(()=>{});
+ grava("turnos",S.turnoId,{naBase:{ent:S.base.ent,mot:S.base.mot,txt:S.base.txt,semResposta:false}});
  $("#mBase").classList.remove("on");toast("Motivo registrado. Boa pausa!");refresh()}
 $("#baseOps").onclick=e=>{const b=e.target.closest("[data-bm]");if(b){motivoBase(b.dataset.bm,"");return}const t=e.target.closest("[data-bt]");if(t)motivoBase("",t.dataset.bt)};
 $("#baseOk").onclick=()=>{const t=$("#baseOutro").value.trim();if(!t){$("#baseErr").textContent="Escreva o motivo ou escolha um código acima.";return}motivoBase("",t.slice(0,120))};
@@ -1008,15 +1022,15 @@ function baseCheck(la,lo,now){
  if(d<=BASE.raio){S.baseFora=0;
   if(S.base&&!S.base.mot&&!S.base.auto&&(S.base.avisos||0)>=3&&now-(S.base.avisoT||0)>120000){   // 3 lembretes sem resposta: status "Na base" e aviso à Supervisão
    S.base.auto=true;save();mudaStatus("J12","sem resposta após 3 avisos",{base:true,local:"motivo não informado"});evento("base_sem_resposta",{ent:S.base.ent,minutos:Math.round((now-S.base.ent)/60000)});
-   db.collection("turnos").doc(S.turnoId).set({naBase:{ent:S.base.ent,mot:null,semResposta:true}},{merge:true}).catch(()=>{})}
+   grava("turnos",S.turnoId,{naBase:{ent:S.base.ent,mot:null,semResposta:true}})}
   if(S.base&&!S.base.mot&&(S.base.avisos||0)<3&&now-(S.base.avisoT||0)>120000){S.base.avisos=(S.base.avisos||0)+1;S.base.avisoT=now;save();avisoBase()}   // lembra até 3 vezes, a cada 2 min
   if(!S.base){S.base={ent:now,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent:now});avisoBase();
-   db.collection("turnos").doc(S.turnoId).set({naBase:{ent:now,mot:null}},{merge:true}).catch(()=>{});
+   grava("turnos",S.turnoId,{naBase:{ent:now,mot:null}});
    if(document.visibilityState==="visible")abrirBase()}}
  else if(S.base&&d>BASE.raio+25){S.baseFora=(S.baseFora||0)+1;
   if(S.baseFora>=2){const v=S.base,min=Math.max(0,Math.round((now-v.ent)/60000));S.baseHist=(S.baseHist||[]).concat([{ent:v.ent,sai:now,min,mot:v.mot||"sem resposta",txt:v.txt||""}]).slice(-40);S.base=null;S.baseFora=0;save();
    evento("base_saida",{ent:v.ent,sai:now,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||""});
-   db.collection("turnos").doc(S.turnoId).set({naBase:null,baseVisitas:S.baseHist},{merge:true}).catch(()=>{});
+   grava("turnos",S.turnoId,{naBase:null,baseVisitas:S.baseHist});
    const st=stAtual();if((v.mot&&JST[v.mot]&&st.cod===v.mot)||st.cod==="J12"||st.cod==="NB")mudaStatus("J1","saída da base");
    $("#mBase").classList.remove("on")}}
 }
@@ -1033,7 +1047,7 @@ function pertoDePO(la,lo){try{   // qualquer PO cadastrado: o roteiro da guarni�
 function fimParada(p,now,motivo){const min=Math.round((now-p.desde)/60000);
  evento("parada_fim",{desde:p.desde,ate:now,minutos:min,lat:p.lat,lon:p.lon,motivo});
  S.paradas=(S.paradas||[]).concat([{desde:p.desde,ate:now,min,lat:p.lat,lon:p.lon}]).slice(-50);
- db.collection("turnos").doc(S.turnoId).set({paradaSemPo:null,paradas:S.paradas},{merge:true}).catch(()=>{})}
+ grava("turnos",S.turnoId,{paradaSemPo:null,paradas:S.paradas})}
 function paradaCheck(la,lo,now){
  if(!S||S.fim)return;const p=S.parada;
  if(!p||dist(p.lat,p.lon,la,lo)>PARADA_R){if(p&&p.alertou)fimParada(p,now,"saiu do local");S.parada={lat:la,lon:lo,desde:now};save();return}
@@ -1042,7 +1056,7 @@ function paradaCheck(la,lo,now){
  if(now-p.desde>=PARADA_MIN*60000&&!emPO&&!pertoDePO(p.lat,p.lon)){
   p.alertou=true;save();const st=stAtual();
   evento("parada_sem_po",{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""});
-  db.collection("turnos").doc(S.turnoId).set({paradaSemPo:{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""}},{merge:true}).catch(()=>{})}
+  grava("turnos",S.turnoId,{paradaSemPo:{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""}})}
 }
 /* Saída do PO: PO em andamento e a VTR a mais de 150 m de onde iniciou (2 posições seguidas) → pergunta se está em J1 e conclui o PO.
    Lembra até 3 vezes (a cada 2 min, com som); sem resposta, conclui o PO na hora da saída e avisa a Central. */
