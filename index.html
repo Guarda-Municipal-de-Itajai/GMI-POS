@@ -236,9 +236,9 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js?v=20261217a"></script>
-<script src="comum.js?v=20261217a"></script>
-<script src="guardas.js?v=20261217a"></script>
+<script src="dados.js?v=20261217b"></script>
+<script src="comum.js?v=20261217b"></script>
+<script src="guardas.js?v=20261217b"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -402,7 +402,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17f";
+const VERSAO_APP="2026-12-17g";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -896,7 +896,7 @@ function proximoPO(){
  return{p:cand[0]};
 }
 function pausasHTML(){const L=(S&&S.rot&&S.rot.pausas)||[];if(!L.length)return"";const st=stAtual();
- return`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PAUSAS PREVISTAS PELA SUPERVISÃO</div>${L.map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #EEF1F7"><span><b>${esc(p.cod)}</b> ${esc((JST[p.cod]||[""])[0])}</span><span><b>${esc(p.ini)}</b>${p.dur?` · ${esc(p.dur)} min`:""}${st.cod===p.cod?" · agora":""}</span></div>`).join("")}</div>`}
+ return`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PAUSAS PREVISTAS PELA SUPERVISÃO</div>${L.map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #EEF1F7"><span><b>${esc(p.cod)}</b> ${esc(p.cod==="J12"?"Descanso na base":(JST[p.cod]||[""])[0])}</span><span><b>${esc(p.ini)}</b>${p.dur?` · ${esc(p.dur)} min`:""}${st.cod===p.cod?" · agora":""}</span></div>`).join("")}</div>`}
 function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;const n=new Date(),x=n.getHours()*60+n.getMinutes();S.pausaAvisada=S.pausaAvisada||{};
  for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
    const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
@@ -978,15 +978,16 @@ const BASE=window.GMI_BASE;
 function abrirBase(){
  if(!S||!S.base||S.base.mot)return;
  $("#baseTxt").textContent=`Entrada na ${BASE.nome} às ${hhmm(S.base.ent)}. O que a guarnição veio fazer?`;$("#baseErr").textContent="";$("#baseOutro").value="";
- $("#baseOps").innerHTML=(window.GMI_BASE_MOTIVOS||[]).map(k=>`<button data-bm="${k}" style="width:100%;margin:4px 0;text-align:left;background:${(JST[k]||[])[1]||"#EEF1F7"};color:#111;border-left:0"><b>${k}</b>${JST[k]?" – "+esc(JST[k][0]):""}</button>`).join("");
+ $("#baseOps").innerHTML=(window.GMI_BASE_MOTIVOS||[]).map(k=>JST[k]?`<button data-bm="${k}" style="width:100%;margin:4px 0;text-align:left;background:${JST[k][1]};color:#111;border-left:0"><b>${k}</b> – ${esc(JST[k][0])}</button>`:`<button data-bt="${esc(k)}" style="width:100%;margin:4px 0;text-align:left;background:${JST.J12[1]};color:#111;border-left:0"><b>J12</b> – ${esc(k)}</button>`).join("");
  $("#mBase").classList.add("on")}
 function motivoBase(cod,txt){
- S.base.mot=cod||"Outro";S.base.txt=txt||"";save();
+ S.base.mot=cod||"J12";S.base.txt=txt||"";save();
  evento("base_motivo",{ent:S.base.ent,motivo:S.base.mot,texto:S.base.txt});
  if(JST[cod])mudaStatus(cod,"na base",{base:true});
+ else mudaStatus("J12","na base",{base:true,local:S.base.txt});   // J12 = na base, com o motivo ao lado para a Central
  db.collection("turnos").doc(S.turnoId).set({naBase:{ent:S.base.ent,mot:S.base.mot,txt:S.base.txt,semResposta:false}},{merge:true}).catch(()=>{});
  $("#mBase").classList.remove("on");toast("Motivo registrado. Boa pausa!");refresh()}
-$("#baseOps").onclick=e=>{const b=e.target.closest("[data-bm]");if(b)motivoBase(b.dataset.bm,"")};
+$("#baseOps").onclick=e=>{const b=e.target.closest("[data-bm]");if(b){motivoBase(b.dataset.bm,"");return}const t=e.target.closest("[data-bt]");if(t)motivoBase("",t.dataset.bt)};
 $("#baseOk").onclick=()=>{const t=$("#baseOutro").value.trim();if(!t){$("#baseErr").textContent="Escreva o motivo ou escolha um código acima.";return}motivoBase("",t.slice(0,120))};
 /* aviso com som ao chegar na base: notificação do Android (funciona com a tela bloqueada) + bipe e vibração com o app aberto */
 let canalBase=false;
@@ -995,13 +996,13 @@ async function avisoBase(){
  if(document.visibilityState==="visible"){bipe();try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}}
  const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(!LN)return;
  try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Pergunta o motivo ao chegar na base",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}
-  await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:`${BASE.nome}: informe o motivo`,body:"A guarnição chegou na base. Toque e informe: J4, J6, J8, J12 ou outro motivo.",channelId:"gmi_base"}]})}
+  await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:`${BASE.nome}: informe o motivo`,body:"A guarnição chegou na base. Toque e informe: J4, J6, J8, descanso ou outro motivo.",channelId:"gmi_base"}]})}
  catch(e){DIAG.erro="aviso da base: "+(e&&e.message||e);DIAG.erroT=Date.now()}}
 function baseCheck(la,lo,now){
  if(!BASE||!S||S.fim)return;const d=dist(BASE.lat,BASE.lon,la,lo);
  if(d<=BASE.raio){S.baseFora=0;
   if(S.base&&!S.base.mot&&!S.base.auto&&(S.base.avisos||0)>=3&&now-(S.base.avisoT||0)>120000){   // 3 lembretes sem resposta: status "Na base" e aviso à Supervisão
-   S.base.auto=true;save();mudaStatus("NB","sem resposta após 3 avisos",{base:true});evento("base_sem_resposta",{ent:S.base.ent,minutos:Math.round((now-S.base.ent)/60000)});
+   S.base.auto=true;save();mudaStatus("J12","sem resposta após 3 avisos",{base:true,local:"motivo não informado"});evento("base_sem_resposta",{ent:S.base.ent,minutos:Math.round((now-S.base.ent)/60000)});
    db.collection("turnos").doc(S.turnoId).set({naBase:{ent:S.base.ent,mot:null,semResposta:true}},{merge:true}).catch(()=>{})}
   if(S.base&&!S.base.mot&&(S.base.avisos||0)<3&&now-(S.base.avisoT||0)>120000){S.base.avisos=(S.base.avisos||0)+1;S.base.avisoT=now;save();avisoBase()}   // lembra até 3 vezes, a cada 2 min
   if(!S.base){S.base={ent:now,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent:now});avisoBase();
@@ -1011,7 +1012,7 @@ function baseCheck(la,lo,now){
   if(S.baseFora>=2){const v=S.base,min=Math.max(0,Math.round((now-v.ent)/60000));S.baseHist=(S.baseHist||[]).concat([{ent:v.ent,sai:now,min,mot:v.mot||"sem resposta",txt:v.txt||""}]).slice(-40);S.base=null;S.baseFora=0;save();
    evento("base_saida",{ent:v.ent,sai:now,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||""});
    db.collection("turnos").doc(S.turnoId).set({naBase:null,baseVisitas:S.baseHist},{merge:true}).catch(()=>{});
-   const st=stAtual();if((v.mot&&JST[v.mot]&&st.cod===v.mot)||st.cod==="NB")mudaStatus("J1","saída da base");
+   const st=stAtual();if((v.mot&&JST[v.mot]&&st.cod===v.mot)||st.cod==="J12"||st.cod==="NB")mudaStatus("J1","saída da base");
    $("#mBase").classList.remove("on")}}
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(abrirBase,600)});

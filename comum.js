@@ -43,7 +43,7 @@ window.GMI = (function () {
     ["cursosop", "Cursos operacionais"], ["cursos", "Outros cursos e capacitações"], ["alteracoes", "Alterações (férias, afastamentos, transferências, escala)"], ["outros", "Outras informações"]];
   // Status operacional das guarnições: código -> [descrição, cor, limite em minutos para alerta (0 = sem limite)]
   const JST = { J1: ["Disponível", "#1fa463", 0], J2: ["Missão específica", "#3b82f6", 0], J4: ["Alimentação", "#f97316", 60],
-    J5: ["Abastecimento", "#eab308", 30], J6: ["Lavação", "#06b6d4", 60], J8: ["Necessidades fisiológicas", "#a855f7", 20], J12: ["Descanso", "#84cc16", 0], NB: ["Na base (sem motivo informado)", "#64748b", 0] };
+    J5: ["Abastecimento", "#eab308", 30], J6: ["Lavação", "#06b6d4", 60], J8: ["Necessidades fisiológicas", "#a855f7", 20], J12: ["Na base", "#84cc16", 0], NB: ["Na base (sem motivo informado)", "#64748b", 0] };
   /* ---------- Hierarquia: perfis, níveis e permissões (ver HIERARQUIA.md) ----------
      Nível 1 é o mais alto. Quem gerencia cadastros só mexe em quem está abaixo dele. */
   const NIVEL = { comando: 1, central: 1, coordenacao: 2, diretoria: 3, supervisao: 4, nic: 4, guarnicao: 5 };
