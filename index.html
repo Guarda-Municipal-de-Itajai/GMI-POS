@@ -295,9 +295,25 @@ async function checkPerfil(user){
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
- else if(S&&S.fim&&S.uid===U.uid){boot()}
- else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on")}
+ else if(S&&S.fim&&S.uid===U.uid){boot();ofereceRetomar()}
+ else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on");ofereceRetomar()}
 }
+/* serviço iniciado em outro aparelho (ex.: no navegador e depois no app): busca o serviço aberto deste GM e oferece continuar aqui */
+async function buscarServicoAberto(){
+ try{const q=await db.collection("turnos").where("uid","==",U.uid).where("status","==","ativo").get();
+  return q.docs.map(d=>({id:d.id,...d.data()})).filter(t=>!t.fim&&Date.now()-(t.lastSeen||t.inicio||0)<16*3600000&&!(S&&S.turnoId===t.id)).sort((a,b)=>b.inicio-a.inicio)[0]||null}catch(_){return null}}
+async function ofereceRetomar(){
+ const t=await buscarServicoAberto();if(!t||(S&&!S.fim))return;
+ confirmar(`Você tem um serviço em andamento: VTR ${t.viatura}, iniciado às ${hhmm(t.inicio)} em outro aparelho. Continuar esse serviço neste aparelho?`,()=>retomarServico(t))}
+async function retomarServico(t){
+ const tr=await db.collection("turnos").doc(t.id).collection("trilha").get().catch(()=>null),track=[];
+ if(tr)tr.docs.forEach(x=>(x.data().pts||[]).forEach(p=>track.push([p.lat,p.lon,p.t])));track.sort((a,b)=>a[2]-b[2]);
+ const gx=await db.collection("guarnicoes").doc(t.id).get().catch(()=>null),gd=gx&&gx.exists?gx.data():{};
+ S={turnoId:t.id,uid:U.uid,setor:t.setor,opcoes:t.opcoes,rot:t.rot||null,viatura:t.viatura,gu:t.guarnicao||{},gms:t.gms||"",roteiro:t.roteiro||"-",poInicial:t.poInicial||"-",
+  inicio:t.inicio,fim:null,track,pend:[],seq:0,po:t.pos||{},extras:t.extras||{},alts:t.alteracoes||[],paradas:t.paradas||[],baseHist:t.baseVisitas||[],
+  stHist:gd.stHist||[],...(gd.status?{status:{cod:gd.status,desde:gd.statusDesde||Date.now(),obs:gd.statusObs||"",local:gd.statusLocal||""}}:{})};
+ save();$("#mSetup").classList.remove("on");boot();startGps();setTimeout(syncTurno,3000);nav("home");
+ toast(`Serviço da VTR ${S.viatura} retomado neste aparelho.`)}
 auth.onAuthStateChanged(user=>{
  if(!user){show("aLogin");return}
  if(cadastrando)return;
@@ -380,7 +396,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17b";
+const VERSAO_APP="2026-12-17c";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
