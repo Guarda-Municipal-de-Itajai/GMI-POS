@@ -885,17 +885,17 @@ function carregaRot(forcar){
 function turnoDeTs(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
 const rotRot=o=>window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o;
 function porQueNao(doc,d){
- const ops=d.opcoes,sets=[(d.guarnicao||{}).setor,(d.guarnicao||{}).setor2].filter(Boolean),t=turnoDeTs(d.inicio||Date.now());
+ const om=(d.guarnicao||{}).tipo==="Reforçada"?"Reforçadas":(d.guarnicao||{}).tipo,ops=Array.isArray(d.opcoes)&&!d.opcoes.length&&ROT_OPCOES.includes(om)&&!om.startsWith("Setor ")?[om]:d.opcoes,sets=[(d.guarnicao||{}).setor,(d.guarnicao||{}).setor2].filter(Boolean),t=turnoDeTs(d.inicio||Date.now());
  if(!Array.isArray(ops))return"app desatualizado: a guarnição precisa encerrar e iniciar o serviço de novo";
  if(!ops.includes(doc.opcao))return`escolheu como área de POs e roteiro: ${ops.length?ops.map(rotRot).join(" e "):"Serviço geral (sem roteiro)"}. Este roteiro é de ${rotRot(doc.opcao)}. Ajuste em Menu › Alterar guarnição`;
  if(doc.data!==t.data)return`o serviço dela conta como turno de ${dataBR(t.data)}`;
- const mesmos=Object.values(RDIA).filter(r=>r.opcao===doc.opcao&&r.data===t.data&&(r.itens||[]).length);
+ const mesmos=Object.values({...RDIA,[doc.id]:doc}).filter(r=>r.opcao===doc.opcao&&r.data===t.data&&(r.itens||[]).length);
  const melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
  const esp=sets.map(x=>melhor(mesmos.filter(r=>r.setor===x))).filter(Boolean);
  if(doc.setor&&!sets.includes(doc.setor))return`está cadastrada em ${sets.map(rotRot).join(" e ")||"nenhum setor"}. Este roteiro é só para ${rotRot(doc.setor)}`;
  if(!doc.setor&&esp.length)return`recebe o roteiro específico do setor dela (${esp.map(r=>rotRot(r.setor)+" · "+r.turno).join(", ")})`;
  const alvo=doc.setor?melhor(mesmos.filter(r=>r.setor===doc.setor)):melhor(mesmos.filter(r=>!r.setor));
- if(!alvo||alvo.id!==doc.id)return doc.turno!==t.turno&&doc.turno!=="Dia todo"?`iniciou o serviço no turno ${t.turno} (${hhmm(d.inicio)}). Este roteiro é ${doc.turno}. Publique como Dia todo ou ${t.turno}`:`recebe o roteiro ${alvo?alvo.turno:""}`;
+ if(!alvo||alvo.id!==doc.id)return doc.turno!==t.turno&&doc.turno!=="Dia todo"?`iniciou o serviço no turno ${t.turno} (${hhmm(d.inicio)}). Este roteiro é ${doc.turno}. Publique como Dia todo ou ${t.turno}`:(alvo?`recebe o roteiro ${alvo.turno} desta opção`:"sem roteiro compatível");
  return"";
 }
 function quemRecebe(doc){

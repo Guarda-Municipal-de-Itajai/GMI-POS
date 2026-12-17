@@ -350,6 +350,9 @@ function feitos(c){const s=S.po[c]||{};return (s.hist||[]).length+(s.status==="r
 const ROT_OPCOES=window.GMI_ROT_OPCOES||[];
 const opcoesHTML=(vazio)=>(vazio?`<option value="">${vazio}</option>`:"")+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o)}</option>`).join("")+'<option value="livre">Serviço geral / missões do dia (sem roteiro)</option>';
 const opcaoDoSetor=v=>ROT_OPCOES.includes(v)?v:"livre";
+/* modalidade especializada já define a área de roteiro (Reforçada → Reforçadas etc.) */
+const opcaoDaMod=m=>{const o=m==="Reforçada"?"Reforçadas":m;return ROT_OPCOES.includes(o)&&!String(o).startsWith("Setor ")?o:""};
+const opsEfetivas=()=>{const o=(S&&S.opcoes)||[];if(o.length)return o;const m=opcaoDaMod((S&&S.gu||{}).tipo);return m?[m]:[]};
 function turnoDe(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
 let RDOCS={},rotSubs=[],rotDia="",rotErro="";
 /* roteiro de uma opção: o do setor da guarnição (se a Supervisão escolheu setor) ou o de qualquer setor */
@@ -375,8 +378,10 @@ function ouvirRoteiros(){
 }
 function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
- if(!S||S.fim||!S.opcoes)return;
- const r=montaRot(S.opcoes,S.inicio,setsDe(S.gu));if(JSON.stringify([r.pos,r.pausas])===JSON.stringify([(S.rot||{}).pos||[],(S.rot||{}).pausas||[]]))return;
+ if(!S||S.fim)return;
+ const ops=opsEfetivas();if(!ops.length)return;
+ const r=montaRot(ops,S.inicio,setsDe(S.gu));if(!(S.opcoes||[]).length&&!r.pos.length)return;
+ if(!(S.opcoes||[]).length){S.opcoes=ops;db.collection("turnos").doc(S.turnoId).set({opcoes:ops},{merge:true}).catch(()=>{})}if(JSON.stringify([r.pos,r.pausas])===JSON.stringify([(S.rot||{}).pos||[],(S.rot||{}).pausas||[]]))return;
  S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas};regRot(S.setor,S.rot);
  if(r.pos.length&&!r.pos.some(p=>p.c===S.poInicial)){S.roteiro="A";S.poInicial=r.pos[0].c}
  save();db.collection("turnos").doc(S.turnoId).set({rot:S.rot,roteiro:S.roteiro,poInicial:S.poInicial},{merge:true}).catch(()=>{});
@@ -396,7 +401,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17e";
+const VERSAO_APP="2026-12-17f";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -451,7 +456,8 @@ function preencheSetup(){
   $("#fArea2").innerHTML='<option value="">Nenhum</option>'+$("#fArea").innerHTML;$("#fSetor").innerHTML=opcoesHTML();$("#fSetor2").innerHTML=opcoesHTML("Nenhuma");
   $("#fArea2").onchange=()=>{const v=$("#fArea2").value;$("#fSetor2").value=v&&ROT_OPCOES.includes(v)?v:"";fillIni()};
   // o setor oficial já sugere a área de POs da OS 135 (Setor 2 Centro, 3 São Vicente, 4 Cordeiros; demais: serviço geral)
-  $("#fArea").onchange=()=>{const v=$("#fArea").value;$("#fSetor").value=opcaoDoSetor(v);fillIni();const b=(window.GMI_AREAS_BAIRROS||{})[v];$("#areaHint").textContent=b?"Bairros: "+b+".":""};
+  $("#fMod").onchange=()=>{const m=opcaoDaMod($("#fMod").value);if(m)$("#fSetor").value=m;else if(opcaoDaMod(ROT_OPCOES.find(o=>o===$("#fSetor").value)||""))$("#fSetor").value=opcaoDoSetor($("#fArea").value);fillIni()};
+  $("#fArea").onchange=()=>{const v=$("#fArea").value;$("#fSetor").value=opcaoDaMod($("#fMod").value)||opcaoDoSetor(v);fillIni();const b=(window.GMI_AREAS_BAIRROS||{})[v];$("#areaHint").textContent=b?"Bairros: "+b+".":""};
   try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.setor2)$("#fArea2").value=u.setor2;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
  if(!preencheSetup._ok){preencheSetup._ok=1;$("#fArea").onchange&&$("#fArea").onchange();$("#fArea2").onchange()}
  ouvirRoteiros();   // setor e área de POs começam combinando
