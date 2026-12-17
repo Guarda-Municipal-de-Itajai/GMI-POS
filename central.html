@@ -268,11 +268,11 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js?v=20261216m"></script>
+<script src="dados.js?v=20261217a"></script>
 <script src="comum.js?v=20261217he2"></script>
-<script src="ordens.js?v=20261216m"></script>
-<script src="guardas.js?v=20261216m"></script>
-<script src="composicao.js?v=20261216m"></script>
+<script src="ordens.js?v=20261217a"></script>
+<script src="guardas.js?v=20261217a"></script>
+<script src="composicao.js?v=20261217a"></script>
 <script src="horasextras.js?v=20261217he2"></script>
 <script>
 {
@@ -323,6 +323,12 @@ document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");i
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
+/* cobertura por quadrante para guarnição sem POs: centro = média do próprio trajeto */
+function cobTrilha(pts){const Q={Norte:{m:0,t:0,f:0},Sul:{m:0,t:0,f:0},Leste:{m:0,t:0,f:0},Oeste:{m:0,t:0,f:0}};let km=0;
+ const c0=pts.reduce((a,p)=>a+p[0],0)/pts.length,c1=pts.reduce((a,p)=>a+p[1],0)/pts.length,cs=Math.cos(c0*Math.PI/180);
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dd=GMI.dist(a[0],a[1],b[0],b[1]);if(dd>=600)continue;const dy=(a[0]+b[0])/2-c0,dx=((a[1]+b[1])/2-c1)*cs;
+  Q[Math.abs(dy)>=Math.abs(dx)?(dy>0?"Norte":"Sul"):(dx>0?"Leste":"Oeste")].m+=dd;km+=dd}
+ return{Q,km:km/1000}}
 function iniciar(){
  db.collection("turnos").where("status","==","ativo").onSnapshot(snap=>{
   const vivos=new Set();
@@ -363,8 +369,9 @@ function renderVtrs(){
   const runK=Object.keys(P).find(k=>P[k].status==="andamento");
   let run="";if(runK){const sp=s.pos.concat(s.comp).find(p=>p[0]===runK);run=sp?`${sp[0]} – ${sp[1]}`:runK.startsWith("M_")?"Missão: "+((MISD[runK.slice(2)]||{}).titulo||"")+" – "+((MISD[runK.slice(2)]||{}).local||""):`${runK} – ${((d.extras||{})[runK]||{}).nome||""}`}
   const nav=Object.keys(d.extras||{}).length;
-  const {Q,km}=cobertura(d.setor,pts,P),mx=Math.max(1,...Object.values(Q).map(q=>q.m));
-  const fr=Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>(a[1].f/a[1].t)-(b[1].f/b[1].t)||a[1].m-b[1].m)[0];
+  const semPO=!s.pos.length&&pts.length>=10;
+  const {Q,km}=semPO?cobTrilha(pts):cobertura(d.setor,pts,P),mx=Math.max(1,...Object.values(Q).map(q=>q.m));
+  const fr=semPO?Object.entries(Q).sort((a,b)=>a[1].m-b[1].m)[0]:Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>(a[1].f/a[1].t)-(b[1].f/b[1].t)||a[1].m-b[1].m)[0];
   if(d.last){const ll=[d.last.lat,d.last.lon];
    if(!T[id].mk)T[id].mk=L.marker(ll,{icon:L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}</span>`,iconAnchor:[30,10]})}).addTo(liveLayer);
    else T[id].mk.setLatLng(ll)}
@@ -372,7 +379,7 @@ function renderVtrs(){
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
    ${stale&&d.diag?`<p class="mut" style="font-size:12px">Diagnóstico: versão ${esc(d.diag.v||"antiga")}${d.diag.fundoN!=null?` • ${esc(d.diag.fundoN)} posições com tela bloqueada${d.diag.fundoT?" (última "+hhmm(d.diag.fundoT)+")":""}`:""}${d.diag.tokT?` • acesso renovado ${hhmm(d.diag.tokT)}`:""}${d.last&&d.last.t?` • última posição ${hhmm(d.last.t)}`:""}</p>`:""}${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: o Android pode ter pausado o GMI (economia de bateria) ou o celular ficou sem internet. Peça para abrir o GMI; se voltar sozinho, ajuste a bateria do GMI para Sem restrições."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.paradaSemPo?`<p style="color:#fcd34d">Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})</p>`:""}${d.naBase?`<p style="color:${d.naBase.semResposta?"#ff8a8d":"#fcd34d"}">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):d.naBase.semResposta?" – <b>não respondeu aos avisos do app</b>":" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
-   ${s.pos.length?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b></p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
+   ${s.pos.length||semPO?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b>${semPO?' <span class="mut" style="font-size:12px">(sem POs: calculado pelo próprio trajeto, a partir do centro da área percorrida)</span>':""}</p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
  renderAlertas();renderSup();
  const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
