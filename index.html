@@ -104,7 +104,6 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button id="mSupEu" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Painel da supervisão<span class="sub">sem sair da sua guarnição</span></button>
         <a href="central.html" id="mCentral" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>Central de Operações<span class="sub">guardas, composição, cadastros</span></a>
         <a href="escala.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Minha escala</a>
-        <a href="horasextras.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg>Horas extras<span class="sub">reservar vagas e ver confirmações</span></a>
         <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
         <button id="bFicha2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Minha ficha</button>
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
@@ -352,7 +351,7 @@ const ROT_OPCOES=window.GMI_ROT_OPCOES||[];
 const opcoesHTML=(vazio)=>(vazio?`<option value="">${vazio}</option>`:"")+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o)}</option>`).join("")+'<option value="livre">Serviço geral / missões do dia (sem roteiro)</option>';
 const opcaoDoSetor=v=>ROT_OPCOES.includes(v)?v:"livre";
 function turnoDe(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
-let RDOCS={},rotSubs=[],rotDia="";
+let RDOCS={},rotSubs=[],rotDia="",rotErro="";
 /* roteiro de uma opção: o do setor da guarnição (se a Supervisão escolheu setor) ou o de qualquer setor */
 function rotDocs(op,ts,sets){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r=>r.opcao===op&&r.data===t.data&&(r.itens||[]).length),melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
  const esp=[...new Set(sets)].map(x=>melhor(L.filter(r=>r.setor===x))).filter(Boolean);if(esp.length)return esp;const g=melhor(L.filter(r=>!r.setor));return g?[g]:[]}
@@ -364,7 +363,7 @@ function montaRot(ops,ts,sets){
    for(const it of r.itens||[]){const kk=it.ponto?"p:"+it.ponto:it.cod+"|"+it.lat+"|"+it.lon;if(vis.has(kk))continue;let cc=it.cod;if(vis.has(cc))cc=it.cod+"-"+(String(r.setor||"").replace(/\D/g,"")||"b");vis.add(kk);vis.add(cc);pos.push({c:cc,n:it.nome,la:it.lat,lo:it.lon,tipo:it.tipo||"PO",ini:it.ini||"",dur:+it.dur||0,obs:it.obs||"",op})}}}
   else{const a=(window.GMI_AREA_OS135||{})[op];
    if(a&&SET[a]){fontes.push(`${op}: POs da OS 135 (sem roteiro da Supervisão)`);for(const p of SET[a].pos)if(!vis.has(p[0])){vis.add(p[0]);pos.push({c:p[0],n:p[1],la:p[2],lo:p[3],tipo:"PO",op})}for(const p of SET[a].comp)if(!vis.has(p[0])){vis.add(p[0]);comp.push({c:p[0],n:p[1],la:p[2],lo:p[3],op})}}
-   else fontes.push(`${op}: sem roteiro da Supervisão para este turno`)}}
+   else{const t=turnoDe(ts);fontes.push(`${op}: sem roteiro da Supervisão para ${t.turno} de ${GMI.dataBR(t.data)}${(sets||[]).length?" ("+sets.join(" e ")+")":""}`+(rotErro?` – erro ao ler roteiros: ${rotErro}`:""))}}}
  return{nome:ops.join(" + ")||"Serviço geral / missões do dia",pos,comp,fontes,pausas:pausas.sort((a,b)=>minutos(a.ini)-minutos(b.ini))}}
 function regRot(key,rot){if(!rot)return;SET[key]={nome:rot.nome,pos:(rot.pos||[]).map(o=>[o.c,o.n,o.la,o.lo]),comp:(rot.comp||[]).map(o=>[o.c,o.n,o.la,o.lo]),meta:rot.pos||[]}}
 const opsSetup=()=>[...new Set([$("#fSetor").value,$("#fSetor2").value].filter(x=>x&&x!=="livre"))];
@@ -372,7 +371,7 @@ function ouvirRoteiros(){
  if(rotSubs.length&&rotDia===hoje())return;rotSubs.forEach(f=>f());rotSubs=[];rotDia=hoje();RDOCS={};
  for(const d of [GMI.ontem(),hoje()])rotSubs.push(db.collection("roteiros").where("data","==",d).onSnapshot(sn=>{
   for(const k of Object.keys(RDOCS))if(RDOCS[k].data===d)delete RDOCS[k];
-  sn.docs.forEach(x=>{RDOCS[x.id]={id:x.id,...x.data()}});rotMudou()},()=>{}));
+  sn.docs.forEach(x=>{RDOCS[x.id]={id:x.id,...x.data()}});rotErro="";rotMudou()},e=>{rotErro=e.code||e.message||"sem acesso"}));
 }
 function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
@@ -397,7 +396,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17d";
+const VERSAO_APP="2026-12-17e";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){

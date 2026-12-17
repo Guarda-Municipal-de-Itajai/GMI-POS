@@ -106,7 +106,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div class="gt">Planejamento</div>
   <button data-t="rot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiros do dia</span></button><button data-t="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h3"/></svg><span>Missões do dia</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
   <div class="gt">Pessoal</div>
-  <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="he" id="tabHe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Horas extras</span><span class="n r" id="nHe"></span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
+  <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
   <div class="gt">Análise</div>
   <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button><button data-t="oco" id="tabOco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Furtos e roubos</span><span class="n" style="background:#3b3214;color:#ffd75e">teste</span></button>
 </nav>
@@ -123,6 +123,7 @@ h3{margin:12px 0 4px;font-size:15px}
       <div class="g2"><div><label for="rOp">Roteiro de (setor ou especializada)</label><select id="rOp"></select></div><div><label for="rSetor">Para a guarnição cadastrada no setor</label><select id="rSetor"></select></div></div>
       <div id="rDia" style="margin-top:8px"></div>
       <p id="rStatus" class="mut"></p>
+      <div id="rQuem" style="margin:4px 0 8px;font-size:.92em"></div>
       <div id="rItens"></div>
       <div class="card"><h3 style="margin-top:0">Adicionar ponto ao roteiro</h3>
         <div class="g2"><div><label for="rAddOs">PO da OS 135</label><select id="rAddOs"></select></div><div><label for="rAddPt">Ponto já cadastrado</label><select id="rAddPt"></select></div></div>
@@ -191,7 +192,6 @@ h3{margin:12px 0 4px;font-size:15px}
     <section id="t-os" hidden></section>
     <section id="t-gd" hidden></section>
     <section id="t-cp" hidden></section>
-    <section id="t-he" hidden></section>
 
     <section id="t-bol" hidden>
       <div class="g2"><div><label for="bData">Data do boletim</label><input id="bData" type="date"></div><div><label for="bNum">Número</label><input id="bNum" placeholder="Ex.: 001/2027"></div></div>
@@ -268,11 +268,10 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261216m"></script>
-<script src="comum.js?v=20261217he"></script>
+<script src="comum.js?v=20261216m"></script>
 <script src="ordens.js?v=20261216m"></script>
 <script src="guardas.js?v=20261216m"></script>
 <script src="composicao.js?v=20261216m"></script>
-<script src="horasextras.js?v=20261217he"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -316,9 +315,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","gu","rot","plan","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","gu","rot","plan","os","gd","cp","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
  histLayer.clearLayers();if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot")abrirRot();if(tab==="sup")renderSup()};
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot")abrirRot();if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
@@ -333,7 +332,7 @@ function iniciar(){
    else T[doc.id].d=d;
   });
   for(const id of Object.keys(T))if(!vivos.has(id)){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id]}
-  renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="plan")renderPlan();
+  renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="rot"&&RDIA[rId()]&&!rDirty)$("#rQuem").innerHTML=quemRecebe(RDIA[rId()]);if(tab==="plan")renderPlan();
  },e=>{$("#vtrs").innerHTML=`<p class="err">Erro ao ler viaturas: ${esc(e.code||e.message)}</p>`});
  db.collection("eventos").where("data","==",hoje()).onSnapshot(s=>{EV=s.docs.map(x=>x.data()).sort((a,b)=>b.t-a.t);renderFeed();if(tab==="plan"&&$("#pData").value===hoje())renderPlan()},()=>{});
  if(isCentral())db.collection("users").onSnapshot(s=>{USERS=s.docs.map(x=>({uid:x.id,...x.data()}));renderCad()},()=>{});
@@ -344,7 +343,6 @@ function iniciar(){
  if(window.GMI_OS)GMI_OS.iniciar({db,L,map,ME}); // ordens de serviço: cadastro e distribuição automática (ordens.js)
  $("#tabGd").hidden=!GMI.pode(ME,"guardasLista");if(window.GMI_GD)GMI_GD.iniciar({db,ME}); // lista de guardas (guardas.js)
  $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer");if(window.GMI_CP)GMI_CP.iniciar({db,ME}); // composição da escala e "Montar pelo plantão" (composicao.js)
- $("#tabHe").hidden=!GMI.podeHE(ME);if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,badge:"#nHe"}); // horas extras: vagas, confirmação e planilha (horasextras.js)
  $("#hData").onchange=loadHist;
  $("#mPto").innerHTML='<option value="">ou escolher ponto cadastrado…</option>'+Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${p[0]}">${p[0]} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("");
  $("#mSet").innerHTML='<option value="">Qualquer setor</option>'+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")+'<option value="livre">Serviço geral</option>';
@@ -880,7 +878,33 @@ function carregaRot(forcar){
  const porOp={};Object.values(RDIA).forEach(r=>{(porOp[r.opcao]=porOp[r.opcao]||[]).push(r)});
  $("#rDia").innerHTML=`<span class="mut">Roteiros de ${dataBR($("#rData").value)}:</span> `+(Object.keys(porOp).length?ROT_OPCOES.filter(o=>porOp[o]).map(o=>porOp[o].map(r=>`<button class="chip${r.id===rId()?" on":""}" data-rid="${esc(r.id)}">${esc(o)}${r.setor?" – "+esc(r.setor):""} · ${esc(r.turno)} · ${(r.itens||[]).length}${(r.pausas||[]).length?" · "+r.pausas.length+" pausa(s)":""}</button>`).join("")).join(""):'<span class="mut">nenhum publicado.</span>');
  $("#rStatus").innerHTML=(rDirty?'<b style="color:var(--gold)">Alterações não publicadas.</b> ':"")+(doc?`Publicado por ${esc(doc.autor||"")} em ${new Date(doc.atualizadoEm||0).toLocaleString("pt-BR")}.`:"Ainda não publicado para esta data, turno, opção e setor.");
+ $("#rQuem").innerHTML=doc&&!rDirty?quemRecebe(doc):"";
  renderRit();
+}
+/* mesma regra do app (rotDocs): opção escolhida + data/turno de início do serviço + setor da guarnição */
+function turnoDeTs(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
+const rotRot=o=>window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o;
+function porQueNao(doc,d){
+ const ops=d.opcoes,sets=[(d.guarnicao||{}).setor,(d.guarnicao||{}).setor2].filter(Boolean),t=turnoDeTs(d.inicio||Date.now());
+ if(!Array.isArray(ops))return"app desatualizado: a guarnição precisa encerrar e iniciar o serviço de novo";
+ if(!ops.includes(doc.opcao))return`escolheu como área de POs e roteiro: ${ops.length?ops.map(rotRot).join(" e "):"Serviço geral (sem roteiro)"}. Este roteiro é de ${rotRot(doc.opcao)}. Ajuste em Menu › Alterar guarnição`;
+ if(doc.data!==t.data)return`o serviço dela conta como turno de ${dataBR(t.data)}`;
+ const mesmos=Object.values(RDIA).filter(r=>r.opcao===doc.opcao&&r.data===t.data&&(r.itens||[]).length);
+ const melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
+ const esp=sets.map(x=>melhor(mesmos.filter(r=>r.setor===x))).filter(Boolean);
+ if(doc.setor&&!sets.includes(doc.setor))return`está cadastrada em ${sets.map(rotRot).join(" e ")||"nenhum setor"}. Este roteiro é só para ${rotRot(doc.setor)}`;
+ if(!doc.setor&&esp.length)return`recebe o roteiro específico do setor dela (${esp.map(r=>rotRot(r.setor)+" · "+r.turno).join(", ")})`;
+ const alvo=doc.setor?melhor(mesmos.filter(r=>r.setor===doc.setor)):melhor(mesmos.filter(r=>!r.setor));
+ if(!alvo||alvo.id!==doc.id)return doc.turno!==t.turno&&doc.turno!=="Dia todo"?`iniciou o serviço no turno ${t.turno} (${hhmm(d.inicio)}). Este roteiro é ${doc.turno}. Publique como Dia todo ou ${t.turno}`:`recebe o roteiro ${alvo?alvo.turno:""}`;
+ return"";
+}
+function quemRecebe(doc){
+ const vivos=Object.values(T).map(x=>x.d).filter(d=>d&&!d.fim&&d.status==="ativo");
+ if(!vivos.length)return'<span class="mut">Nenhuma guarnição em serviço agora. Quem iniciar o serviço com esta opção recebe o roteiro.</span>';
+ const sim=[],nao=[];for(const d of vivos){const m=porQueNao(doc,d);(m?nao:sim).push([d,m])}
+ const nome=d=>`<b>VTR ${esc(d.viatura||"?")}</b>${d.comandante?" ("+esc(d.comandante)+")":""}`;
+ return(sim.length?`<div class="okmsg">Chega para: ${sim.map(([d])=>nome(d)).join(", ")}.</div>`:'<div class="err">Nenhuma guarnição em serviço recebe este roteiro agora.</div>')+
+  nao.map(([d,m])=>`<div class="mut" style="margin-top:3px">Não chega para ${nome(d)}: ${esc(m)}.</div>`).join("");
 }
 const COD_PAUSA=()=>Object.keys(JST).filter(k=>!["J1","J2","J8","NB"].includes(k));   // J8 não se prevê
 function renderPausas(){$("#rPausas").innerHTML=RPA.length?RPA.map((p,i)=>`<div class="rit" style="grid-template-columns:1fr 90px 80px 30px"><select data-pi="${i}" data-pf="cod">${COD_PAUSA().map(k=>`<option value="${k}"${k===p.cod?" selected":""}>${k}${JST[k]?" – "+esc(JST[k][0]):""}</option>`).join("")}</select><input data-pi="${i}" data-pf="ini" type="time" value="${esc(p.ini||"")}" title="Início"><input data-pi="${i}" data-pf="dur" type="number" min="5" value="${esc(p.dur||"")}" placeholder="min" title="Duração (min)"><button class="no" data-prm="${i}" title="Tirar">✕</button></div>`).join(""):'<p class="mut">Nenhuma pausa definida.</p>'}
@@ -928,7 +952,7 @@ $("#rRota").onclick=()=>{const B=window.GMI_BASE,pts=RIT.filter(x=>x.lat!=null).
  $("#rRotaL").innerHTML=tr.map((t,k)=>`<p style="margin:4px 0"><a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${f(t[0])}&destination=${f(t[t.length-1])}${t.length>2?"&waypoints="+t.slice(1,-1).map(f).join("%7C"):""}" target="_blank" rel="noopener" style="color:var(--gold)">Trecho ${k+1}: ${t.map(p=>esc(p[2])).join(" → ")}</a></p>`).join("")};
 $("#rSalvar").onclick=async()=>{if(RPA.some(p=>!p.ini)){$("#rErr").textContent="Informe o horário de início de todas as pausas (ou tire as que não tiverem horário).";return}if(!RIT.length&&!RPA.length){$("#rErr").textContent="O roteiro está vazio. Para tirar um roteiro publicado, use Excluir roteiro.";return}
  const b=$("#rSalvar");b.disabled=true;
- try{await db.collection("roteiros").doc(rId()).set({data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),itens:RIT,pausas:RPA,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado. As guarnições desta opção recebem os pontos na hora.</span>'}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
+ try{await db.collection("roteiros").doc(rId()).set({data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),itens:RIT,pausas:RPA,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado.</span>'+quemRecebe({id:rId(),data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),itens:RIT})}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
  b.disabled=false};
 $("#rCopiar").onclick=async()=>{const d=$("#rCopiaData").value;if(!d)return;try{const x=await db.collection("roteiros").doc(`${d}|${$("#rTurno").value}|${$("#rOp").value}`+(rSet()?"|"+rSet():"")).get();if(!x.exists){$("#rErr").textContent=`Não há roteiro de ${$("#rOp").value}${rSet()?" – "+rSet():""} (${$("#rTurno").value}) em ${dataBR(d)}.`;return}RIT=JSON.parse(JSON.stringify(x.data().itens||[]));RPA=JSON.parse(JSON.stringify(x.data().pausas||[]));rDirty=true;$("#rErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>';carregaRot()}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rExcluir").onclick=async()=>{const b=$("#rExcluir");if(!RDIA[rId()]){RIT=[];rDirty=false;carregaRot();return}if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar exclusão?";setTimeout(()=>{b.dataset.ok="";b.textContent="Excluir roteiro"},4000);return}
