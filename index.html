@@ -341,14 +341,14 @@ function rotDocs(op,ts,sets){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r
  const esp=[...new Set(sets)].map(x=>melhor(L.filter(r=>r.setor===x))).filter(Boolean);if(esp.length)return esp;const g=melhor(L.filter(r=>!r.setor));return g?[g]:[]}
 const setsDe=g=>[g&&g.setor,g&&g.setor2].filter(Boolean),setsSetup=()=>[$("#fArea").value,$("#fArea2").value].filter(Boolean);
 function montaRot(ops,ts,sets){
- const pos=[],comp=[],vis=new Set(),fontes=[];
+ const pos=[],comp=[],vis=new Set(),fontes=[],pausas=[];
  for(const op of ops){const RR=rotDocs(op,ts,sets||[]);
-  if(RR.length){for(const r of RR){fontes.push(`${op}${r.setor?" – "+r.setor:""}: roteiro da Supervisão (${r.turno.toLowerCase()}, ${(r.itens||[]).length} ponto(s))`);
+  if(RR.length){for(const r of RR){for(const pp of r.pausas||[])if(pp.ini&&!pausas.some(q=>q.cod===pp.cod&&q.ini===pp.ini))pausas.push({cod:pp.cod,ini:pp.ini,dur:+pp.dur||0,op});fontes.push(`${op}${r.setor?" – "+r.setor:""}: roteiro da Supervisão (${r.turno.toLowerCase()}, ${(r.itens||[]).length} ponto(s))`);
    for(const it of r.itens||[]){const kk=it.ponto?"p:"+it.ponto:it.cod+"|"+it.lat+"|"+it.lon;if(vis.has(kk))continue;let cc=it.cod;if(vis.has(cc))cc=it.cod+"-"+(String(r.setor||"").replace(/\D/g,"")||"b");vis.add(kk);vis.add(cc);pos.push({c:cc,n:it.nome,la:it.lat,lo:it.lon,tipo:it.tipo||"PO",ini:it.ini||"",dur:+it.dur||0,obs:it.obs||"",op})}}}
   else{const a=(window.GMI_AREA_OS135||{})[op];
    if(a&&SET[a]){fontes.push(`${op}: POs da OS 135 (sem roteiro da Supervisão)`);for(const p of SET[a].pos)if(!vis.has(p[0])){vis.add(p[0]);pos.push({c:p[0],n:p[1],la:p[2],lo:p[3],tipo:"PO",op})}for(const p of SET[a].comp)if(!vis.has(p[0])){vis.add(p[0]);comp.push({c:p[0],n:p[1],la:p[2],lo:p[3],op})}}
    else fontes.push(`${op}: sem roteiro da Supervisão para este turno`)}}
- return{nome:ops.join(" + ")||"Serviço geral / missões do dia",pos,comp,fontes}}
+ return{nome:ops.join(" + ")||"Serviço geral / missões do dia",pos,comp,fontes,pausas:pausas.sort((a,b)=>minutos(a.ini)-minutos(b.ini))}}
 function regRot(key,rot){if(!rot)return;SET[key]={nome:rot.nome,pos:(rot.pos||[]).map(o=>[o.c,o.n,o.la,o.lo]),comp:(rot.comp||[]).map(o=>[o.c,o.n,o.la,o.lo]),meta:rot.pos||[]}}
 const opsSetup=()=>[...new Set([$("#fSetor").value,$("#fSetor2").value].filter(x=>x&&x!=="livre"))];
 function ouvirRoteiros(){
@@ -360,15 +360,15 @@ function ouvirRoteiros(){
 function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
  if(!S||S.fim||!S.opcoes)return;
- const r=montaRot(S.opcoes,S.inicio,setsDe(S.gu));if(JSON.stringify(r.pos)===JSON.stringify((S.rot||{}).pos||[]))return;
- S.rot={nome:r.nome,pos:r.pos,comp:r.comp};regRot(S.setor,S.rot);
+ const r=montaRot(S.opcoes,S.inicio,setsDe(S.gu));if(JSON.stringify([r.pos,r.pausas])===JSON.stringify([(S.rot||{}).pos||[],(S.rot||{}).pausas||[]]))return;
+ S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas};regRot(S.setor,S.rot);
  if(r.pos.length&&!r.pos.some(p=>p.c===S.poInicial)){S.roteiro="A";S.poInicial=r.pos[0].c}
  save();db.collection("turnos").doc(S.turnoId).set({rot:S.rot,roteiro:S.roteiro,poInicial:S.poInicial},{merge:true}).catch(()=>{});
  buildGrid();refresh();toast("Roteiro do dia atualizado pela Supervisão.");
 }
 function fillIni(){
  const ops=opsSetup(),r=montaRot(ops,Date.now(),setsSetup());regRot("rot:prev",r);
- $("#rotInfo").innerHTML=ops.length?r.fontes.map(esc).join("<br>")+(r.pos.length?`<br><b>${r.pos.length} ponto(s) no roteiro.</b>`:""):"Sem roteiro: serviço geral e missões do dia.";
+ $("#rotInfo").innerHTML=ops.length?r.fontes.map(esc).join("<br>")+(r.pos.length?`<br><b>${r.pos.length} ponto(s) no roteiro.</b>`:"")+(r.pausas.length?`<br>Pausas: ${r.pausas.map(p=>esc(p.cod+" às "+p.ini)).join(", ")}`:""):"Sem roteiro: serviço geral e missões do dia.";
  $("#rotBox").hidden=!r.pos.length;if(!r.pos.length)return;
  const p=r.pos.map(x=>x.c),o=$("#fRot").value==="B"?p.slice().reverse():p,v=$("#fIni").value;$("#fIni").innerHTML=o.map(c=>`<option>${esc(c)}</option>`).join("");if(o.includes(v))$("#fIni").value=v}
 $("#fSetor").onchange=fillIni;$("#fSetor2").onchange=fillIni;$("#fRot").onchange=fillIni;
@@ -380,7 +380,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-16i";
+const VERSAO_APP="2026-12-16k";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -487,7 +487,7 @@ async function salvarAlt(){
  if($("#aSalvar").dataset.ok!=="1"){$("#aSalvar").dataset.ok="1";$("#aSalvar").textContent="Confirmar alteração";$("#aErr").innerHTML='<span style="color:var(--ink)">'+mud.map(esc).join("<br>")+"</span>";return}
  const motivo=$("#aMotivo").value.trim().slice(0,120),agora=Date.now();
  const alt={t:agora,por:U.nome,motivo,mud,de:{vtr:S.viatura,setor:setorTxt(old),area:nomeOps(ops0),comandante:old.comandante||"",motorista:old.motorista||"",patrulheiros:old.patrulheiros||[]},para:{vtr,setor:setorTxt(novo),area:nomeOps(ops),comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros}};
- if(mudouOps||setorTxt(novo)!==setorTxt(old)){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio,setsDe(novo));S.rot={nome:r.nome,pos:r.pos,comp:r.comp};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
+ if(mudouOps||setorTxt(novo)!==setorTxt(old)){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio,setsDe(novo));S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
  S.gu=novo;S.viatura=vtr;S.alts=(S.alts||[]).concat([alt]).slice(-30);
  S.gms=[novo.motorista&&("Motorista: "+novo.motorista),...novo.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
  save();guardaNomes([novo.motorista,novo.comandante,...novo.patrulheiros]);
@@ -511,7 +511,7 @@ $("#bStart").onclick=async()=>{
  $("#sErr").textContent="Iniciando…";
  try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:g.tipo,setor:g.setor,setor2:g.setor2,vtr,motorista:g.motorista,p1:g.patrulheiros[0]||"",p2:g.patrulheiros[1]||""}))}catch(_){}
  guardaNomes([g.motorista,g.comandante,...g.patrulheiros]);
- const ref=db.collection("turnos").doc(),ops=opsSetup(),key="rot:"+ref.id,rot0=montaRot(ops,Date.now(),setsSetup()),rot={nome:rot0.nome,pos:rot0.pos,comp:rot0.comp},livre=!rot.pos.length;regRot(key,rot);
+ const ref=db.collection("turnos").doc(),ops=opsSetup(),key="rot:"+ref.id,rot0=montaRot(ops,Date.now(),setsSetup()),rot={nome:rot0.nome,pos:rot0.pos,comp:rot0.comp,pausas:rot0.pausas},livre=!rot.pos.length;regRot(key,rot);
  const gms=[g.motorista&&("Motorista: "+g.motorista),...g.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
  S={turnoId:ref.id,uid:U.uid,setor:key,opcoes:ops,rot,viatura:vtr,gu:g,gms,roteiro:livre?"-":$("#fRot").value,poInicial:livre?"-":$("#fIni").value,inicio:Date.now(),fim:null,track:[],pend:[],seq:0,po:{},extras:{}};
  save();
@@ -862,6 +862,12 @@ function proximoPO(){
  else cand.sort((a,b)=>(a.k==="mis"?-1:ord.indexOf(a.c))-(b.k==="mis"?-1:ord.indexOf(b.c)));
  return{p:cand[0]};
 }
+function pausasHTML(){const L=(S&&S.rot&&S.rot.pausas)||[];if(!L.length)return"";const st=stAtual();
+ return`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PAUSAS PREVISTAS PELA SUPERVISÃO</div>${L.map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #EEF1F7"><span><b>${esc(p.cod)}</b> ${esc((JST[p.cod]||[""])[0])}</span><span><b>${esc(p.ini)}</b>${p.dur?` · ${esc(p.dur)} min`:""}${st.cod===p.cod?" · agora":""}</span></div>`).join("")}</div>`}
+function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;const n=new Date(),x=n.getHours()*60+n.getMinutes();S.pausaAvisada=S.pausaAvisada||{};
+ for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
+   const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
+setInterval(avisoPausas,60000);
 function renderHome(){
  const h=$("#v-home");if(!S){h.innerHTML="";return}
  const s=setor(),g=S.gu||{};
@@ -890,6 +896,7 @@ function renderHome(){
    <div class="mut" style="margin:2px 0 8px">${tot?`${tot-ok} pendente(s) · prioridade 23h–05h`:"serviço geral, sem roteiro fixo"}</div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">${misPend?`<span class="tag" style="color:#5B21B6;background:#EFE7FF">${misPend} missão(ões)</span>`:""}${fraco?`<span class="tag" style="color:#9A3412;background:#FFEDD5">${fraco} pouco patrulhado</span>`:""}${(S.gaps||[]).length?`<span class="tag" style="color:#B42318;background:#FEE4E2">${S.gaps.length} intervalo(s) sem GPS</span>`:""}</div></div></div>
   ${prox}
+  ${pausasHTML()}
   <div class="tiles">
    <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
@@ -975,8 +982,31 @@ function baseCheck(la,lo,now){
    $("#mBase").classList.remove("on")}}
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(abrirBase,600)});
+/* ---------- viatura parada mais de 30 min fora de PO: avisa a Supervisão ---------- */
+const PARADA_MIN=30,PARADA_R=60,PO_R=100;
+function pertoDePO(la,lo){try{   // qualquer PO cadastrado: o roteiro da guarnição, os POs da OS 135 de todos os setores, os roteiros do dia e as missões
+ const perto=(a,b)=>a!=null&&b!=null&&dist(a,b,la,lo)<=PO_R;
+ if(BASE&&dist(BASE.lat,BASE.lon,la,lo)<=BASE.raio+50)return true;
+ if(pontos().some(p=>perto(p.la,p.lo)))return true;
+ for(const [k,st] of Object.entries(SET))if(!k.startsWith("rot:")&&(st.pos||[]).concat(st.comp||[]).some(p=>perto(p[2],p[3])))return true;
+ if(Object.values(RDOCS).some(r=>(r.itens||[]).some(it=>perto(it.lat,it.lon))))return true;
+ return (MIS||[]).some(m=>!m.cancelada&&perto(m.lat,m.lon))}catch(_){return false}}
+function fimParada(p,now,motivo){const min=Math.round((now-p.desde)/60000);
+ evento("parada_fim",{desde:p.desde,ate:now,minutos:min,lat:p.lat,lon:p.lon,motivo});
+ S.paradas=(S.paradas||[]).concat([{desde:p.desde,ate:now,min,lat:p.lat,lon:p.lon}]).slice(-50);
+ db.collection("turnos").doc(S.turnoId).set({paradaSemPo:null,paradas:S.paradas},{merge:true}).catch(()=>{})}
+function paradaCheck(la,lo,now){
+ if(!S||S.fim)return;const p=S.parada;
+ if(!p||dist(p.lat,p.lon,la,lo)>PARADA_R){if(p&&p.alertou)fimParada(p,now,"saiu do local");S.parada={lat:la,lon:lo,desde:now};save();return}
+ const emPO=Object.keys(S.po||{}).some(k=>S.po[k].status==="andamento");
+ if(p.alertou){if(emPO){fimParada(p,now,"iniciou PO");S.parada={lat:la,lon:lo,desde:now};save()}return}
+ if(now-p.desde>=PARADA_MIN*60000&&!emPO&&!pertoDePO(p.lat,p.lon)){
+  p.alertou=true;save();const st=stAtual();
+  evento("parada_sem_po",{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""});
+  db.collection("turnos").doc(S.turnoId).set({paradaSemPo:{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""}},{merge:true}).catch(()=>{})}
+}
 function onFix(la,lo,acc,tFix){
- const now=Date.now();baseCheck(la,lo,now);
+ const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);
  // viatura parada: o GPS nativo manda posição toda hora; só processa a cada 15 s se não andou 10 m (mas mantém o envio à Central)
  if(NATIVO&&lastFix&&now-lastFixT<15000&&dist(lastFix[0],lastFix[1],la,lo)<10){
   if(document.visibilityState==="hidden"){DIAG.fundoN++;DIAG.fundoT=now;if(now-lastFlushT>=FLUSH)flush()}

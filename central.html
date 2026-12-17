@@ -133,6 +133,8 @@ h3{margin:12px 0 4px;font-size:15px}
           <div class="acts"><button class="ok" id="rNovoPt">Cadastrar e adicionar</button></div></details>
         <div class="err" id="rErr"></div>
       </div>
+      <div class="card"><h3 style="margin-top:0">Horários de pausa (J)</h3><p class="mut" style="margin:0 0 6px">Defina quando a guarnição faz cada pausa. O app avisa no horário e o Painel do supervisor mostra pausa atrasada ou fora do horário.</p>
+        <div id="rPausas"></div><div class="acts"><button class="sm" id="rAddPausa">+ Adicionar pausa</button></div></div>
       <div class="acts"><button class="pri" id="rSalvar">Publicar roteiro</button><button id="rCopiar">Copiar de</button><input id="rCopiaData" type="date" style="width:auto"><button class="no" id="rExcluir">Excluir roteiro</button></div>
     </section>
 
@@ -359,7 +361,7 @@ function renderVtrs(){
    else T[id].mk.setLatLng(ll)}
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
-   ${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: verifique bateria (Sem restrições) e internet."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.naBase?`<p style="color:${d.naBase.semResposta?"#ff8a8d":"#fcd34d"}">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):d.naBase.semResposta?" – <b>não respondeu aos avisos do app</b>":" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
+   ${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: verifique bateria (Sem restrições) e internet."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.paradaSemPo?`<p style="color:#fcd34d">Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})</p>`:""}${d.naBase?`<p style="color:${d.naBase.semResposta?"#ff8a8d":"#fcd34d"}">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):d.naBase.semResposta?" – <b>não respondeu aos avisos do app</b>":" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
    ${s.pos.length?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b></p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
@@ -381,6 +383,7 @@ function renderAlertas(){
  const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
  sem.forEach(id=>a.push(`<button class="no" data-vtr="${id}" title="Ver no mapa">VTR ${esc(T[id].d.viatura)} sem sinal ${ago(T[id].d.lastSeen)}</button>`));
  ids.filter(id=>T[id].d.naBase&&T[id].d.naBase.semResposta).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="Não respondeu aos 3 avisos do app">VTR ${esc(d.viatura)} na base sem motivo há ${Math.floor((agora-d.naBase.ent)/60000)} min</button>`)});
+ ids.filter(id=>T[id].d.paradaSemPo).forEach(id=>{const d=T[id].d;a.push(`<button class="w" data-vtr="${id}" title="Parada mais de 30 min em local que não é PO cadastrado">VTR ${esc(d.viatura)} parada há ${Math.floor((agora-d.paradaSemPo.desde)/60000)} min fora de PO</button>`)});
  pausas.forEach(({g,i})=>a.push(`<button class="w" data-ir="st">${i.cod} ${esc(i.j[0])} há ${i.min} min · VTR ${esc(g.vtr||"")}</button>`));
  if(esq)a.push(`<button class="i" data-ir="vivo">${esq} turno${esq>1?"s":""} não encerrado${esq>1?"s":""}</button>`);
  if(pend)a.push(`<button class="i" data-ir="cad">${pend} cadastro${pend>1?"s":""} pendente${pend>1?"s":""}</button>`);
@@ -415,7 +418,7 @@ $("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-en
   if(T[id]){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id];renderVtrs()}   // some da tela na hora, sem esperar o retorno do Firebase
   db.collection("eventos").add({tipo:"turno_fim",turnoId:id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula||"",viatura:d.viatura||"",setor:d.setor||"",t:Date.now(),data:hoje(),automatico:true,...(teste?{teste:true}:{})}).catch(()=>{})}catch(err){b.textContent="Erro: sem permissão";b.disabled=false;b.dataset.ok=""}});
 $("#vtrs").onclick=e=>{const c=e.target.closest(".vt");if(!c)return;const t=T[c.dataset.id];if(t&&t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t&&t.pts.length)map.fitBounds(t.line.getBounds())};
-const TXT={base_sem_resposta:"está na base sem informar o motivo",base_entrada:"chegou na base",base_motivo:"informou o motivo na base",base_saida:"saiu da base",guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
+const TXT={parada_sem_po:"está parada há mais de 30 min fora de PO",parada_fim:"saiu do local onde estava parada",base_sem_resposta:"está na base sem informar o motivo",base_entrada:"chegou na base",base_motivo:"informou o motivo na base",base_saida:"saiu da base",guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
 function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo)}`;
  if(e.po)x+=` <b>${esc(e.po)}</b> – ${esc(e.local||"")}`;
  if(e.missao)x+=` <span class="badge" style="background:var(--mis)">missão</span>`;
@@ -423,6 +426,8 @@ function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo
  if(e.tipo==="po_fim")x+=` (${hhmm(e.ini)}–${hhmm(e.t)}${e.abord?`, ${e.abord} abord.`:""})${e.obs?` • ${esc(e.obs)}`:""}`;
  if(e.tipo==="po_nao")x+=` • motivo: ${esc(e.motivo)}`;
  if(e.tipo==="po_inicio"&&e.distancia!=null&&!e.avulso)x+=` • a ${esc(e.distancia)} m do ponto`;
+ if(e.tipo==="parada_sem_po")x+=` (desde ${hhmm(e.desde)}${e.status?", status "+esc(e.status)+(e.local?" – "+esc(e.local):""):""})`;
+ if(e.tipo==="parada_fim")x+=` após <b>${esc(e.minutos)} min</b>${e.motivo?" ("+esc(e.motivo)+")":""}`;
  if(e.tipo==="base_motivo")x+=`: <b>${esc(e.motivo)}${e.texto?" – "+esc(e.texto):""}</b>`;
  if(e.tipo==="base_saida")x+=` após <b>${esc(e.minutos)} min</b> (${esc(e.motivo)}${e.texto?" – "+esc(e.texto):""})`;
  if(e.tipo==="status")x+=` <b>${esc(e.cod)} – ${esc(e.desc)}${e.local?" – "+esc(e.local):""}</b>${e.anterior?` <span class="mut">(estava em ${esc(e.anterior)} há ${esc(e.minutosAnterior)} min)</span>`:""}${e.obs?` • ${esc(e.obs)}`:""}`;
@@ -518,7 +523,8 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const MA=M.filter(m=>!m.cancelada),exec=by(fMis,e=>e.missao);
  let espT=0,okT=0;const misFal=[];for(const m of MA){const e=esperado(m),x=(exec[m.id]||[]).length;espT+=e;okT+=Math.min(e,x);if(x<e)misFal.push({m,x,e})}
  // status J
- const j2={},base={};
+ const j2={},base={},parad={};
+ for(const t of T){const L2=(t.paradas||[]).slice();if(t.paradaSemPo&&t.paradaSemPo.desde)L2.push({desde:t.paradaSemPo.desde,min:((t.fim||Date.now())-t.paradaSemPo.desde)/60000});for(const v of L2){const o=parad[t.viatura]=parad[t.viatura]||{n:0,min:0};o.n++;o.min+=+v.min||0}}
  for(const g of G){const h=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t),t=T.find(x=>x.id===g.turnoId),end=g.fim||(t&&t.fim)||Date.now();
   h.forEach((x,i)=>{if(x.cod!=="J2")return;const f=i<h.length-1?h[i+1].t:end,min=Math.max(0,(f-x.t)/60000),k=(x.local||x.obs||"sem local informado").trim();const o=j2[k]=j2[k]||{min:0,n:0,vtrs:new Set()};o.min+=min;o.n++;o.vtrs.add(g.vtr)})}
  for(const t of T){const L2=(t.baseVisitas||[]).slice();if(t.naBase&&t.naBase.ent)L2.push({ent:t.naBase.ent,min:((t.fim||Date.now())-t.naBase.ent)/60000,mot:t.naBase.mot||"sem resposta",txt:t.naBase.txt||""});
@@ -534,7 +540,7 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const linhas=T.slice().sort((a,b)=>a.inicio-b.inicio).map(t=>{const ev=E.filter(e=>e.turnoId===t.id),f=ev.filter(e=>e.tipo==="po_fim");const g=G.find(x=>x.turnoId===t.id)||{};
   return{t,g,s:f.filter(e=>!e.missao&&!e.avulso).length,mi:f.filter(e=>e.missao).length,av:f.filter(e=>e.avulso).length,nao:ev.filter(e=>e.tipo==="po_nao").length,ab:f.reduce((a,e)=>a+(+e.abord||0),0),gap:ev.filter(e=>e.tipo==="gps_gap").reduce((a,e)=>a+(+e.minutos||0),0)}});
  const heat=calorPatrulha(trilhas),topCel=Object.entries(heat).sort((a,b)=>b[1]-a[1]).slice(0,12);
- return{j2,base,heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+(+e.minutos||0),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
+ return{parad,j2,base,heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+(+e.minutos||0),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
 }
 /* onde direcionar: POs sem visita e locais de furto/roubo com pouca patrulha por perto */
 function estDirecionar(S,OCp,temTrj,muitos){
@@ -568,6 +574,7 @@ function htmlEst(S){
  ${S.temTrj?`<h3>Ruas mais patrulhadas</h3><div id="eRuas">${ruasHTML(S)}</div>`:""}
  <h3>Onde direcionar o patrulhamento</h3>${S.dir.length?`<p class="mut" style="margin:0 0 4px">Pontos numerados em roxo no mapa: POs pouco visitados e locais de furto e roubo com pouca patrulha por perto${S.nOc?"":" (nenhum furto ou roubo registrado no período)"}.</p>`+S.dir.map((d,i)=>`<div class="dir"><b class="k">${i+1}</b><span>${d.txt}</span></div>`).join(""):'<p class="mut">Nada a direcionar: os POs foram visitados e não há furtos ou roubos registrados sem patrulha por perto.</p>'}
  ${Object.keys(S.j2||{}).length?`<h3>Empenho em J2 por local</h3><table><thead><tr><th>Local</th><th>Vezes</th><th>Tempo</th><th>Viaturas</th></tr></thead><tbody>${Object.entries(S.j2).sort((a,b)=>b[1].min-a[1].min).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${fmtMin(o.min)}</td><td>${[...o.vtrs].map(v=>"VTR "+esc(v)).join(", ")}</td></tr>`).join("")}</tbody></table>`:""}
+ ${Object.keys(S.parad||{}).length?`<h3>Paradas fora de PO (mais de 30 min)</h3><table><thead><tr><th>Viatura</th><th>Paradas</th><th>Tempo parado</th></tr></thead><tbody>${Object.entries(S.parad).sort((a,b)=>b[1].min-a[1].min).map(([v,o])=>`<tr><td>VTR ${esc(v)}</td><td>${o.n}</td><td>${fmtMin(o.min)}</td></tr>`).join("")}</tbody></table>`:""}
  ${Object.keys(S.base||{}).length?`<h3>Tempo na base</h3><table><thead><tr><th>Viatura</th><th>Entradas</th><th>Tempo</th><th>Motivos</th></tr></thead><tbody>${Object.entries(S.base).sort((a,b)=>b[1].min-a[1].min).map(([v,o])=>`<tr><td>VTR ${esc(v)}</td><td>${o.n}</td><td>${fmtMin(o.min)}</td><td>${Object.entries(o.mot).map(([m,x])=>`${esc(m)} ${fmtMin(x)}`).join("; ")}</td></tr>`).join("")}</tbody></table>`:""}
  <h3>Onde merece atenção</h3>${att.length?att.map(([c,t])=>`<div class="att ${c}">${t}</div>`).join(""):'<p class="mut">Nenhum ponto de atenção no período.</p>'}
  <h3>POs por horário</h3><div class="hb">${hr.map(h=>`<i style="height:${Math.round(S.hora[h]/mx*100)}%;${h>=23||h<5?"background:#f97316":""}" title="${h}h: ${S.hora[h]} PO(s)"></i>`).join("")}</div><div class="hbl">${hr.map(h=>`<span>${h%3===0?h:""}</span>`).join("")}</div><p class="mut" style="margin:2px 0">Em laranja, a faixa prioritária da OS 135 (23h às 05h).</p>
@@ -848,7 +855,7 @@ $("#t-cad").onchange=async e=>{const s=e.target.closest("[data-u]");if(!s)return
 
 /* ---- roteiros do dia (Supervisão) – coleção "roteiros", um documento por data|turno|opção; pontos novos em "pontos" ---- */
 const rotLayer=L.layerGroup().addTo(map);
-let RIT=[],rDirty=false,rDiaSub=null,rDiaData="",RDIA={},PONTOS=[],ptSub=null,rPicking=false,rPickPos=null,rPickMk=null;
+let RPA=[],RIT=[],rDirty=false,rDiaSub=null,rDiaData="",RDIA={},PONTOS=[],ptSub=null,rPicking=false,rPickPos=null,rPickMk=null;
 const rSet=()=>$("#rOp").value.startsWith("Setor ")?"":$("#rSetor").value;
 const rId=()=>`${$("#rData").value}|${$("#rTurno").value}|${$("#rOp").value}`+(rSet()?"|"+rSet():"");
 function rSetorUI(){const s=$("#rOp").value.startsWith("Setor ");$("#rSetor").disabled=s;if(s)$("#rSetor").value=""}
@@ -861,13 +868,18 @@ function abrirRot(){
 function ouvirRotDia(){const d=$("#rData").value||hoje();if(d===rDiaData&&rDiaSub){carregaRot();return}rDiaData=d;rDiaSub&&rDiaSub();
  rDiaSub=db.collection("roteiros").where("data","==",d).onSnapshot(s=>{RDIA={};s.docs.forEach(x=>RDIA[x.id]={id:x.id,...x.data()});carregaRot()},e=>{$("#rStatus").innerHTML=`<span class="err">Sem acesso aos roteiros (${esc(e.code||e.message)}). Publique as regras novas do firestore.rules.</span>`})}
 function carregaRot(forcar){
- const doc=RDIA[rId()];if(!rDirty||forcar){RIT=doc?JSON.parse(JSON.stringify(doc.itens||[])):[];rDirty=false}
+ const doc=RDIA[rId()];if(!rDirty||forcar){RIT=doc?JSON.parse(JSON.stringify(doc.itens||[])):[];RPA=doc?JSON.parse(JSON.stringify(doc.pausas||[])):[];rDirty=false}
  const porOp={};Object.values(RDIA).forEach(r=>{(porOp[r.opcao]=porOp[r.opcao]||[]).push(r)});
- $("#rDia").innerHTML=`<span class="mut">Roteiros de ${dataBR($("#rData").value)}:</span> `+(Object.keys(porOp).length?ROT_OPCOES.filter(o=>porOp[o]).map(o=>porOp[o].map(r=>`<button class="chip${r.id===rId()?" on":""}" data-rid="${esc(r.id)}">${esc(o)}${r.setor?" – "+esc(r.setor):""} · ${esc(r.turno)} · ${(r.itens||[]).length}</button>`).join("")).join(""):'<span class="mut">nenhum publicado.</span>');
+ $("#rDia").innerHTML=`<span class="mut">Roteiros de ${dataBR($("#rData").value)}:</span> `+(Object.keys(porOp).length?ROT_OPCOES.filter(o=>porOp[o]).map(o=>porOp[o].map(r=>`<button class="chip${r.id===rId()?" on":""}" data-rid="${esc(r.id)}">${esc(o)}${r.setor?" – "+esc(r.setor):""} · ${esc(r.turno)} · ${(r.itens||[]).length}${(r.pausas||[]).length?" · "+r.pausas.length+" pausa(s)":""}</button>`).join("")).join(""):'<span class="mut">nenhum publicado.</span>');
  $("#rStatus").innerHTML=(rDirty?'<b style="color:var(--gold)">Alterações não publicadas.</b> ':"")+(doc?`Publicado por ${esc(doc.autor||"")} em ${new Date(doc.atualizadoEm||0).toLocaleString("pt-BR")}.`:"Ainda não publicado para esta data, turno, opção e setor.");
  renderRit();
 }
-function renderRit(){
+const COD_PAUSA=()=>[...new Set(Object.keys(JST).filter(k=>!["J1","J2","NB"].includes(k)).concat(["J12"]))];
+function renderPausas(){$("#rPausas").innerHTML=RPA.length?RPA.map((p,i)=>`<div class="rit" style="grid-template-columns:1fr 90px 80px 30px"><select data-pi="${i}" data-pf="cod">${COD_PAUSA().map(k=>`<option value="${k}"${k===p.cod?" selected":""}>${k}${JST[k]?" – "+esc(JST[k][0]):""}</option>`).join("")}</select><input data-pi="${i}" data-pf="ini" type="time" value="${esc(p.ini||"")}" title="Início"><input data-pi="${i}" data-pf="dur" type="number" min="5" value="${esc(p.dur||"")}" placeholder="min" title="Duração (min)"><button class="no" data-prm="${i}" title="Tirar">✕</button></div>`).join(""):'<p class="mut">Nenhuma pausa definida.</p>'}
+$("#rAddPausa").onclick=()=>{RPA.push({cod:"J4",ini:"",dur:(JST.J4||[])[2]||60});rDirty=true;renderPausas()};
+$("#rPausas").oninput=e=>{const x=e.target.closest("[data-pi]");if(!x)return;const p=RPA[+x.dataset.pi];p[x.dataset.pf]=x.dataset.pf==="dur"?(x.value?+x.value:""):x.value;if(x.dataset.pf==="cod"&&JST[x.value]&&JST[x.value][2])p.dur=JST[x.value][2];rDirty=true;if(x.dataset.pf==="cod")renderPausas();$("#rStatus").innerHTML='<b style="color:var(--gold)">Alterações não publicadas.</b>'};
+$("#rPausas").onclick=e=>{const r=e.target.closest("[data-prm]");if(!r)return;RPA.splice(+r.dataset.prm,1);rDirty=true;renderPausas()};
+function renderRit(){renderPausas();
  $("#rItens").innerHTML=RIT.length?RIT.map((it,i)=>`<div class="rit"><b class="rnum">${i+1}</b><span><b>${esc(it.cod)}</b> – ${esc(it.nome)} <span class="mut">(${esc(it.tipo||"PO")})</span><br><input data-ri="${i}" data-f="obs" value="${esc(it.obs||"")}" placeholder="orientação para a guarnição"></span><input data-ri="${i}" data-f="ini" type="time" value="${esc(it.ini||"")}" title="Horário previsto (opcional)"><input data-ri="${i}" data-f="dur" type="number" min="0" value="${esc(it.dur||"")}" placeholder="min" title="Permanência (min)"><button data-up="${i}" title="Subir">▲</button><button data-dn="${i}" title="Descer">▼</button><button class="no" data-rm="${i}" title="Tirar do roteiro">✕</button></div>`).join("")+'<p class="mut">Horário previsto e permanência são opcionais; com horário, o Painel do supervisor aponta o ponto atrasado.</p>':'<p class="mut">Nenhum ponto no roteiro. Adicione abaixo.</p>';
  rotLayer.clearLayers();const b=[];
  RIT.forEach((it,i)=>{if(it.lat==null)return;b.push([it.lat,it.lon]);L.marker([it.lat,it.lon],{icon:L.divIcon({className:"",html:`<span class="rnum">${i+1}</span>`,iconSize:[22,22],iconAnchor:[11,11]})}).bindTooltip(`${i+1}. ${esc(it.cod)} – ${esc(it.nome)}`).addTo(rotLayer)});
@@ -892,11 +904,11 @@ $("#rBuscaB").onclick=async()=>{const q=$("#rBusca").value.trim();if(!q)return;$
 $("#rNovoPt").onclick=async()=>{const nome=$("#rNome").value.trim();if(!nome||!rPickPos){$("#rErr").textContent="Informe o nome e marque a posição no mapa.";return}
  try{const ref=await db.collection("pontos").add({nome,tipo:$("#rTipo").value,lat:rPickPos[0],lon:rPickPos[1],ativo:true,criadoPor:ME.nome,criadoEm:Date.now()});
   addItem({cod:proxCod($("#rOp").value),nome,lat:rPickPos[0],lon:rPickPos[1],tipo:$("#rTipo").value,ponto:ref.id,ini:"",dur:"",obs:""});$("#rNome").value="";rPickPos=null;$("#rPos").textContent="Nenhuma posição marcada."}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
-$("#rSalvar").onclick=async()=>{if(!RIT.length){$("#rErr").textContent="O roteiro está vazio. Para tirar um roteiro publicado, use Excluir roteiro.";return}
+$("#rSalvar").onclick=async()=>{if(RPA.some(p=>!p.ini)){$("#rErr").textContent="Informe o horário de início de todas as pausas (ou tire as que não tiverem horário).";return}if(!RIT.length&&!RPA.length){$("#rErr").textContent="O roteiro está vazio. Para tirar um roteiro publicado, use Excluir roteiro.";return}
  const b=$("#rSalvar");b.disabled=true;
- try{await db.collection("roteiros").doc(rId()).set({data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),itens:RIT,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado. As guarnições desta opção recebem os pontos na hora.</span>'}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
+ try{await db.collection("roteiros").doc(rId()).set({data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),itens:RIT,pausas:RPA,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado. As guarnições desta opção recebem os pontos na hora.</span>'}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
  b.disabled=false};
-$("#rCopiar").onclick=async()=>{const d=$("#rCopiaData").value;if(!d)return;try{const x=await db.collection("roteiros").doc(`${d}|${$("#rTurno").value}|${$("#rOp").value}`+(rSet()?"|"+rSet():"")).get();if(!x.exists){$("#rErr").textContent=`Não há roteiro de ${$("#rOp").value}${rSet()?" – "+rSet():""} (${$("#rTurno").value}) em ${dataBR(d)}.`;return}RIT=JSON.parse(JSON.stringify(x.data().itens||[]));rDirty=true;$("#rErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>';carregaRot()}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
+$("#rCopiar").onclick=async()=>{const d=$("#rCopiaData").value;if(!d)return;try{const x=await db.collection("roteiros").doc(`${d}|${$("#rTurno").value}|${$("#rOp").value}`+(rSet()?"|"+rSet():"")).get();if(!x.exists){$("#rErr").textContent=`Não há roteiro de ${$("#rOp").value}${rSet()?" – "+rSet():""} (${$("#rTurno").value}) em ${dataBR(d)}.`;return}RIT=JSON.parse(JSON.stringify(x.data().itens||[]));RPA=JSON.parse(JSON.stringify(x.data().pausas||[]));rDirty=true;$("#rErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>';carregaRot()}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rExcluir").onclick=async()=>{const b=$("#rExcluir");if(!RDIA[rId()]){RIT=[];rDirty=false;carregaRot();return}if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar exclusão?";setTimeout(()=>{b.dataset.ok="";b.textContent="Excluir roteiro"},4000);return}
  try{await db.collection("roteiros").doc(rId()).delete();rDirty=false}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}b.dataset.ok="";b.textContent="Excluir roteiro"};
 
@@ -917,10 +929,15 @@ function supInfo(id){
  const g=STB[id],si=g?stInfo(g):null;
  if(d.naBase)agora=`Na base desde ${hhmm(d.naBase.ent)} (${Math.floor((Date.now()-d.naBase.ent)/60000)} min) – ${d.naBase.mot?d.naBase.mot+(d.naBase.txt?": "+d.naBase.txt:""):d.naBase.semResposta?"NÃO RESPONDEU aos avisos":"motivo não informado"}`+(agora?" • "+agora:"");
  else if(si&&si.cod==="J2"&&g.statusLocal&&!agora)agora=`J2 – ${g.statusLocal} há ${si.min} min`;
+ if(d.paradaSemPo&&!d.naBase&&!runK)agora=`Parada fora de PO há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min`+(si?` (${si.cod}${si.cod==="J2"&&g.statusLocal?" – "+g.statusLocal:""})`:"");
+ const pz=(d.rot&&d.rot.pausas)||[],H=(g&&g.stHist)||[];
+ for(const pp of pz){const feita=H.some(x=>x.cod===pp.cod&&x.t>=d.inicio&&Math.abs(((new Date(x.t).getHours()*60+new Date(x.t).getMinutes())-minutos(pp.ini)+1440+720)%1440-720)<=90);if(!feita&&passou(pp.ini,d.inicio))atr.push({t:`Pausa ${pp.cod} prevista às ${pp.ini} não iniciada`,h:pp.ini})}
+ if(si&&pz.some(pp=>pp.cod===si.cod)){const ok=pz.some(pp=>{if(pp.cod!==si.cod)return false;const a=minutos(pp.ini),x=new Date(si.desde),m=x.getHours()*60+x.getMinutes();return Math.abs(((m-a+1440+720)%1440)-720)<=TOL+15});if(!ok)atr.push({t:`${si.cod} fora do horário previsto (${pz.filter(pp=>pp.cod===si.cod).map(pp=>pp.ini).join(", ")})`,h:""})}
  const prox=meta.filter(p=>!P[p.c]?.status).sort((a,b)=>(a.ini?minutos(a.ini):9999)-(b.ini?minutos(b.ini):9999))[0];
+ if(d.paradaSemPo)atr.unshift({t:`Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})`,h:""});
  if(d.naBase&&d.naBase.semResposta)atr.unshift({t:`Na base sem informar o motivo (desde ${hhmm(d.naBase.ent)})`,h:""});
  const tot=meta.length+mE,feito=ok.length+mF;
- return{d,s,ok,nao,atr,agora,si,prox,tot,feito,mis,stale:Date.now()-(d.lastSeen||0)>STALE}}
+ return{pz,d,s,ok,nao,atr,agora,si,prox,tot,feito,mis,stale:Date.now()-(d.lastSeen||0)>STALE}}
 function renderSup(){
  if(!ME)return;const ids=Object.keys(T).filter(id=>Date.now()-(T[id].d.lastSeen||T[id].d.inicio||0)<=12*3600000);
  const L2=ids.map(id=>({id,...supInfo(id)})).sort((a,b)=>b.atr.length-a.atr.length||(a.tot?a.feito/a.tot:1)-(b.tot?b.feito/b.tot:1));
@@ -934,6 +951,7 @@ function renderSup(){
   <p class="lin">${esc((x.d.guarnicao||{}).tipo||"")} • ${esc(setorTxt(x.d.guarnicao||{}))} • Cmt ${esc((x.d.guarnicao||{}).comandante||x.d.comandante||"")} • desde ${hhmm(x.d.inicio)}</p>
   <p class="lin" style="color:var(--ink)"><b>Agora:</b> ${x.agora?esc(x.agora):x.si?esc(x.si.cod+" – "+x.si.j[0])+(x.si.al?' <b style="color:#ff8a8d">(acima do limite)</b>':""):"patrulhando"}${x.prox?` • <b>Próximo:</b> ${esc(x.prox.c)} – ${esc(x.prox.n)}${x.prox.ini?" às "+esc(x.prox.ini):""}`:""}</p>
   ${x.tot?`<div class="pbar"><i style="width:${pc}%"></i></div><p class="lin">${x.feito}/${x.tot} cumpridos (${pc}%) • ${x.ok.length} ponto(s) do roteiro${x.mis.length?` • missões ${x.feito-x.ok.length}`:""}${x.nao.length?` • <span style="color:#ffb3b5">${x.nao.length} não realizado(s)</span>`:""}</p>`:'<p class="lin">Sem roteiro nem missões para esta guarnição.</p>'}
+  ${x.pz.length?`<p class="lin"><b>Pausas previstas:</b> ${x.pz.map(pp=>`${esc(pp.cod)} ${esc(pp.ini)}${pp.dur?" ("+esc(pp.dur)+" min)":""}`).join(" • ")}</p>`:""}
   ${x.atr.length?`<p class="lin" style="color:#ffb3b5"><b>Atrasado:</b> ${x.atr.map(a=>esc(a.t)+(a.h?" (previsto "+esc(a.h)+")":"")).join("; ")}</p>`:""}
   ${x.ok.length?`<p class="lin"><b style="color:#a9ecc6">Cumprido:</b> ${x.ok.map(p=>esc(p.c)+" "+hhmm((x.d.pos||{})[p.c].ini)).join(" • ")}</p>`:""}</div>`}).join(""):'<p class="mut">Nenhuma viatura em serviço.</p>';
 }
