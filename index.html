@@ -285,7 +285,7 @@ async function checkPerfil(user){
  ouvirBoletim();ouvirDocs();
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
-  if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
+  if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
  else if(S&&S.fim&&S.uid===U.uid){boot()}
  else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on")}
 }
@@ -328,7 +328,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-16a";
+const VERSAO_APP="2026-12-16b";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -636,7 +636,7 @@ function openPo(c){
  const p=pt(c);if(!p)return;const s=st(c);
  $("#poTit").textContent=p.lab+" – "+p.n;
  const d=lastFix?Math.round(dist(lastFix[0],lastFix[1],p.la,p.lo)):null;
- let sub=(d!=null?`Você está a ${d} m do ponto. `:"")+(S.fim?"Turno encerrado.":"");
+ let sub=(d!=null?`Você está a ${d} m do ponto. `:"")+(S.fim?"Serviço encerrado.":"");
  if(p.k==="mis")sub=`Missão ${p.m.ini}–${p.m.fim} • ${FREQ[p.m.freq]||""} • ${feitos(c)}/${esperado(p.m)} realizado(s). `+(p.m.obs?`Obs.: ${p.m.obs}. `:"")+sub;
  $("#poSub").textContent=sub;
  const dur=durMin(p),novo=p.k==="mis"?"Novo PO nesta missão":"Refazer este PO";
@@ -712,18 +712,39 @@ function renderRel(){
  $("#t-rel").innerHTML=`<pre id="relPre"></pre>
  <div class="row noprint"><button class="pri" id="rCopy">Copiar texto</button><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener"><button style="width:100%" class="ok">Enviar no WhatsApp</button></a></div>
  <div class="row noprint"><button id="rPrint">Imprimir / salvar PDF</button></div>
- <div class="row noprint">${S.fim?`<button class="no" id="rNovo">Sair e liberar o aparelho</button>`:`<button class="no" id="rEnd">Encerrar turno</button>`}</div>
- <p class="mut">${S.fim?"Turno encerrado e enviado à Central.":"Os dados são enviados à Central automaticamente durante o turno."}</p>`;
+ <div class="row noprint">${S.fim?`<button class="no" id="rNovo">Sair e liberar o aparelho</button>`:`<button class="no" id="rEnd">Encerrar serviço</button>`}</div>
+ <p class="mut">${S.fim?"Serviço encerrado e enviado à Central.":"Os dados são enviados à Central automaticamente durante o turno."}</p>`;
  $("#relPre").textContent=t;
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
- const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o turno? O GPS será desligado.",async()=>{
+ const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o serviço? O GPS será desligado.",async()=>{
   await encerrarTurno()});
  const n=$("#rNovo");if(n)n.onclick=()=>confirmar("Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
+}
+/* novo serviço sem sair do app: limpa o turno encerrado e abre o cadastro da guarnição */
+function novoServico(){
+ if(S&&!S.fim)return;
+ if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
+ try{localStorage.removeItem(KEY)}catch(_){}S=null;
+ try{trackLine.setLatLngs([]);poLayer.clearLayers()}catch(_){}
+ $("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();passoSet(1);$("#mSetup").classList.add("on");
+}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="bNovoServ")novoServico()});
+/* a Central pode encerrar o serviço: o app escuta o próprio turno e encerra aqui também */
+let meuTurnoSub=null;
+function ouvirMeuTurno(){
+ if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
+ if(!S||!S.turnoId||S.fim)return;const id=S.turnoId;
+ meuTurnoSub=db.collection("turnos").doc(id).onSnapshot(d=>{const x=d&&d.data&&d.data();
+  if(!x||x.status!=="encerrado"||!S||S.turnoId!==id||S.fim)return;
+  S.fim=x.fim||Date.now();S.encCentral=String(x.encerradoPor||"").replace(/ \(Central\)$/,"")||true;save();stopGps();
+  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
+  toast(`A Central encerrou o serviço da VTR ${S.viatura}.`);refresh();nav("home")},()=>{});
 }
 async function encerrarTurno(quando){
  await flush(true);S.fim=quando||Date.now();save();stopGps();evento("turno_fim",quando?{automatico:true}:{});
  if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});
+ if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
  syncTurno({status:"encerrado",fim:S.fim});refresh()}
 function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("on");$("#confNo").onclick=()=>$("#mConf").classList.remove("on");$("#confYes").onclick=()=>{$("#mConf").classList.remove("on");fn()}}
 
@@ -780,7 +801,7 @@ function renderHome(){
  $("#hTit").textContent=`VTR ${S.viatura}${g.tipo?" · "+g.tipo:""}`;
  $("#sub").textContent=`${g.setor?g.setor+" · ":""}${s.pos.length?"POs do "+s.nome.split(" (")[0]:"serviço geral"} · ${S.fim?"encerrado "+hhmm(S.fim):"desde "+hhmm(S.inicio)}`;
  $("#hChips").innerHTML=[g.comandante,g.motorista,...(g.patrulheiros||[])].filter(Boolean).map(n=>`<span class="chip">${esc(n)}</span>`).join("");
- if(S.fim){h.innerHTML=`<div class="card hero"><h2 style="margin:0;font-size:20px">Turno encerrado às ${hhmm(S.fim)}</h2><p class="mut" style="margin:4px 0 12px">Envie o relatório no grupo e libere o aparelho.</p><div class="row"><button class="pri" data-act="rel">Ver relatório</button></div></div>`;return}
+ if(S.fim){h.innerHTML=`<div class="card hero"><h2 style="margin:0;font-size:20px">Serviço encerrado às ${hhmm(S.fim)}</h2><p class="mut" style="margin:4px 0 12px">${S.encCentral?`Encerrado pela Central${S.encCentral!==true?" ("+esc(S.encCentral)+")":""}. `:""}Envie o relatório no grupo. Para o próximo serviço, toque em Iniciar serviço.</p><div class="row"><button class="pri" id="bNovoServ">Iniciar serviço</button><button data-act="rel">Ver relatório</button></div></div>`;return}
  const tot=s.pos.length,ok=s.pos.filter(p=>st(p[0]).status==="realizado").length;
  const mm=minhasMissoes(),misPend=mm.filter(m=>feitos("M_"+m.id)<esperado(m)).length;
  const misTot=mm.reduce((a,m)=>a+esperado(m),0),misOk=mm.reduce((a,m)=>a+Math.min(esperado(m),feitos("M_"+m.id)),0);
@@ -945,7 +966,7 @@ function boot(){
  S.extras=S.extras||{};
  const s=setor();
  $("#sub").textContent=`${s.nome} • VTR ${S.viatura}${s.pos.length?` • Roteiro ${S.roteiro}`:""}`;
- trackLine.setLatLngs(S.track.map(p=>[p[0],p[1]]));buildGrid();ouvirMissoes();refresh();
+ trackLine.setLatLngs(S.track.map(p=>[p[0],p[1]]));buildGrid();ouvirMissoes();ouvirMeuTurno();refresh();
  try{const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}catch(_){}   // o mapa pode estar oculto; ajusta ao abrir a aba Mapa
  nav("home");
 }
