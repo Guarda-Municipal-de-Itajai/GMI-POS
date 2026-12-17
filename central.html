@@ -874,7 +874,7 @@ function carregaRot(forcar){
  $("#rStatus").innerHTML=(rDirty?'<b style="color:var(--gold)">Alterações não publicadas.</b> ':"")+(doc?`Publicado por ${esc(doc.autor||"")} em ${new Date(doc.atualizadoEm||0).toLocaleString("pt-BR")}.`:"Ainda não publicado para esta data, turno, opção e setor.");
  renderRit();
 }
-const COD_PAUSA=()=>[...new Set(Object.keys(JST).filter(k=>!["J1","J2","NB"].includes(k)).concat(["J12"]))];
+const COD_PAUSA=()=>Object.keys(JST).filter(k=>!["J1","J2","J8","NB"].includes(k));   // J8 não se prevê
 function renderPausas(){$("#rPausas").innerHTML=RPA.length?RPA.map((p,i)=>`<div class="rit" style="grid-template-columns:1fr 90px 80px 30px"><select data-pi="${i}" data-pf="cod">${COD_PAUSA().map(k=>`<option value="${k}"${k===p.cod?" selected":""}>${k}${JST[k]?" – "+esc(JST[k][0]):""}</option>`).join("")}</select><input data-pi="${i}" data-pf="ini" type="time" value="${esc(p.ini||"")}" title="Início"><input data-pi="${i}" data-pf="dur" type="number" min="5" value="${esc(p.dur||"")}" placeholder="min" title="Duração (min)"><button class="no" data-prm="${i}" title="Tirar">✕</button></div>`).join(""):'<p class="mut">Nenhuma pausa definida.</p>'}
 $("#rAddPausa").onclick=()=>{RPA.push({cod:"J4",ini:"",dur:(JST.J4||[])[2]||60});rDirty=true;renderPausas()};
 $("#rPausas").oninput=e=>{const x=e.target.closest("[data-pi]");if(!x)return;const p=RPA[+x.dataset.pi];p[x.dataset.pf]=x.dataset.pf==="dur"?(x.value?+x.value:""):x.value;if(x.dataset.pf==="cod"&&JST[x.value]&&JST[x.value][2])p.dur=JST[x.value][2];rDirty=true;if(x.dataset.pf==="cod")renderPausas();$("#rStatus").innerHTML='<b style="color:var(--gold)">Alterações não publicadas.</b>'};
