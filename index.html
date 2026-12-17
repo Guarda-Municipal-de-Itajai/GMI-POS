@@ -98,7 +98,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       <div class="menu" id="euMenu">
         <button data-sub="alt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M16 4l3 3-3 3M19 7h-5"></path></svg>Alterar guarnição<span class="sub">setor, viatura ou integrantes</span></button>
         <button data-sub="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg>Boletim do dia<span class="sub" id="nBol"></span></button>
-        <button data-sub="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg>Relatório do turno<span class="sub">encerrar turno</span></button>
+        <button data-sub="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg>Relatório do serviço<span class="sub">encerrar serviço</span></button>
         <button data-sub="cob"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Cobertura do patrulhamento</button>
         <button data-sub="doc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path></svg>Normas e ordens de serviço</button>
         <button id="mSupEu" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Painel da supervisão<span class="sub">sem sair da sua guarnição</span></button>
@@ -380,7 +380,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-16m";
+const VERSAO_APP="2026-12-16n";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -752,7 +752,7 @@ function renderCob(){
 }
 function relText(){
  const s=setor(),L=[];
- L.push(s.pos.length?"RELATÓRIO DE SERVIÇO – OS 135/2026 – DO "+s.nome:"RELATÓRIO DE SERVIÇO – "+s.nome,`Data: ${new Date(S.inicio).toLocaleDateString("pt-BR")}  Turno: ${hhmm(S.inicio)} às ${S.fim?hhmm(S.fim):"em andamento"}`,
+ L.push("RELATÓRIO DE SERVIÇO – "+s.nome,`Data: ${new Date(S.inicio).toLocaleDateString("pt-BR")}  Turno: ${hhmm(S.inicio)} às ${S.fim?hhmm(S.fim):"em andamento"}`,
   `VTR: ${S.viatura}${s.pos.length?`  Roteiro: ${S.roteiro}  PO inicial: ${S.poInicial}`:""}`,`Comandante: ${U.nome} (${U.matricula})`,S.gu?`Guarnição ${S.gu.tipo} – ${setorTxt(S.gu)}: ${[S.gu.motorista&&"Mot. "+S.gu.motorista,S.gu.comandante&&"Cmt. "+S.gu.comandante,...(S.gu.patrulheiros||[]).map(p=>"Patr. "+p)].filter(Boolean).join("; ")}`:`Demais GMs: ${(S.gms||"-").replace(/\n/g,"; ")}`,"");
  let ok=0,no=0,ab=0;
  for(const[c,n]of s.pos){const x=st(c);
@@ -833,7 +833,7 @@ $("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]")
 $("#euBack").onclick=()=>nav("eu");
 $("#bFicha2").onclick=()=>$("#bFicha").onclick();
 $("#bCentral").onclick=()=>{location.href="central.html"};
-$("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o turno antes de sair: Eu › Relatório do turno.");return}confirmar("Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
+$("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o serviço antes de sair: Eu › Relatório do serviço.");return}confirmar("Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
 
 /* ---------- diagnóstico do GPS (para testar o app Android) ---------- */
 function renderDiag(){
@@ -902,7 +902,7 @@ function renderHome(){
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
    <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
    ${GMI.pode(U,"central")?'<button class="tile" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
-   <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do turno<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
+   <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do serviço<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
   </div>`;
 }
 $("#v-home").addEventListener("click",e=>{const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
