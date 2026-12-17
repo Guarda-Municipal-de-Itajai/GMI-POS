@@ -79,7 +79,14 @@ h3{margin:12px 0 4px;font-size:15px}
 .lay{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}.lay label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px}.lay input{width:18px;height:18px}
 .dir{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.dir b.k{background:#a855f7;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12.5px}
 .dnum{background:#a855f7;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font:800 12px system-ui}
-.jb{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.jb button{min-height:30px;padding:3px 8px;font-size:12.5px}
+.jb{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.rit{display:grid;grid-template-columns:26px 1fr 78px 62px 30px 30px 30px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rit input{padding:5px;font-size:13px}.rit button{min-height:30px;padding:2px;font-size:13px}
+.rnum{background:#a855f7;color:#fff;border:2px solid #fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font:800 11px system-ui}
+.chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:700;background:#22305a;color:#c8d2ee;margin:2px;cursor:pointer;border:0}.chip.on{background:var(--gold);color:#111}
+.sp{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;border-left-width:6px;cursor:pointer}.sp.at{border-left-color:var(--no)}.sp.ok{border-left-color:var(--ok)}
+.sp h4{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.sp .lin{font-size:13px;margin:4px 0 0;color:var(--mut)}
+.pbar{height:9px;border-radius:6px;background:#26304a;overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--ok)}.jb button{min-height:30px;padding:3px 8px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -92,9 +99,9 @@ h3{margin:12px 0 4px;font-size:15px}
 <div id="shell">
 <nav id="menu" class="tabs" aria-label="Menu da Central">
   <div class="gt">Operação agora</div>
-  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button>
+  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button>
   <div class="gt">Planejamento</div>
-  <button data-t="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h3"/></svg><span>Missões do dia</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
+  <button data-t="rot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiros do dia</span></button><button data-t="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h3"/></svg><span>Missões do dia</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
   <div class="gt">Pessoal</div>
   <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
   <div class="gt">Análise</div>
@@ -106,6 +113,24 @@ h3{margin:12px 0 4px;font-size:15px}
     <div id="alertas"></div>
     <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div><h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
     <section id="t-pos" hidden></section>
+    <section id="t-sup" hidden><div id="supResumo"></div><div id="supList"></div></section>
+    <section id="t-rot" hidden>
+      <p class="mut" style="margin-top:4px">Monte o roteiro de cada setor ou especializada para o dia e o turno. A guarnição que escolher a opção recebe os pontos na hora, inclusive se o roteiro for alterado durante o serviço; com duas opções, os pontos somam. Pode deixar roteiros prontos para os próximos dias. Sem roteiro publicado, os setores 2, 3 e 4 usam os POs da OS 135.</p>
+      <div class="g3"><div><label for="rData">Data</label><input id="rData" type="date"></div><div><label for="rTurno">Turno</label><select id="rTurno"><option value="Dia todo">Dia todo</option><option value="Diurno">Diurno (06h–18h)</option><option value="Noturno">Noturno (18h–06h)</option></select></div><div><label for="rOp">Setor / especializada</label><select id="rOp"></select></div></div>
+      <div id="rDia" style="margin-top:8px"></div>
+      <p id="rStatus" class="mut"></p>
+      <div id="rItens"></div>
+      <div class="card"><h3 style="margin-top:0">Adicionar ponto ao roteiro</h3>
+        <div class="g2"><div><label for="rAddOs">PO da OS 135</label><select id="rAddOs"></select></div><div><label for="rAddPt">Ponto já cadastrado</label><select id="rAddPt"></select></div></div>
+        <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Cadastrar ponto novo (PO, ronda, visita…)</summary>
+          <div class="g2"><div><label for="rNome">Nome do ponto</label><input id="rNome" placeholder="Ex.: E.B. Pedro Paulo – portão principal"></div><div><label for="rTipo">Tipo</label><select id="rTipo"><option>PO</option><option>Ronda</option><option>Visita</option><option>Fiscalização</option></select></div></div>
+          <div class="acts" style="margin-top:6px"><button id="rPick" class="sm">Marcar no mapa</button><input id="rBusca" placeholder="ou buscar endereço em Itajaí" style="flex:1"><button id="rBuscaB" class="sm">Buscar</button></div>
+          <div id="rBuscaR"></div><p class="mut" id="rPos">Nenhuma posição marcada.</p>
+          <div class="acts"><button class="ok" id="rNovoPt">Cadastrar e adicionar</button></div></details>
+        <div class="err" id="rErr"></div>
+      </div>
+      <div class="acts"><button class="pri" id="rSalvar">Publicar roteiro</button><button id="rCopiar">Copiar de</button><input id="rCopiaData" type="date" style="width:auto"><button class="no" id="rExcluir">Excluir roteiro</button></div>
+    </section>
 
     <section id="t-st" hidden>
       <div class="acts" style="margin-top:0;align-items:center"><div id="stResumo" style="flex:1;display:flex;gap:6px;flex-wrap:wrap"></div><button class="sm" id="stFull">Tela cheia</button></div>
@@ -117,7 +142,7 @@ h3{margin:12px 0 4px;font-size:15px}
       <div class="card" id="gForm" hidden>
         <h3 style="margin-top:0" id="gFormTit">Cadastro de Guarnição</h3>
         <label for="gTipo">Guarnição</label><select id="gTipo"></select>
-        <div class="g2"><div><label for="gVtr">VTR</label><select id="gVtr"></select></div><div><label for="gSetor">Setor</label><select id="gSetor"></select></div></div>
+        <div class="g3"><div><label for="gVtr">VTR</label><select id="gVtr"></select></div><div><label for="gSetor">Setor</label><select id="gSetor"></select></div><div><label for="gSetor2">2º setor (opcional)</label><select id="gSetor2"></select></div></div>
         <div class="g2"><div><label for="gMot">Motorista</label><input id="gMot" list="gNomes" autocomplete="off"></div><div><label for="gCmd">Comandante</label><input id="gCmd" list="gNomes" autocomplete="off"></div></div>
         <div class="g2"><div><label for="gP1">Patrulheiro</label><input id="gP1" list="gNomes" autocomplete="off"></div><div><label for="gP2">Patrulheiro</label><input id="gP2" list="gNomes" autocomplete="off"></div></div>
         <datalist id="gNomes"></datalist>
@@ -134,7 +159,7 @@ h3{margin:12px 0 4px;font-size:15px}
       <div class="acts"><button class="pri" id="pNova">+ Nova missão</button><button id="pCopy">Copiar do dia anterior</button><button id="pPrint">Imprimir planilha</button><button id="pWa">Texto p/ WhatsApp</button></div>
       <div class="card" id="pForm" hidden>
         <h3 style="margin-top:0" id="pFormTit">Nova missão</h3>
-        <label for="mTit">Missão / tipo</label><input id="mTit" list="mTitList" placeholder="Ex.: PO Natal"><datalist id="mTitList"><option value="PO Natal"><option value="PO escolar"><option value="Evento"><option value="Apoio à fiscalização"><option value="Prevenção a furtos"><option value="Missão especial"><option value="Escolta"></datalist>
+        <label for="mTit">Missão / tipo</label><input id="mTit" list="mTitList" placeholder="Ex.: PO Natal"><datalist id="mTitList"><option value="Operação"><option value="PO Natal"><option value="PO escolar"><option value="Evento"><option value="Apoio à fiscalização"><option value="Prevenção a furtos"><option value="Missão especial"><option value="Escolta"></datalist>
         <label for="mLocal">Local (nome que aparecerá para a guarnição)</label><input id="mLocal" placeholder="Ex.: Praça Vidal Ramos – árvore de Natal">
         <label>Posição no mapa</label>
         <div class="acts" style="margin-top:0"><button id="mPick" class="sm">Marcar no mapa</button><select id="mPto" style="flex:1"><option value="">ou escolher ponto cadastrado…</option></select></div>
@@ -144,7 +169,7 @@ h3{margin:12px 0 4px;font-size:15px}
         <div class="g3"><div><label for="mIni">Início</label><input id="mIni" type="time" value="18:00"></div><div><label for="mFim">Fim</label><input id="mFim" type="time" value="22:00"></div><div><label for="mDur">Duração do PO (min)</label><input id="mDur" type="number" min="5" value="15"></div></div>
         <label for="mFreq">Frequência</label><select id="mFreq"><option value="unico">1 PO no período</option><option value="hora">1 PO por hora</option><option value="fixo">PO fixo (permanência no local)</option></select>
         <div class="g2"><div><label for="mVtr">Viatura (vazio = qualquer guarnição)</label><input id="mVtr" inputmode="numeric" placeholder="Ex.: 6135"></div>
-        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option><option value="centro">Centro (Setor 2)</option><option value="saovicente">São Vicente (Setor 3)</option><option value="cordeiros">Cordeiros (Setor 4)</option><option value="livre">Serviço geral</option></select></div></div>
+        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option></select></div></div>
         <label for="mObs">Observações para a guarnição</label><textarea id="mObs" rows="2"></textarea>
         <label for="mAte">Repetir diariamente até (opcional)</label><input id="mAte" type="date">
         <div class="err" id="mErr"></div>
@@ -244,7 +269,12 @@ const FB=GMI.iniciarFirebase();
 if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
 const {auth,db}=FB;
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
-const nomeSetor=k=>(SET[k]||{}).nome||(k?k:"Qualquer setor");
+const nomeSetor=k=>(SET[k]||{}).nome||(String(k).startsWith("rot:")?"Roteiro do dia":k?k:"Qualquer setor");
+const setorTxt=g=>[g&&g.setor,g&&g.setor2].filter(Boolean).join(" e ");
+const ROT_OPCOES=window.GMI_ROT_OPCOES||[],ROT_ABR=window.GMI_ROT_ABR||{};
+/* turnos com roteiro do dia guardam os pontos no próprio documento (rot); registra para o resto da Central usar */
+function regRot(d){if(d&&d.rot&&String(d.setor||"").startsWith("rot:"))SET[d.setor]={nome:d.rot.nome,pos:(d.rot.pos||[]).map(o=>[o.c,o.n,o.la,o.lo]),comp:(d.rot.comp||[]).map(o=>[o.c,o.n,o.la,o.lo]),meta:d.rot.pos||[]}}
+const setorAtivo=k=>!String(k).startsWith("rot:")||Object.values(T).some(t=>t.d.setor===k);
 function addDia(iso,n){const [y,m,d]=iso.split("-").map(Number);return hoje(new Date(y,m-1,d+n))}
 
 const map=L.map("map").setView([-26.900,-48.680],14);
@@ -271,16 +301,16 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","st","pos","gu","plan","os","gd","cp","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","gu","rot","plan","os","gd","cp","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
  histLayer.clearLayers();if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco()};
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol")loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot")abrirRot();if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
 function iniciar(){
  db.collection("turnos").where("status","==","ativo").onSnapshot(snap=>{
   const vivos=new Set();
-  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();
+  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();regRot(d);
    if(!T[doc.id]){T[doc.id]={d,pts:[],line:L.polyline([],{color:COR[d.setor]||"#fff",weight:4,opacity:.85}).addTo(liveLayer),mk:null};
     T[doc.id].unsub=doc.ref.collection("trilha").onSnapshot(s=>{const t=T[doc.id];if(!t)return;
      t.pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>t.pts.push([p.lat,p.lon,p.t])));t.pts.sort((a,b)=>a[2]-b[2]);
@@ -301,7 +331,8 @@ function iniciar(){
  $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer");if(window.GMI_CP)GMI_CP.iniciar({db,ME}); // composição da escala e "Montar pelo plantão" (composicao.js)
  $("#hData").onchange=loadHist;
  $("#mPto").innerHTML='<option value="">ou escolher ponto cadastrado…</option>'+Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${p[0]}">${p[0]} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("");
- ouvirPlan();ouvirOco();
+ $("#mSet").innerHTML='<option value="">Qualquer setor</option>'+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")+'<option value="livre">Serviço geral</option>';
+ ouvirPlan();ouvirOco();ouvirMisHoje();setInterval(()=>{if(tab==="sup")renderSup()},30000);
 }
 function ago(t){if(!t)return"—";const m=Math.floor((Date.now()-t)/60000);return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h ${m%60} min`}
 function renderVtrs(){
@@ -322,11 +353,11 @@ function renderVtrs(){
    else T[id].mk.setLatLng(ll)}
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
-   ${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: verifique bateria (Sem restrições) e internet."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(d.guarnicao.setor)} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
+   ${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: verifique bateria (Sem restrições) e internet."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.naBase?`<p style="color:#fcd34d">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
    ${s.pos.length?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b></p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
- renderAlertas();
+ renderAlertas();renderSup();
  const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
 }
 /* ---- alertas no topo (todas as telas), contadores do menu e busca rápida ---- */
@@ -377,7 +408,7 @@ $("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-en
   if(T[id]){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id];renderVtrs()}   // some da tela na hora, sem esperar o retorno do Firebase
   db.collection("eventos").add({tipo:"turno_fim",turnoId:id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula||"",viatura:d.viatura||"",setor:d.setor||"",t:Date.now(),data:hoje(),automatico:true,...(teste?{teste:true}:{})}).catch(()=>{})}catch(err){b.textContent="Erro: sem permissão";b.disabled=false;b.dataset.ok=""}});
 $("#vtrs").onclick=e=>{const c=e.target.closest(".vt");if(!c)return;const t=T[c.dataset.id];if(t&&t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t&&t.pts.length)map.fitBounds(t.line.getBounds())};
-const TXT={guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
+const TXT={base_entrada:"chegou na base",base_motivo:"informou o motivo na base",base_saida:"saiu da base",guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
 function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo)}`;
  if(e.po)x+=` <b>${esc(e.po)}</b> – ${esc(e.local||"")}`;
  if(e.missao)x+=` <span class="badge" style="background:var(--mis)">missão</span>`;
@@ -385,7 +416,9 @@ function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo
  if(e.tipo==="po_fim")x+=` (${hhmm(e.ini)}–${hhmm(e.t)}${e.abord?`, ${e.abord} abord.`:""})${e.obs?` • ${esc(e.obs)}`:""}`;
  if(e.tipo==="po_nao")x+=` • motivo: ${esc(e.motivo)}`;
  if(e.tipo==="po_inicio"&&e.distancia!=null&&!e.avulso)x+=` • a ${esc(e.distancia)} m do ponto`;
- if(e.tipo==="status")x+=` <b>${esc(e.cod)} – ${esc(e.desc)}</b>${e.anterior?` <span class="mut">(estava em ${esc(e.anterior)} há ${esc(e.minutosAnterior)} min)</span>`:""}${e.obs?` • ${esc(e.obs)}`:""}`;
+ if(e.tipo==="base_motivo")x+=`: <b>${esc(e.motivo)}${e.texto?" – "+esc(e.texto):""}</b>`;
+ if(e.tipo==="base_saida")x+=` após <b>${esc(e.minutos)} min</b> (${esc(e.motivo)}${e.texto?" – "+esc(e.texto):""})`;
+ if(e.tipo==="status")x+=` <b>${esc(e.cod)} – ${esc(e.desc)}${e.local?" – "+esc(e.local):""}</b>${e.anterior?` <span class="mut">(estava em ${esc(e.anterior)} há ${esc(e.minutosAnterior)} min)</span>`:""}${e.obs?` • ${esc(e.obs)}`:""}`;
  if(e.tipo==="guarnicao_alterada")x+=`: <b>${(e.mudancas||[]).map(esc).join("; ")}</b>${e.motivo?` <span class="mut">(${esc(e.motivo)})</span>`:""}`;
  if(e.tipo==="gps_gap")x+=` das ${hhmm(e.de)} às ${hhmm(e.ate)} (${esc(e.minutos)} min)`;
  return`<div class="ev ${esc(e.tipo)}"><time>${hhmm(e.t)}</time><span>${x}<br><span class="mut">${esc(e.nome)} • ${esc(nomeSetor(e.setor))}</span></span></div>`}
@@ -395,11 +428,11 @@ function drawAv(){avLayer.clearLayers();for(const id in T){const d=T[id].d;for(c
 
 /* ---- POs ---- */
 function statusSetor(setor){const r={},pr={realizado:3,andamento:2,nao:1,pendente:0};for(const id in T){const d=T[id].d;if(d.setor!==setor)continue;for(const[c,v]of Object.entries(d.pos||{})){const o=r[c];if(!o||pr[v.status]>pr[o.status])r[c]={...v,vtr:d.viatura}}}return r}
-function drawPOs(){poLayer.clearLayers();for(const [k,s] of Object.entries(SET)){const st=statusSetor(k);for(const [c,n,la,lo] of s.pos.concat(s.comp)){const v=(st[c]||{}).status||"pendente";
+function drawPOs(){poLayer.clearLayers();for(const [k,s] of Object.entries(SET)){if(!setorAtivo(k))continue;const st=statusSetor(k);for(const [c,n,la,lo] of s.pos.concat(s.comp)){const v=(st[c]||{}).status||"pendente";
  const col={realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[v]||(c[0]==="X"?"#ffffff":"#556");
  L.circleMarker([la,lo],{radius:c[0]==="X"?5:7,color:COR[k],weight:2,fillColor:col,fillOpacity:1}).bindTooltip(`${c} – ${esc(n)} • ${v}`).addTo(poLayer)}}}
 function renderPOs(){
- $("#t-pos").innerHTML=Object.entries(SET).filter(([,s])=>s.pos.length).map(([k,s])=>{const st=statusSetor(k);
+ $("#t-pos").innerHTML=Object.entries(SET).filter(([k,s])=>s.pos.length&&setorAtivo(k)).map(([k,s])=>{const st=statusSetor(k);
   return`<h3><span class="badge" style="background:${COR[k]};color:#111">${esc(s.nome)}</span></h3>
   <div class="grid">${s.pos.map(([c,n])=>{const v=st[c]||{status:"pendente"};return`<div class="cell ${v.status}" title="${esc(n)}">${c}<small>${v.status==="realizado"?hhmm(v.ini):v.status==="andamento"?"em PO":v.status==="nao"?"não":"—"}</small></div>`}).join("")}</div>`}).join("")+
  '<p class="mut">Verde: realizado • Azul: em andamento • Vermelho: não realizado • Cinza: sem registro (viaturas em serviço agora). Missões: aba Planejamento.</p>';
@@ -447,7 +480,7 @@ $("#eGo").onclick=async()=>{
  try{
   const q=(col,d)=>db.collection(col).where("data","==",d).get().then(s=>s.docs.map(x=>({id:x.id,...x.data()})));
   const R=await Promise.all(dias.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
-  let T=[],E=[],M=[],G=[];R.forEach(([t,e,m,g])=>{T.push(...t);E.push(...e);M.push(...m);G.push(...g)});
+  let T=[],E=[],M=[],G=[];R.forEach(([t,e,m,g])=>{T.push(...t);E.push(...e);M.push(...m);G.push(...g)});T.forEach(regRot);
   {const tst=new Set(T.filter(t=>t.teste).map(t=>t.id));T=T.filter(t=>!t.teste);E=E.filter(e=>!e.teste&&!tst.has(e.turnoId));G=G.filter(g=>!g.teste&&!tst.has(g.id)&&!tst.has(g.turnoId))}   // turnos encerrados como teste ficam fora das estatísticas
   const tf=$("#eTurno").value,hIni=t=>new Date(t.inicio).getHours();
   if(tf)T=T.filter(t=>tf==="d"?(hIni(t)>=6&&hIni(t)<18):(hIni(t)>=18||hIni(t)<6));
@@ -478,6 +511,11 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const MA=M.filter(m=>!m.cancelada),exec=by(fMis,e=>e.missao);
  let espT=0,okT=0;const misFal=[];for(const m of MA){const e=esperado(m),x=(exec[m.id]||[]).length;espT+=e;okT+=Math.min(e,x);if(x<e)misFal.push({m,x,e})}
  // status J
+ const j2={},base={};
+ for(const g of G){const h=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t),t=T.find(x=>x.id===g.turnoId),end=g.fim||(t&&t.fim)||Date.now();
+  h.forEach((x,i)=>{if(x.cod!=="J2")return;const f=i<h.length-1?h[i+1].t:end,min=Math.max(0,(f-x.t)/60000),k=(x.local||x.obs||"sem local informado").trim();const o=j2[k]=j2[k]||{min:0,n:0,vtrs:new Set()};o.min+=min;o.n++;o.vtrs.add(g.vtr)})}
+ for(const t of T){const L2=(t.baseVisitas||[]).slice();if(t.naBase&&t.naBase.ent)L2.push({ent:t.naBase.ent,min:((t.fim||Date.now())-t.naBase.ent)/60000,mot:t.naBase.mot||"sem resposta",txt:t.naBase.txt||""});
+  for(const v of L2){const o=base[t.viatura]=base[t.viatura]||{min:0,n:0,mot:{}};o.min+=+v.min||0;o.n++;const m=v.mot==="Outro"?(v.txt||"Outro"):v.mot;o.mot[m]=(o.mot[m]||0)+(+v.min||0)}}
  const jt={},pausas=[];for(const g of G){const h=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t);if(!h.length)continue;const t=T.find(x=>x.id===g.turnoId);const end=g.fim||(t&&t.fim)||Math.min(Date.now(),h[h.length-1].t+12*3600000);
   h.forEach((x,i)=>{const f=i<h.length-1?h[i+1].t:end,min=Math.max(0,(f-x.t)/60000);jt[x.cod]=(jt[x.cod]||0)+min;const lim=(JST[x.cod]||[])[2];if(lim&&min>lim)pausas.push({vtr:g.vtr,cod:x.cod,min,t:x.t,data:g.data})})}
  // horas
@@ -489,7 +527,7 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const linhas=T.slice().sort((a,b)=>a.inicio-b.inicio).map(t=>{const ev=E.filter(e=>e.turnoId===t.id),f=ev.filter(e=>e.tipo==="po_fim");const g=G.find(x=>x.turnoId===t.id)||{};
   return{t,g,s:f.filter(e=>!e.missao&&!e.avulso).length,mi:f.filter(e=>e.missao).length,av:f.filter(e=>e.avulso).length,nao:ev.filter(e=>e.tipo==="po_nao").length,ab:f.reduce((a,e)=>a+(+e.abord||0),0),gap:ev.filter(e=>e.tipo==="gps_gap").reduce((a,e)=>a+(+e.minutos||0),0)}});
  const heat=calorPatrulha(trilhas),topCel=Object.entries(heat).sort((a,b)=>b[1]-a[1]).slice(0,12);
- return{heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+(+e.minutos||0),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
+ return{j2,base,heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+(+e.minutos||0),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
 }
 /* onde direcionar: POs sem visita e locais de furto/roubo com pouca patrulha por perto */
 function estDirecionar(S,OCp,temTrj,muitos){
@@ -522,6 +560,8 @@ function htmlEst(S){
  <h3>Mapa de calor do patrulhamento</h3>${S.temTrj?legenda("pat","pouco","muito patrulhado")+'<p class="mut" style="margin:0">Cada quadra de ~130 m é colorida pelo tempo que as viaturas passaram ali. Onde não há cor, não houve patrulha no período.</p>':`<p class="mut">${S.muitos?"Período com mais de 150 turnos: reduza o período para ver o mapa de calor.":"Marque “carregar trajetos” e gere de novo para ver o mapa de calor."}</p>`}
  ${S.temTrj?`<h3>Ruas mais patrulhadas</h3><div id="eRuas">${ruasHTML(S)}</div>`:""}
  <h3>Onde direcionar o patrulhamento</h3>${S.dir.length?`<p class="mut" style="margin:0 0 4px">Pontos numerados em roxo no mapa: POs pouco visitados e locais de furto e roubo com pouca patrulha por perto${S.nOc?"":" (nenhum furto ou roubo registrado no período)"}.</p>`+S.dir.map((d,i)=>`<div class="dir"><b class="k">${i+1}</b><span>${d.txt}</span></div>`).join(""):'<p class="mut">Nada a direcionar: os POs foram visitados e não há furtos ou roubos registrados sem patrulha por perto.</p>'}
+ ${Object.keys(S.j2||{}).length?`<h3>Empenho em J2 por local</h3><table><thead><tr><th>Local</th><th>Vezes</th><th>Tempo</th><th>Viaturas</th></tr></thead><tbody>${Object.entries(S.j2).sort((a,b)=>b[1].min-a[1].min).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${fmtMin(o.min)}</td><td>${[...o.vtrs].map(v=>"VTR "+esc(v)).join(", ")}</td></tr>`).join("")}</tbody></table>`:""}
+ ${Object.keys(S.base||{}).length?`<h3>Tempo na base</h3><table><thead><tr><th>Viatura</th><th>Entradas</th><th>Tempo</th><th>Motivos</th></tr></thead><tbody>${Object.entries(S.base).sort((a,b)=>b[1].min-a[1].min).map(([v,o])=>`<tr><td>VTR ${esc(v)}</td><td>${o.n}</td><td>${fmtMin(o.min)}</td><td>${Object.entries(o.mot).map(([m,x])=>`${esc(m)} ${fmtMin(x)}`).join("; ")}</td></tr>`).join("")}</tbody></table>`:""}
  <h3>Onde merece atenção</h3>${att.length?att.map(([c,t])=>`<div class="att ${c}">${t}</div>`).join(""):'<p class="mut">Nenhum ponto de atenção no período.</p>'}
  <h3>POs por horário</h3><div class="hb">${hr.map(h=>`<i style="height:${Math.round(S.hora[h]/mx*100)}%;${h>=23||h<5?"background:#f97316":""}" title="${h}h: ${S.hora[h]} PO(s)"></i>`).join("")}</div><div class="hbl">${hr.map(h=>`<span>${h%3===0?h:""}</span>`).join("")}</div><p class="mut" style="margin:2px 0">Em laranja, a faixa prioritária da OS 135 (23h às 05h).</p>
  ${Object.keys(S.jt).length?`<h3>Tempo por status</h3><div class="kpi">${Object.entries(JST).map(([k,[n,cor]])=>`<div style="border-top:4px solid ${cor}"><b>${fmtMin(S.jt[k]||0)}</b><span>${k} – ${esc(n)}</span></div>`).join("")}</div>`:""}
@@ -561,8 +601,8 @@ function renderStatus(){
  if(tab!=="st")return;
  $("#stBoard").innerHTML=L.length?`<div class="stg">${L.map(g=>{const i=stInfo(g),h=(g.stHist||[]).slice(-4).reverse();
   return`<div class="stc${i.al?" al":""}" style="border-top-color:${i.j[1]}">
-   <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><div><b style="font-size:16px">${g.vtr==="Sem VTR"?"Sem viatura":"VTR "+esc(g.vtr)}</b><br><span class="mut">${esc(g.tipo)} • ${esc(g.setor)}</span></div><span class="cod" style="background:${i.j[1]}">${i.cod}</span></div>
-   <p style="margin:6px 0 0"><b>${esc(i.j[0])}</b> <span class="${i.al?"err":"mut"}" style="font-size:13px">há ${i.min} min${i.al?` – acima de ${i.j[2]} min`:""}</span></p>
+   <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><div><b style="font-size:16px">${g.vtr==="Sem VTR"?"Sem viatura":"VTR "+esc(g.vtr)}</b><br><span class="mut">${esc(g.tipo)} • ${esc(setorTxt(g))}</span></div><span class="cod" style="background:${i.j[1]}">${i.cod}</span></div>
+   <p style="margin:6px 0 0"><b>${esc(i.j[0])}${g.statusLocal&&i.cod==="J2"?" – "+esc(g.statusLocal):""}</b> <span class="${i.al?"err":"mut"}" style="font-size:13px">há ${i.min} min${i.al?` – acima de ${i.j[2]} min`:""}</span></p>
    ${g.statusObs?`<p class="mut" style="margin:2px 0 0">${esc(g.statusObs)}</p>`:""}
    <p class="mut" style="margin:4px 0 0">Cmt: ${esc(g.comandante||"—")}${g.motorista?` • Mot: ${esc(g.motorista)}`:""}</p>
    ${h.length?`<p class="mut" style="margin:4px 0 0;font-size:12px">${h.map(x=>`${hhmm(x.t)} ${esc(x.cod)}`).join(" ← ")}</p>`:""}
@@ -581,7 +621,7 @@ const TIPOS_GU=window.GMI_SETORES_GU||[],AREAS=window.GMI_AREAS||[];
 let FROTA=(window.GMI_FROTA||[]).slice(),GU=[],guSub=null,guDia=null,guEdit=null,NOMES=[];
 const vtrOpt=()=> '<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
 function iniciarGu(){
- $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");$("#gVtr").innerHTML=vtrOpt();
+ $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");$("#gSetor2").innerHTML='<option value="">Nenhum</option>'+$("#gSetor").innerHTML;$("#gVtr").innerHTML=vtrOpt();
  db.collection("config").doc("frota").onSnapshot(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length)FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const v=$("#gVtr").value;$("#gVtr").innerHTML=vtrOpt();$("#gVtr").value=v;$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")},()=>{$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")});
  db.collection("users").get().then(s=>{NOMES=s.docs.map(x=>x.data()).filter(u=>GMI.pode(u,"app")).map(u=>"GM "+u.nome);$("#gNomes").innerHTML=NOMES.map(n=>`<option value="${esc(n)}">`).join("");if(window.GMI_GD)GMI_GD.nomesGu()}).catch(()=>{});
 }
@@ -595,18 +635,18 @@ function renderGu(){
  if(!GU.length){$("#gList").innerHTML=`<p class="mut">Nenhuma guarnição cadastrada para ${dataBR($("#gData").value)}. As guarnições que iniciam o turno pelo aplicativo aparecem aqui automaticamente.</p>`;return}
  let h="",last=null;const tot=GU.reduce((a,g)=>a+membros(g).length,0);
  for(const g of ordGu()){if(g.tipo!==last){last=g.tipo;h+=`<h3>${esc(g.tipo||"Sem tipo")}</h3>`}
-  h+=`<div class="card" style="margin:6px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="flex:1">${g.vtr==="Sem VTR"?"Sem viatura":g.vtr?"VTR "+esc(g.vtr):'<span style="color:var(--gold)">VTR a definir</span>'} <span class="badge">${esc(g.setor||"")}</span> ${g.origem==="app"?'<span class="badge" style="background:#1f6f4a">pelo app</span>':""} ${(g.alteracoes||[]).length?` <span class="badge" style="background:#6d28d9" title="${esc(g.alteracoes.map(a=>hhmm(a.t)+" "+(a.mud||[]).join("; ")).join(" | "))}">alterada ${g.alteracoes.length}x</span>`:""}${g.origem==="escala"?`<span class="badge" style="background:#3b5bab">${esc((g.equipe||"")+" "+(g.funcaoEscala||""))}</span>`:""}</b>
+  h+=`<div class="card" style="margin:6px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="flex:1">${g.vtr==="Sem VTR"?"Sem viatura":g.vtr?"VTR "+esc(g.vtr):'<span style="color:var(--gold)">VTR a definir</span>'} <span class="badge">${esc(setorTxt(g))}</span> ${g.origem==="app"?'<span class="badge" style="background:#1f6f4a">pelo app</span>':""} ${(g.alteracoes||[]).length?` <span class="badge" style="background:#6d28d9" title="${esc(g.alteracoes.map(a=>hhmm(a.t)+" "+(a.mud||[]).join("; ")).join(" | "))}">alterada ${g.alteracoes.length}x</span>`:""}${g.origem==="escala"?`<span class="badge" style="background:#3b5bab">${esc((g.equipe||"")+" "+(g.funcaoEscala||""))}</span>`:""}</b>
   <button class="sm" data-ge="${g.id}">Editar</button><button class="sm no" data-gd="${g.id}">Excluir</button></div>
   <p class="mut" style="margin:4px 0 0">${membros(g).map(([f,n])=>`${f}: <b style="color:var(--ink)">${esc(n)}</b>`).join(" • ")}</p>${(()=>{const b=window.GMI_GD?GMI_GD.bloqueados(membros(g).map(m=>m[1]),$("#gData").value):[];return b.length?`<p style="margin:4px 0 0;color:var(--no)">⚠ Afastado(s) nesta data: ${esc(b.map(GMI_GD.textoBloq).join("; "))}. Edite a guarnição.</p>`:""})()}</div>`}
  $("#gList").innerHTML=`<p class="mut">${GU.length} guarnição(ões) • ${tot} integrante(s).</p>`+h;
 }
 function abrirGu(g){guEdit=g?g.id:null;$("#gForm").hidden=false;$("#gFormTit").textContent=g?"Editar guarnição":"Cadastro de Guarnição";$("#gErr").textContent="";
- $("#gTipo").value=g?g.tipo:"Rádio Patrulha";$("#gVtr").value=g?g.vtr:"";$("#gSetor").value=g?g.setor:AREAS[0];$("#gMot").value=g?g.motorista||"":"";$("#gCmd").value=g?g.comandante||"":"";
+ $("#gTipo").value=g?g.tipo:"Rádio Patrulha";$("#gVtr").value=g?g.vtr:"";$("#gSetor").value=g?g.setor:AREAS[0];$("#gSetor2").value=g?g.setor2||"":"";$("#gMot").value=g?g.motorista||"":"";$("#gCmd").value=g?g.comandante||"":"";
  const p=g?g.patrulheiros||[]:[];$("#gP1").value=p[0]||"";$("#gP2").value=p[1]||"";$("#gForm").scrollIntoView({behavior:"smooth"})}
 $("#gNova").onclick=()=>abrirGu(null);$("#gCancel").onclick=()=>{$("#gForm").hidden=true};
 $("#gSalvar").onclick=async()=>{
  const vtr=$("#gVtr").value,fr=FROTA.find(x=>x[0]===vtr);
- const g={tipo:$("#gTipo").value,vtr,placa:fr?fr[1]:"",setor:$("#gSetor").value,motorista:$("#gMot").value.trim(),comandante:$("#gCmd").value.trim(),patrulheiros:[$("#gP1").value.trim(),$("#gP2").value.trim()].filter(Boolean)};
+ const g={tipo:$("#gTipo").value,vtr,placa:fr?fr[1]:"",setor:$("#gSetor").value,setor2:$("#gSetor2").value!==$("#gSetor").value?$("#gSetor2").value:"",motorista:$("#gMot").value.trim(),comandante:$("#gCmd").value.trim(),patrulheiros:[$("#gP1").value.trim(),$("#gP2").value.trim()].filter(Boolean)};
  if(!vtr){$("#gErr").textContent="Selecione a VTR (ou Sem viatura).";return}
  if(!membros(g).length){$("#gErr").textContent="Informe ao menos um integrante.";return}
  const bloq=window.GMI_GD?GMI_GD.bloqueados(membros(g).map(m=>m[1]),$("#gData").value):[]; // afastados não entram na escala (guardas.js)
@@ -620,7 +660,7 @@ $("#gList").onclick=async e=>{const ed=e.target.closest("[data-ge]");if(ed){abri
  const d=e.target.closest("[data-gd]");if(d){if(d.dataset.ok!=="1"){d.dataset.ok="1";d.textContent="Confirmar?";setTimeout(()=>{d.dataset.ok="";d.textContent="Excluir"},4000);return}try{await db.collection("guarnicoes").doc(d.dataset.gd).delete()}catch(err){d.textContent="Erro"}}};
 function msgDia(){let t="*Teremos as seguintes Guarnições:*\n",last=null;
  for(const g of ordGu()){if(g.tipo!==last){last=g.tipo;t+=`\n*${g.tipo}*\n`}else t+="\n";
-  t+=`${g.vtr==="Sem VTR"?"Sem viatura":"VTR: "+g.vtr} | Setor: ${g.setor}\n`+membros(g).map(([f,n])=>`${f}: ${n}`).join("\n")+"\n"}
+  t+=`${g.vtr==="Sem VTR"?"Sem viatura":"VTR: "+g.vtr} | Setor: ${setorTxt(g)}\n`+membros(g).map(([f,n])=>`${f}: ${n}`).join("\n")+"\n"}
  return t.trim()}
 $("#gMsg").onclick=()=>{if(!GU.length){alert("Nenhuma guarnição cadastrada neste dia.");return}const t=msgDia();
  const w=document.createElement("div");w.className="modal on";w.innerHTML=`<div class="box" style="max-width:520px"><h2 style="margin:0 0 8px">Mensagem do grupo</h2><pre style="white-space:pre-wrap;background:#0c1220;border-radius:10px;padding:10px;max-height:55vh;overflow:auto;font:14px/1.4 system-ui">${esc(t)}</pre><div class="acts"><button class="pri" id="mmC">Copiar</button><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener"><button class="ok">Abrir no WhatsApp</button></a><button id="mmX">Fechar</button></div></div>`;
@@ -659,7 +699,7 @@ function renderPlan(){
   return`<tr style="${m.cancelada?"opacity:.5;text-decoration:line-through":""}"><td><b>${esc(m.ini)}–${esc(m.fim)}</b></td><td><b>${esc(m.titulo)}</b><br>${esc(m.local)}<br><span class="mut">${esc(FREQ[m.freq]||"")}${m.freq!=="fixo"?` • ${esc(m.duracao||15)} min`:""}${m.obs?` • ${esc(m.obs)}`:""}${m.lat==null?' • <b style="color:#ff8a8d">sem posição no mapa</b>':""}</span></td>
   <td>${m.viatura?`VTR ${esc(m.viatura)}`:"Qualquer"}<br><span class="mut">${esc(m.setor?nomeSetor(m.setor):"qualquer setor")}</span></td>
   <td>${x.run?`<span class="badge" style="background:var(--run)">em PO • VTR ${esc(x.run)}</span><br>`:""}<b style="color:${x.f.length>=e?"#7ee2a8":"inherit"}">${x.f.length}/${e}</b>${x.f.length?`<br><span class="mut">${x.f.map(y=>`${hhmm(y.ini)}–${hhmm(y.t)} VTR ${esc(y.viatura)}`).join("<br>")}</span>`:""}${x.nao.length?`<br><span style="color:#ffb3b5">não realizado: ${x.nao.map(y=>esc(y.motivo)).join("; ")}</span>`:""}</td>
-  <td><button class="sm" data-ed="${m.id}">Editar</button><br><button class="sm no" data-del="${m.id}" style="margin-top:4px">Excluir</button></td></tr>`}).join("")}</tbody></table>
+  <td>${ehOperacao(m)?`<button class="sm ok" data-opw="${m.id}">WhatsApp</button><br>`:""}<button class="sm" data-ed="${m.id}" style="margin-top:4px">Editar</button><br><button class="sm no" data-del="${m.id}" style="margin-top:4px">Excluir</button></td></tr>`}).join("")}</tbody></table>
   <p class="mut">${MISL.length} missão(ões) • ${MISL.reduce((a,m)=>a+esperado(m),0)} PO(s) previstos.</p>`;
 }
 function drawMis(){misLayer.clearLayers();MISL.forEach((m,i)=>{if(m.lat==null||m.cancelada)return;L.circleMarker([m.lat,m.lon],{radius:9,color:"#fff",weight:2,fillColor:"#a855f7",fillOpacity:1}).bindTooltip(`${m.ini}–${m.fim} • ${esc(m.titulo)} – ${esc(m.local)}${m.viatura?` • VTR ${esc(m.viatura)}`:""}`).addTo(misLayer)})}
@@ -691,9 +731,17 @@ $("#mSalvar").onclick=async()=>{
   else{const d0=$("#pData").value,ate=$("#mAte").value&&$("#mAte").value>d0?$("#mAte").value:d0;let d=d0,n=0;
    while(d<=ate&&n<62){await db.collection("missoes").add({...m,data:d,cancelada:false,criadoPor:ME.nome,criadoUid:ME.uid,criadoEm:Date.now()});d=addDia(d,1);n++}}
   $("#pForm").hidden=true;limparPick();
+  if(ehOperacao(m))mostraMsg("Cadastro de Operação",msgOperacao(m));   // operação: já oferece a mensagem do grupo
  }catch(e){$("#mErr").textContent="Erro ao salvar: "+(e.code||e.message)}
  $("#mSalvar").disabled=false;
 };
+/* operação: mensagem "Cadastro de Operação" para o grupo do WhatsApp */
+const ehOperacao=m=>/opera[cç][aã]o/i.test(m.titulo||"");
+const horaTxt=h=>{const [a,b]=String(h||"").split(":");return a?a.padStart(2,"0")+"h"+(b&&b!=="00"?b:""):""};
+function msgOperacao(m){return["*Cadastro de Operação*",`Vtr: ${m.viatura||"a definir"}`,`Local: ${m.local}`,`Inicio: ${horaTxt(m.ini)}`,`Fim: ${horaTxt(m.fim)}`,m.obs?`Obs.: ${m.obs}`:""].filter(Boolean).join("\n")}
+function mostraMsg(tit,t){const w=document.createElement("div");w.className="modal on";w.innerHTML=`<div class="box" style="max-width:520px"><h2 style="margin:0 0 8px">${esc(tit)}</h2><pre style="white-space:pre-wrap;background:#0c1220;border-radius:10px;padding:10px;max-height:55vh;overflow:auto;font:14px/1.4 system-ui">${esc(t)}</pre><div class="acts"><button class="pri" data-mc>Copiar</button><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener"><button class="ok">Abrir no WhatsApp</button></a><button data-mx>Fechar</button></div></div>`;
+ document.body.appendChild(w);w.querySelector("[data-mx]").onclick=()=>w.remove();w.querySelector("[data-mc]").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie"}}}
+$("#pList").addEventListener("click",e=>{const b=e.target.closest("[data-opw]");if(!b)return;e.stopPropagation();const m=MISL.find(x=>x.id===b.dataset.opw);if(m)mostraMsg("Cadastro de Operação",msgOperacao(m))});
 $("#pList").onclick=async e=>{const ed=e.target.closest("[data-ed]");if(ed){abrirForm(MISL.find(m=>m.id===ed.dataset.ed));return}
  const del=e.target.closest("[data-del]");if(del){if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="Confirmar?";setTimeout(()=>{del.dataset.ok="";del.textContent="Excluir"},4000);return}
   try{await db.collection("missoes").doc(del.dataset.del).delete()}catch(err){del.textContent="Erro"}}};
@@ -791,6 +839,96 @@ $("#t-cad").onchange=async e=>{const s=e.target.closest("[data-u]");if(!s)return
  if(!u||!GMI.podeGerir(ME,u)||!GMI.perfisAtribuiveis(ME).includes(s.value)){renderCad();return}
  s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
 
+/* ---- roteiros do dia (Supervisão) – coleção "roteiros", um documento por data|turno|opção; pontos novos em "pontos" ---- */
+const rotLayer=L.layerGroup().addTo(map);
+let RIT=[],rDirty=false,rDiaSub=null,rDiaData="",RDIA={},PONTOS=[],ptSub=null,rPicking=false,rPickPos=null,rPickMk=null;
+const rId=()=>`${$("#rData").value}|${$("#rTurno").value}|${$("#rOp").value}`;
+function abrirRot(){
+ if(!$("#rOp").options.length){$("#rOp").innerHTML=ROT_OPCOES.map(o=>`<option>${esc(o)}</option>`).join("");$("#rData").value=hoje();$("#rCopiaData").value=addDia(hoje(),-1);
+  $("#rAddOs").innerHTML='<option value="">Escolher PO da OS 135…</option>'+Object.entries(SET).filter(([k,s])=>!k.startsWith("rot:")&&s.pos.length).map(([k,s])=>`<optgroup label="${esc(s.nome)}">${s.pos.concat(s.comp).map(p=>`<option value="${k}|${esc(p[0])}">${esc(p[0])} – ${esc(p[1])}</option>`).join("")}</optgroup>`).join("")}
+ if(!ptSub)ptSub=db.collection("pontos").onSnapshot(s=>{PONTOS=s.docs.map(x=>({id:x.id,...x.data()})).filter(p=>p.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(b.nome));$("#rAddPt").innerHTML='<option value="">Escolher ponto cadastrado…</option>'+PONTOS.map(p=>`<option value="${p.id}">${esc(p.nome)} (${esc(p.tipo||"PO")})</option>`).join("")},()=>{});
+ ouvirRotDia();
+}
+function ouvirRotDia(){const d=$("#rData").value||hoje();if(d===rDiaData&&rDiaSub){carregaRot();return}rDiaData=d;rDiaSub&&rDiaSub();
+ rDiaSub=db.collection("roteiros").where("data","==",d).onSnapshot(s=>{RDIA={};s.docs.forEach(x=>RDIA[x.id]={id:x.id,...x.data()});carregaRot()},e=>{$("#rStatus").innerHTML=`<span class="err">Sem acesso aos roteiros (${esc(e.code||e.message)}). Publique as regras novas do firestore.rules.</span>`})}
+function carregaRot(forcar){
+ const doc=RDIA[rId()];if(!rDirty||forcar){RIT=doc?JSON.parse(JSON.stringify(doc.itens||[])):[];rDirty=false}
+ const porOp={};Object.values(RDIA).forEach(r=>{(porOp[r.opcao]=porOp[r.opcao]||[]).push(r)});
+ $("#rDia").innerHTML=`<span class="mut">Roteiros de ${dataBR($("#rData").value)}:</span> `+(Object.keys(porOp).length?ROT_OPCOES.filter(o=>porOp[o]).map(o=>porOp[o].map(r=>`<button class="chip${r.id===rId()?" on":""}" data-rid="${esc(r.id)}">${esc(o)} · ${esc(r.turno)} · ${(r.itens||[]).length}</button>`).join("")).join(""):'<span class="mut">nenhum publicado.</span>');
+ $("#rStatus").innerHTML=(rDirty?'<b style="color:var(--gold)">Alterações não publicadas.</b> ':"")+(doc?`Publicado por ${esc(doc.autor||"")} em ${new Date(doc.atualizadoEm||0).toLocaleString("pt-BR")}.`:"Ainda não publicado para esta data, turno e opção.");
+ renderRit();
+}
+function renderRit(){
+ $("#rItens").innerHTML=RIT.length?RIT.map((it,i)=>`<div class="rit"><b class="rnum">${i+1}</b><span><b>${esc(it.cod)}</b> – ${esc(it.nome)} <span class="mut">(${esc(it.tipo||"PO")})</span><br><input data-ri="${i}" data-f="obs" value="${esc(it.obs||"")}" placeholder="orientação para a guarnição"></span><input data-ri="${i}" data-f="ini" type="time" value="${esc(it.ini||"")}" title="Horário previsto (opcional)"><input data-ri="${i}" data-f="dur" type="number" min="0" value="${esc(it.dur||"")}" placeholder="min" title="Permanência (min)"><button data-up="${i}" title="Subir">▲</button><button data-dn="${i}" title="Descer">▼</button><button class="no" data-rm="${i}" title="Tirar do roteiro">✕</button></div>`).join("")+'<p class="mut">Horário previsto e permanência são opcionais; com horário, o Painel do supervisor aponta o ponto atrasado.</p>':'<p class="mut">Nenhum ponto no roteiro. Adicione abaixo.</p>';
+ rotLayer.clearLayers();const b=[];
+ RIT.forEach((it,i)=>{if(it.lat==null)return;b.push([it.lat,it.lon]);L.marker([it.lat,it.lon],{icon:L.divIcon({className:"",html:`<span class="rnum">${i+1}</span>`,iconSize:[22,22],iconAnchor:[11,11]})}).bindTooltip(`${i+1}. ${esc(it.cod)} – ${esc(it.nome)}`).addTo(rotLayer)});
+ if(b.length>1)L.polyline(b,{color:"#a855f7",weight:2,dashArray:"6 6"}).addTo(rotLayer);
+}
+function proxCod(op){const ab=ROT_ABR[op]||"R";let n=0;RIT.forEach(it=>{const m=String(it.cod).match(new RegExp("^"+ab+"(\\d+)$"));if(m)n=Math.max(n,+m[1])});return ab+(n+1)}
+function addItem(it){if(RIT.some(x=>x.cod===it.cod||(x.ponto&&x.ponto===it.ponto&&it.ponto))){$("#rErr").textContent="Esse ponto já está no roteiro.";return}RIT.push(it);rDirty=true;$("#rErr").textContent="";carregaRot()}
+["rData","rTurno","rOp"].forEach(k=>$("#"+k).onchange=()=>{if(rDirty&&!confirm("Há alterações não publicadas neste roteiro. Descartar?")){return}rDirty=false;ouvirRotDia()});
+$("#rDia").onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;if(rDirty&&!confirm("Há alterações não publicadas. Descartar?"))return;const [d,t,o]=b.dataset.rid.split("|");$("#rTurno").value=t;$("#rOp").value=o;rDirty=false;carregaRot(true)};
+$("#rAddOs").onchange=()=>{const v=$("#rAddOs").value;if(!v)return;const [k,cod]=v.split("|"),p=SET[k].pos.concat(SET[k].comp).find(x=>x[0]===cod);addItem({cod:p[0],nome:p[1],lat:p[2],lon:p[3],tipo:"PO",os:true,ini:"",dur:"",obs:""});$("#rAddOs").value=""};
+$("#rAddPt").onchange=()=>{const p=PONTOS.find(x=>x.id===$("#rAddPt").value);if(!p)return;addItem({cod:proxCod($("#rOp").value),nome:p.nome,lat:p.lat,lon:p.lon,tipo:p.tipo||"PO",ponto:p.id,ini:"",dur:"",obs:""});$("#rAddPt").value=""};
+$("#rItens").oninput=e=>{const x=e.target.closest("[data-ri]");if(!x)return;RIT[+x.dataset.ri][x.dataset.f]=x.dataset.f==="dur"?(x.value?+x.value:""):x.value;rDirty=true;$("#rStatus").innerHTML='<b style="color:var(--gold)">Alterações não publicadas.</b>'};
+$("#rItens").onclick=e=>{const u=e.target.closest("[data-up]"),d=e.target.closest("[data-dn]"),r=e.target.closest("[data-rm]");let i;
+ if(u&&(i=+u.dataset.up)>0)[RIT[i-1],RIT[i]]=[RIT[i],RIT[i-1]];else if(d&&(i=+d.dataset.dn)<RIT.length-1)[RIT[i+1],RIT[i]]=[RIT[i],RIT[i+1]];else if(r)RIT.splice(+r.dataset.rm,1);else return;rDirty=true;carregaRot()};
+function rSetPick(la,lo,txt){rPickPos=[+(+la).toFixed(6),+(+lo).toFixed(6)];if(!rPickMk)rPickMk=L.marker(rPickPos,{draggable:true}).addTo(rotLayer).on("dragend",e=>{const p=e.target.getLatLng();rPickPos=[+p.lat.toFixed(6),+p.lng.toFixed(6)]});else rPickMk.setLatLng(rPickPos);map.setView(rPickPos,17);$("#rPos").textContent=`Posição: ${rPickPos.join(", ")}${txt?" – "+txt:""} (arraste para ajustar)`}
+$("#rPick").onclick=()=>{rPicking=true;$("#map").classList.add("pick");$("#rPos").textContent="Clique no mapa no local do ponto."};
+map.on("click",e=>{if(!rPicking)return;rPicking=false;$("#map").classList.remove("pick");rPickMk=null;rSetPick(e.latlng.lat,e.latlng.lng)});
+$("#rBuscaB").onclick=async()=>{const q=$("#rBusca").value.trim();if(!q)return;$("#rBuscaR").innerHTML='<p class="mut">Buscando…</p>';
+ try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&viewbox=-48.85,-26.80,-48.58,-27.02&bounded=1&q="+encodeURIComponent(q+", Itajaí"),{headers:{"Accept-Language":"pt-BR"}});const j=await r.json();
+  $("#rBuscaR").innerHTML=j.length?j.map((x,i)=>`<div class="acts" style="margin:4px 0"><button class="sm" data-rg="${i}">Usar</button><span class="mut" style="flex:1">${esc(x.display_name)}</span></div>`).join(""):'<p class="mut">Nada encontrado. Marque no mapa.</p>';
+  $("#rBuscaR").onclick=e=>{const b=e.target.closest("[data-rg]");if(!b)return;const x=j[+b.dataset.rg];rSetPick(+x.lat,+x.lon);$("#rBuscaR").innerHTML=""}}catch(e){$("#rBuscaR").innerHTML='<p class="err">Busca indisponível. Marque no mapa.</p>'}};
+$("#rNovoPt").onclick=async()=>{const nome=$("#rNome").value.trim();if(!nome||!rPickPos){$("#rErr").textContent="Informe o nome e marque a posição no mapa.";return}
+ try{const ref=await db.collection("pontos").add({nome,tipo:$("#rTipo").value,lat:rPickPos[0],lon:rPickPos[1],ativo:true,criadoPor:ME.nome,criadoEm:Date.now()});
+  addItem({cod:proxCod($("#rOp").value),nome,lat:rPickPos[0],lon:rPickPos[1],tipo:$("#rTipo").value,ponto:ref.id,ini:"",dur:"",obs:""});$("#rNome").value="";rPickPos=null;$("#rPos").textContent="Nenhuma posição marcada."}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
+$("#rSalvar").onclick=async()=>{if(!RIT.length){$("#rErr").textContent="O roteiro está vazio. Para tirar um roteiro publicado, use Excluir roteiro.";return}
+ const b=$("#rSalvar");b.disabled=true;
+ try{await db.collection("roteiros").doc(rId()).set({data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,itens:RIT,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado. As guarnições desta opção recebem os pontos na hora.</span>'}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
+ b.disabled=false};
+$("#rCopiar").onclick=async()=>{const d=$("#rCopiaData").value;if(!d)return;try{const x=await db.collection("roteiros").doc(`${d}|${$("#rTurno").value}|${$("#rOp").value}`).get();if(!x.exists){$("#rErr").textContent=`Não há roteiro de ${$("#rOp").value} (${$("#rTurno").value}) em ${dataBR(d)}.`;return}RIT=JSON.parse(JSON.stringify(x.data().itens||[]));rDirty=true;$("#rErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>';carregaRot()}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
+$("#rExcluir").onclick=async()=>{const b=$("#rExcluir");if(!RDIA[rId()]){RIT=[];rDirty=false;carregaRot();return}if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar exclusão?";setTimeout(()=>{b.dataset.ok="";b.textContent="Excluir roteiro"},4000);return}
+ try{await db.collection("roteiros").doc(rId()).delete();rDirty=false}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}b.dataset.ok="";b.textContent="Excluir roteiro"};
+
+/* ---- painel do supervisor: o que cada viatura cumpriu, o que está atrasado e o que está fazendo ---- */
+let MISH=[],misHSub=null;
+function ouvirMisHoje(){if(misHSub)return;misHSub=db.collection("missoes").where("data","==",hoje()).onSnapshot(s=>{MISH=s.docs.map(x=>({id:x.id,...x.data()})).filter(m=>!m.cancelada);if(tab==="sup")renderSup()},()=>{})}
+const TOL=15;   // minutos de tolerância antes de marcar atraso
+function minAgora(){const n=new Date();return n.getHours()*60+n.getMinutes()}
+function passou(hm,ini){if(!hm)return false;const a=minutos(hm),x=minAgora(),i=new Date(ini),i0=i.getHours()*60+i.getMinutes();const rel=v=>(v-i0+1440)%1440;return rel(x)>rel(a)+TOL&&rel(x)<rel(a)+720}
+function supInfo(id){
+ const {d}=T[id],s=SET[d.setor]||SET.livre,P=d.pos||{},meta=s.meta||s.pos.map(p=>({c:p[0],n:p[1]}));
+ const ok=meta.filter(p=>P[p.c]?.status==="realizado"),nao=meta.filter(p=>P[p.c]?.status==="nao");
+ const atr=meta.filter(p=>p.ini&&!P[p.c]?.status&&passou(p.ini,d.inicio)).map(p=>({t:`${p.c} – ${p.n}`,h:p.ini}));
+ const ops=d.opcoes||[],mis=MISH.filter(m=>(m.viatura&&String(m.viatura).trim()===String(d.viatura).trim())||(!m.viatura&&m.setor&&(ops.includes(m.setor)||m.setor===d.setor)));
+ let mE=0,mF=0;for(const m of mis){const e=esperado(m),f=EV.filter(x=>x.missao===m.id&&x.tipo==="po_fim"&&x.turnoId===id).length;mE+=e;mF+=Math.min(e,f);if(f<e&&passou(m.fim,d.inicio))atr.push({t:`Missão ${m.titulo} – ${m.local} (${f}/${e})`,h:m.fim})}
+ const runK=Object.keys(P).find(k=>P[k].status==="andamento");let agora="";
+ if(runK){const p=meta.find(x=>x.c===runK);agora=`Em PO: ${runK.startsWith("M_")?"missão "+((MISD[runK.slice(2)]||{}).titulo||""):p?p.c+" – "+p.n:runK} desde ${hhmm(P[runK].ini)}`}
+ const g=STB[id],si=g?stInfo(g):null;
+ if(d.naBase)agora=`Na base desde ${hhmm(d.naBase.ent)} (${Math.floor((Date.now()-d.naBase.ent)/60000)} min) – ${d.naBase.mot?d.naBase.mot+(d.naBase.txt?": "+d.naBase.txt:""):"motivo não informado"}`+(agora?" • "+agora:"");
+ else if(si&&si.cod==="J2"&&g.statusLocal&&!agora)agora=`J2 – ${g.statusLocal} há ${si.min} min`;
+ const prox=meta.filter(p=>!P[p.c]?.status).sort((a,b)=>(a.ini?minutos(a.ini):9999)-(b.ini?minutos(b.ini):9999))[0];
+ const tot=meta.length+mE,feito=ok.length+mF;
+ return{d,s,ok,nao,atr,agora,si,prox,tot,feito,mis,stale:Date.now()-(d.lastSeen||0)>STALE}}
+function renderSup(){
+ if(!ME)return;const ids=Object.keys(T).filter(id=>Date.now()-(T[id].d.lastSeen||T[id].d.inicio||0)<=12*3600000);
+ const L2=ids.map(id=>({id,...supInfo(id)})).sort((a,b)=>b.atr.length-a.atr.length||(a.tot?a.feito/a.tot:1)-(b.tot?b.feito/b.tot:1));
+ const nAtr=L2.reduce((a,x)=>a+x.atr.length,0),tot=L2.reduce((a,x)=>a+x.tot,0),feito=L2.reduce((a,x)=>a+x.feito,0);
+ $("#nAtr").textContent=nAtr||"";
+ if(tab!=="sup")return;
+ $("#supResumo").innerHTML=`<div class="kpi" style="margin-top:4px"><div><b>${L2.length}</b><span>viaturas em serviço</span></div><div><b>${tot?Math.round(feito/tot*100)+"%":"—"}</b><span>cumprido (${feito}/${tot} pontos e missões)</span></div><div style="${nAtr?"border-color:var(--no)":""}"><b style="${nAtr?"color:#ff8a8d":""}">${nAtr}</b><span>atrasados (tolerância ${TOL} min)</span></div><div><b>${L2.filter(x=>x.si&&x.si.al).length}</b><span>pausas J acima do limite</span></div><div><b>${L2.filter(x=>x.stale).length}</b><span>sem sinal</span></div></div>`;
+ $("#supList").innerHTML=L2.length?L2.map(x=>{const pc=x.tot?Math.round(x.feito/x.tot*100):0;
+  return`<div class="sp ${x.atr.length?"at":x.tot&&x.feito>=x.tot?"ok":""}" data-sv="${x.id}">
+  <h4>VTR ${esc(x.d.viatura)} ${x.si?`<span class="badge" style="background:${x.si.j[1]};color:#111">${x.si.cod} ${x.si.min}min</span>`:""}<span class="badge" style="background:#2a3655">${esc(x.s.nome)}</span>${x.stale?`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(x.d.lastSeen)}</span>`:`<span class="badge" style="background:#1f6f4a">online</span>`}</h4>
+  <p class="lin">${esc((x.d.guarnicao||{}).tipo||"")} • ${esc(setorTxt(x.d.guarnicao||{}))} • Cmt ${esc((x.d.guarnicao||{}).comandante||x.d.comandante||"")} • desde ${hhmm(x.d.inicio)}</p>
+  <p class="lin" style="color:var(--ink)"><b>Agora:</b> ${x.agora?esc(x.agora):x.si?esc(x.si.cod+" – "+x.si.j[0])+(x.si.al?' <b style="color:#ff8a8d">(acima do limite)</b>':""):"patrulhando"}${x.prox?` • <b>Próximo:</b> ${esc(x.prox.c)} – ${esc(x.prox.n)}${x.prox.ini?" às "+esc(x.prox.ini):""}`:""}</p>
+  ${x.tot?`<div class="pbar"><i style="width:${pc}%"></i></div><p class="lin">${x.feito}/${x.tot} cumpridos (${pc}%) • ${x.ok.length} ponto(s) do roteiro${x.mis.length?` • missões ${x.feito-x.ok.length}`:""}${x.nao.length?` • <span style="color:#ffb3b5">${x.nao.length} não realizado(s)</span>`:""}</p>`:'<p class="lin">Sem roteiro nem missões para esta guarnição.</p>'}
+  ${x.atr.length?`<p class="lin" style="color:#ffb3b5"><b>Atrasado:</b> ${x.atr.map(a=>esc(a.t)+(a.h?" (previsto "+esc(a.h)+")":"")).join("; ")}</p>`:""}
+  ${x.ok.length?`<p class="lin"><b style="color:#a9ecc6">Cumprido:</b> ${x.ok.map(p=>esc(p.c)+" "+hhmm((x.d.pos||{})[p.c].ini)).join(" • ")}</p>`:""}</div>`}).join(""):'<p class="mut">Nenhuma viatura em serviço.</p>';
+}
+$("#supList").onclick=e=>{const c=e.target.closest("[data-sv]");if(c)verVtr(c.dataset.sv)};
+
 /* ---- furtos e roubos (fase de teste) – coleção "ocorrencias", só Central/Supervisão ---- */
 let OC=[],ocSub=null,ocEdit=null,ocPickPos=null,ocPicking=false,ocPickMk=null,ocErro="";
 const ocoLayer=L.layerGroup().addTo(map);
@@ -850,7 +988,7 @@ async function loadHist(){
  const dia=$("#hData").value;if(!dia)return;$("#hList").innerHTML='<p class="mut">Carregando…</p>';
  try{
   const [ts,es]=await Promise.all([db.collection("turnos").where("data","==",dia).get(),db.collection("eventos").where("data","==",dia).get()]);
-  const turnos=ts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.inicio-b.inicio);
+  const turnos=ts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.inicio-b.inicio);turnos.forEach(regRot);
   const evs=es.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);
   $("#hList").innerHTML=(turnos.length?`<table><thead><tr><th>VTR / setor</th><th>Turno</th><th>POs</th><th></th></tr></thead><tbody>${turnos.map(t=>{const s=SET[t.setor]||SET.livre;const ok=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="realizado").length;const no=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="nao").length;const tot=evs.filter(e=>e.turnoId===t.id&&e.tipo==="po_fim").length;
    return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span>${(t.alteracoes||[]).length?`<br><span style="color:#c4b5fd;font-size:12.5px">${t.alteracoes.map(a=>hhmm(a.t)+": "+(a.mud||[]).map(esc).join("; ")).join("<br>")}</span>`:""}</td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+

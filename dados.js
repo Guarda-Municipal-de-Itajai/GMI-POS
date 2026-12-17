@@ -45,3 +45,14 @@ window.GMI_AREAS_BAIRROS = {
 window.GMI_AREA_OS135 = { "Setor 2": "centro", "Setor 3": "saovicente", "Setor 4": "cordeiros" };
 /* Texto da opção de setor: "Setor 2 – Centro, Vila Operária, …" */
 window.GMI_AREA_ROTULO = function (a) { const b = (window.GMI_AREAS_BAIRROS || {})[a]; return b ? a + " – " + b : a; };
+
+/* Áreas de POs e roteiro: setores e especializadas. A Supervisão publica um roteiro por opção, dia e turno (Central › Roteiros do dia). */
+window.GMI_ROT_OPCOES = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Supervisão","Guarda Ambiental","Escola Guardada","Guardiã Delas","Reforçadas"];
+/* prefixo dos códigos dos pontos novos de cada roteiro (ex.: GD3) */
+window.GMI_ROT_ABR = {"Setor 1":"S1","Setor 2":"S2","Setor 3":"S3","Setor 4":"S4","Setor 5":"S5","Supervisão":"SUP","Guarda Ambiental":"GA","Escola Guardada":"EG","Guardiã Delas":"GD","Reforçadas":"RF"};
+
+/* Base da GMI: ao entrar no raio, a guarnição informa o que foi fazer (tempo e motivo vão para a Supervisão e as Estatísticas) */
+window.GMI_BASE = { nome: "Base da GMI", lat: -26.8922066549744, lon: -48.67536937889156, raio: 50 };
+window.GMI_BASE_MOTIVOS = ["J4","J6","J8","J12"];
+/* J2 – missão específica: locais pré-definidos (a guarnição fica indisponível para ocorrências) */
+window.GMI_J2_LOCAIS = ["Delegacia de Polícia","Central de Plantão Policial","Penitenciária / Presídio","Hospital / UPA","IML","Fórum","Conselho Tutelar","Ministério Público","Escolta / transporte de preso","Apoio a outro órgão"];
