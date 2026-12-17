@@ -396,7 +396,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17c";
+const VERSAO_APP="2026-12-17d";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -719,6 +719,10 @@ function showWa(c){const t=waMsg(c);$("#waTxt").textContent=t;$("#waLink").href=
  $("#waX").onclick=()=>$("#mWa").classList.remove("on");$("#mWa").classList.add("on")}
 function extraEv(p){return p.k==="mis"?{missao:p.m.id,missaoTitulo:p.m.titulo}:p.k==="av"?{avulso:true,lat:p.la,lon:p.lo}:{}}
 
+/* "Como chegar": abre a navegação (Google Maps) da posição atual até o ponto */
+const linkRota=(la,lo)=>`https://www.google.com/maps/dir/?api=1&destination=${(+la).toFixed(6)},${(+lo).toFixed(6)}&travelmode=driving`;
+function comoChegar(la,lo){if(la==null||lo==null){toast("Ponto sem posição no mapa.");return}const u=linkRota(la,lo);const w=window.open(u,"_blank");if(!w)location.href=u}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rota]");if(!b)return;e.preventDefault();e.stopPropagation();const [la,lo]=b.dataset.rota.split(",");comoChegar(+la,+lo)},true);
 function openPo(c){
  const p=pt(c);if(!p)return;const s=st(c);
  $("#poTit").textContent=p.lab+" – "+p.n;
@@ -730,7 +734,7 @@ function openPo(c){
  const b=$("#poBody");
  if(S.fim){b.innerHTML=`<p>${esc({realizado:`Realizado ${hhmm(s.ini)}–${hhmm(s.fim)}`,nao:"Não realizado: "+(s.motivo||""),andamento:"Em andamento"}[s.status]||"Sem registro")}</p><div class="row"><button id="pX">Fechar</button></div>`}
  else if(s.status==="pendente"||s.status==="nao"){
-  b.innerHTML=`<div class="row"><button class="ok" id="pIni">Iniciar PO agora</button></div>
+  b.innerHTML=`<div class="row"><button class="ok" id="pIni">Iniciar PO agora</button>${p.la!=null?`<button data-rota="${p.la},${p.lo}">Como chegar</button>`:""}</div>
    <label for="pMot">Não realizado – motivo (obrigatório)</label><textarea id="pMot" rows="2" placeholder="Ex.: deslocamento para ocorrência, chuva forte, apoio a outra guarnição">${esc(s.motivo||"")}</textarea>
    <div class="row"><button class="no" id="pNao">Registrar não realizado</button><button id="pX">Fechar</button></div>`;
   $("#pIni").onclick=()=>{Object.assign(s,{status:"andamento",ini:Date.now(),motivo:"",lat:lastFix?.[0]??null,lon:lastFix?.[1]??null,dist:d});
@@ -908,7 +912,7 @@ function renderHome(){
   const rot=np.and?`PO EM ANDAMENTO · desde ${hhmm(x.ini)}`:`${p.k==="mis"?"MISSÃO":"PRÓXIMO PO"}${d!=null?` · ${d<1000?d+" m":(d/1000).toFixed(1)+" km"}`:""}`;
   prox=`<div class="card"><div style="display:flex;align-items:center;gap:12px"><div class="po ${p.k==="mis"?"mis":""} ${np.and?"andamento":""}" style="padding:0;border:0"><div class="c">${esc(p.lab)}</div></div>
    <div style="flex:1"><div style="font-size:12px;font-weight:800;color:var(--mut)">${rot}</div><div style="font-size:17px;font-weight:800">${esc(p.k==="mis"?p.m.titulo+" – "+p.m.local:p.n)}</div></div></div>
-   <button class="pri" style="width:100%;margin-top:12px;min-height:56px;font-size:17px" data-po="${p.c}">${np.and?"Concluir PO":"Iniciar PO"}</button></div>`}
+   <button class="pri" style="width:100%;margin-top:12px;min-height:56px;font-size:17px" data-po="${p.c}">${np.and?"Concluir PO":"Iniciar PO"}</button>${!np.and&&p.la!=null?`<button data-rota="${p.la},${p.lo}" style="width:100%;margin-top:8px">Como chegar (GPS)</button>`:""}</div>`}
  else prox=`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PRÓXIMO PO</div><div style="font-size:17px;font-weight:800;margin:2px 0 10px">Nenhum PO pendente agora</div><button class="pri" style="width:100%" data-act="av">PO em outro local</button></div>`;
  const sa=stAtual(),j=JST[sa.cod]||JST.J1,min=Math.floor((Date.now()-sa.desde)/60000),alerta=j[2]&&min>j[2];
  const nb=BOLS.filter(naoLido).length;

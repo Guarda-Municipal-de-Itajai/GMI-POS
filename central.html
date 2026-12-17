@@ -135,6 +135,10 @@ h3{margin:12px 0 4px;font-size:15px}
       </div>
       <div class="card"><h3 style="margin-top:0">Horários de pausa (J)</h3><p class="mut" style="margin:0 0 6px">Defina quando a guarnição faz cada pausa. O app avisa no horário e o Painel do supervisor mostra pausa atrasada ou fora do horário.</p>
         <div id="rPausas"></div><div class="acts"><button class="sm" id="rAddPausa">+ Adicionar pausa</button></div></div>
+      <details class="card"><summary style="cursor:pointer;font-weight:700">Importar lista de pontos</summary>
+        <p class="mut" style="margin:6px 0">Uma linha por ponto, na ordem de visita: <b>código; nome; latitude; longitude; orientação (opcional)</b>. Ex.: <code>B3; R. Dr. Pedro Rangel; -26.90124; -48.68216; São João</code>. Os pontos entram no roteiro aberto (revise e publique).</p>
+        <textarea id="rImp" rows="6" placeholder="código; nome; latitude; longitude; orientação"></textarea>
+        <div class="acts"><button class="ok" id="rImpOk">Importar</button><button id="rRota">Ver rota no Google Maps</button></div><div id="rRotaL"></div></details>
       <div class="acts"><button class="pri" id="rSalvar">Publicar roteiro</button><button id="rCopiar">Copiar de</button><input id="rCopiaData" type="date" style="width:auto"><button class="no" id="rExcluir">Excluir roteiro</button></div>
     </section>
 
@@ -905,6 +909,17 @@ $("#rBuscaB").onclick=async()=>{const q=$("#rBusca").value.trim();if(!q)return;$
 $("#rNovoPt").onclick=async()=>{const nome=$("#rNome").value.trim();if(!nome||!rPickPos){$("#rErr").textContent="Informe o nome e marque a posição no mapa.";return}
  try{const ref=await db.collection("pontos").add({nome,tipo:$("#rTipo").value,lat:rPickPos[0],lon:rPickPos[1],ativo:true,criadoPor:ME.nome,criadoEm:Date.now()});
   addItem({cod:proxCod($("#rOp").value),nome,lat:rPickPos[0],lon:rPickPos[1],tipo:$("#rTipo").value,ponto:ref.id,ini:"",dur:"",obs:""});$("#rNome").value="";rPickPos=null;$("#rPos").textContent="Nenhuma posição marcada."}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
+$("#rImpOk").onclick=()=>{const L=$("#rImp").value.split(/\n/).map(x=>x.trim()).filter(Boolean);let n=0;const err=[];
+ for(const [i,l] of L.entries()){const p=l.split(/\s*[;\t]\s*/);const cod=(p[0]||"").trim(),nome=(p[1]||"").trim(),la=parseFloat(String(p[2]).replace(",",".")),lo=parseFloat(String(p[3]).replace(",","."));
+  if(!cod||!nome||!(la<-26.6&&la>-27.2&&lo<-48.4&&lo>-49.0)){err.push(i+1);continue}
+  if(RIT.some(x=>x.cod===cod)){err.push(i+1+" (código repetido)");continue}
+  RIT.push({cod,nome,lat:+la.toFixed(6),lon:+lo.toFixed(6),tipo:"PO",ini:"",dur:10,obs:(p[4]||"").trim()});n++}
+ rDirty=true;carregaRot();$("#rErr").innerHTML=`<span class="okmsg">${n} ponto(s) importado(s).</span>`+(err.length?` Linhas com problema: ${err.join(", ")} (confira código, nome e coordenadas de Itajaí).`:" Revise e toque em Publicar roteiro.")};
+/* rota completa no Google Maps (até 9 paradas por trecho), saindo da base e voltando a ela */
+$("#rRota").onclick=()=>{const B=window.GMI_BASE,pts=RIT.filter(x=>x.lat!=null).map(x=>[x.lat,x.lon,x.cod]);if(!pts.length){$("#rRotaL").innerHTML='<p class="mut">Sem pontos no roteiro.</p>';return}
+ const seq=(B?[[B.lat,B.lon,"Base"]]:[]).concat(pts,B?[[B.lat,B.lon,"Base"]]:[]),f=p=>`${(+p[0]).toFixed(6)},${(+p[1]).toFixed(6)}`,tr=[];
+ for(let i=0;i<seq.length-1;i+=9){const t=seq.slice(i,Math.min(i+10,seq.length));if(t.length<2)break;tr.push(t)}
+ $("#rRotaL").innerHTML=tr.map((t,k)=>`<p style="margin:4px 0"><a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${f(t[0])}&destination=${f(t[t.length-1])}${t.length>2?"&waypoints="+t.slice(1,-1).map(f).join("%7C"):""}" target="_blank" rel="noopener" style="color:var(--gold)">Trecho ${k+1}: ${t.map(p=>esc(p[2])).join(" → ")}</a></p>`).join("")};
 $("#rSalvar").onclick=async()=>{if(RPA.some(p=>!p.ini)){$("#rErr").textContent="Informe o horário de início de todas as pausas (ou tire as que não tiverem horário).";return}if(!RIT.length&&!RPA.length){$("#rErr").textContent="O roteiro está vazio. Para tirar um roteiro publicado, use Excluir roteiro.";return}
  const b=$("#rSalvar");b.disabled=true;
  try{await db.collection("roteiros").doc(rId()).set({data:$("#rData").value,turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),itens:RIT,pausas:RPA,autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado. As guarnições desta opção recebem os pontos na hora.</span>'}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
