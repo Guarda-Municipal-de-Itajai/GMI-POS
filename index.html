@@ -224,6 +224,11 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 
 <div class="modal" id="mSt"><div class="box"><h2 style="margin:0 0 4px">Status da guarnição</h2><p class="mut" style="margin:0 0 6px">A Central vê a mudança na hora.</p><div id="stOps"></div><label for="stObs">Observação (opcional)</label><input id="stObs" placeholder="Ex.: missão determinada pelo Supervisor; posto da Av. Sete"><div class="row"><button id="stX">Fechar</button></div></div></div>
 
+<div class="modal" id="mSaiPo"><div class="box"><h2 style="margin:0 0 4px">Saída do PO</h2><p class="mut" style="margin:0 0 8px" id="saiPoTxt">A guarnição saiu do PO. Está em J1?</p>
+<label for="saiPoAb">Abordagens realizadas no PO</label><input id="saiPoAb" type="number" min="0" inputmode="numeric" value="0">
+<div class="row"><button class="ok" id="saiPoJ1">Sim, J1 – Disponível</button></div>
+<div class="row"><button id="saiPoOutro">Não, escolher outro status</button></div>
+<div class="row"><button id="saiPoFica" style="background:#EEF1F7">Ainda estamos no PO</button></div></div></div>
 <div class="modal" id="mBase"><div class="box"><h2 style="margin:0 0 4px">Chegada na base</h2><p class="mut" style="margin:0 0 6px" id="baseTxt">O que a guarnição veio fazer na base?</p><div id="baseOps"></div><label for="baseOutro">Outro motivo</label><input id="baseOutro" placeholder="Ex.: troca de equipamento"><div class="err" id="baseErr"></div><div class="row"><button class="pri" id="baseOk">Registrar outro motivo</button></div></div></div>
 <div id="ovSup" hidden><div class="bar"><button id="supVoltar">‹ Minha guarnição</button><b style="overflow:hidden;text-overflow:ellipsis">Painel da supervisão</b></div><iframe id="supFrame" title="Painel da supervisão"></iframe></div>
 <div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
@@ -402,7 +407,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17g";
+const VERSAO_APP="2026-12-17h";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -1015,7 +1020,7 @@ function baseCheck(la,lo,now){
    const st=stAtual();if((v.mot&&JST[v.mot]&&st.cod===v.mot)||st.cod==="J12"||st.cod==="NB")mudaStatus("J1","saída da base");
    $("#mBase").classList.remove("on")}}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(abrirBase,600)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){setTimeout(abrirBase,600);setTimeout(abrirSaiPo,900)}});
 /* ---------- viatura parada mais de 30 min fora de PO: avisa a Supervisão ---------- */
 const PARADA_MIN=30,PARADA_R=60,PO_R=100;
 function pertoDePO(la,lo){try{   // qualquer PO cadastrado: o roteiro da guarnição, os POs da OS 135 de todos os setores, os roteiros do dia e as missões
@@ -1039,8 +1044,38 @@ function paradaCheck(la,lo,now){
   evento("parada_sem_po",{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""});
   db.collection("turnos").doc(S.turnoId).set({paradaSemPo:{desde:p.desde,lat:p.lat,lon:p.lon,status:st.cod,local:st.local||""}},{merge:true}).catch(()=>{})}
 }
+/* Saída do PO: PO em andamento e a VTR a mais de 150 m de onde iniciou (2 posições seguidas) → pergunta se está em J1 e conclui o PO.
+   Lembra até 3 vezes (a cada 2 min, com som); sem resposta, conclui o PO na hora da saída e avisa a Central. */
+const SAIPO_R=150;let canalPo=false;
+function poAndamento(){const k=Object.keys(S.po||{}).find(x=>S.po[x].status==="andamento");return k?{k,s:S.po[k],p:pontos().find(x=>x.c===k)||{c:k,lab:k,n:((S.extras||{})[k]||{}).nome||"",k:"po"}}:null}
+async function avisoSaiPo(lab){
+ if(document.visibilityState==="visible"){bipe();try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}}
+ const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(!LN)return;
+ try{if(!canalPo){try{await LN.createChannel({id:"gmi_po",name:"Saída do PO",description:"Pergunta se a guarnição está em J1 ao sair do PO",importance:5,visibility:1,vibration:true})}catch(_){}canalPo=true}
+  await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:`Saída do PO ${lab}: está em J1?`,body:"A guarnição saiu do local do PO. Toque e informe se está em J1 para concluir o PO.",channelId:"gmi_po"}]})}
+ catch(e){DIAG.erro="aviso de saída do PO: "+(e&&e.message||e);DIAG.erroT=Date.now()}}
+function abrirSaiPo(){const a=S&&!S.fim?poAndamento():null;if(!a||!a.s.saida||a.s.saida.resp)return;
+ $("#saiPoTxt").innerHTML=`A guarnição saiu do <b>${esc(a.p.lab)} – ${esc(a.p.n||"")}</b> às <b>${hhmm(a.s.saida.t)}</b>. Está em <b>J1</b>?`;$("#saiPoAb").value=a.s.abord||0;$("#mSaiPo").classList.add("on")}
+function concluiPoSaida(a,fim,auto){const s=a.s;Object.assign(s,{status:"realizado",fim,abord:auto?(s.abord||0):(+$("#saiPoAb").value||0),obs:s.obs||""});s.saida.resp=auto?"sem resposta":"respondeu";
+ evento("po_fim",{po:a.p.lab,local:a.p.n,abord:s.abord,obs:s.obs,ini:s.ini,saida:true,...(auto?{auto:true}:{}),...extraEv(a.p)});
+ if(auto)evento("po_saida_sem_resposta",{po:a.p.lab,local:a.p.n,saida:fim});
+ save();syncTurno();$("#mSaiPo").classList.remove("on");refresh()}
+$("#saiPoJ1").onclick=()=>{const a=poAndamento();if(!a)return $("#mSaiPo").classList.remove("on");concluiPoSaida(a,a.s.saida?a.s.saida.t:Date.now());if(stAtual().cod!=="J1")mudaStatus("J1","saiu do PO");toast("PO concluído. Status J1.")};
+$("#saiPoOutro").onclick=()=>{const a=poAndamento();if(a)concluiPoSaida(a,a.s.saida?a.s.saida.t:Date.now());$("#stBtn").onclick()};
+$("#saiPoFica").onclick=()=>{const a=poAndamento();if(a&&a.s.saida){a.s.saida.resp="fica";save()}$("#mSaiPo").classList.remove("on")};
+function saidaPoCheck(la,lo,now){
+ if(!S||S.fim)return;const a=poAndamento();if(!a)return;const s=a.s,rla=s.lat!=null?s.lat:a.p.la,rlo=s.lon!=null?s.lon:a.p.lo;if(rla==null||rlo==null)return;
+ const d=dist(rla,rlo,la,lo);
+ if(d<=SAIPO_R){s.foraN=0;if(s.saida&&s.saida.resp!=="respondeu"){s.saida=null;save();$("#mSaiPo").classList.remove("on")}return}   // voltou ao PO: pergunta de novo na próxima saída
+ if(d<=SAIPO_R+25)return;
+ s.foraN=(s.foraN||0)+1;if(s.foraN<2)return;
+ if(!s.saida){s.saida={t:now,avisos:1,avisoT:now};save();evento("po_saida",{po:a.p.lab,local:a.p.n,distancia:Math.round(d)});avisoSaiPo(a.p.lab);if(document.visibilityState==="visible")abrirSaiPo();return}
+ if(s.saida.resp)return;
+ if((s.saida.avisos||0)<3&&now-(s.saida.avisoT||0)>120000){s.saida.avisos++;s.saida.avisoT=now;save();avisoSaiPo(a.p.lab);if(document.visibilityState==="visible")abrirSaiPo();return}
+ if((s.saida.avisos||0)>=3&&now-(s.saida.avisoT||0)>120000)concluiPoSaida(a,s.saida.t,true);
+}
 function onFix(la,lo,acc,tFix){
- const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);
+ const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);saidaPoCheck(la,lo,now);
  // viatura parada: o GPS nativo manda posição toda hora; só processa a cada 15 s se não andou 10 m (mas mantém o envio à Central)
  if(NATIVO&&lastFix&&now-lastFixT<15000&&dist(lastFix[0],lastFix[1],la,lo)<10){
   if(document.visibilityState==="hidden"){DIAG.fundoN++;DIAG.fundoT=now;if(now-lastFlushT>=FLUSH)flush()}
