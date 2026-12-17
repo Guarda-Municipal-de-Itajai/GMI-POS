@@ -914,7 +914,10 @@ $("#rImpOk").onclick=()=>{const L=$("#rImp").value.split(/\n/).map(x=>x.trim()).
   if(!cod||!nome||!(la<-26.6&&la>-27.2&&lo<-48.4&&lo>-49.0)){err.push(i+1);continue}
   if(RIT.some(x=>x.cod===cod)){err.push(i+1+" (código repetido)");continue}
   RIT.push({cod,nome,lat:+la.toFixed(6),lon:+lo.toFixed(6),tipo:"PO",ini:"",dur:10,obs:(p[4]||"").trim()});n++}
- rDirty=true;carregaRot();$("#rErr").innerHTML=`<span class="okmsg">${n} ponto(s) importado(s).</span>`+(err.length?` Linhas com problema: ${err.join(", ")} (confira código, nome e coordenadas de Itajaí).`:" Revise e toque em Publicar roteiro.")};
+ const rep=err.filter(x=>String(x).includes("repetido")).length;
+ if(!n&&rep===L.length){$("#rErr").innerHTML='<span class="okmsg">Esses pontos já estão no roteiro.</span> Agora é só tocar em <b>Publicar roteiro</b>.';return}
+ if(n){rDirty=true;carregaRot();$("#rImp").value=""}
+ $("#rErr").innerHTML=`<span class="okmsg">${n} ponto(s) importado(s).</span>`+(err.length?` Linhas com problema: ${err.join(", ")} (confira código, nome e coordenadas de Itajaí).`:" Revise e toque em <b>Publicar roteiro</b>.")};
 /* rota completa no Google Maps (até 9 paradas por trecho), saindo da base e voltando a ela */
 $("#rRota").onclick=()=>{const B=window.GMI_BASE,pts=RIT.filter(x=>x.lat!=null).map(x=>[x.lat,x.lon,x.cod]);if(!pts.length){$("#rRotaL").innerHTML='<p class="mut">Sem pontos no roteiro.</p>';return}
  const seq=(B?[[B.lat,B.lon,"Base"]]:[]).concat(pts,B?[[B.lat,B.lon,"Base"]]:[]),f=p=>`${(+p[0]).toFixed(6)},${(+p[1]).toFixed(6)}`,tr=[];
