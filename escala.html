@@ -129,8 +129,8 @@ button.sec{background:var(--soft);color:var(--ink)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js"></script>
-<script src="comum.js"></script>
+<script src="dados.js?v=20261216m"></script>
+<script src="comum.js?v=20261216m"></script>
 <script>
 {
 const FB=GMI.iniciarFirebase();
@@ -143,13 +143,14 @@ const gestor=()=>GMI.pode(ME,"escala");
 const DOC=db.collection("config").doc("escala");
 
 /* ---- login (o mesmo do aplicativo) ---- */
-q("#bLogin").onclick=async()=>{q("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword(q("#lEmail").value.trim(),q("#lSenha").value)}catch(e){q("#lErr").textContent=GMI.erroAuth(e)}};
+q("#bLogin").onclick=async()=>{q("#lErr").textContent="Entrando…";GMI.marcaLoginDia();try{await auth.signInWithEmailAndPassword(q("#lEmail").value.trim(),q("#lSenha").value)}catch(e){q("#lErr").textContent=GMI.erroAuth(e)}};
 q("#lSenha").onkeydown=e=>{if(e.key==="Enter")q("#bLogin").click()};
 q("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
 auth.onAuthStateChanged(async u=>{
  if(!u){q("#mAuth").classList.add("on");return}
- const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
- ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
+ const r=await GMI.lerPerfil(db,u.uid);   // erro de leitura não tira ninguém da conta (ver comum.js)
+ if(!r.ok){q("#mAuth").classList.add("on");q("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}
+ ME=r.perfil;
  if(!ME||!GMI.pode(ME,"app")){q("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
  q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");
  if(gestor())q("#lnkVoltar").href="central.html";

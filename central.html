@@ -262,11 +262,11 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js"></script>
-<script src="comum.js"></script>
-<script src="ordens.js"></script>
-<script src="guardas.js"></script>
-<script src="composicao.js"></script>
+<script src="dados.js?v=20261216m"></script>
+<script src="comum.js?v=20261216m"></script>
+<script src="ordens.js?v=20261216m"></script>
+<script src="guardas.js?v=20261216m"></script>
+<script src="composicao.js?v=20261216m"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -290,17 +290,18 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,att
 const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map);
 
 /* ---- login ---- */
-$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
+$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";GMI.marcaLoginDia();try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
 $("#lSenha").onkeydown=e=>{if(e.key==="Enter")$("#bLogin").click()};
 $("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
 let ME=null,started=false;// perfil "comando" é exibido como "Adm": mesmas funções da Central
 const isCentral=()=>GMI.podeAprovar(ME),isComando=()=>ME&&ME.role==="comando"; // hierarquia em comum.js (HIERARQUIA.md)
 auth.onAuthStateChanged(async u=>{
  if(!u){$("#mAuth").classList.add("on");return}
- const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
- ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
+ const r=await GMI.lerPerfil(db,u.uid);
+ if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}   // erro de leitura não tira ninguém da conta
+ ME=r.perfil;
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
- $("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");
+ GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");
  $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${GMI.rotulo(ME.role)}`;
  if(!started){started=true;iniciar()}
  setTimeout(()=>{renderAlertas();if(EMBED){irPara(EMBED);return}let a="";try{a=localStorage.gmiCentralAba||""}catch(_){}if(a&&a!=="vivo")irPara(a)},600);

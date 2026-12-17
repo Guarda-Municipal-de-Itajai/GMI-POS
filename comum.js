@@ -91,6 +91,17 @@ window.GMI = (function () {
     if (!pode(eu, "cadastros")) return supAprova(eu) ? ["guarnicao", "inativo"] : [];
     return PERFIS.filter(r => r !== "pendente" && (r === "inativo" || (r === "comando" ? eu.role === "comando" : (nivel(eu.role) === 1 || nivel(r) > nivel(eu.role)))));
   }
-  return { JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  /* lê o perfil do usuário com novas tentativas. Falha de leitura (rede, cache entre abas) NÃO é falta de permissão:
+     quem chama não deve sair da conta nesse caso, só tentar de novo. */
+  async function lerPerfil(db, uid) {
+    let ult = null;
+    for (let i = 0; i < 3; i++) {
+      try { const d = await db.collection("users").doc(uid).get(); return { ok: true, perfil: d.exists ? { uid, ...d.data() } : null }; }
+      catch (e) { ult = e; await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+    }
+    return { ok: false, erro: ult };
+  }
+  function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
+  return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar };
 })();

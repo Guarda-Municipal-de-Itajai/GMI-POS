@@ -78,8 +78,8 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js"></script>
-<script src="comum.js"></script>
+<script src="dados.js?v=20261216m"></script>
+<script src="comum.js?v=20261216m"></script>
 <script>
 {
 const {$,esc,hoje,dataBR}=GMI;
@@ -101,13 +101,14 @@ const stOf=d=>d.feriado?"feriado":(d.status||(d.instrutorUid?"reservado":"livre"
 const badge=d=>`<span class="badge b-${stOf(d)}">${STATUS[stOf(d)]}</span>`;
 
 /* ---- login ---- */
-$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
+$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";GMI.marcaLoginDia();try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
 $("#lSenha").onkeydown=e=>{if(e.key==="Enter")$("#bLogin").click()};
 $("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
 auth.onAuthStateChanged(async u=>{
  if(!u){$("#mAuth").classList.add("on");return}
- const d=await db.collection("users").doc(u.uid).get().catch(()=>null);
- ME=d&&d.exists?{uid:u.uid,...d.data()}:null;
+ const r=await GMI.lerPerfil(db,u.uid);
+ if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}
+ ME=r.perfil;
  if(!ME||!GMI.pode(ME,"app")){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(gestor())$("#lnkVoltar").href="central.html";
