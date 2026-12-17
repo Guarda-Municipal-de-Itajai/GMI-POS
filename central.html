@@ -656,6 +656,11 @@ function iniciarStatus(){
  setInterval(renderStatus,30000);
 }
 function stInfo(g){const nb=g.status==="NB",cod=nb?"J12":g.status||"J1",j=JST[cod]||JST.J1,loc=(cod==="J2"||cod==="J12")?(g.statusLocal||(cod==="J12"?(nb?"motivo não informado":String(g.statusObs||"").replace(/^na base$/i,"")):"")):"",desde=g.statusDesde||g.t||Date.now(),min=Math.floor((Date.now()-desde)/60000);return{cod,j,loc,desde,min,al:!!(j[2]&&min>j[2])}}
+/* status de base parado: avisa se o app parou de mandar posição ou se a última posição já está fora da base */
+function sinalAviso(g,i){const t=(T[g.id]||{}).d;if(!t)return"";const ult=t.lastSeen||0,fora=t.last&&window.GMI_BASE?Math.round(GMI.dist(GMI_BASE.lat,GMI_BASE.lon,t.last.lat,t.last.lon)):null;
+ if(Date.now()-ult>STALE)return`<p class="err" style="margin:4px 0 0;font-size:13px">Sem sinal do app desde ${hhmm(ult)} (${Math.floor((Date.now()-ult)/60000)} min). O status pode estar desatualizado: o app só registra a saída da base quando volta a mandar posição. Peça para desbloquear o celular e abrir o GMI.</p>`;
+ if(["J4","J5","J6","J8","J12"].includes(i.cod)&&fora!=null&&fora>GMI_BASE.raio+100&&t.naBase)return`<p class="err" style="margin:4px 0 0;font-size:13px">A última posição está a ${fora} m da base, mas a saída ainda não foi registrada. Se já saiu, toque em J1.</p>`;
+ return""}
 const locDest=t=>t?` – <span class="locdest">${esc(t)}</span>`:"";   // motivo/local destacado para a Supervisão
 function renderStatus(){
  const L=Object.values(STB),o=t=>{const i=TIPOS_GU.indexOf(t);return i<0?99:i};L.sort((a,b)=>o(a.tipo)-o(b.tipo)||String(a.vtr).localeCompare(String(b.vtr)));
@@ -667,6 +672,7 @@ function renderStatus(){
   return`<div class="stc${i.al?" al":""}" style="border-top-color:${i.j[1]}">
    <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><div><b style="font-size:16px">${g.vtr==="Sem VTR"?"Sem viatura":"VTR "+esc(g.vtr)}</b><br><span class="mut">${esc(g.tipo)} • ${esc(setorTxt(g))}</span></div><span class="cod" style="background:${i.j[1]}">${i.cod}</span></div>
    <p style="margin:6px 0 0"><b>${esc(i.j[0])}${locDest(i.loc)}</b> <span class="${i.al?"err":"mut"}" style="font-size:13px">há ${i.min} min${i.al?` – acima de ${i.j[2]} min`:""}</span></p>
+   ${sinalAviso(g,i)}
    ${g.statusObs&&g.statusObs!==i.loc&&g.status!=="NB"&&!/^na base$/i.test(g.statusObs)?`<p class="mut" style="margin:2px 0 0">${esc(g.statusObs)}</p>`:""}
    <p class="mut" style="margin:4px 0 0">Cmt: ${esc(g.comandante||"—")}${g.motorista?` • Mot: ${esc(g.motorista)}`:""}</p>
    ${h.length?`<p class="mut" style="margin:4px 0 0;font-size:12px">${h.map(x=>`${hhmm(x.t)} ${esc(x.cod==="NB"?"J12":x.cod)}`).join(" ← ")}</p>`:""}
