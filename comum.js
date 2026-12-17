@@ -75,6 +75,8 @@ window.GMI = (function () {
   const podeAfastar = (u, tipo) => pode(u, "afastamentos") || (!!u && u.role === "supervisao" && tipo === "licenca_medica");
     /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
   const podeCompor = u => pode(u, "afastamentos") || (!!u && u.role === "supervisao");
+  /* horas extras: cadastrar vagas, confirmar ou recusar reservas e baixar a planilha – Supervisão para cima (não o NIC), como a composição (HORASEXTRAS.md) */
+  const podeHE = u => podeCompor(u);
   /* a Supervisão continua aprovando cadastros: só pendentes, como Guarnição (ou recusa, como Inativo) */
   const supAprova = u => !!u && u.role === "supervisao";
   const podeAprovar = u => pode(u, "cadastros") || supAprova(u);
@@ -103,5 +105,5 @@ window.GMI = (function () {
   }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
   return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar };
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE };
 })();
