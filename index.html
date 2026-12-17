@@ -380,7 +380,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-16n";
+const VERSAO_APP="2026-12-17a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 function syncTurno(extra){
@@ -847,9 +847,11 @@ function renderDiag(){
   ${NATIVO&&S&&!S.fim?`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><b style="color:${DIAG.fundoN?"var(--ok)":"var(--mut,#667)"}">${DIAG.fundoN?"✓":"?"}</b><span style="flex:1">Posições com a tela bloqueada: ${DIAG.fundoN}${DIAG.fundoT?" · última "+hhmm(DIAG.fundoT):""}<br><span class="mut">${DIAG.fundoN?"O GPS em segundo plano funcionou neste celular.":"Bloqueie a tela por 5 min e volte aqui. Se continuar 0, o Android está parando o GMI."}</span></span></div>`:""}
   ${ok(!DIAG.erro,"Envio à Central"+(DIAG.envioT?": último pelo modo nativo "+ag(DIAG.envioT):""),(DIAG.erro?DIAG.erro+" às "+hhmm(DIAG.erroT):"")+(DIAG.tokT?(DIAG.erro?" • ":"")+"acesso renovado pelo app às "+hhmm(DIAG.tokT):""))}
   ${NATIVO&&S&&!S.fim?'<button class="pri" id="bReGps" style="margin-top:12px;width:100%">Reiniciar o GPS</button>':""}
+  ${NATIVO?'<button id="bCfgApp" style="margin-top:8px;width:100%">Abrir configurações do GMI (bateria e permissões)</button><p class="mut" style="font-size:12.5px;margin:6px 2px 0">Em Bateria, escolha <b>Sem restrições</b>. Samsung: também em Configurações › Bateria › Limites de uso em segundo plano › <b>Apps que nunca entram em suspensão</b>. Xiaomi: ative <b>Início automático</b>. Deixe a economia de energia desligada durante o serviço.</p>':""}
   <p class="tip" style="margin-top:12px">Para testar: inicie o turno, bloqueie a tela por 10 minutos e confira na Central se o “último sinal” continua atualizando. ${NATIVO?"Deixe a bateria do GMI como “Sem restrições” (Configurações › Apps › GMI › Bateria).":""}</p>`;
 }
 setInterval(()=>{if(tab==="diag")renderDiag()},5000);
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="bCfgApp"){try{BG&&BG.openSettings&&BG.openSettings()}catch(_){toast("Abra Configurações › Apps › GMI")}}});
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="bReGps"){stopGps();DIAG.bgErro="";DIAG.fundoN=0;DIAG.fundoT=0;startGps();toast("GPS reiniciado.");setTimeout(renderDiag,1500)}});
 
 /* ---------- tela Início (cartões) ---------- */
@@ -1088,7 +1090,7 @@ async function flush(force){
     else await db.collection("turnos").doc(S.turnoId).collection("trilha").doc("b"+b).set({pts,t:agora})}
    S.pend=S.pend.slice(pend.length);lastTrailW=agora;save()}catch(e){}
  }
- if(fundo){try{const {km}=cobertura(S.setor,S.track,S.po);await restPatch(`turnos/${S.turnoId}`,{lastSeen:agora,km:+km.toFixed(2),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{})})}catch(e){}}
+ if(fundo){try{const {km}=cobertura(S.setor,S.track,S.po);await restPatch(`turnos/${S.turnoId}`,{lastSeen:agora,km:+km.toFixed(2),diag:diagInfo(),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{})})}catch(e){}}
  else syncTurno();
 }
 function stopGps(){gpsOn=false;if(watch!=null){if(BG)BG.removeWatcher({id:watch}).catch(()=>{});else navigator.geolocation.clearWatch(watch)}watch=null;DIAG.watchId=null;clearInterval(flushTimer);$("#gps").textContent="GPS desligado";$("#gps").style.background="#55607a";try{wake&&wake.release()}catch(_){}}
