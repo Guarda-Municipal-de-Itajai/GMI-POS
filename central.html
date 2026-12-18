@@ -117,7 +117,9 @@ h3{margin:12px 0 4px;font-size:15px}
   <div id="map"></div>
   <div id="side">
     <div id="alertas"></div>
-    <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div><h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
+    <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div>
+      <details class="card" id="sinalBox"><summary style="cursor:pointer;font-weight:700">Qualidade do sinal GPS (viaturas em serviço)</summary><p class="mut" style="margin:6px 0">Quedas = intervalos de mais de 2 min sem posição registrados pelo app. Envio "nativo" é o do APK novo, que continua com a tela bloqueada. Use para ver quais celulares falham e se a atualização resolveu.</p><div class="rtabw"><table class="rtab sm" style="min-width:760px"><thead><tr><th>VTR</th><th>Aparelho</th><th>Android</th><th>App</th><th>Envio</th><th>Bateria</th><th>Quedas</th><th>Sem sinal</th><th>Maior</th><th>Último sinal</th></tr></thead><tbody id="sinalTab"></tbody></table></div></details>
+      <h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
     <section id="t-pos" hidden></section>
     <section id="t-sup" hidden><div id="supResumo"></div><div id="supList"></div></section>
     <section id="t-rot" hidden>
@@ -414,7 +416,15 @@ function iniciar(){
  ouvirPlan();ouvirOco();ouvirMisHoje();setInterval(()=>{if(tab==="sup")renderSup()},30000);
 }
 function ago(t){if(!t)return"—";const m=Math.floor((Date.now()-t)/60000);return m<1?"agora":m<60?`há ${m} min`:`há ${Math.floor(m/60)} h ${m%60} min`}
-function renderVtrs(){
+/* diagnóstico de quedas por viatura (eventos gps_gap do app + dados do aparelho enviados pelo app/serviço nativo) */
+function renderSinal(){const tb=$("#sinalTab");if(!tb)return;const L=Object.entries(T).map(([id,t])=>({id,d:t.d})).filter(x=>x.d&&!x.d.fim);
+ if(!L.length){tb.innerHTML='<tr><td colspan="10" class="mut">Nenhuma viatura em serviço.</td></tr>';return}
+ tb.innerHTML=L.sort((a,b)=>String(a.d.viatura).localeCompare(String(b.d.viatura))).map(({id,d})=>{const g=d.diag||{},n=d.nativo||{},ev=EV.filter(e=>e.tipo==="gps_gap"&&e.turnoId===id),
+  min=ev.reduce((a,e)=>a+(+e.minutos||0),0),mx=ev.reduce((a,e)=>Math.max(a,+e.minutos||0),0),ult=d.lastSeen||0,ag=Math.floor((Date.now()-ult)/60000),
+  envio=!d.diag?"—":g.gnAtivo||n.t?'<b style="color:#7ee2a8">nativo</b>':g.gn?"app (nativo não iniciou)":g.nativo?'<span style="color:#ff8a8d">APK antigo</span>':"navegador",
+  bat=n.bateriaLiberada!=null?n.bateriaLiberada:g.bateria,batT=bat==null?"—":bat?'<span style="color:#7ee2a8">liberada</span>':'<b style="color:#ff8a8d">NÃO liberada</b>';
+  return`<tr><td><b>${esc(d.viatura||"?")}</b></td><td>${esc(n.aparelho||g.aparelho||"—")}</td><td>${esc(n.android||g.android||"—")}</td><td>${esc(g.v||"antiga")}${g.apk?" · APK "+esc(g.apk):""}</td><td>${envio}${n.erro?`<br><small class="err">${esc(n.erro)}</small>`:""}</td><td>${batT}</td><td>${ev.length}</td><td>${min} min</td><td>${mx} min</td><td>${ult?hhmm(ult):"—"}${ult&&ag>=3?` <b style="color:#ff8a8d">(há ${ag} min)</b>`:""}</td></tr>`}).join("")}
+function renderVtrs(){renderSinal();
  const ABAND=12*3600000,todos=Object.keys(T);
  const ids=todos.filter(id=>Date.now()-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);
  const esq=todos.filter(id=>!ids.includes(id));
