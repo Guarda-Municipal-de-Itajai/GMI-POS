@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px
 .q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}.q.qb{grid-template-columns:minmax(90px,38%) 1fr 54px}.q.qb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g2c{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:760px){.g2c{grid-template-columns:1fr}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:0 8px}@media(max-width:760px){.g4{grid-template-columns:1fr 1fr}}.g2c{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:760px){.g2c{grid-template-columns:1fr}}
 .rtabw{overflow:auto;-webkit-overflow-scrolling:touch}.rtab{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}.rtab.sm{min-width:0}.rtab th{background:#073763;color:#fff;padding:5px 6px;text-align:left;font-size:12px;position:sticky;top:0}.rtab td{border-bottom:1px solid #0002;padding:3px 4px;vertical-align:middle}
 .rtab td input,.rtab td select{background:#ffffffcc;color:#111;border:1px solid #0003;padding:4px 6px;font-size:13px;margin:1px 0;min-height:0}.rtab td input[type=time]{width:100%}.rtab td .sm{padding:3px 7px;margin:1px}.rtab.sm td{color:var(--ink);border-bottom:1px solid var(--line)}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -123,7 +123,10 @@ h3{margin:12px 0 4px;font-size:15px}
     <section id="t-rot" hidden>
       <p class="mut" style="margin-top:4px">Monte o roteiro de cada setor ou especializada no formato da planilha: horário, tipo, local e observação. A guarnição cadastrada no setor recebe tudo no app na hora, inclusive alterações durante o serviço; com dois setores, os roteiros somam. Locais com posição viram POs com "Como chegar"; rondas e atividades em texto livre aparecem como lista para marcar; J4, J5, J6 e J12 com horário viram pausas previstas.</p>
       <div class="g2"><div><label for="rData">Data</label><input id="rData" type="date"></div><div><label for="rTurno">Turno</label><select id="rTurno"><option value="Dia todo">Dia todo</option><option value="Diurno">Diurno (06h–18h)</option><option value="Noturno">Noturno (18h–06h)</option></select></div></div>
-      <div class="g2"><div><label for="rOp">Roteiro de (setor ou especializada)</label><select id="rOp"></select></div><div><label for="rSetor">Para a guarnição cadastrada no setor</label><select id="rSetor"></select></div></div>
+      <div class="g2"><div><label for="rOp">Roteiro de (setor ou especializada)</label><select id="rOp"></select></div><div><label for="rVtr">Viatura</label><select id="rVtr"></select></div></div>
+      <div class="g2"><div><label for="rSetor">Setor</label><select id="rSetor"></select></div><div><label for="rSetor2">2º setor (opcional)</label><select id="rSetor2"></select></div></div>
+      <label>Guarnição (até 4 GMs)</label><div class="g4"><input id="rGm1" list="gNomes" placeholder="GM 1" autocomplete="off"><input id="rGm2" list="gNomes" placeholder="GM 2" autocomplete="off"><input id="rGm3" list="gNomes" placeholder="GM 3" autocomplete="off"><input id="rGm4" list="gNomes" placeholder="GM 4" autocomplete="off"></div>
+      <p class="mut" style="margin:4px 0 0">Com viatura escolhida, o roteiro vai só para a guarnição que estiver com essa VTR no app (mesmo que ela tenha escolhido outra área). Sem viatura, vale para todas as guarnições do setor.</p>
       <div id="rDia" style="margin-top:8px"></div>
       <p id="rStatus" class="mut"></p>
       <div id="rQuem" style="margin:4px 0 8px;font-size:.92em"></div>
@@ -963,15 +966,21 @@ function derivar(L){const itens=[],pausas=[],tarefas=[];
  return{itens,pausas,tarefas}}
 const temConteudo=r=>(r.itens||[]).length||(r.tarefas||[]).length||(r.pausas||[]).length||(r.linhas||[]).length;
 const rSet=()=>$("#rOp").value.startsWith("Setor ")?"":$("#rSetor").value;
-const rId=()=>`${$("#rData").value}|${$("#rTurno").value}|${$("#rOp").value}`+(rSet()?"|"+rSet():"");
-function rSetorUI(){const s=$("#rOp").value.startsWith("Setor ");$("#rSetor").disabled=s;if(s)$("#rSetor").value=""}
+/* id: data|turno|opção[|setor][|vtr:NNNN] – com viatura, cada VTR tem o seu roteiro */
+const idDe=(data,r)=>`${data}|${r.turno}|${r.opcao}`+(r.setor?"|"+r.setor:"")+(r.vtr?"|vtr:"+r.vtr:"");
+const rId=()=>idDe($("#rData").value,{turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),vtr:$("#rVtr").value});
+function parseRid(id){const p=id.split("|"),v=p.find(x=>x.startsWith("vtr:"));const q=p.filter(x=>!x.startsWith("vtr:"));return{data:q[0],turno:q[1],opcao:q[2],setor:q[3]||"",vtr:v?v.slice(4):""}}
+function rSetorUI(){const op=$("#rOp").value,s=op.startsWith("Setor ");$("#rSetor").disabled=s;if(s)$("#rSetor").value=op;else if(String($("#rSetor").value).startsWith("Setor ")&&$("#rSetor").dataset.auto==="1")$("#rSetor").value="";$("#rSetor").dataset.auto=s?"1":""}
+const rCab=()=>({vtr:$("#rVtr").value,setor2:$("#rSetor2").value,gms:["rGm1","rGm2","rGm3","rGm4"].map(k=>$("#"+k).value.trim()).filter(Boolean)});
+function poeCab(doc){$("#rSetor2").value=(doc&&doc.setor2)||"";const g=(doc&&doc.gms)||[];["rGm1","rGm2","rGm3","rGm4"].forEach((k,i)=>$("#"+k).value=g[i]||"")}
 const optTipos=sel=>Object.keys(RTIPOS).map(k=>`<option value="${k}"${k===sel?" selected":""}>${k==="J12"?"J12 – Descanso na base":isJ(k)?k+" – "+esc((JST[k]||[""])[0]):k}</option>`).join("");
 const optCores=sel=>RCORES.map(([v,n])=>`<option value="${v}"${v===(sel||"")?" selected":""}>${n}</option>`).join("");
 function abrirRot(){
  if(!$("#rOp").options.length){$("#rOp").innerHTML=ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o)}</option>`).join("");$("#rSetor").innerHTML='<option value="">Qualquer setor</option>'+(window.GMI_AREAS||[]).map(a=>`<option value="${esc(a)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(a):a)}</option>`).join("");rSetorUI();$("#rData").value=hoje();$("#rCopiaData").value=addDia(hoje(),-1);
-  $("#rLTipo").innerHTML=optTipos("RONDA");$("#rLCor").innerHTML=optCores("");$("#rTipo").innerHTML=optTipos("PO")}
+  $("#rSetor2").innerHTML='<option value="">—</option>'+(window.GMI_AREAS||[]).map(a=>`<option value="${esc(a)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(a):a)}</option>`).join("");$("#rLTipo").innerHTML=optTipos("RONDA");$("#rLCor").innerHTML=optCores("");$("#rTipo").innerHTML=optTipos("PO")}
  if(!ptSub)ptSub=db.collection("pontos").onSnapshot(s=>{PONTOS=s.docs.map(x=>({id:x.id,...x.data()})).filter(p=>p.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(b.nome));renderLocais()},()=>{});
  if(!modSub)modSub=db.collection("roteiros").where("data","==","modelo").onSnapshot(s=>{RMOD=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>String(a.nome).localeCompare(b.nome));$("#rModelo").innerHTML=RMOD.length?RMOD.map(m=>`<option value="${esc(m.id)}">${esc(m.nome)} (${(m.roteiros||[]).length} roteiro(s))</option>`).join(""):'<option value="">Nenhum modelo salvo</option>'},()=>{});
+ {const v=$("#rVtr").value;$("#rVtr").innerHTML='<option value="">Qualquer viatura do setor</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("");$("#rVtr").value=v}
  renderLocais();ouvirRotDia();
 }
 function ouvirRotDia(){const d=$("#rData").value||hoje();if(d===rDiaData&&rDiaSub){carregaRot();return}rDiaData=d;rDiaSub&&rDiaSub();
@@ -979,9 +988,9 @@ function ouvirRotDia(){const d=$("#rData").value||hoje();if(d===rDiaData&&rDiaSu
  rDiaSub=db.collection("roteiros").where("data","==",d).onSnapshot(s=>{RDIA={};s.docs.forEach(x=>RDIA[x.id]={id:x.id,...x.data()});carregaRot()},e=>{$("#rStatus").innerHTML=`<span class="err">Sem acesso aos roteiros (${esc(e.code||e.message)}). Publique as regras novas do firestore.rules.</span>`})}
 const naoPub=()=>{$("#rStatus").innerHTML='<b style="color:var(--gold)">Alterações não publicadas.</b>'};
 function carregaRot(forcar){
- const doc=RDIA[rId()];if(!rDirty||forcar){RLIN=linhasDe(doc);rDirty=false}
+ const doc=RDIA[rId()];if(!rDirty||forcar){RLIN=linhasDe(doc);poeCab(doc);rDirty=false}
  const porOp={};Object.values(RDIA).forEach(r=>{(porOp[r.opcao]=porOp[r.opcao]||[]).push(r)});
- $("#rDia").innerHTML=`<span class="mut">Roteiros de ${dataBR($("#rData").value)}:</span> `+(Object.keys(porOp).length?ROT_OPCOES.filter(o=>porOp[o]).map(o=>porOp[o].map(r=>`<button class="chip${r.id===rId()?" on":""}" data-rid="${esc(r.id)}">${esc(o)}${r.setor?" – "+esc(r.setor):""} · ${esc(r.turno)} · ${(r.linhas||[]).length||((r.itens||[]).length+(r.pausas||[]).length)} linha(s)</button>`).join("")).join(""):'<span class="mut">nenhum publicado.</span>');
+ $("#rDia").innerHTML=`<span class="mut">Roteiros de ${dataBR($("#rData").value)}:</span> `+(Object.keys(porOp).length?ROT_OPCOES.filter(o=>porOp[o]).map(o=>porOp[o].map(r=>`<button class="chip${r.id===rId()?" on":""}" data-rid="${esc(r.id)}">${r.vtr?"VTR "+esc(r.vtr)+" · ":""}${esc(o)}${r.setor&&!String(o).startsWith("Setor ")?" – "+esc(r.setor):""}${r.setor2?" + "+esc(r.setor2):""} · ${esc(r.turno)} · ${(r.linhas||[]).length||((r.itens||[]).length+(r.pausas||[]).length)} linha(s)</button>`).join("")).join(""):'<span class="mut">nenhum publicado.</span>');
  $("#rStatus").innerHTML=(rDirty?'<b style="color:var(--gold)">Alterações não publicadas.</b> ':"")+(doc?`Publicado por ${esc(doc.autor||"")} em ${new Date(doc.atualizadoEm||0).toLocaleString("pt-BR")}.`:"Ainda não publicado para esta data, turno, opção e setor.");
  $("#rQuem").innerHTML=doc&&!rDirty?quemRecebe(doc):"";
  renderRit();
@@ -990,11 +999,14 @@ function carregaRot(forcar){
 function turnoDeTs(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
 const rotRot=o=>window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o;
 function porQueNao(doc,d){
+ const tv=turnoDeTs(d.inicio||Date.now()),okT=r=>r.turno===tv.turno||r.turno==="Dia todo";
+ if(doc.vtr){if(String(d.viatura)!==String(doc.vtr))return`está com a VTR ${d.viatura}. Este roteiro é da VTR ${doc.vtr}`;if(doc.data!==tv.data)return`o serviço dela conta como turno de ${dataBR(tv.data)}`;if(!okT(doc))return`iniciou o serviço no turno ${tv.turno} (${hhmm(d.inicio)}). Este roteiro é ${doc.turno}. Publique como Dia todo ou ${tv.turno}`;return""}
+ if(Object.values({...RDIA,[doc.id]:doc}).some(r=>r.vtr&&String(r.vtr)===String(d.viatura)&&r.data===tv.data&&okT(r)&&temConteudo(r)))return`tem roteiro próprio da VTR ${d.viatura}, que substitui o do setor`;
  const om=(d.guarnicao||{}).tipo==="Reforçada"?"Reforçadas":(d.guarnicao||{}).tipo,ops=Array.isArray(d.opcoes)&&!d.opcoes.length&&ROT_OPCOES.includes(om)&&!om.startsWith("Setor ")?[om]:d.opcoes,sets=[(d.guarnicao||{}).setor,(d.guarnicao||{}).setor2].filter(Boolean),t=turnoDeTs(d.inicio||Date.now());
  if(!Array.isArray(ops))return"app desatualizado: a guarnição precisa encerrar e iniciar o serviço de novo";
  if(!ops.includes(doc.opcao))return`escolheu como área de POs e roteiro: ${ops.length?ops.map(rotRot).join(" e "):"Serviço geral (sem roteiro)"}. Este roteiro é de ${rotRot(doc.opcao)}. Ajuste em Menu › Alterar guarnição`;
  if(doc.data!==t.data)return`o serviço dela conta como turno de ${dataBR(t.data)}`;
- const mesmos=Object.values({...RDIA,[doc.id]:doc}).filter(r=>r.opcao===doc.opcao&&r.data===t.data&&temConteudo(r));
+ const mesmos=Object.values({...RDIA,[doc.id]:doc}).filter(r=>!r.vtr&&r.opcao===doc.opcao&&r.data===t.data&&temConteudo(r));
  const melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
  const esp=sets.map(x=>melhor(mesmos.filter(r=>r.setor===x))).filter(Boolean);
  if(doc.setor&&!sets.includes(doc.setor))return`está cadastrada em ${sets.map(rotRot).join(" e ")||"nenhum setor"}. Este roteiro é só para ${rotRot(doc.setor)}`;
@@ -1036,8 +1048,9 @@ function proxCod(op){const ab=ROT_ABR[op]||"R";let n=0;RLIN.forEach(l=>{const m=
 function addLinha(l){if(l.lat!=null&&RLIN.some(x=>(l.ponto&&x.ponto===l.ponto)||(l.os&&x.os&&x.cod===l.cod))&&!confirm("Esse local já está no roteiro. Adicionar de novo (outro horário)?"))return;
  if(l.lat!=null&&!l.cod)l.cod=proxCod($("#rOp").value);if(l.lat!=null&&RLIN.some(x=>x.cod===l.cod))l.cod=l.cod+"-"+(RLIN.filter(x=>String(x.cod).startsWith(l.cod)).length+1);
  RLIN.push({id:rid(),ini:"",fim:"",tipo:"RONDA",local:"",obs:"",cor:"",...l});rDirty=true;$("#rErr").textContent="";carregaRot()}
-["rData","rTurno","rOp","rSetor"].forEach(k=>$("#"+k).onchange=()=>{if(rDirty&&!confirm("Há alterações não publicadas neste roteiro. Descartar?")){return}rDirty=false;rSetorUI();$("#rEscala").innerHTML="";ouvirRotDia()});
-$("#rDia").onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;if(rDirty&&!confirm("Há alterações não publicadas. Descartar?"))return;const [d,t,o,st]=b.dataset.rid.split("|");$("#rTurno").value=t;$("#rOp").value=o;rSetorUI();$("#rSetor").value=st||"";rDirty=false;carregaRot(true)};
+["rData","rTurno","rOp","rSetor","rVtr"].forEach(k=>$("#"+k).onchange=()=>{if(rDirty&&!confirm("Há alterações não publicadas neste roteiro. Descartar?")){return}rDirty=false;rSetorUI();$("#rEscala").innerHTML="";ouvirRotDia()});
+$("#rDia").onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;if(rDirty&&!confirm("Há alterações não publicadas. Descartar?"))return;const r=parseRid(b.dataset.rid);$("#rTurno").value=r.turno;$("#rOp").value=r.opcao;rSetorUI();if(!r.opcao.startsWith("Setor "))$("#rSetor").value=r.setor||"";$("#rVtr").value=r.vtr||"";rDirty=false;carregaRot(true)};
+["rSetor2","rGm1","rGm2","rGm3","rGm4"].forEach(k=>$("#"+k).addEventListener("input",()=>{rDirty=true;naoPub()}));
 /* ---- locais salvos: pontos cadastrados + POs da OS 135 ---- */
 function locaisTodos(){const os=Object.entries(SET).filter(([k,s])=>!k.startsWith("rot:")&&s.pos.length).flatMap(([k,s])=>s.pos.concat(s.comp).map(p=>({k:"os|"+k+"|"+p[0],nome:`${p[0]} – ${p[1]}`,tipo:"PO",lat:p[2],lon:p[3],cod:p[0],os:true,orig:s.nome})));
  return PONTOS.map(p=>({k:"pt|"+p.id,nome:p.nome,tipo:tipoDeItem(p.tipo),lat:p.lat,lon:p.lon,ponto:p.id,orig:"Salvo"})).concat(os)}
@@ -1077,29 +1090,29 @@ $("#rRota").onclick=()=>{const B=window.GMI_BASE,pts=RLIN.filter(x=>x.lat!=null&
  const seq=(B?[[B.lat,B.lon,"Base"]]:[]).concat(pts,B?[[B.lat,B.lon,"Base"]]:[]),f=p=>`${(+p[0]).toFixed(6)},${(+p[1]).toFixed(6)}`,tr=[];
  for(let i=0;i<seq.length-1;i+=9){const t=seq.slice(i,Math.min(i+10,seq.length));if(t.length<2)break;tr.push(t)}
  $("#rRotaL").innerHTML=tr.map((t,k)=>`<p style="margin:4px 0"><a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${f(t[0])}&destination=${f(t[t.length-1])}${t.length>2?"&waypoints="+t.slice(1,-1).map(f).join("%7C"):""}" target="_blank" rel="noopener" style="color:var(--gold)">Trecho ${k+1}: ${t.map(p=>esc(p[2])).join(" → ")}</a></p>`).join("")};
-const docRot=(data,turno,opcao,setor,linhas)=>({data,turno,opcao,setor:setor||"",linhas,...derivar(linhas),autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});
+const docRot=(data,turno,opcao,setor,linhas,cab)=>({data,turno,opcao,setor:setor||"",vtr:(cab&&cab.vtr)||"",setor2:(cab&&cab.setor2)||"",gms:(cab&&cab.gms)||[],linhas,...derivar(linhas),autor:ME.nome,autorUid:ME.uid,atualizadoEm:Date.now()});
 $("#rSalvar").onclick=async()=>{if(!RLIN.length){$("#rErr").textContent="O roteiro está vazio. Para tirar um roteiro publicado, use Excluir roteiro.";return}
  if(RLIN.some(l=>l.fim&&!l.ini)){$("#rErr").textContent="Há linha com horário de fim sem início.";return}
  const b=$("#rSalvar");b.disabled=true;
- try{const d=docRot($("#rData").value,$("#rTurno").value,$("#rOp").value,rSet(),RLIN);await db.collection("roteiros").doc(rId()).set(d);rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado.</span>'+quemRecebe({id:rId(),...d})}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
+ try{const d=docRot($("#rData").value,$("#rTurno").value,$("#rOp").value,rSet(),RLIN,rCab());await db.collection("roteiros").doc(rId()).set(d);rDirty=false;$("#rErr").innerHTML='<span class="okmsg">Roteiro publicado.</span>'+quemRecebe({id:rId(),...d})}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}
  b.disabled=false};
-$("#rCopiar").onclick=async()=>{const d=$("#rCopiaData").value;if(!d)return;try{const x=await db.collection("roteiros").doc(`${d}|${$("#rTurno").value}|${$("#rOp").value}`+(rSet()?"|"+rSet():"")).get();if(!x.exists){$("#rErr").textContent=`Não há roteiro de ${$("#rOp").value}${rSet()?" – "+rSet():""} (${$("#rTurno").value}) em ${dataBR(d)}.`;return}RLIN=linhasDe(x.data()).map(l=>({...l,id:rid()}));rDirty=true;$("#rErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>';carregaRot()}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
+$("#rCopiar").onclick=async()=>{const d=$("#rCopiaData").value;if(!d)return;try{const x=await db.collection("roteiros").doc(idDe(d,{turno:$("#rTurno").value,opcao:$("#rOp").value,setor:rSet(),vtr:$("#rVtr").value})).get();if(!x.exists){$("#rErr").textContent=`Não há roteiro de ${$("#rOp").value}${rSet()?" – "+rSet():""}${$("#rVtr").value?" da VTR "+$("#rVtr").value:""} (${$("#rTurno").value}) em ${dataBR(d)}.`;return}RLIN=linhasDe(x.data()).map(l=>({...l,id:rid()}));poeCab(x.data());rDirty=true;$("#rErr").innerHTML='<span class="okmsg">Copiado. Revise e publique.</span>';carregaRot()}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
 /* copia (publicando) todos os roteiros de outro dia para o dia aberto; não mexe nos que já existem */
 $("#rCopiarTudo").onclick=async()=>{const de=$("#rCopiaData").value,para=$("#rData").value;if(!de||de===para){$("#rErr").textContent="Escolha outro dia no campo de data ao lado.";return}
  try{const s=await db.collection("roteiros").where("data","==",de).get();let n=0,pul=0;
-  for(const x of s.docs){const r=x.data();if(!r.opcao)continue;const id=`${para}|${r.turno}|${r.opcao}`+(r.setor?"|"+r.setor:"");if(RDIA[id]){pul++;continue}
-   await db.collection("roteiros").doc(id).set(docRot(para,r.turno,r.opcao,r.setor,linhasDe(r)));n++}
+  for(const x of s.docs){const r=x.data();if(!r.opcao)continue;const id=idDe(para,r);if(RDIA[id]){pul++;continue}
+   await db.collection("roteiros").doc(id).set(docRot(para,r.turno,r.opcao,r.setor,linhasDe(r),r));n++}
   $("#rErr").innerHTML=n||pul?`<span class="okmsg">${n} roteiro(s) de ${dataBR(de)} copiado(s) e publicado(s) para ${dataBR(para)}.</span>${pul?` ${pul} já existia(m) neste dia e não foi(ram) alterado(s).`:""}`:`Não há roteiros em ${dataBR(de)}.`}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rExcluir").onclick=async()=>{const b=$("#rExcluir");if(!RDIA[rId()]){RLIN=[];rDirty=false;carregaRot();return}if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar exclusão?";setTimeout(()=>{b.dataset.ok="";b.textContent="Excluir roteiro"},4000);return}
  try{await db.collection("roteiros").doc(rId()).delete();rDirty=false}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}b.dataset.ok="";b.textContent="Excluir roteiro"};
 /* ---- modelos por equipe ---- */
 $("#rModSalvar").onclick=async()=>{const nome=$("#rModNome").value.trim().toUpperCase(),L=Object.values(RDIA).filter(r=>r.opcao&&temConteudo(r));if(!nome){$("#rModErr").textContent="Dê um nome ao modelo (ex.: CHARLIE - FOX II).";return}if(!L.length){$("#rModErr").textContent="Não há roteiros publicados neste dia para salvar.";return}
  const id="modelo|"+semAc(nome).replace(/[^a-z0-9]+/g,"-");if(RMOD.some(m=>m.id===id)&&!confirm(`Já existe o modelo ${nome}. Substituir?`))return;
- try{await db.collection("roteiros").doc(id).set({data:"modelo",nome,roteiros:L.map(r=>({turno:r.turno,opcao:r.opcao,setor:r.setor||"",linhas:linhasDe(r)})),autor:ME.nome,atualizadoEm:Date.now()});$("#rModErr").innerHTML=`<span class="okmsg">Modelo ${esc(nome)} salvo com ${L.length} roteiro(s).</span>`;$("#rModNome").value=""}catch(e){$("#rModErr").textContent="Erro: "+(e.code||e.message)}};
+ try{await db.collection("roteiros").doc(id).set({data:"modelo",nome,roteiros:L.map(r=>({turno:r.turno,opcao:r.opcao,setor:r.setor||"",vtr:r.vtr||"",setor2:r.setor2||"",gms:r.gms||[],linhas:linhasDe(r)})),autor:ME.nome,atualizadoEm:Date.now()});$("#rModErr").innerHTML=`<span class="okmsg">Modelo ${esc(nome)} salvo com ${L.length} roteiro(s).</span>`;$("#rModNome").value=""}catch(e){$("#rModErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rModAplicar").onclick=async()=>{const m=RMOD.find(x=>x.id===$("#rModelo").value),para=$("#rData").value;if(!m){$("#rModErr").textContent="Escolha um modelo.";return}
- const ids=(m.roteiros||[]).map(r=>`${para}|${r.turno}|${r.opcao}`+(r.setor?"|"+r.setor:"")),ja=ids.filter(id=>RDIA[id]).length;
+ const ids=(m.roteiros||[]).map(r=>idDe(para,r)),ja=ids.filter(id=>RDIA[id]).length;
  if(!confirm(`Aplicar o modelo ${m.nome} em ${dataBR(para)}? Serão publicados ${ids.length} roteiro(s)${ja?`, substituindo ${ja} que já existe(m) neste dia`:""}.`))return;
- try{for(const r of m.roteiros||[])await db.collection("roteiros").doc(`${para}|${r.turno}|${r.opcao}`+(r.setor?"|"+r.setor:"")).set(docRot(para,r.turno,r.opcao,r.setor,(r.linhas||[]).map(l=>({...l,id:rid()}))));
+ try{for(const r of m.roteiros||[])await db.collection("roteiros").doc(idDe(para,r)).set(docRot(para,r.turno,r.opcao,r.setor,(r.linhas||[]).map(l=>({...l,id:rid()})),r));
   if(!$("#rEquipe").value){$("#rEquipe").value=m.nome;$("#rEquipe").onchange()}
   $("#rModErr").innerHTML=`<span class="okmsg">Modelo ${esc(m.nome)} aplicado: ${ids.length} roteiro(s) publicados em ${dataBR(para)}.</span>`}catch(e){$("#rModErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rModExcluir").onclick=async()=>{const m=RMOD.find(x=>x.id===$("#rModelo").value);if(!m||!confirm(`Excluir o modelo ${m.nome}?`))return;try{await db.collection("roteiros").doc(m.id).delete()}catch(e){$("#rModErr").textContent="Erro: "+(e.code||e.message)}};
@@ -1109,9 +1122,15 @@ const modOp=t=>{const o=t==="Reforçada"?"Reforçadas":t;return ROT_OPCOES.inclu
 const ORD_T={"Dia todo":0,"Diurno":1,"Noturno":2};
 async function escalaDados(){const d=$("#rData").value,s=await db.collection("guarnicoes").where("data","==",d).get();
  const por={};s.docs.map(x=>({id:x.id,...x.data()})).filter(g=>g.vtr&&!g.excluida).forEach(g=>{const k=String(g.vtr);if(!por[k]||(por[k].encerrada&&!g.encerrada)||(!!por[k].encerrada===!!g.encerrada&&(g.t||0)>(por[k].t||0)))por[k]=g});
- const rots=Object.values(RDIA).filter(r=>r.opcao&&temConteudo(r)),usados=new Set(),blocos=[];
+ const todos=Object.values(RDIA).filter(r=>r.opcao&&temConteudo(r)),rots=todos.filter(r=>!r.vtr),usados=new Set(),blocos=[];
  const linhasR=L=>L.sort((a,b)=>(ORD_T[a.turno]||0)-(ORD_T[b.turno]||0)||ROT_OPCOES.indexOf(a.opcao)-ROT_OPCOES.indexOf(b.opcao)).flatMap(r=>{usados.add(r.id);return linhasDe(r)});
  const nSet=x=>String(x||"").replace(/^Setor /,"");
+ const nomesG=g=>{const L=[g.comandante,g.motorista].concat(g.patrulheiros||[]).filter(Boolean).map(x=>String(x).toUpperCase());return[L[0]||"",L.slice(1).join(" / ")]};
+ const porV={};todos.filter(r=>r.vtr).forEach(r=>{(porV[r.vtr]=porV[r.vtr]||[]).push(r)});
+ for(const [v,L] of Object.entries(porV)){const r0=L[0],sets=[r0.opcao.startsWith("Setor ")?r0.opcao:r0.setor,r0.setor2].filter(Boolean),gms=(L.find(r=>(r.gms||[]).length)||{}).gms||[];
+  const setor=!r0.opcao.startsWith("Setor ")?(r0.opcao.toUpperCase()+(sets.length?" "+sets.map(nSet).join("/"):"")):sets.map(nSet).sort((a,b)=>a-b).join("/");
+  const [n1,n2]=gms.length?[String(gms[0]).toUpperCase(),gms.slice(1).join(" / ").toUpperCase()]:por[v]?nomesG(por[v]):["",""];
+  blocos.push({setor,vtr:v,n1,n2,linhas:linhasR(L)});delete por[v]}
  for(const g of Object.values(por).sort((a,b)=>{const ka=modOp(a.tipo)?0:1,kb=modOp(b.tipo)?0:1;return ka-kb||String(a.setor).localeCompare(String(b.setor))})){
   const sets=[g.setor,g.setor2].filter(Boolean),ops=[...new Set(sets.filter(x=>String(x).startsWith("Setor ")).concat(modOp(g.tipo)?[modOp(g.tipo)]:[]))];
   const L=[];for(const op of ops){const R=rots.filter(r=>r.opcao===op),esp=R.filter(r=>r.setor&&sets.includes(r.setor));(esp.length?esp:R.filter(r=>!r.setor)).forEach(r=>{if(!L.includes(r))L.push(r)})}
