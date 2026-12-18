@@ -362,18 +362,19 @@ const opsEfetivas=()=>{const o=(S&&S.opcoes)||[];if(o.length)return o;const m=op
 function turnoDe(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
 let RDOCS={},rotSubs=[],rotDia="",rotErro="";
 /* roteiro de uma opção: o do setor da guarnição (se a Supervisão escolheu setor) ou o de qualquer setor */
-function rotDocs(op,ts,sets){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r=>r.opcao===op&&r.data===t.data&&(r.itens||[]).length),melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
+function rotDocs(op,ts,sets){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r=>r.opcao===op&&r.data===t.data&&((r.itens||[]).length||(r.tarefas||[]).length||(r.pausas||[]).length)),melhor=a=>a.find(r=>r.turno===t.turno)||a.find(r=>r.turno==="Dia todo")||null;
  const esp=[...new Set(sets)].map(x=>melhor(L.filter(r=>r.setor===x))).filter(Boolean);if(esp.length)return esp;const g=melhor(L.filter(r=>!r.setor));return g?[g]:[]}
 const setsDe=g=>[g&&g.setor,g&&g.setor2].filter(Boolean),setsSetup=()=>[$("#fArea").value,$("#fArea2").value].filter(Boolean);
 function montaRot(ops,ts,sets){
- const pos=[],comp=[],vis=new Set(),fontes=[],pausas=[];
+ const pos=[],comp=[],vis=new Set(),fontes=[],pausas=[],tarefas=[];
  for(const op of ops){const RR=rotDocs(op,ts,sets||[]);
-  if(RR.length){for(const r of RR){for(const pp of r.pausas||[])if(pp.ini&&!pausas.some(q=>q.cod===pp.cod&&q.ini===pp.ini))pausas.push({cod:pp.cod,ini:pp.ini,dur:+pp.dur||0,op});fontes.push(`${op}${r.setor?" – "+r.setor:""}: roteiro da Supervisão (${r.turno.toLowerCase()}, ${(r.itens||[]).length} ponto(s))`);
+  if(RR.length){for(const r of RR){for(const pp of r.pausas||[])if(pp.ini&&!pausas.some(q=>q.cod===pp.cod&&q.ini===pp.ini))pausas.push({cod:pp.cod,ini:pp.ini,dur:+pp.dur||0,op});for(const t of r.tarefas||[]){const k=(t.id||t.tipo+"|"+t.ini+"|"+t.local)+"@"+r.id;if(!tarefas.some(q=>q.k===k))tarefas.push({k,ini:t.ini||"",fim:t.fim||"",tipo:t.tipo||"",local:t.local||"",obs:t.obs||"",op})}
+   fontes.push(`${op}${r.setor?" – "+r.setor:""}: roteiro da Supervisão (${r.turno.toLowerCase()}, ${(r.itens||[]).length} ponto(s)${(r.tarefas||[]).length?", "+r.tarefas.length+" ronda(s)/atividade(s)":""})`);
    for(const it of r.itens||[]){const kk=it.ponto?"p:"+it.ponto:it.cod+"|"+it.lat+"|"+it.lon;if(vis.has(kk))continue;let cc=it.cod;if(vis.has(cc))cc=it.cod+"-"+(String(r.setor||"").replace(/\D/g,"")||"b");vis.add(kk);vis.add(cc);pos.push({c:cc,n:it.nome,la:it.lat,lo:it.lon,tipo:it.tipo||"PO",ini:it.ini||"",dur:+it.dur||0,obs:it.obs||"",op})}}}
   else{const a=(window.GMI_AREA_OS135||{})[op];
    if(a&&SET[a]){fontes.push(`${op}: POs da OS 135 (sem roteiro da Supervisão)`);for(const p of SET[a].pos)if(!vis.has(p[0])){vis.add(p[0]);pos.push({c:p[0],n:p[1],la:p[2],lo:p[3],tipo:"PO",op})}for(const p of SET[a].comp)if(!vis.has(p[0])){vis.add(p[0]);comp.push({c:p[0],n:p[1],la:p[2],lo:p[3],op})}}
    else{const t=turnoDe(ts);fontes.push(`${op}: sem roteiro da Supervisão para ${t.turno} de ${GMI.dataBR(t.data)}${(sets||[]).length?" ("+sets.join(" e ")+")":""}`+(rotErro?` – erro ao ler roteiros: ${rotErro}`:""))}}}
- return{nome:ops.join(" + ")||"Serviço geral / missões do dia",pos,comp,fontes,pausas:pausas.sort((a,b)=>minutos(a.ini)-minutos(b.ini))}}
+ return{nome:ops.join(" + ")||"Serviço geral / missões do dia",pos,comp,fontes,pausas:pausas.sort((a,b)=>minutos(a.ini)-minutos(b.ini)),tarefas}}
 function regRot(key,rot){if(!rot)return;SET[key]={nome:rot.nome,pos:(rot.pos||[]).map(o=>[o.c,o.n,o.la,o.lo]),comp:(rot.comp||[]).map(o=>[o.c,o.n,o.la,o.lo]),meta:rot.pos||[]}}
 const opsSetup=()=>[...new Set([$("#fSetor").value,$("#fSetor2").value].filter(x=>x&&x!=="livre"))];
 function ouvirRoteiros(){
@@ -386,9 +387,9 @@ function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
  if(!S||S.fim)return;
  const ops=opsEfetivas();if(!ops.length)return;
- const r=montaRot(ops,S.inicio,setsDe(S.gu));if(!(S.opcoes||[]).length&&!r.pos.length)return;
- if(!(S.opcoes||[]).length){S.opcoes=ops;db.collection("turnos").doc(S.turnoId).set({opcoes:ops},{merge:true}).catch(()=>{})}if(JSON.stringify([r.pos,r.pausas])===JSON.stringify([(S.rot||{}).pos||[],(S.rot||{}).pausas||[]]))return;
- S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas};regRot(S.setor,S.rot);
+ const r=montaRot(ops,S.inicio,setsDe(S.gu));if(!(S.opcoes||[]).length&&!r.pos.length&&!r.tarefas.length&&!r.pausas.length)return;
+ if(!(S.opcoes||[]).length){S.opcoes=ops;db.collection("turnos").doc(S.turnoId).set({opcoes:ops},{merge:true}).catch(()=>{})}if(JSON.stringify([r.pos,r.pausas,r.tarefas])===JSON.stringify([(S.rot||{}).pos||[],(S.rot||{}).pausas||[],(S.rot||{}).tarefas||[]]))return;
+ S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas,tarefas:r.tarefas};regRot(S.setor,S.rot);
  if(r.pos.length&&!r.pos.some(p=>p.c===S.poInicial)){S.roteiro="A";S.poInicial=r.pos[0].c}
  save();db.collection("turnos").doc(S.turnoId).set({rot:S.rot,roteiro:S.roteiro,poInicial:S.poInicial},{merge:true}).catch(()=>{});
  buildGrid();refresh();toast("Roteiro do dia atualizado pela Supervisão.");
@@ -409,7 +410,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-17j";
+const VERSAO_APP="2026-12-18a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -528,7 +529,7 @@ async function salvarAlt(){
  if($("#aSalvar").dataset.ok!=="1"){$("#aSalvar").dataset.ok="1";$("#aSalvar").textContent="Confirmar alteração";$("#aErr").innerHTML='<span style="color:var(--ink)">'+mud.map(esc).join("<br>")+"</span>";return}
  const motivo=$("#aMotivo").value.trim().slice(0,120),agora=Date.now();
  const alt={t:agora,por:U.nome,motivo,mud,de:{vtr:S.viatura,setor:setorTxt(old),area:nomeOps(ops0),comandante:old.comandante||"",motorista:old.motorista||"",patrulheiros:old.patrulheiros||[]},para:{vtr,setor:setorTxt(novo),area:nomeOps(ops),comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros}};
- if(mudouOps||setorTxt(novo)!==setorTxt(old)){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio,setsDe(novo));S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
+ if(mudouOps||setorTxt(novo)!==setorTxt(old)){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio,setsDe(novo));S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas,tarefas:r.tarefas};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
  S.gu=novo;S.viatura=vtr;S.alts=(S.alts||[]).concat([alt]).slice(-30);
  S.gms=[novo.motorista&&("Motorista: "+novo.motorista),...novo.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
  save();guardaNomes([novo.motorista,novo.comandante,...novo.patrulheiros]);
@@ -552,7 +553,7 @@ $("#bStart").onclick=async()=>{
  $("#sErr").textContent="Iniciando…";
  try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:g.tipo,setor:g.setor,setor2:g.setor2,vtr,motorista:g.motorista,p1:g.patrulheiros[0]||"",p2:g.patrulheiros[1]||""}))}catch(_){}
  guardaNomes([g.motorista,g.comandante,...g.patrulheiros]);
- const ref=db.collection("turnos").doc(),ops=opsSetup(),key="rot:"+ref.id,rot0=montaRot(ops,Date.now(),setsSetup()),rot={nome:rot0.nome,pos:rot0.pos,comp:rot0.comp,pausas:rot0.pausas},livre=!rot.pos.length;regRot(key,rot);
+ const ref=db.collection("turnos").doc(),ops=opsSetup(),key="rot:"+ref.id,rot0=montaRot(ops,Date.now(),setsSetup()),rot={nome:rot0.nome,pos:rot0.pos,comp:rot0.comp,pausas:rot0.pausas,tarefas:rot0.tarefas},livre=!rot.pos.length;regRot(key,rot);
  const gms=[g.motorista&&("Motorista: "+g.motorista),...g.patrulheiros.map(p=>"Patrulheiro: "+p)].filter(Boolean).join("\n");
  S={turnoId:ref.id,uid:U.uid,setor:key,opcoes:ops,rot,viatura:vtr,gu:g,gms,roteiro:livre?"-":$("#fRot").value,poInicial:livre?"-":$("#fIni").value,inicio:Date.now(),fim:null,track:[],pend:[],seq:0,po:{},extras:{}};
  save();
@@ -914,6 +915,10 @@ function proximoPO(){
  else cand.sort((a,b)=>(a.k==="mis"?-1:ord.indexOf(a.c))-(b.k==="mis"?-1:ord.indexOf(b.c)));
  return{p:cand[0]};
 }
+/* rondas e atividades do roteiro que não têm posição no mapa (texto livre da Supervisão) */
+const hhP=s=>s?String(s).replace(":","h"):"";
+function tarefasHTML(){const L=(S&&S.rot&&S.rot.tarefas)||[];if(!L.length)return"";const ok=S.tarOk||{},feitas=L.filter(t=>ok[t.k]).length;
+ return`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">RONDAS E ATIVIDADES DO ROTEIRO · ${feitas}/${L.length}</div>${L.map(t=>`<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #EEF1F7"><span style="flex:1"><b>${esc(t.ini?hhP(t.ini)+(t.fim?" – "+hhP(t.fim):""):t.tipo==="RONDA"?"Rondas":t.tipo)}</b> ${esc(t.local)}${t.obs?`<br><small class="mut">${esc(t.obs)}</small>`:""}</span><button class="sm" data-tar="${esc(t.k)}" style="${ok[t.k]?"background:#DCFCE7;color:#166534":""}">${ok[t.k]?"Feito "+hhmm(ok[t.k]):"Marcar feito"}</button></div>`).join("")}</div>`}
 function pausasHTML(){const L=(S&&S.rot&&S.rot.pausas)||[];if(!L.length)return"";const st=stAtual();
  return`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PAUSAS PREVISTAS PELA SUPERVISÃO</div>${L.map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #EEF1F7"><span><b>${esc(p.cod)}</b> ${esc(p.cod==="J12"?"Descanso na base":(JST[p.cod]||[""])[0])}</span><span><b>${esc(p.ini)}</b>${p.dur?` · ${esc(p.dur)} min`:""}${st.cod===p.cod?" · agora":""}</span></div>`).join("")}</div>`}
 function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;const n=new Date(),x=n.getHours()*60+n.getMinutes();S.pausaAvisada=S.pausaAvisada||{};
@@ -949,6 +954,7 @@ function renderHome(){
    <div style="display:flex;gap:6px;flex-wrap:wrap">${misPend?`<span class="tag" style="color:#5B21B6;background:#EFE7FF">${misPend} missão(ões)</span>`:""}${fraco?`<span class="tag" style="color:#9A3412;background:#FFEDD5">${fraco} pouco patrulhado</span>`:""}${(S.gaps||[]).length?`<span class="tag" style="color:#B42318;background:#FEE4E2">${S.gaps.length} intervalo(s) sem GPS</span>`:""}</div></div></div>
   ${prox}
   ${pausasHTML()}
+  ${tarefasHTML()}
   <div class="tiles">
    <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
@@ -957,7 +963,8 @@ function renderHome(){
    <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do serviço<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
   </div>`;
 }
-$("#v-home").addEventListener("click",e=>{const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
+$("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
+  if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
  if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
 /* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
