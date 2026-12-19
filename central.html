@@ -676,9 +676,29 @@ function desenhaEst(S,trilhas,T,OCp){
  estCamadas();
  if(b.length)map.fitBounds(L.latLngBounds(b).pad(.05));
 }
+/* impressão: relatório com o mapa de calor do patrulhamento (cidade inteira, A4) */
+const LIM_ITJ=[[-26.995,-48.86],[-26.82,-48.60]];
+function dadosMapaImp(S){const G=suaviza(S.heat||{}),vals=Object.values(G).sort((a,b)=>a-b),cel=[];
+ if(vals.length){const mx=vals[Math.floor(vals.length*.97)]||vals[vals.length-1];
+  for(const[k,v]of Object.entries(G)){if(v<mx*.04)continue;const t=Math.min(1,v/mx),[a,b]=celXY(k);cel.push([a*CEL,b*CEL,(a+1)*CEL,(b+1)*CEL,corCalor(t,"pat"),+(.25+.55*t).toFixed(2)])}}
+ return{cel,po:(S.pontos||[]).map(p=>[p.la,p.lo,p.v?1:0]),dir:(S.dir||[]).map(d=>[d.la,d.lo]),lim:LIM_ITJ}}
 $("#ePrint").onclick=()=>{if(!EST)return;const w=window.open("","_blank");if(!w)return;
- w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório estatístico</title><style>body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:14mm;color:#000}h1{font-size:13.5pt;text-align:center;margin:0}h3{font-size:12pt;margin:12px 0 4px;color:#001A67}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:3px 5px;font-size:9.5pt;text-align:left;vertical-align:top}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kpi div{border:1px solid #999;padding:4px 6px}.kpi b{display:block;font-size:14pt}.kpi span{font-size:8.5pt}.att{border-left:4px solid #c00;padding:3px 8px;margin:4px 0;background:#fbeeee}.att.w{border-color:#d4a000;background:#fbf6e6}.hb{display:flex;align-items:flex-end;gap:2px;height:60px}.hb i{flex:1;background:#d4a000}.hbl{display:flex;gap:2px;font-size:7pt}.hbl span{flex:1;text-align:center}.mut,.err{color:#555}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – RELATÓRIO ESTATÍSTICO DO PATRULHAMENTO</h1>${htmlEst(EST)}<p style="margin-top:24px;text-align:center">Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}</p><script>print()<\/script></body></html>`);w.document.close()};
+ let corpo=htmlEst(EST);const comMapa=EST.temTrj&&Object.keys(EST.heat||{}).length;
+ if(comMapa)corpo=corpo.replace("<h3>Mapa de calor do patrulhamento</h3>",`<h3>Mapa de calor do patrulhamento</h3><div id="pm"></div><div class="pml"><span class="pt" style="background:#1fa463"></span>PO visitado <span class="pt" style="background:#e5484d"></span>PO sem visita <span class="pt" style="background:#a855f7"></span>onde direcionar (número da lista abaixo)</div>`);
+ const MD=comMapa?JSON.stringify(dadosMapaImp(EST)):"null";
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório estatístico</title>${comMapa?'<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">':""}<style>@page{size:A4 portrait;margin:12mm}body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{font-size:13.5pt;text-align:center;margin:0}h3{font-size:12pt;margin:12px 0 4px;color:#001A67;break-after:avoid}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:3px 5px;font-size:9.5pt;text-align:left;vertical-align:top}tr{break-inside:avoid}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kpi div{border:1px solid #999;padding:4px 6px}.kpi b{display:block;font-size:14pt}.kpi span{font-size:8.5pt}.att{border-left:4px solid #c00;padding:3px 8px;margin:4px 0;background:#fbeeee}.att.w{border-color:#d4a000;background:#fbf6e6}.hb{display:flex;align-items:flex-end;gap:2px;height:60px}.hb i{flex:1;background:#d4a000}.hbl{display:flex;gap:2px;font-size:7pt}.hbl span{flex:1;text-align:center}.mut,.err{color:#555}.leg{display:flex;align-items:center;gap:6px;font-size:9pt}.leg i{display:inline-block;width:120px;height:9px}.dir{display:flex;gap:6px;margin:2px 0}.dir .k{background:#a855f7;color:#fff;border-radius:50%;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:9pt}#pm{width:100%;height:136mm;border:1px solid #999;break-inside:avoid;background:#eee}.pml{font-size:8.5pt;margin:3px 0;color:#333}.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 10px;vertical-align:-1px}.pml .pt:first-child{margin-left:0}.leaflet-control-zoom{display:none}.dn{background:#a855f7;color:#fff;border:2px solid #fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font:700 10px Arial}#aguarde{position:fixed;top:0;left:0;right:0;background:#001A67;color:#fff;text-align:center;padding:6px;font-size:10pt}@media print{#aguarde{display:none}}</style></head><body>
+ ${comMapa?'<div id="aguarde">Carregando o mapa para impressão…</div>':""}
+ <h1>GUARDA MUNICIPAL DE ITAJAÍ – RELATÓRIO ESTATÍSTICO DO PATRULHAMENTO</h1>${corpo}<p style="margin-top:24px;text-align:center">Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}</p>
+ ${comMapa?`<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>
+ (function(){const D=${MD};let feito=false;const imprime=()=>{if(feito)return;feito=true;const a=document.getElementById("aguarde");if(a)a.remove();setTimeout(()=>print(),300)};
+ try{const m=L.map("pm",{zoomControl:false,attributionControl:true,zoomSnap:.25,fadeAnimation:false,zoomAnimation:false,inertia:false});
+  const tl=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+  m.fitBounds(D.lim,{padding:[4,4]});
+  for(const c of D.cel)L.rectangle([[c[0],c[1]],[c[2],c[3]]],{stroke:false,fillColor:c[4],fillOpacity:c[5],interactive:false}).addTo(m);
+  for(const p of D.po)L.circleMarker([p[0],p[1]],{radius:3.5,color:"#111",weight:1,fillColor:p[2]?"#1fa463":"#e5484d",fillOpacity:1,interactive:false}).addTo(m);
+  D.dir.forEach((d,i)=>{L.circle(d,{radius:160,color:"#a855f7",weight:1.5,dashArray:"5 4",fillOpacity:.08,interactive:false}).addTo(m);L.marker(d,{interactive:false,icon:L.divIcon({className:"",html:'<span class="dn">'+(i+1)+'</span>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(m)});
+  tl.on("load",imprime);setTimeout(imprime,9000);
+ }catch(e){imprime()}})();<\/script>`:"<script>print()<\/script>"}</body></html>`);w.document.close()};
 
 /* ---- status das viaturas (códigos J) ---- */
 const JST=GMI.JST;let STB={},stSubs=[];
