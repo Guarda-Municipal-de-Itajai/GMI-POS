@@ -25,6 +25,7 @@ header b{font-size:19px;font-weight:800;display:block}header small{display:block
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .chip{font-size:12px;font-weight:600;background:var(--navy2);color:#fff;padding:5px 10px;border-radius:999px}
 #gps{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#55607a;color:#fff;white-space:nowrap}
+#fila{display:none;font-size:12.5px;font-weight:700;padding:6px 10px;margin:6px 0 0;border-radius:10px;background:#b45309;color:#fff;cursor:pointer}
 #net{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#55607a;color:#fff}
 main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bottom))}
 .view{display:flex;flex-direction:column;gap:12px}.view[hidden]{display:none}
@@ -86,6 +87,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       <div style="flex:1"><b id="hTit">GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
       <span id="net">—</span><span id="gps">GPS desligado</span>
     </div>
+    <div id="fila" title="Toque para saber mais"></div>
     <div class="chips" id="hChips"></div>
   </header>
   <main>
@@ -424,7 +426,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-18e";
+const VERSAO_APP="2026-12-19a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -865,9 +867,9 @@ function renderRel(){
  $("#relPre").textContent=t;
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
- const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o serviço? O GPS será desligado.",async()=>{
+ const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o serviço? O GPS será desligado."+filaAviso(),async()=>{
   await encerrarTurno()});
- const n=$("#rNovo");if(n)n.onclick=()=>confirmar("Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
+ const n=$("#rNovo");if(n)n.onclick=()=>confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
 }
 /* novo serviço sem sair do app: limpa o turno encerrado e abre o cadastro da guarnição */
 function novoServico(){
@@ -899,6 +901,24 @@ async function encerrarTurno(quando){
  if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
  syncTurno({status:"encerrado",fim:S.fim});refresh()}
+/* ---------- fila sem internet: registros e trajeto guardados no celular aguardando envio ---------- */
+const T0FILA=Date.now();const FILA={n:0,ini:new Map(),ant:true,traj:0,tinha:false,seq:0};
+(function(){try{const fs=firebase.firestore,emb=(proto,nome)=>{const o=proto[nome];if(!o||o.__fila)return;const f=function(...a){const p=o.apply(this,a),id=++FILA.seq;FILA.ini.set(id,Date.now());const fim=()=>FILA.ini.delete(id);p.then(fim,fim);return p};f.__fila=1;proto[nome]=f};
+ emb(fs.DocumentReference.prototype,"set");emb(fs.DocumentReference.prototype,"update");emb(fs.DocumentReference.prototype,"delete");emb(fs.CollectionReference.prototype,"add")}catch(_){}
+ try{db.waitForPendingWrites().then(()=>{FILA.ant=false;filaAtualiza()}).catch(()=>{FILA.ant=false})}catch(_){FILA.ant=false}})();
+function filaConta(){const ag=Date.now();let n=0;for(const t of FILA.ini.values())if(ag-t>4000||!navigator.onLine)n++;return n}
+async function filaAtualiza(){
+ const ag=Date.now();let traj=0;
+ if(S&&S.turnoId&&!S.fim){
+  if(watch==="gn"&&GN&&GN.estado){try{const e=await GN.estado();if(e&&e.ativo&&e.ultimoFix>(e.ultimoEnvio||0)&&ag-(e.ultimoEnvio||S.inicio)>150000)traj=Math.round((ag-(e.ultimoEnvio||S.inicio))/60000)}catch(_){}}
+  else if((S.pend||[]).length){const t0=S.pend[0][2];if(ag-t0>240000)traj=Math.round((ag-t0)/60000)}}
+ const n=filaConta();FILA.n=n;FILA.traj=traj;
+ const tem=n>0||traj>0||(FILA.ant&&ag-T0FILA>8000),el=$("#fila");if(!el)return;
+ if(tem){const p=[];if(n)p.push(n+(n>1?" registros":" registro"));if(traj)p.push(traj+" min de trajeto");if(!p.length)p.push("registros anteriores");el.textContent="Aguardando internet: "+p.join(" + ")+" (toque para saber mais)";el.style.display="block";FILA.tinha=true}
+ else{el.style.display="none";if(FILA.tinha){FILA.tinha=false;toast("Tudo o que estava guardado foi enviado para a Central.")}}}
+function filaAviso(){return (FILA.n||FILA.traj||FILA.ant)&&$("#fila").style.display!=="none"?" Atenção: há dados aguardando internet ("+$("#fila").textContent.replace("Aguardando internet: ","").replace(" (toque para saber mais)","")+"). Eles estão guardados no celular e serão enviados quando houver conexão.":""}
+$("#fila").onclick=()=>toast("Esses dados estão guardados neste celular e serão enviados sozinhos quando houver internet. Não desinstale o app, não limpe os dados dele e não saia da conta até o aviso sumir.");
+setInterval(filaAtualiza,5000);window.addEventListener("online",()=>setTimeout(filaAtualiza,1500));window.addEventListener("offline",filaAtualiza);
 function confirmar(t,fn){$("#confTxt").textContent=t;$("#mConf").classList.add("on");$("#confNo").onclick=()=>$("#mConf").classList.remove("on");$("#confYes").onclick=()=>{$("#mConf").classList.remove("on");fn()}}
 
 let tab="home";
@@ -919,7 +939,7 @@ $("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]")
 $("#euBack").onclick=()=>nav("eu");
 $("#bFicha2").onclick=()=>$("#bFicha").onclick();
 $("#bCentral").onclick=()=>{location.href="central.html"};
-$("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o serviço antes de sair: Eu › Relatório do serviço.");return}confirmar("Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
+$("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o serviço antes de sair: Eu › Relatório do serviço.");return}confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
 
 /* ---------- diagnóstico do GPS (para testar o app Android) ---------- */
 function renderDiag(){
