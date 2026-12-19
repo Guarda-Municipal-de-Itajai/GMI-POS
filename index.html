@@ -222,6 +222,15 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <div class="row"><button class="ok" id="avGo">Iniciar PO aqui</button><button id="avX">Cancelar</button></div>
 </div></div>
 
+<div class="modal" id="mRd"><div class="box">
+  <h2 style="margin:0 0 4px">Cadastrar ronda</h2>
+  <p class="mut" style="margin:0">A rua e o bairro vêm do mapa pela sua posição atual. Confira e corrija, se precisar.</p>
+  <label for="rdRua">Rua / local</label><input id="rdRua" placeholder="Ex.: Rua Min. Victor Konder">
+  <label for="rdBai">Bairro</label><input id="rdBai" list="rdBaiL" placeholder="Ex.: Centro"><datalist id="rdBaiL"></datalist>
+  <p id="rdPos" class="mut"></p>
+  <div class="err" id="rdErr"></div>
+  <div class="row"><button class="ok" id="rdGo">Registrar e enviar</button><button id="rdX">Cancelar</button></div>
+</div></div>
 <div class="modal" id="mBol"><div class="box"><div id="bolBody"></div><div class="row"><button id="bolX">Fechar</button></div></div></div>
 
 <div class="modal" id="mSt"><div class="box"><h2 style="margin:0 0 4px">Status da guarnição</h2><p class="mut" style="margin:0 0 6px">A Central vê a mudança na hora.</p><div id="stOps"></div><label for="stObs">Observação (opcional)</label><input id="stObs" placeholder="Ex.: missão determinada pelo Supervisor; posto da Av. Sete"><div class="row"><button id="stX">Fechar</button></div></div></div>
@@ -426,7 +435,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-19a";
+const VERSAO_APP="2026-12-19b";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -650,6 +659,32 @@ $("#avGo").onclick=()=>{
  save();syncTurno();$("#mAv").classList.remove("on");refresh();showWa(c);
 };
 
+/* ---------- cadastrar ronda: rua e bairro pela posição atual (OpenStreetMap) e mensagem para o WhatsApp ---------- */
+async function ruaBairro(la,lo){
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=18&addressdetails=1&accept-language=pt-BR`,{signal:ctl.signal});
+  if(!r.ok)return null;const j=await r.json(),a=j.address||{};
+  return{rua:a.road||a.pedestrian||a.footway||a.square||a.place||"",bairro:a.suburb||a.neighbourhood||a.quarter||a.city_district||a.hamlet||a.village||""}}
+ catch(_){return null}finally{clearTimeout(tm)}}
+function abrirRonda(){
+ if(S.fim)return;
+ $("#rdRua").value="";$("#rdBai").value="";$("#rdErr").textContent="";
+ $("#rdBaiL").innerHTML=[...new Set(Object.values(window.GMI_AREAS_BAIRROS||{}).flatMap(v=>String(v).split(/\s*,\s*/)).filter(Boolean))].map(b=>`<option value="${esc(b)}">`).join("");
+ $("#mRd").classList.add("on");
+ if(!lastFix){$("#rdPos").textContent="Aguardando sinal de GPS… Você pode digitar a rua e o bairro.";return}
+ const la=+lastFix[0].toFixed(6),lo=+lastFix[1].toFixed(6);$("#rdPos").textContent=`Buscando rua e bairro (posição ±${lastFix[2]} m)…`;
+ ruaBairro(la,lo).then(r=>{if(!$("#mRd").classList.contains("on"))return;
+  if(r&&(r.rua||r.bairro)){if(!$("#rdRua").value)$("#rdRua").value=r.rua;if(!$("#rdBai").value)$("#rdBai").value=r.bairro;$("#rdPos").textContent=`Local encontrado pelo mapa (posição ±${lastFix?lastFix[2]:"?"} m). Confira antes de enviar.`}
+  else $("#rdPos").textContent="Não foi possível buscar o endereço agora (sem internet?). Digite a rua e o bairro."})}
+$("#rdX").onclick=()=>$("#mRd").classList.remove("on");
+$("#rdGo").onclick=()=>{
+ const rua=$("#rdRua").value.trim(),bairro=$("#rdBai").value.trim();
+ if(rua.length<3){$("#rdErr").textContent="Informe a rua ou o local da ronda.";return}
+ const local=rua+(bairro?" – "+bairro:""),t=Date.now(),ps=lastFix?{lat:+lastFix[0].toFixed(6),lon:+lastFix[1].toFixed(6)}:{};
+ S.rondas=(S.rondas||[]).concat([{rua,bairro,t,...ps}]);
+ evento("ronda",{local,rua,bairro,...ps});save();$("#mRd").classList.remove("on");refresh();
+ showWaTxt(`*Cadastro de Ronda*\nVTR: ${S.viatura||"-"}\nLocal: ${local}`)};
+
 /* ---------- boletim diário ---------- */
 function ouvirBoletim(){
  if(bolSub)return;
@@ -755,7 +790,7 @@ function markCell(la,lo){const g=S.grid;if(!g)return;const k=Math.floor((la-g.la
 /* ---------- lista e PO ---------- */
 function linhaInfo(s){return{realizado:`Realizado ${hhmm(s.ini)}–${hhmm(s.fim)}${s.abord?` • ${s.abord} abord.`:""}`,nao:`Não realizado: ${esc(s.motivo)}`,andamento:`Em andamento desde ${hhmm(s.ini)}`}[s.status]||"Pendente"}
 function renderList(){
- const btn=S.fim?"":`<div class="row" style="margin:0 0 6px"><button class="pri" id="bAv">+ PO em outro local</button></div>`;
+ const btn=S.fim?"":`<div class="row" style="margin:0 0 6px"><button class="pri" id="bAv">+ PO em outro local</button><button class="pri" id="bRd">+ Cadastrar ronda</button></div>`;
  const s=setor();
  let h=btn;
  if(s.pos.length){
@@ -767,13 +802,14 @@ function renderList(){
  const av=Object.entries(S.extras||{});
  if(av.length)h+=`<h3 style="margin:16px 0 4px;font-size:15px">POs em outros locais</h3>`+av.map(([c,x])=>`<div class="po av ${st(c).status}"><div class="c">${c}</div><div class="t">${esc(x.nome)}<small>${esc(x.motivo||"")} • ${linhaInfo(st(c))}</small></div><button data-po="${c}">Abrir</button></div>`).join("");
  $("#t-pos").innerHTML=h;
- const b=$("#bAv");if(b)b.onclick=abrirAvulso;
+ const b=$("#bAv");if(b)b.onclick=abrirAvulso;const br=$("#bRd");if(br)br.onclick=abrirRonda;
 }
 $("#t-pos").onclick=e=>{const b=e.target.closest("[data-po]");if(b)openPo(b.dataset.po)};
 
 function durMin(p){return p&&p.k==="mis"&&p.m.freq!=="fixo"?(+p.m.duracao||15):p&&p.k==="mis"?Math.max(15,(minutos(p.m.fim)-minutos(p.m.ini)+1440)%1440||15):15}
 function waMsg(c){const p=pt(c),s=st(c);const local=p.k==="mis"?p.m.local:p.n;return`*Cadastro de Ponto de Observação*\nVTR: ${S.viatura||"-"}\nLocal: ${local}\nInício: ${hhmm(s.ini)}\nFim: ${hhmm(s.ini+durMin(p)*60000)}`}
-function showWa(c){const t=waMsg(c);$("#waTxt").textContent=t;$("#waLink").href="https://wa.me/?text="+encodeURIComponent(t);
+function showWa(c){showWaTxt(waMsg(c))}
+function showWaTxt(t){$("#waTxt").textContent=t;$("#waLink").href="https://wa.me/?text="+encodeURIComponent(t);
  $("#waCopy").textContent="Copiar";$("#waCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione o texto e copie"}};
  $("#waX").onclick=()=>$("#mWa").classList.remove("on");$("#mWa").classList.add("on")}
 function extraEv(p){return p.k==="mis"?{missao:p.m.id,missaoTitulo:p.m.titulo}:p.k==="av"?{avulso:true,lat:p.la,lon:p.lo}:{}}
@@ -1013,6 +1049,7 @@ function renderHome(){
   <div class="tiles">
    <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
+   <button class="tile" data-act="rd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg><span>Cadastrar ronda<small>${(S.rondas||[]).length?(S.rondas||[]).length+" hoje":"rua e bairro pelo GPS"}</small></span></button>
    <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
    ${GMI.pode(U,"central")?'<button class="tile" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
    <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do serviço<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
@@ -1021,7 +1058,7 @@ function renderHome(){
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
+ if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
 /* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
 function abrirPainelSup(){if(!GMI.pode(U,"central"))return;const f=$("#supFrame");if(!f.src)f.src="central.html?embed=sup";$("#ovSup").hidden=false}
 $("#supVoltar").onclick=()=>{$("#ovSup").hidden=true;refresh()};

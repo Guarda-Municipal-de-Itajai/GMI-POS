@@ -50,7 +50,7 @@ body.embed #shell{grid-template-columns:1fr;height:100%}
 .vt p{margin:4px 0 0;font-size:13px;color:var(--mut)}
 .ev{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .ev time{color:var(--mut);font-variant-numeric:tabular-nums}
-.ev.po_nao,.ev.gps_gap{color:#ffb3b5}.ev.po_inicio{color:#bcd4ff}.ev.po_fim{color:#a9ecc6}
+.ev.po_nao,.ev.gps_gap{color:#ffb3b5}.ev.po_inicio{color:#bcd4ff}.ev.ronda{color:#f5d77a}.ev.po_fim{color:#a9ecc6}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 14px}
 .cell{border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;font-weight:700;background:#2a3655}
 .cell small{display:block;font-weight:400;font-size:10.5px;opacity:.85}
@@ -509,9 +509,10 @@ $("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-en
   if(T[id]){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id];renderVtrs()}   // some da tela na hora, sem esperar o retorno do Firebase
   db.collection("eventos").add({tipo:"turno_fim",turnoId:id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula||"",viatura:d.viatura||"",setor:d.setor||"",t:Date.now(),data:hoje(),automatico:true,...(teste?{teste:true}:{})}).catch(()=>{})}catch(err){b.textContent="Erro: sem permissão";b.disabled=false;b.dataset.ok=""}});
 $("#vtrs").onclick=e=>{const c=e.target.closest(".vt");if(!c)return;const t=T[c.dataset.id];if(t&&t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t&&t.pts.length)map.fitBounds(t.line.getBounds())};
-const TXT={parada_sem_po:"está parada há mais de 30 min fora de PO",parada_fim:"saiu do local onde estava parada",base_sem_resposta:"está na base sem informar o motivo",po_saida:"saiu do local do PO em andamento",po_saida_sem_resposta:"saiu do PO e não respondeu se está em J1 (PO concluído na hora da saída)",base_entrada:"chegou na base",base_motivo:"informou o motivo na base",base_saida:"saiu da base",guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
+const TXT={ronda:"cadastrou ronda",parada_sem_po:"está parada há mais de 30 min fora de PO",parada_fim:"saiu do local onde estava parada",base_sem_resposta:"está na base sem informar o motivo",po_saida:"saiu do local do PO em andamento",po_saida_sem_resposta:"saiu do PO e não respondeu se está em J1 (PO concluído na hora da saída)",base_entrada:"chegou na base",base_motivo:"informou o motivo na base",base_saida:"saiu da base",guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
 function evLine(e){let x=`<b>VTR ${esc(e.viatura)}</b> ${TXT[e.tipo]||esc(e.tipo)}`;
  if(e.po)x+=` <b>${esc(e.po)}</b> – ${esc(e.local||"")}`;
+ if(e.tipo==="ronda")x+=` em <b>${esc(e.local||"")}</b>`;
  if(e.missao)x+=` <span class="badge" style="background:var(--mis)">missão</span>`;
  if(e.avulso)x+=` <span class="badge" style="background:var(--av)">outro local${e.motivoAvulso?": "+esc(e.motivoAvulso):""}</span>`;
  if(e.tipo==="po_fim")x+=` (${hhmm(e.ini)}–${hhmm(e.t)}${e.abord?`, ${e.abord} abord.`:""})${e.obs?` • ${esc(e.obs)}`:""}`;
