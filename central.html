@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px
 .mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:13.5px}.okmsg{color:#7ee2a8}
 .modal{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
-.vlab{border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
+.vt.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
 .q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}.q.qb{grid-template-columns:minmax(90px,38%) 1fr 54px}.q.qb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
@@ -440,7 +440,7 @@ function renderVtrs(){renderSinal();
   const {Q,km}=semPO?cobTrilha(pts):cobertura(d.setor,pts,P),mx=Math.max(1,...Object.values(Q).map(q=>q.m));
   const fr=semPO?Object.entries(Q).sort((a,b)=>a[1].m-b[1].m)[0]:Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>(a[1].f/a[1].t)-(b[1].f/b[1].t)||a[1].m-b[1].m)[0];
   if(d.last){const ll=[d.last.lat,d.last.lon];
-   if(!T[id].mk)T[id].mk=L.marker(ll,{icon:L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}</span>`,iconAnchor:[30,10]})}).addTo(liveLayer);
+   if(!T[id].mk){T[id].mk=L.marker(ll,{icon:iconeVtr(id,0)}).addTo(liveLayer);T[id].mk.on("click",()=>focaCartao(id))}
    else T[id].mk.setLatLng(ll)}
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>${i.loc?`<span class="locdest" style="font-size:13px">${esc(i.loc)}</span>`:""}`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
@@ -448,11 +448,19 @@ function renderVtrs(){renderSinal();
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
    ${porBairro?bairroHTML(pts):s.pos.length||semPO?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b>${semPO?' <span class="mut" style="font-size:12px">(sem POs: calculado pelo próprio trajeto, a partir do centro da área percorrida)</span>':""}</p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
+ arrumaVtrs();
  renderAlertas();renderSup();
  const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
 }
 /* ---- alertas no topo (todas as telas), contadores do menu e busca rápida ---- */
 function irPara(t){const b=document.querySelector(`#menu [data-t="${t}"]`);if(b&&!b.hidden)b.click()}
+/* rótulos das viaturas: as que estão no mesmo ponto do mapa ficam empilhadas, cada uma clicável */
+function iconeVtr(id,i){const d=(T[id]||{}).d||{};return L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}</span>`,iconAnchor:[30,10-i*24]})}
+function arrumaVtrs(){const ms=Object.keys(T).filter(id=>T[id].mk&&liveLayer.hasLayer(T[id].mk)).sort((a,b)=>String(T[a].d.viatura).localeCompare(String(T[b].d.viatura))).map(id=>({id,p:map.latLngToLayerPoint(T[id].mk.getLatLng())})),gr=[];
+ for(const m of ms){const g=gr.find(g=>Math.abs(g[0].p.x-m.p.x)<70&&Math.abs(g[0].p.y-m.p.y)<22);if(g)g.push(m);else gr.push([m])}
+ for(const g of gr)g.forEach((m,i)=>{const t=T[m.id],k=i+"|"+((t.d||{}).viatura)+"|"+(t.d||{}).setor+"|"+((STB[m.id]||{}).status||"");if(t.mkKey!==k){t.mkKey=k;t.mk.setIcon(iconeVtr(m.id,i))}t.mk.setZIndexOffset(1000-i*10)})}
+function focaCartao(id){const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(!c)return;c.scrollIntoView({behavior:"smooth",block:"center"});c.classList.add("pisca");setTimeout(()=>c.classList.remove("pisca"),2500)}
+map.on("zoomend",arrumaVtrs);
 function verVtr(id){if(EMBED){const t=T[id];if(t&&t.d.last){map.setView([t.d.last.lat,t.d.last.lon],16);window.scrollTo({top:0,behavior:"smooth"});$("#map").scrollIntoView({behavior:"smooth"})}return}irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
  setTimeout(()=>{const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.style.outline="2px solid var(--gold)";setTimeout(()=>c.style.outline="",2500)}},120)}
 function renderAlertas(){

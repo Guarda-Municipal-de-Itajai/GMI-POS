@@ -424,7 +424,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-18c";
+const VERSAO_APP="2026-12-18d";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -527,6 +527,19 @@ function renderAlt(){
  $("#aSalvar").onclick=salvarAlt;
 }
 function opsAtuais(){if(S.opcoes)return S.opcoes;const inv=Object.entries(window.GMI_AREA_OS135||{}).find(([,v])=>v===S.setor);return inv?[inv[0]]:[]}   // turnos antigos (antes dos roteiros)
+/* impede a mesma VTR ou o mesmo GM em duas guarnições abertas ao mesmo tempo */
+const nNome=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/^\s*gm\.?\s+/,"").replace(/\s+/g," ").trim();
+async function conflitosGu(vtr,nomes,meuId){
+ let q;try{q=await db.collection("guarnicoes").where("data","in",[GMI.ontem(),hoje()]).get()}catch(_){return null}   // sem internet: não bloqueia
+ const meus=new Set(nomes.map(nNome).filter(Boolean)),msgs=[];
+ const abertas=q.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.id!==meuId&&g.origem==="app"&&!g.encerrada&&!g.fim&&Date.now()-(g.t||0)<16*3600000);
+ for(const g of abertas){const desde=hhmm(g.t),cmt=g.comandante||g.lancadoPor||"—";
+  if(vtr&&String(g.vtr)===String(vtr))msgs.push(`A VTR ${vtr} já está em serviço com outra guarnição desde ${desde} (Cmt: ${cmt}).`);
+  if(g.uid===U.uid)msgs.push(`Você já tem um serviço aberto na VTR ${g.vtr}, iniciado às ${desde}.`);
+  const rep=new Set();for(const x of [g.comandante,g.motorista,...(g.patrulheiros||[])])if(x&&meus.has(nNome(x)))rep.add(String(x).trim());
+  for(const r of rep)msgs.push(`${r} já está cadastrado na VTR ${g.vtr} (Cmt: ${cmt}, desde ${desde}).`)}
+ return [...new Set(msgs)]}
+function mostraConflito(el,msgs){el.innerHTML='<b>Não foi possível salvar:</b><br>'+msgs.map(esc).join("<br>")+'<br><span style="color:var(--ink)">Se for a mesma equipe, faça a alteração no celular de quem iniciou o serviço (Alterar guarnição). Se o serviço anterior já terminou, ele precisa ser encerrado no app ou pela Central.</span>'}
 async function salvarAlt(){
  const old=S.gu||{},vtr=$("#aVtr").value,ops=[...new Set([$("#aSetor").value,$("#aSetor2").value].filter(x=>x&&x!=="livre"))],ops0=opsAtuais();
  if(!vtr){$("#aErr").textContent="Selecione a viatura.";return}
@@ -541,7 +554,7 @@ async function salvarAlt(){
  if(novo.motorista!==(old.motorista||""))mud.push(`Motorista: ${old.motorista||"—"} → ${novo.motorista||"—"}`);
  if(lista(novo.patrulheiros)!==lista(old.patrulheiros))mud.push(`Patrulheiros: ${lista(old.patrulheiros)} → ${lista(novo.patrulheiros)}`);
  if(!mud.length){$("#aErr").textContent="Nada foi alterado.";return}
- if($("#aSalvar").dataset.ok!=="1"){$("#aSalvar").dataset.ok="1";$("#aSalvar").textContent="Confirmar alteração";$("#aErr").innerHTML='<span style="color:var(--ink)">'+mud.map(esc).join("<br>")+"</span>";return}
+ if($("#aSalvar").dataset.ok!=="1"){$("#aErr").textContent="Verificando…";const cf=await conflitosGu(vtr!==S.viatura?vtr:"",[novo.comandante,novo.motorista,...novo.patrulheiros],S.turnoId);if(cf&&cf.length){mostraConflito($("#aErr"),cf);return}$("#aSalvar").dataset.ok="1";$("#aSalvar").textContent="Confirmar alteração";$("#aErr").innerHTML='<span style="color:var(--ink)">'+mud.map(esc).join("<br>")+"</span>";return}
  const motivo=$("#aMotivo").value.trim().slice(0,120),agora=Date.now();
  const alt={t:agora,por:U.nome,motivo,mud,de:{vtr:S.viatura,setor:setorTxt(old),area:nomeOps(ops0),comandante:old.comandante||"",motorista:old.motorista||"",patrulheiros:old.patrulheiros||[]},para:{vtr,setor:setorTxt(novo),area:nomeOps(ops),comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros}};
  if(mudouOps||setorTxt(novo)!==setorTxt(old)||String(vtr)!==String(alt.de.vtr)){const key=String(S.setor).startsWith("rot:")?S.setor:"rot:"+S.turnoId,r=montaRot(ops,S.inicio,setsDe(novo),vtr);S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas,tarefas:r.tarefas};regRot(key,S.rot);S.setor=key;S.opcoes=ops;S.roteiro=r.pos.length?"A":"-";S.poInicial=r.pos.length?r.pos[0].c:"-"}
@@ -571,6 +584,7 @@ $("#bStart").onclick=async()=>{
  const g={vtr,tipo:$("#fMod").value,setor:$("#fArea").value,setor2:$("#fArea2").value&&$("#fArea2").value!==$("#fArea").value?$("#fArea2").value:"",motorista:$("#fMot").value.trim(),comandante:$("#fCmd").value.trim(),patrulheiros:[$("#fP1").value.trim(),$("#fP2").value.trim()].filter(Boolean)};
  if(!g.comandante){$("#sErr").textContent="Informe o comandante da guarnição.";return}
  const fr=FROTA.find(x=>x[0]===vtr);g.placa=fr?fr[1]:"";
+ $("#sErr").textContent="Verificando…";const cf=await conflitosGu(vtr,[g.comandante,g.motorista,...g.patrulheiros,U.nome],null);if(cf&&cf.length){mostraConflito($("#sErr"),cf);return}
  $("#sErr").textContent="Iniciando…";
  try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:g.tipo,setor:g.setor,setor2:g.setor2,vtr,motorista:g.motorista,p1:g.patrulheiros[0]||"",p2:g.patrulheiros[1]||""}))}catch(_){}
  guardaNomes([g.motorista,g.comandante,...g.patrulheiros]);
