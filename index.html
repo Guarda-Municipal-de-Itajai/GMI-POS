@@ -246,7 +246,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
-<script src="comum.js?v=20261218e"></script>
+<script src="comum.js?v=20261218f"></script>
 <script src="guardas.js?v=20261217c"></script>
 <script>
 {
@@ -424,7 +424,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-18d";
+const VERSAO_APP="2026-12-18e";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -467,8 +467,8 @@ $("#stOps").onclick=e=>{
   mudaStatus("J2",v==="outro"?"":txt,{local:v==="outro"?txt:v});$("#mSt").classList.remove("on");return}
  const b=e.target.closest("[data-j]");if(!b)return;const cod=b.dataset.j,ant=stAtual();if(cod===ant.cod&&!$("#stObs").value.trim()){$("#mSt").classList.remove("on");return}
  if(cod==="J2"){   // missão específica: local pré-definido (vai para as estatísticas)
-  $("#stOps").innerHTML='<p style="margin:4px 0"><b>J2 – Missão específica.</b> Para onde a guarnição vai?</p>'+(window.GMI_J2_LOCAIS||[]).map(x=>`<button data-j2="${esc(x)}" style="width:100%;margin:3px 0;text-align:left;background:#DCE8FD;color:#0B2A6B;border-left:0">${esc(x)}</button>`).join("")+'<button data-j2="outro" style="width:100%;margin:3px 0;text-align:left;background:#EEF1F7;color:var(--ink);border-left:0"><b>Outro local</b> (escreva no campo abaixo)</button>';
-  $("#stObs").placeholder="Outro local ou observação";return}
+  $("#stOps").innerHTML='<p style="margin:4px 0"><b>J2 – Missão específica ou ocorrência.</b> Ocorrência do CAD ou para onde a guarnição vai?</p><button data-j2="Ocorrência (CAD)" style="width:100%;margin:3px 0 8px;text-align:left;background:#3b82f6;color:#fff;border-left:0"><b>Ocorrência (CAD)</b> – nº do CAD no campo abaixo, se quiser</button>'+(window.GMI_J2_LOCAIS||[]).map(x=>`<button data-j2="${esc(x)}" style="width:100%;margin:3px 0;text-align:left;background:#DCE8FD;color:#0B2A6B;border-left:0">${esc(x)}</button>`).join("")+'<button data-j2="outro" style="width:100%;margin:3px 0;text-align:left;background:#EEF1F7;color:var(--ink);border-left:0"><b>Outro local</b> (escreva no campo abaixo)</button>';
+  $("#stObs").placeholder="Nº do CAD, outro local ou observação (sem nomes)";return}
  mudaStatus(cod,$("#stObs").value.trim());$("#mSt").classList.remove("on")};
 setInterval(()=>{if(S&&!S.fim)renderSt()},30000);
 

@@ -295,7 +295,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
-<script src="comum.js?v=20261218e"></script>
+<script src="comum.js?v=20261218f"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261217c"></script>
 <script src="composicao.js?v=20261217c"></script>
@@ -742,9 +742,10 @@ function renderStatus(){
   :`<p class="mut">Nenhuma guarnição em serviço hoje. As guarnições aparecem aqui ao iniciar o turno no aplicativo ou ao serem cadastradas na aba Guarnições.</p>`;
 }
 $("#stBoard").onclick=async e=>{const b=e.target.closest("[data-sj]");if(!b)return;const g=STB[b.dataset.sg];if(!g)return;const cod=b.dataset.sj,ant=stInfo(g);if(cod===ant.cod)return;
- const obs=prompt(`Mudar VTR ${g.vtr} para ${cod} – ${JST[cod][0]}.\nObservação (opcional):`,"");if(obs===null)return;const agora=Date.now();
- const stHist=(g.stHist||[]).concat([{cod,t:agora,obs,por:ME.nome+" (Central)"}]).slice(-50);
- try{await db.collection("guarnicoes").doc(g.id).set({status:cod,statusDesde:agora,statusObs:obs,statusLocal:(cod==="J2"||cod==="J12")?obs:"",statusPor:ME.nome,stHist},{merge:true});
+ let obs=prompt(cod==="J2"?`Mudar VTR ${g.vtr} para J2 – ${JST.J2[0]}.\nDeixe em branco para Ocorrência (CAD), ou escreva o nº do CAD ou o local:`:`Mudar VTR ${g.vtr} para ${cod} – ${JST[cod][0]}.\nObservação (opcional):`,"");if(obs===null)return;obs=obs.trim();const agora=Date.now();
+ const local=cod==="J2"?(!obs||/^(cad\b|n[ºo°]?\s*\d|\d+$)/i.test(obs)?"Ocorrência (CAD)":obs):cod==="J12"?obs:"";
+ const stHist=(g.stHist||[]).concat([{cod,t:agora,obs,local,por:ME.nome+" (Central)"}]).slice(-50);
+ try{await db.collection("guarnicoes").doc(g.id).set({status:cod,statusDesde:agora,statusObs:obs,statusLocal:local,statusPor:ME.nome,stHist},{merge:true});
   const tb=(T[g.id]||{}).d;if(tb&&tb.naBase&&!["J4","J5","J6","J8","J12"].includes(cod)){const v=tb.naBase,sai=agora,min=Math.max(0,Math.round((sai-v.ent)/60000));
    db.collection("turnos").doc(g.id).set({naBase:null,baseVisitas:(tb.baseVisitas||[]).concat([{ent:v.ent,sai,min,mot:v.mot||"sem resposta",txt:v.txt||"",central:true}]).slice(-40)},{merge:true}).catch(()=>{});
    db.collection("eventos").add({tipo:"base_saida",turnoId:g.id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula,viatura:g.vtr,setor:"",t:sai,data:hoje(),ent:v.ent,sai,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||"",central:true}).catch(()=>{})}
