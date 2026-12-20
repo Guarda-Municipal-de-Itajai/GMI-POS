@@ -170,7 +170,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <div class="steps"><i class="on"></i><i></i><i></i></div>
   <div class="sbody">
     <div id="st1">
-      <button id="bBolSetup" style="width:100%;margin-top:10px;background:#FFF8DB;color:#4A3B00;text-align:left">Boletim do dia<span id="nBol2"></span></button>
+      <button id="bBolSetup" style="width:100%;margin-top:10px;background:#FFF8DB;color:#4A3B00;text-align:left">Boletim da semana<span id="nBol2"></span></button>
       <label for="fMod">Guarnição</label><select id="fMod"></select>
       <label for="fVtr">Viatura</label><select id="fVtr"></select>
       <label for="fArea">Setor</label><select id="fArea"></select>
@@ -257,7 +257,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
-<script src="comum.js?v=20261218f"></script>
+<script src="comum.js?v=20261219a"></script>
 <script src="guardas.js?v=20261217c"></script>
 <script>
 {
@@ -435,7 +435,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-19b";
+const VERSAO_APP="2026-12-19c";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -685,38 +685,54 @@ $("#rdGo").onclick=()=>{
  evento("ronda",{local,rua,bairro,...ps});save();$("#mRd").classList.remove("on");refresh();
  showWaTxt(`*Cadastro de Ronda*\nVTR: ${S.viatura||"-"}\nLocal: ${local}`)};
 
-/* ---------- boletim diário ---------- */
+/* ---------- boletins: semanal (segunda a domingo) e extraordinário; ciente guardado no servidor ---------- */
+const dSom=(iso,n)=>{const x=new Date(iso+"T12:00:00");x.setDate(x.getDate()+n);return hoje(x)};
+const segundaDe=iso=>{const x=new Date(iso+"T12:00:00");return dSom(iso,-((x.getDay()+6)%7))};
+const bolVig=b=>!!b&&(b.inicio||b.id)<=hoje()&&(b.validade||b.id)>=hoje();
+const ordBol=(a,b)=>(bolVig(b)-bolVig(a))||((b.tipo==="extra")-(a.tipo==="extra"))||String(b.inicio||"").localeCompare(String(a.inicio||""));
+let CIENTE={};
 function ouvirBoletim(){
  if(bolSub)return;
- const dias=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);dias.push(hoje(d))}
- const cache={};
- bolSub=dias.map(d=>db.collection("boletins").doc(d).onSnapshot(x=>{cache[d]=x.exists&&x.data().publicado?{id:d,...x.data()}:null;
-  BOLS=dias.map(k=>cache[k]).filter(Boolean);marcarBol();if(tab==="bol")renderBol()},()=>{}));
+ const s0=segundaDe(hoje()),sems=[0,7,14,21].map(n=>dSom(s0,-n));
+ bolSub=db.collection("boletins").where("publicado","==",true).where("semana","in",sems).onSnapshot(q=>{
+  BOLS=q.docs.map(d=>({id:d.id,...d.data()})).sort(ordBol);carregaCientes();marcarBol();if(tab==="bol")renderBol()},()=>{});
 }
 function lidos(){try{return JSON.parse(localStorage.getItem("gmi_bol_lido")||"{}")}catch(_){return{}}}
-function naoLido(b){return b&&lidos()[b.id+"_"+(U&&U.uid)]!==b.versao}
+function verCiente(b){const l=lidos()[b.id+"_"+(U&&U.uid)];return Math.max(CIENTE[b.id]||0,typeof l==="number"?l:0)}
+function naoLido(b){return bolVig(b)&&verCiente(b)<(b.versaoCiente||b.versao||1)}
+async function carregaCientes(){
+ let mud=false;
+ for(const b of BOLS){if(b.id in CIENTE||!U)continue;CIENTE[b.id]=0;
+  try{const c=await db.collection("boletins").doc(b.id).collection("ciente").doc(U.uid).get();if(c.exists){CIENTE[b.id]=c.data().versao||1;mud=true}}catch(_){}}
+ if(mud){marcarBol();if(tab==="bol")renderBol()}}
 function marcarBol(){const n=BOLS.filter(naoLido).length,h=n?`<span class="dot">${n}</span>`:"";$("#nBol").innerHTML=h;$("#nBol2").innerHTML=h;$("#nBolNav").innerHTML=n?`<span class="dot">${n}</span>`:""}
+const dm=iso=>iso?dataBR(iso).slice(0,5):"";
+function bolTitulo(b){return b.tipo==="extra"?`Boletim Extraordinário nº ${esc(b.numero||"-")}${b.titulo?" – "+esc(b.titulo):""}`:`Boletim Semanal nº ${esc(b.numero||"-")}`}
+function bolPeriodo(b){return b.tipo==="extra"?`válido de ${dm(b.inicio)} até ${dm(b.validade)}`:`semana de ${dm(b.inicio)} a ${dm(b.validade)}`}
 function bolHTML(b){
- if(!b)return'<p class="mut">Nenhum boletim publicado nos últimos 7 dias.</p>';
- const it=b.itens||{};
- return`<div class="bol"><h2 style="margin:0">Boletim Diário nº ${esc(b.numero||"-")}</h2><p class="mut" style="margin:2px 0 0">${dataBR(b.id)} • publicado por ${esc(b.autor||"Comando")} às ${hhmm(b.publicadoEm)}${b.versao>1?` • atualizado (versão ${b.versao})`:""}</p>
+ if(!b)return'<p class="mut">Nenhum boletim publicado.</p>';
+ const it=b.itens||{},venc=!bolVig(b);
+ return`<div class="bol"><h2 style="margin:0">${bolTitulo(b)}${venc?' <span class="badge" style="background:#55607a">vencido</span>':""}</h2><p class="mut" style="margin:2px 0 0">${bolPeriodo(b)} • publicado por ${esc(b.autor||"Comando")}${b.publicadoEm?" em "+new Date(b.publicadoEm).toLocaleDateString("pt-BR")+" às "+hhmm(b.publicadoEm):""}${b.versao>1?` • atualizado (versão ${b.versao})`:""}</p>
  ${BOL.filter(([k])=>(it[k]||"").trim()).map(([k,t])=>`<h3>${esc(t)}</h3><ul>${it[k].split("\n").map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x.replace(/^[-•]\s*/,""))}</li>`).join("")}</ul>`).join("")||'<p class="mut">Sem informações.</p>'}
- <div class="row"><button class="ok" data-ciente="${b.id}">${naoLido(b)?"Li e estou ciente":"✓ Ciente registrado – confirmar novamente"}</button></div></div>`;
+ ${naoLido(b)?`<div class="row"><button class="ok" data-ciente="${b.id}">Li e estou ciente</button></div>`:venc?"":'<p class="okmsg" style="margin:10px 0 0">✓ Ciente registrado.</p>'}</div>`;
 }
 function renderBol(){
- const t=$("#t-bol");
- t.innerHTML=BOLS.length?bolHTML(BOLS[0])+(BOLS.length>1?`<h3 style="font-size:14px;margin:16px 0 4px">Boletins anteriores</h3>`+BOLS.slice(1).map(b=>`<div class="po"><div class="t">${dataBR(b.id)} – Boletim nº ${esc(b.numero||"-")}${naoLido(b)?' <span class="dot">novo</span>':""}</div><button data-bol="${b.id}">Ler</button></div>`).join(""):""):bolHTML(null);
+ const t=$("#t-bol");if(!t)return;
+ const vig=BOLS.filter(bolVig),ant=BOLS.filter(b=>!bolVig(b)),semOk=vig.some(b=>b.tipo!=="extra");
+ t.innerHTML=(semOk?"":`<p class="mut" style="margin:0 0 10px">O boletim semanal desta semana ainda não foi publicado. Ele sai às segundas-feiras à tarde.</p>`)+
+  (vig.length?vig.map(bolHTML).join('<div style="height:12px"></div>'):(semOk?"":""))+
+  (ant.length?`<h3 style="font-size:14px;margin:16px 0 4px">Boletins anteriores</h3>`+ant.map(b=>`<div class="po"><div class="t">${bolTitulo(b)}</div><div class="s">${bolPeriodo(b)}</div><div class="row"><button data-bol="${b.id}">Ver</button></div></div>`).join(""):"")||'<p class="mut">Nenhum boletim publicado.</p>';
 }
 async function ciente(id){
- const b=BOLS.find(x=>x.id===id);if(!b)return;
- try{await db.collection("boletins").doc(id).collection("ciente").doc(U.uid).set({nome:U.nome,matricula:U.matricula,t:Date.now(),versao:b.versao||1});
-  const l=lidos();l[id+"_"+U.uid]=b.versao;localStorage.setItem("gmi_bol_lido",JSON.stringify(l))}catch(e){}
+ const b=BOLS.find(x=>x.id===id);if(!b)return;const v=b.versao||1;
+ try{await db.collection("boletins").doc(id).collection("ciente").doc(U.uid).set({nome:U.nome,matricula:U.matricula,t:Date.now(),versao:v});
+  CIENTE[id]=v;const l=lidos();l[id+"_"+U.uid]=v;localStorage.setItem("gmi_bol_lido",JSON.stringify(l));toast("Ciente registrado.")}catch(e){toast("Não foi possível registrar agora. Tente de novo com internet.")}
  marcarBol();renderBol();if($("#mBol").classList.contains("on"))$("#bolBody").innerHTML=bolHTML(b);
 }
 function bolClick(e){const c=e.target.closest("[data-ciente]");if(c){ciente(c.dataset.ciente);return}const r=e.target.closest("[data-bol]");if(r){$("#bolBody").innerHTML=bolHTML(BOLS.find(x=>x.id===r.dataset.bol));$("#mBol").classList.add("on")}}
 $("#t-bol").onclick=bolClick;$("#bolBody").onclick=bolClick;
 $("#bolX").onclick=()=>$("#mBol").classList.remove("on");
-$("#bBolSetup").onclick=()=>{$("#bolBody").innerHTML=bolHTML(BOLS[0]);$("#mBol").classList.add("on")};
+$("#bBolSetup").onclick=()=>{$("#bolBody").innerHTML=bolHTML(BOLS.find(naoLido)||BOLS.find(bolVig)||BOLS[0]);$("#mBol").classList.add("on")};
 
 
 /* ---------- normas e ordens de serviço ---------- */

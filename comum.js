@@ -80,6 +80,8 @@ window.GMI = (function () {
   /* a Supervisão continua aprovando cadastros: só pendentes, como Guarnição (ou recusa, como Inativo) */
   const supAprova = u => !!u && u.role === "supervisao";
   const podeAprovar = u => pode(u, "cadastros") || supAprova(u);
+  /* boletins (semanal e extraordinário): criam e publicam Adm, Coordenação, Diretoria, Supervisão e NIC – a Central não */
+  const podeBoletim = u => !!u && ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role);
     /* "eu" pode alterar o perfil de "alvo"? */
   function podeGerir(eu, alvo) {
     if (!eu || !alvo || eu.uid === alvo.uid) return false;
@@ -105,5 +107,5 @@ window.GMI = (function () {
   }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
   return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE };
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE, podeBoletim };
 })();

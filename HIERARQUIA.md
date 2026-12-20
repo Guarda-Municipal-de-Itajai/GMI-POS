@@ -30,6 +30,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Aprovar cadastros pendentes (como Guarnição) ou recusá-los (Inativo) | 1 a 3 e a Supervisão |
 | Grupos de instrução e instrutores | 1 a 3 |
 | Estatísticas | 1 a 3 |
+| Boletins (semanal e extraordinário): criar, publicar e ver a ciência | Adm, Coordenação, Diretoria, Supervisão e NIC (a Central não) |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
 | Ficha dos guardas (categoria da CNH, ETSP e conta ligada) | 1 a 3, e o próprio guarda |
 | Importar a lista de guardas | 1 e 2 |
