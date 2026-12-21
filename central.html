@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px
 .mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:13.5px}.okmsg{color:#7ee2a8}
 .modal{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
-.vt.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
+.rpassos{background:#13203a;border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13.5px}.rpassos>div{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.rpassos p{margin:0;flex:1}.rpassos i{flex:0 0 20px;font-style:normal;background:var(--gold);color:#111;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.rpassos a{color:var(--gold)}.fixc{border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:6px 0}.fixc h4{margin:0 0 6px;font-size:15px}.fixc .chip{margin:2px 4px 2px 0}.rondal{margin:4px 0 0;font-size:13px}.vt.pisca,select.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
 .q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}.q.qb{grid-template-columns:minmax(90px,38%) 1fr 54px}.q.qb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
@@ -105,9 +105,9 @@ h3{margin:12px 0 4px;font-size:15px}
 <div id="shell">
 <nav id="menu" class="tabs" aria-label="Menu da Central">
   <div class="gt">Operação agora</div>
-  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button>
+  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="ron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Rondas</span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button>
   <div class="gt">Planejamento</div>
-  <button data-t="rot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiros do dia</span></button><button data-t="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h3"/></svg><span>Missões do dia</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol" id="tabBol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
+  <button data-t="rot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiro do dia</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol" id="tabBol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
   <div class="gt">Pessoal</div>
   <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="he" id="tabHe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Horas extras</span><span class="n r" id="nHe"></span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
   <div class="gt">Análise</div>
@@ -123,7 +123,17 @@ h3{margin:12px 0 4px;font-size:15px}
     <section id="t-pos" hidden></section>
     <section id="t-sup" hidden><div id="supResumo"></div><div id="supList"></div></section>
     <section id="t-rot" hidden>
-      <p class="mut" style="margin-top:4px">Monte o roteiro de cada setor ou especializada no formato da planilha: horário, tipo, local e observação. A guarnição cadastrada no setor recebe tudo no app na hora, inclusive alterações durante o serviço; com dois setores, os roteiros somam. Locais com posição viram POs com "Como chegar"; rondas e atividades em texto livre aparecem como lista para marcar; J4, J5, J6 e J12 com horário viram pausas previstas.</p>
+      <div class="rpassos"><b>Como montar o roteiro do dia</b>
+        <div><i>1</i><p>Escolha um <a href="#rFixos" data-irfix>roteiro fixo</a> (lista no fim da página) ou monte do zero.</p></div>
+        <div><i>2</i><p>Escolha a <b>viatura</b> e a <b>guarnição</b>.</p></div>
+        <div><i>3</i><p>Ajuste os POs: ▲▼ mudam a ordem, ✕ tira e <b>Locais salvos</b> acrescenta.</p></div>
+        <div><i>4</i><p>Clique em <b>Publicar roteiro</b>: a guarnição recebe no app na hora.</p></div></div>
+      <div class="card" id="os135Box"><h3 style="margin-top:0">OS 135 – POs noturnos por setor <span class="mut" style="font-weight:400;font-size:13px">(valem das 19h às 07h)</span></h3>
+        <p class="mut" style="margin:0 0 6px">Escolha a viatura que cumpre cada setor nesta noite. Os POs do setor entram no roteiro noturno dela das 19h às 07h, somados ao que ela já tiver. Fora desse horário, os POs da OS 135 não aparecem para ninguém; durante o dia, use o roteiro do dia. Prioridade (art. 4º): 1º Centro, 2º Cordeiros, 3º São Vicente.</p>
+        <p id="os135Noite" style="margin:0 0 6px"></p>
+        <div class="g3" id="os135Set"></div>
+        <div class="err" id="os135Err"></div>
+        <div class="acts"><button class="ok" id="os135Salvar">Salvar designação</button><button id="os135Wa">Texto p/ WhatsApp</button></div></div>
       <div class="g2"><div><label for="rData">Data</label><input id="rData" type="date"></div><div><label for="rTurno">Turno</label><select id="rTurno"><option value="Dia todo">Dia todo</option><option value="Diurno">Diurno (06h–18h)</option><option value="Noturno">Noturno (18h–06h)</option></select></div></div>
       <div class="g2"><div><label for="rOp">Roteiro de (setor ou especializada)</label><select id="rOp"></select></div><div><label for="rVtr">Viatura</label><select id="rVtr"></select></div></div>
       <div class="g2"><div><label for="rSetor">Setor</label><select id="rSetor"></select></div><div><label for="rSetor2">2º setor (opcional)</label><select id="rSetor2"></select></div></div>
@@ -155,20 +165,52 @@ h3{margin:12px 0 4px;font-size:15px}
       <div class="acts"><button class="pri" id="rSalvar">Publicar roteiro</button><button id="rCopiar">Copiar este roteiro de</button><input id="rCopiaData" type="date" style="width:auto"><button id="rCopiarTudo">Copiar todos os roteiros desse dia</button><button class="no" id="rExcluir">Excluir roteiro</button></div>
       <div class="card"><h3 style="margin-top:0">Escala do dia</h3>
         <div class="g2"><div><label for="rEquipe">Equipe(s) do dia</label><input id="rEquipe" list="rEquipes" placeholder="Ex.: CHARLIE - FOX II"></div><div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap"><button id="rEscVer">Ver escala</button><button id="rEscPdf">Imprimir / PDF</button><button class="ok" id="rEscImg">Imagem para WhatsApp</button></div></div>
-        <datalist id="rEquipes"><option>ALPHA</option><option>BRAVO</option><option>CHARLIE</option><option>DELTA</option><option>FOX I</option><option>FOX II</option></datalist>
+        <datalist id="rEquipes"><option>ALFA</option><option>BRAVO</option><option>CHARLIE</option><option>DELTA</option><option>FOX I</option><option>FOX II</option></datalist>
         <p class="mut" style="margin:6px 0 0">A escala junta as guarnições cadastradas em <b>Guarnições do dia</b> (setor, VTR e nomes) com os roteiros publicados para cada setor. Roteiros sem guarnição aparecem no fim.</p>
         <div id="rEscErr" class="err"></div><div id="rEscala" class="rtabw" style="margin-top:8px"></div></div>
-      <div class="card"><h3 style="margin-top:0">Modelos por equipe</h3>
-        <p class="mut" style="margin:0 0 6px">Salve todos os roteiros deste dia como modelo de uma equipe e aplique em outro dia sem montar do zero.</p>
-        <div class="g2"><div><label for="rModelo">Modelo</label><select id="rModelo"></select></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="rModAplicar">Aplicar neste dia</button><button class="no" id="rModExcluir">Excluir modelo</button></div></div>
-        <div class="g2"><div><label for="rModNome">Salvar este dia como modelo</label><input id="rModNome" list="rEquipes" placeholder="Ex.: CHARLIE - FOX II"></div><div style="display:flex;align-items:flex-end"><button class="ok" id="rModSalvar">Salvar modelo</button></div></div>
+      <div class="card" id="rFixos"><h3 style="margin-top:0">Roteiros fixos</h3>
+        <p class="mut" style="margin:0 0 6px">Clique num roteiro para carregá-lo no editor acima. Depois escolha a <b>viatura</b> e a <b>guarnição</b>, ajuste os POs se precisar e clique em <b>Publicar roteiro</b>.</p>
+        <div id="rFixList"></div><p id="rFixAtual" class="mut" style="margin:6px 0 0"></p>
+        <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Salvar, aplicar todos ou excluir roteiros fixos</summary>
+        <div class="g2"><div><label for="rModelo">Roteiro fixo</label><select id="rModelo"></select></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="rModAplicar">Publicar todos os roteiros dele neste dia</button><button class="no" id="rModExcluir">Excluir</button></div></div>
+        <div class="g2"><div><label for="rModNome">Salvar os roteiros publicados neste dia como roteiro fixo</label><input id="rModNome" list="rEquipes" placeholder="Ex.: CHARLIE"></div><div style="display:flex;align-items:flex-end"><button class="ok" id="rModSalvar">Salvar roteiro fixo</button></div></div></details>
         <div id="rModErr" class="err"></div></div>
+      <details class="card" id="misBox" open><summary style="cursor:pointer"><b style="font-size:16px">Missões do dia</b> <span class="mut">– avulsas, operações e itens das ordens de serviço, para a data escolhida acima</span></summary>
+
+      <div class="g2" style="display:none"><div><label for="pData">Planilha do dia</label><input id="pData" type="date"></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="pPrev" title="Dia anterior">◀</button><button id="pNext" title="Próximo dia">▶</button><button id="pHoje">Hoje</button></div></div>
+      <div class="acts"><button class="pri" id="pNova">+ Nova missão</button><button id="pCopy">Copiar do dia anterior</button><button id="pPrint">Imprimir planilha</button><button id="pWa">Texto p/ WhatsApp</button></div>
+      <div class="card" id="pForm" hidden>
+        <h3 style="margin-top:0" id="pFormTit">Nova missão</h3>
+        <label for="mTit">Missão / tipo</label><input id="mTit" list="mTitList" placeholder="Ex.: PO Natal"><datalist id="mTitList"><option value="Operação"><option value="PO Natal"><option value="PO escolar"><option value="Evento"><option value="Apoio à fiscalização"><option value="Prevenção a furtos"><option value="Missão especial"><option value="Escolta"></datalist>
+        <label for="mLocal">Local (nome que aparecerá para a guarnição)</label><input id="mLocal" placeholder="Ex.: Praça Vidal Ramos – árvore de Natal">
+        <label>Posição no mapa</label>
+        <div class="acts" style="margin-top:0"><button id="mPick" class="sm">Marcar no mapa</button><select id="mPto" style="flex:1"><option value="">ou escolher ponto cadastrado…</option></select></div>
+        <div class="acts"><input id="mBusca" placeholder="ou buscar endereço em Itajaí" style="flex:1"><button id="mBuscaB" class="sm">Buscar</button></div>
+        <div id="mBuscaR"></div>
+        <p class="mut" id="mPos">Nenhuma posição marcada.</p>
+        <div class="g3"><div><label for="mIni">Início</label><input id="mIni" type="time" value="18:00"></div><div><label for="mFim">Fim</label><input id="mFim" type="time" value="22:00"></div><div><label for="mDur">Duração do PO (min)</label><input id="mDur" type="number" min="5" value="15"></div></div>
+        <label for="mFreq">Frequência</label><select id="mFreq"><option value="unico">1 PO no período</option><option value="hora">1 PO por hora</option><option value="fixo">PO fixo (permanência no local)</option></select>
+        <div class="g2"><div><label for="mVtr">Viatura (vazio = qualquer guarnição)</label><input id="mVtr" inputmode="numeric" placeholder="Ex.: 6135"></div>
+        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option></select></div></div>
+        <label for="mObs">Observações para a guarnição</label><textarea id="mObs" rows="2"></textarea>
+        <label for="mAte">Repetir diariamente até (opcional)</label><input id="mAte" type="date">
+        <div class="err" id="mErr"></div>
+        <div class="acts"><button class="ok" id="mSalvar">Salvar missão</button><button id="mCancel">Cancelar</button></div>
+      </div>
+      <div id="pList"></div>
+          </details>
+
       <details class="card"><summary style="cursor:pointer;font-weight:700">Importar lista de pontos (código; nome; latitude; longitude; orientação) e rota no Google Maps</summary>
         <p class="mut" style="margin:6px 0">Uma linha por ponto, na ordem de visita. Ex.: <code>B3; R. Dr. Pedro Rangel; -26.90124; -48.68216; São João</code>.</p>
         <textarea id="rImp" rows="6" placeholder="código; nome; latitude; longitude; orientação"></textarea>
         <div class="acts"><button class="ok" id="rImpOk">Importar</button><button id="rRota">Ver rota no Google Maps</button></div><div id="rRotaL"></div></details>
     </section>
 
+    <section id="t-ron" hidden>
+      <div class="g2"><div><label for="ronData">Rondas do dia</label><input id="ronData" type="date"></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="ronPrev" title="Dia anterior">◀</button><button id="ronNext" title="Próximo dia">▶</button><button id="ronHoje">Hoje</button></div></div>
+      <div class="g2"><div><label for="ronVtr">Viatura</label><select id="ronVtr"><option value="">Todas</option></select></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="ronPrint">Imprimir / PDF</button></div></div>
+      <div id="ronResumo" style="margin:8px 0"></div><div id="ronList"><p class="mut">Carregando…</p></div>
+    </section>
     <section id="t-st" hidden>
       <div class="acts" style="margin-top:0;align-items:center"><div id="stResumo" style="flex:1;display:flex;gap:6px;flex-wrap:wrap"></div><button class="sm" id="stFull">Tela cheia</button></div>
       <div id="stBoard"></div>
@@ -191,29 +233,7 @@ h3{margin:12px 0 4px;font-size:15px}
         <label for="frTxt">Uma viatura por linha: PREFIXO PLACA</label><textarea id="frTxt" rows="10"></textarea>
         <div class="err" id="frErr"></div><div class="acts"><button id="frSalvar">Salvar frota</button></div></details>
     </section>
-    <section id="t-plan" hidden>
-      <div class="g2"><div><label for="pData">Planilha do dia</label><input id="pData" type="date"></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="pPrev" title="Dia anterior">◀</button><button id="pNext" title="Próximo dia">▶</button><button id="pHoje">Hoje</button></div></div>
-      <div class="acts"><button class="pri" id="pNova">+ Nova missão</button><button id="pCopy">Copiar do dia anterior</button><button id="pPrint">Imprimir planilha</button><button id="pWa">Texto p/ WhatsApp</button></div>
-      <div class="card" id="pForm" hidden>
-        <h3 style="margin-top:0" id="pFormTit">Nova missão</h3>
-        <label for="mTit">Missão / tipo</label><input id="mTit" list="mTitList" placeholder="Ex.: PO Natal"><datalist id="mTitList"><option value="Operação"><option value="PO Natal"><option value="PO escolar"><option value="Evento"><option value="Apoio à fiscalização"><option value="Prevenção a furtos"><option value="Missão especial"><option value="Escolta"></datalist>
-        <label for="mLocal">Local (nome que aparecerá para a guarnição)</label><input id="mLocal" placeholder="Ex.: Praça Vidal Ramos – árvore de Natal">
-        <label>Posição no mapa</label>
-        <div class="acts" style="margin-top:0"><button id="mPick" class="sm">Marcar no mapa</button><select id="mPto" style="flex:1"><option value="">ou escolher ponto cadastrado…</option></select></div>
-        <div class="acts"><input id="mBusca" placeholder="ou buscar endereço em Itajaí" style="flex:1"><button id="mBuscaB" class="sm">Buscar</button></div>
-        <div id="mBuscaR"></div>
-        <p class="mut" id="mPos">Nenhuma posição marcada.</p>
-        <div class="g3"><div><label for="mIni">Início</label><input id="mIni" type="time" value="18:00"></div><div><label for="mFim">Fim</label><input id="mFim" type="time" value="22:00"></div><div><label for="mDur">Duração do PO (min)</label><input id="mDur" type="number" min="5" value="15"></div></div>
-        <label for="mFreq">Frequência</label><select id="mFreq"><option value="unico">1 PO no período</option><option value="hora">1 PO por hora</option><option value="fixo">PO fixo (permanência no local)</option></select>
-        <div class="g2"><div><label for="mVtr">Viatura (vazio = qualquer guarnição)</label><input id="mVtr" inputmode="numeric" placeholder="Ex.: 6135"></div>
-        <div><label for="mSet">Setor</label><select id="mSet"><option value="">Qualquer setor</option></select></div></div>
-        <label for="mObs">Observações para a guarnição</label><textarea id="mObs" rows="2"></textarea>
-        <label for="mAte">Repetir diariamente até (opcional)</label><input id="mAte" type="date">
-        <div class="err" id="mErr"></div>
-        <div class="acts"><button class="ok" id="mSalvar">Salvar missão</button><button id="mCancel">Cancelar</button></div>
-      </div>
-      <div id="pList"></div>
-    </section>
+
 
     <section id="t-os" hidden></section>
     <section id="t-gd" hidden></section>
@@ -325,7 +345,7 @@ function addDia(iso,n){const [y,m,d]=iso.split("-").map(Number);return hoje(new 
 
 const map=L.map("map").setView([-26.900,-48.680],14);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
-const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map);
+const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map),ronLayer=L.layerGroup();
 
 /* ---- login ---- */
 $("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";GMI.marcaLoginDia();try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
@@ -349,9 +369,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hidden)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","gu","rot","plan","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
- histLayer.clearLayers();if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="plan")ouvirPlan();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot")abrirRot();if(tab==="sup")renderSup()};
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","ron","gu","rot","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
+ histLayer.clearLayers();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"){abrirRot();syncMis()}if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
@@ -403,9 +423,9 @@ function iniciar(){
    else T[doc.id].d=d;
   });
   for(const id of Object.keys(T))if(!vivos.has(id)){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id]}
-  renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="rot"&&RDIA[rId()]&&!rDirty)$("#rQuem").innerHTML=quemRecebe(RDIA[rId()]);if(tab==="plan")renderPlan();
+  renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="rot"&&RDIA[rId()]&&!rDirty)$("#rQuem").innerHTML=quemRecebe(RDIA[rId()]);if(tab==="rot")renderPlan();
  },e=>{$("#vtrs").innerHTML=`<p class="err">Erro ao ler viaturas: ${esc(e.code||e.message)}</p>`});
- db.collection("eventos").where("data","==",hoje()).onSnapshot(s=>{EV=s.docs.map(x=>x.data()).sort((a,b)=>b.t-a.t);renderFeed();if(tab==="plan"&&$("#pData").value===hoje())renderPlan()},()=>{});
+ db.collection("eventos").where("data","==",hoje()).onSnapshot(s=>{EV=s.docs.map(x=>x.data()).sort((a,b)=>b.t-a.t);renderFeed();if(tab==="ron"&&$("#ronData").value===hoje())renderRondas();if(tab==="rot"&&$("#pData").value===hoje())renderPlan()},()=>{});
  if(isCentral())db.collection("users").onSnapshot(s=>{USERS=s.docs.map(x=>({uid:x.id,...x.data()}));renderCad()},()=>{});
  db.collection("documentos").onSnapshot(s=>{DOCS=s.docs.map(x=>({id:x.id,...x.data()}));if(tab==="doc")renderDocs()},()=>{});
  setInterval(renderVtrs,30000);
@@ -450,7 +470,7 @@ function renderVtrs(){renderSinal();
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>${i.loc?`<span class="locdest" style="font-size:13px">${esc(i.loc)}</span>`:""}`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
    ${stale&&d.diag?`<p class="mut" style="font-size:12px">Diagnóstico: versão ${esc(d.diag.v||"antiga")}${d.diag.fundoN!=null?` • ${esc(d.diag.fundoN)} posições com tela bloqueada${d.diag.fundoT?" (última "+hhmm(d.diag.fundoT)+")":""}`:""}${d.diag.tokT?` • acesso renovado ${hhmm(d.diag.tokT)}`:""}${d.last&&d.last.t?` • última posição ${hhmm(d.last.t)}`:""}</p>`:""}${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: o Android pode ter pausado o GMI (economia de bateria) ou o celular ficou sem internet. Peça para abrir o GMI; se voltar sozinho, ajuste a bateria do GMI para Sem restrições."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.paradaSemPo?`<p style="color:#fcd34d">Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})</p>`:""}${d.naBase?`<p style="color:${d.naBase.semResposta?"#ff8a8d":"#fcd34d"}">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):d.naBase.semResposta?" – <b>não respondeu aos avisos do app</b>":" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
-   <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>
+   <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>${ultRonda(d.ultimaRonda,(d.rondas||[]).length)}
    ${porBairro?bairroHTML(pts):s.pos.length||semPO?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b>${semPO?' <span class="mut" style="font-size:12px">(sem POs: calculado pelo próprio trajeto, a partir do centro da área percorrida)</span>':""}</p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
  arrumaVtrs();
@@ -739,7 +759,7 @@ function renderStatus(){
  $("#stBoard").innerHTML=L.length?`<div class="stg">${L.map(g=>{const i=stInfo(g),h=(g.stHist||[]).slice(-4).reverse();
   return`<div class="stc${i.al?" al":""}" style="border-top-color:${i.j[1]}">
    <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><div><b style="font-size:16px">${g.vtr==="Sem VTR"?"Sem viatura":"VTR "+esc(g.vtr)}</b><br><span class="mut">${esc(g.tipo)} • ${esc(setorTxt(g))}</span></div><span class="cod" style="background:${i.j[1]}">${i.cod}</span></div>
-   <p style="margin:6px 0 0"><b>${esc(i.j[0])}${locDest(i.loc)}</b> <span class="${i.al?"err":"mut"}" style="font-size:13px">há ${i.min} min${i.al?` – acima de ${i.j[2]} min`:""}</span></p>
+   ${ultRonda(g.ultimaRonda)}<p style="margin:6px 0 0"><b>${esc(i.j[0])}${locDest(i.loc)}</b> <span class="${i.al?"err":"mut"}" style="font-size:13px">há ${i.min} min${i.al?` – acima de ${i.j[2]} min`:""}</span></p>
    ${sinalAviso(g,i)}
    ${g.statusObs&&g.statusObs!==i.loc&&g.status!=="NB"&&!/^na base$/i.test(g.statusObs)?`<p class="mut" style="margin:2px 0 0">${esc(g.statusObs)}</p>`:""}
    <p class="mut" style="margin:4px 0 0">Cmt: ${esc(g.comandante||"—")}${g.motorista?` • Mot: ${esc(g.motorista)}`:""}</p>
@@ -1049,11 +1069,11 @@ const rCab=()=>({vtr:$("#rVtr").value,setor2:$("#rSetor2").value,gms:["rGm1","rG
 function poeCab(doc){$("#rSetor2").value=(doc&&doc.setor2)||"";const g=(doc&&doc.gms)||[];["rGm1","rGm2","rGm3","rGm4"].forEach((k,i)=>$("#"+k).value=g[i]||"")}
 const optTipos=sel=>Object.keys(RTIPOS).map(k=>`<option value="${k}"${k===sel?" selected":""}>${k==="J12"?"J12 – Descanso na base":isJ(k)?k+" – "+esc((JST[k]||[""])[0]):k}</option>`).join("");
 const optCores=sel=>RCORES.map(([v,n])=>`<option value="${v}"${v===(sel||"")?" selected":""}>${n}</option>`).join("");
-function abrirRot(){
+function abrirRot(){setTimeout(renderOs135,0);
  if(!$("#rOp").options.length){$("#rOp").innerHTML=ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o)}</option>`).join("");$("#rSetor").innerHTML='<option value="">Qualquer setor</option>'+(window.GMI_AREAS||[]).map(a=>`<option value="${esc(a)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(a):a)}</option>`).join("");rSetorUI();$("#rData").value=hoje();$("#rCopiaData").value=addDia(hoje(),-1);
   $("#rSetor2").innerHTML='<option value="">—</option>'+(window.GMI_AREAS||[]).map(a=>`<option value="${esc(a)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(a):a)}</option>`).join("");$("#rLTipo").innerHTML=optTipos("RONDA");$("#rLCor").innerHTML=optCores("");$("#rTipo").innerHTML=optTipos("PO")}
  if(!ptSub)ptSub=db.collection("pontos").onSnapshot(s=>{PONTOS=s.docs.map(x=>({id:x.id,...x.data()})).filter(p=>p.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(b.nome));renderLocais()},()=>{});
- if(!modSub)modSub=db.collection("roteiros").where("data","==","modelo").onSnapshot(s=>{RMOD=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>String(a.nome).localeCompare(b.nome));$("#rModelo").innerHTML=RMOD.length?RMOD.map(m=>`<option value="${esc(m.id)}">${esc(m.nome)} (${(m.roteiros||[]).length} roteiro(s))</option>`).join(""):'<option value="">Nenhum modelo salvo</option>'},()=>{});
+ if(!modSub)modSub=db.collection("roteiros").where("data","==","modelo").onSnapshot(s=>{RMOD=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>String(a.nome).localeCompare(b.nome));RMOD.sort(ordFix);renderFixos();$("#rModelo").innerHTML=RMOD.length?RMOD.map(m=>`<option value="${esc(m.id)}">${esc(m.nome)} (${(m.roteiros||[]).length} roteiro(s))</option>`).join(""):'<option value="">Nenhum modelo salvo</option>'},()=>{});
  {const v=$("#rVtr").value;$("#rVtr").innerHTML='<option value="">Qualquer viatura do setor</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("");$("#rVtr").value=v}
  renderLocais();ouvirRotDia();
 }
@@ -1122,7 +1142,8 @@ function proxCod(op){const ab=ROT_ABR[op]||"R";let n=0;RLIN.forEach(l=>{const m=
 function addLinha(l){if(l.lat!=null&&RLIN.some(x=>(l.ponto&&x.ponto===l.ponto)||(l.os&&x.os&&x.cod===l.cod))&&!confirm("Esse local já está no roteiro. Adicionar de novo (outro horário)?"))return;
  if(l.lat!=null&&!l.cod)l.cod=proxCod($("#rOp").value);if(l.lat!=null&&RLIN.some(x=>x.cod===l.cod))l.cod=l.cod+"-"+(RLIN.filter(x=>String(x.cod).startsWith(l.cod)).length+1);
  RLIN.push({id:rid(),ini:"",fim:"",tipo:"RONDA",local:"",obs:"",cor:"",...l});rDirty=true;$("#rErr").textContent="";carregaRot()}
-["rData","rTurno","rOp","rSetor","rVtr"].forEach(k=>$("#"+k).onchange=()=>{if(rDirty&&!confirm("Há alterações não publicadas neste roteiro. Descartar?")){return}rDirty=false;rSetorUI();$("#rEscala").innerHTML="";ouvirRotDia()});
+["rData","rTurno","rOp","rSetor"].forEach(k=>$("#"+k).onchange=()=>{if(rDirty&&!confirm("Há alterações não publicadas neste roteiro. Descartar?")){return}rDirty=false;rSetorUI();$("#rEscala").innerHTML="";ouvirRotDia();if(k==="rData"){syncMis();renderOs135()}});
+$("#rVtr").onchange=()=>{$("#rEscala").innerHTML="";if(rDirty){carregaRot();naoPub();return}ouvirRotDia()};   // trocar a viatura mantém o roteiro que está no editor
 $("#rDia").onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;if(rDirty&&!confirm("Há alterações não publicadas. Descartar?"))return;const r=parseRid(b.dataset.rid);$("#rTurno").value=r.turno;$("#rOp").value=r.opcao;rSetorUI();if(!r.opcao.startsWith("Setor "))$("#rSetor").value=r.setor||"";$("#rVtr").value=r.vtr||"";rDirty=false;carregaRot(true)};
 ["rSetor2","rGm1","rGm2","rGm3","rGm4"].forEach(k=>$("#"+k).addEventListener("input",()=>{rDirty=true;naoPub()}));
 /* ---- locais salvos: pontos cadastrados + POs da OS 135 ---- */
@@ -1179,9 +1200,77 @@ $("#rCopiarTudo").onclick=async()=>{const de=$("#rCopiaData").value,para=$("#rDa
   $("#rErr").innerHTML=n||pul?`<span class="okmsg">${n} roteiro(s) de ${dataBR(de)} copiado(s) e publicado(s) para ${dataBR(para)}.</span>${pul?` ${pul} já existia(m) neste dia e não foi(ram) alterado(s).`:""}`:`Não há roteiros em ${dataBR(de)}.`}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rExcluir").onclick=async()=>{const b=$("#rExcluir");if(!RDIA[rId()]){RLIN=[];rDirty=false;carregaRot();return}if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar exclusão?";setTimeout(()=>{b.dataset.ok="";b.textContent="Excluir roteiro"},4000);return}
  try{await db.collection("roteiros").doc(rId()).delete();rDirty=false}catch(e){$("#rErr").textContent="Erro: "+(e.code||e.message)}b.dataset.ok="";b.textContent="Excluir roteiro"};
+/* ---- rondas cadastradas pelas guarnições (eventos tipo "ronda") ---- */
+function ultRonda(u,n){if(!u||!u.t)return"";const min=Math.round((Date.now()-u.t)/60000);return`<p class="rondal">🔄 Última ronda: <b>${esc(u.local||"-")}</b> <span class="mut">às ${hhmm(u.t)}${min<180?` (há ${min} min)`:""}${n>1?` • ${n} no serviço`:""}</span></p>`}
+let RON=[],ronDia="";
+function abrirRondas(){if(!$("#ronData").value)$("#ronData").value=hoje();if(!map.hasLayer(ronLayer))ronLayer.addTo(map);carregaRondas()}
+async function carregaRondas(){const d=$("#ronData").value||hoje();ronDia=d;
+ if(d===hoje()){RON=EV.filter(e=>e.tipo==="ronda");renderRondas();return}
+ $("#ronList").innerHTML='<p class="mut">Carregando…</p>';
+ try{const q=await db.collection("eventos").where("data","==",d).get();if(ronDia!==d)return;RON=q.docs.map(x=>x.data()).filter(e=>e.tipo==="ronda");renderRondas()}catch(e){$("#ronList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}}
+function renderRondas(){
+ if(($("#ronData").value||hoje())===hoje())RON=EV.filter(e=>e.tipo==="ronda");
+ const vs=[...new Set(RON.map(e=>String(e.viatura)))].sort(),sel=$("#ronVtr").value;
+ $("#ronVtr").innerHTML='<option value="">Todas</option>'+vs.map(v=>`<option value="${esc(v)}"${v===sel?" selected":""}>VTR ${esc(v)}</option>`).join("");
+ const LR=RON.filter(e=>!sel||String(e.viatura)===sel).sort((a,b)=>b.t-a.t),cont={};RON.forEach(e=>cont[e.viatura]=(cont[e.viatura]||0)+1);
+ $("#ronResumo").innerHTML=RON.length?Object.entries(cont).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<span class="badge" style="background:#2a3b5f;font-size:13px;padding:4px 10px">VTR ${esc(v)}: ${n}</span>`).join(" "):"";
+ $("#ronList").innerHTML=LR.length?`<table><thead><tr><th>Hora</th><th>VTR</th><th>Local</th><th>Cadastrada por</th></tr></thead><tbody>${LR.map(e=>`<tr${e.lat!=null?` data-ll="${e.lat},${e.lon}" style="cursor:pointer"`:""}><td><b>${hhmm(e.t)}</b></td><td>${esc(e.viatura)}</td><td>${esc(e.local||"-")}</td><td>${esc(e.nome||"")}</td></tr>`).join("")}</tbody></table><p class="mut">${LR.length} ronda(s). Clique numa linha para ver no mapa.</p>`:`<p class="mut">Nenhuma ronda cadastrada em ${dataBR($("#ronData").value||hoje())}${sel?" pela VTR "+esc(sel):""}.</p>`;
+ ronLayer.clearLayers();LR.forEach(e=>{if(e.lat==null)return;L.circleMarker([e.lat,e.lon],{radius:7,color:"#111",weight:1.5,fillColor:"#f5c518",fillOpacity:1}).bindTooltip(`${hhmm(e.t)} • VTR ${esc(e.viatura)} • ${esc(e.local||"")}`).addTo(ronLayer)});
+}
+$("#ronList").onclick=e=>{const r=e.target.closest("[data-ll]");if(!r)return;const [a,b]=r.dataset.ll.split(",").map(Number);map.setView([a,b],17)};
+$("#ronVtr").onchange=renderRondas;
+$("#ronData").onchange=carregaRondas;
+$("#ronPrev").onclick=()=>{$("#ronData").value=addDia($("#ronData").value||hoje(),-1);carregaRondas()};
+$("#ronNext").onclick=()=>{$("#ronData").value=addDia($("#ronData").value||hoje(),1);carregaRondas()};
+$("#ronHoje").onclick=()=>{$("#ronData").value=hoje();carregaRondas()};
+$("#ronPrint").onclick=()=>{const sel=$("#ronVtr").value,L=RON.filter(e=>!sel||String(e.viatura)===sel).sort((a,b)=>a.t-b.t),w=window.open("","_blank");if(!w)return;
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Rondas ${dataBR($("#ronData").value)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;margin:4px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#D9E2F3}</style></head><body>
+ <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Rondas cadastradas – ${dataBR($("#ronData").value)}${sel?" – VTR "+esc(sel):""}</h2>
+ <table><thead><tr><th>Hora</th><th>VTR</th><th>Local</th><th>Cadastrada por</th></tr></thead><tbody>${L.map(e=>`<tr><td>${hhmm(e.t)}</td><td>${esc(e.viatura)}</td><td>${esc(e.local||"-")}</td><td>${esc(e.nome||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhuma ronda.</td></tr>'}</tbody></table>
+ <p>Total: ${L.length} ronda(s). Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}.</p><script>print()<\/script></body></html>`);w.document.close()};
+/* ---- missões do dia dentro do roteiro do dia ---- */
+function syncMis(){const d=$("#rData").value||hoje();if($("#pData").value!==d){$("#pData").value=d;misSub=null}ouvirPlan()}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-irfix]");if(!a)return;e.preventDefault();$("#rFixos").scrollIntoView({behavior:"smooth",block:"start"})});
+/* ---- OS 135: designação da viatura de cada setor para a noite (19h às 07h) – roteiros/"os135|<data da noite>" ---- */
+const OS135_SET=[["centro","Centro"],["cordeiros","Cordeiros"],["saovicente","São Vicente"]];
+let OS135={},os135Sub=null,os135Noite="";
+function noite135(){const d=$("#rData").value||hoje(),h=new Date().getHours();return d===hoje()&&h<7?addDia(d,-1):d}
+function renderOs135(){
+ const n=noite135();if(n!==os135Noite||!os135Sub){os135Noite=n;os135Sub&&os135Sub();os135Sub=db.collection("roteiros").doc("os135|"+n).onSnapshot(x=>{OS135=x.exists?x.data():{};desenhaOs135()},e=>{$("#os135Err").textContent="Sem acesso: "+(e.code||e.message)})}
+ desenhaOs135()}
+function desenhaOs135(){
+ const n=os135Noite,ag=new Date(),h=ag.getHours(),vale=(n===hoje()&&h>=19)||(n===addDia(hoje(),-1)&&h<7),st=OS135.setores||{};
+ const emServ=new Set(Object.values(T).filter(t=>!t.d.fim).map(t=>String(t.d.viatura)));
+ $("#os135Noite").innerHTML=`Noite de <b>${dataBR(n)}</b> (19h) para <b>${dataBR(addDia(n,1))}</b> (07h) ${vale?'<span class="badge" style="background:#1fa463">valendo agora</span>':'<span class="badge" style="background:#55607a">fora do horário</span>'}${OS135.autor?` <span class="mut">• designado por ${esc(OS135.autor)} às ${hhmm(OS135.atualizadoEm)}</span>`:""}`;
+ const opt=sel=>'<option value="">— sem VTR —</option>'+FROTA.map(([p])=>`<option value="${esc(p)}"${String(sel)===String(p)?" selected":""}>${p==="DESC"?"DESC":"VTR "+esc(p)}${emServ.has(String(p))?" • em serviço":""}</option>`).join("");
+ $("#os135Set").innerHTML=OS135_SET.map(([k,nm],i)=>`<div><label for="os_${k}">${i+1}º ${nm} <span class="mut">(${((SET[k]||{}).pos||[]).length} POs)</span></label><select id="os_${k}">${opt(st[k]||"")}</select></div>`).join("");
+}
+$("#os135Salvar").onclick=async()=>{const n=os135Noite,setores={};OS135_SET.forEach(([k])=>setores[k]=$("#os_"+k).value);
+ const v=Object.values(setores).filter(Boolean);if(new Set(v).size!==v.length){$("#os135Err").textContent="A mesma viatura está em dois setores. Escolha uma viatura por setor.";return}
+ $("#os135Err").textContent="Salvando…";
+ try{await db.collection("roteiros").doc("os135|"+n).set({data:n,tipo:"os135",setores,autor:ME.nome,atualizadoEm:Date.now()});$("#os135Err").innerHTML='<span class="okmsg">Designação salva. As viaturas recebem os POs no app das 19h às 07h.</span>'}catch(e){$("#os135Err").textContent="Erro: "+(e.code||e.message)}};
+$("#os135Wa").onclick=()=>{const st=OS135.setores||{},n=os135Noite;
+ const t=[`*OS 135 – POs noturnos*`,`Noite de ${dataBR(n)} para ${dataBR(addDia(n,1))} (19h às 07h)`,...OS135_SET.map(([k,nm])=>`${nm}: ${st[k]?"VTR "+st[k]:"sem viatura"}`)].join("\n");window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
+/* ---- roteiros fixos (modelos): lista clicável; um clique carrega o roteiro no editor ---- */
+const FIX_ORD=["ALFA","ALPHA","BRAVO","CHARLIE","DELTA"];
+function ordFix(a,b){const i=x=>{const k=FIX_ORD.findIndex(f=>String(x.nome).toUpperCase().startsWith(f));return k<0?99:k};return i(a)-i(b)||String(a.nome).localeCompare(b.nome)}
+function renderFixos(){
+ const L=RMOD.slice().sort(ordFix),tem=n=>L.some(m=>String(m.nome).toUpperCase().startsWith(n)||(n==="ALFA"&&String(m.nome).toUpperCase().startsWith("ALPHA")));
+ const falta=["ALFA","BRAVO","CHARLIE","DELTA"].filter(n=>!tem(n));
+ $("#rFixList").innerHTML=L.map(m=>`<div class="fixc"><h4>${esc(m.nome)} <span class="mut" style="font-weight:400;font-size:12px">${(m.roteiros||[]).length} roteiro(s)</span></h4>${(m.roteiros||[]).map((r,i)=>`<button class="chip" data-fix="${esc(m.id)}" data-fi="${i}" title="Carregar no editor">${esc(r.turno)} · ${esc(rotRot(r.opcao))}${r.setor&&!String(r.opcao).startsWith("Setor ")?" – "+esc(rotRot(r.setor)):""}${r.setor2?" + "+esc(rotRot(r.setor2)):""} <span class="mut">(${(r.linhas||[]).length} linhas)</span></button>`).join("")||'<span class="mut">Sem roteiros.</span>'}</div>`).join("")
+  +(falta.length?`<p class="mut" style="margin:6px 0 0">Ainda não cadastrados: ${falta.join(", ")}. Para cadastrar, publique os roteiros da equipe num dia e use “Salvar roteiro fixo”.</p>`:"");
+}
+function carregaFixo(m,i){const r=(m.roteiros||[])[i];if(!r)return;
+ if(rDirty&&!confirm("Há alterações não publicadas no editor. Trocar pelo roteiro fixo?"))return;
+ $("#rTurno").value=r.turno;$("#rOp").value=r.opcao;rSetorUI();if(!String(r.opcao).startsWith("Setor "))$("#rSetor").value=r.setor||"";$("#rVtr").value=r.vtr||"";
+ rDirty=false;ouvirRotDia();
+ RLIN=(r.linhas||[]).map(l=>({...l,id:rid()}));poeCab({setor2:r.setor2||"",gms:r.gms||[]});rDirty=true;carregaRot();naoPub();
+ $("#rFixAtual").innerHTML=`Carregado no editor: <b>${esc(m.nome)}</b> – ${esc(r.turno)} · ${esc(rotRot(r.opcao))}. Agora escolha a viatura e a guarnição, ajuste os POs e clique em <b>Publicar roteiro</b>.`;
+ $("#rVtr").scrollIntoView({behavior:"smooth",block:"center"});$("#rVtr").focus();$("#rVtr").classList.add("pisca");setTimeout(()=>$("#rVtr").classList.remove("pisca"),2500)}
+$("#rFixList").onclick=e=>{const b=e.target.closest("[data-fix]");if(!b)return;const m=RMOD.find(x=>x.id===b.dataset.fix);if(m)carregaFixo(m,+b.dataset.fi)};
 /* ---- modelos por equipe ---- */
-$("#rModSalvar").onclick=async()=>{const nome=$("#rModNome").value.trim().toUpperCase(),L=Object.values(RDIA).filter(r=>r.opcao&&temConteudo(r));if(!nome){$("#rModErr").textContent="Dê um nome ao modelo (ex.: CHARLIE - FOX II).";return}if(!L.length){$("#rModErr").textContent="Não há roteiros publicados neste dia para salvar.";return}
- const id="modelo|"+semAc(nome).replace(/[^a-z0-9]+/g,"-");if(RMOD.some(m=>m.id===id)&&!confirm(`Já existe o modelo ${nome}. Substituir?`))return;
+$("#rModSalvar").onclick=async()=>{const nome=$("#rModNome").value.trim().toUpperCase(),L=Object.values(RDIA).filter(r=>r.opcao&&temConteudo(r));if(!nome){$("#rModErr").textContent="Dê um nome ao roteiro fixo (ex.: CHARLIE).";return}if(!L.length){$("#rModErr").textContent="Não há roteiros publicados neste dia para salvar.";return}
+ const id="modelo|"+semAc(nome).replace(/[^a-z0-9]+/g,"-");if(RMOD.some(m=>m.id===id)&&!confirm(`Já existe o roteiro fixo ${nome}. Substituir?`))return;
  try{await db.collection("roteiros").doc(id).set({data:"modelo",nome,roteiros:L.map(r=>({turno:r.turno,opcao:r.opcao,setor:r.setor||"",vtr:r.vtr||"",setor2:r.setor2||"",gms:r.gms||[],linhas:linhasDe(r)})),autor:ME.nome,atualizadoEm:Date.now()});$("#rModErr").innerHTML=`<span class="okmsg">Modelo ${esc(nome)} salvo com ${L.length} roteiro(s).</span>`;$("#rModNome").value=""}catch(e){$("#rModErr").textContent="Erro: "+(e.code||e.message)}};
 $("#rModAplicar").onclick=async()=>{const m=RMOD.find(x=>x.id===$("#rModelo").value),para=$("#rData").value;if(!m){$("#rModErr").textContent="Escolha um modelo.";return}
  const ids=(m.roteiros||[]).map(r=>idDe(para,r)),ja=ids.filter(id=>RDIA[id]).length;
