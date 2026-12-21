@@ -386,10 +386,6 @@ function rotDocs(op,ts,sets){const t=turnoDe(ts),L=Object.values(RDOCS).filter(r
 function rotVtrDocs(ts,vtr){if(!vtr)return[];const t=turnoDe(ts),L=Object.values(RDOCS).filter(r=>r.vtr&&String(r.vtr)===String(vtr)&&r.data===t.data&&temRot(r)),g={};
  L.forEach(r=>{const k=r.opcao+"|"+(r.setor||"");(g[k]=g[k]||[]).push(r)});return Object.values(g).map(a=>melhorT(a,t)).filter(Boolean)}
 const setsDe=g=>[g&&g.setor,g&&g.setor2].filter(Boolean),setsSetup=()=>[$("#fArea").value,$("#fArea2").value].filter(Boolean);
-/* noite da OS 135 em curso: das 19h de um dia às 07h do seguinte (null fora desse horário) */
-function noite135(){const d=new Date(),h=d.getHours();return h>=19?hoje():h<7?GMI.ontem():null}
-function area135(vtr){const n=noite135();if(!n||!vtr)return null;const D=RDOCS["os135|"+n];if(!D||!D.setores)return null;
- const e=Object.entries(D.setores).find(([k,v])=>v&&String(v)===String(vtr)&&SET[k]);return e?e[0]:null}
 function montaRot(ops,ts,sets,vtr){
  const pos=[],comp=[],vis=new Set(),fontes=[],pausas=[],tarefas=[];
  const addR=(r,op)=>{for(const pp of r.pausas||[])if(pp.ini&&!pausas.some(q=>q.cod===pp.cod&&q.ini===pp.ini))pausas.push({cod:pp.cod,ini:pp.ini,dur:+pp.dur||0,op});for(const t of r.tarefas||[]){const k=(t.id||t.tipo+"|"+t.ini+"|"+t.local)+"@"+r.id;if(!tarefas.some(q=>q.k===k))tarefas.push({k,ini:t.ini||"",fim:t.fim||"",tipo:t.tipo||"",local:t.local||"",obs:t.obs||"",op})}
@@ -400,12 +396,7 @@ function montaRot(ops,ts,sets,vtr){
  else for(const op of ops){const RR=rotDocs(op,ts,sets||[]);
   if(RR.length)RR.forEach(r=>addR(r,op));
   else{const t=turnoDe(ts);fontes.push(`${op}: sem roteiro da Supervisão para ${t.turno} de ${GMI.dataBR(t.data)}${(sets||[]).length?" ("+sets.join(" e ")+")":""}`+(rotErro?` – erro ao ler roteiros: ${rotErro}`:""))}}
- /* OS 135: POs noturnos do setor para a viatura designada pela Supervisão, só das 19h às 07h, somados ao roteiro */
- const a135=area135(vtr);
- if(a135){const op135="OS 135 – "+(SET[a135].nome||a135);fontes.push(`${op135}: POs noturnos (19h às 07h) designados pela Supervisão`);
-  for(const p of SET[a135].pos)if(!vis.has(p[0])){vis.add(p[0]);pos.push({c:p[0],n:p[1],la:p[2],lo:p[3],tipo:"PO",op:op135})}
-  for(const p of SET[a135].comp)if(!vis.has(p[0])){vis.add(p[0]);comp.push({c:p[0],n:p[1],la:p[2],lo:p[3],op:op135})}}
- const nomes=(VR.length?[...new Set(VR.map(r=>r.opcao))]:ops.slice()).concat(a135?["OS 135"]:[]);
+ const nomes=VR.length?[...new Set(VR.map(r=>r.opcao))]:ops;
  return{nome:nomes.join(" + ")||"Serviço geral / missões do dia",pos,comp,fontes,pausas:pausas.sort((a,b)=>minutos(a.ini)-minutos(b.ini)),tarefas,vtr:!!VR.length}}
 function regRot(key,rot){if(!rot)return;SET[key]={nome:rot.nome,pos:(rot.pos||[]).map(o=>[o.c,o.n,o.la,o.lo]),comp:(rot.comp||[]).map(o=>[o.c,o.n,o.la,o.lo]),meta:rot.pos||[]}}
 const opsSetup=()=>[...new Set([$("#fSetor").value,$("#fSetor2").value].filter(x=>x&&x!=="livre"))];
@@ -415,12 +406,11 @@ function ouvirRoteiros(){
   for(const k of Object.keys(RDOCS))if(RDOCS[k].data===d)delete RDOCS[k];
   sn.docs.forEach(x=>{RDOCS[x.id]={id:x.id,...x.data()}});rotErro="";rotMudou()},e=>{rotErro=e.code||e.message||"sem acesso"}));
 }
-setInterval(()=>{if(S&&!S.fim&&S.turnoId)rotMudou()},60000);   // a OS 135 entra às 19h e sai às 07h sem precisar reabrir o app
 function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
  if(!S||S.fim)return;
- const ops=opsEfetivas();if(!ops.length&&!rotVtrDocs(S.inicio,S.viatura).length&&!area135(S.viatura)&&!((S.rot||{}).pos||[]).some(p=>String(p.op||"").startsWith("OS 135")))return;
- const r=montaRot(ops,S.inicio,setsDe(S.gu),S.viatura);if(!(S.opcoes||[]).length&&!r.pos.length&&!r.tarefas.length&&!r.pausas.length&&!((S.rot||{}).pos||[]).some(p=>String(p.op||"").startsWith("OS 135")))return;
+ const ops=opsEfetivas();if(!ops.length&&!rotVtrDocs(S.inicio,S.viatura).length)return;
+ const r=montaRot(ops,S.inicio,setsDe(S.gu),S.viatura);if(!(S.opcoes||[]).length&&!r.pos.length&&!r.tarefas.length&&!r.pausas.length)return;
  if(!(S.opcoes||[]).length&&ops.length){S.opcoes=ops;db.collection("turnos").doc(S.turnoId).set({opcoes:ops},{merge:true}).catch(()=>{})}if(JSON.stringify([r.pos,r.pausas,r.tarefas])===JSON.stringify([(S.rot||{}).pos||[],(S.rot||{}).pausas||[],(S.rot||{}).tarefas||[]]))return;
  S.rot={nome:r.nome,pos:r.pos,comp:r.comp,pausas:r.pausas,tarefas:r.tarefas};regRot(S.setor,S.rot);
  if(r.pos.length&&!r.pos.some(p=>p.c===S.poInicial)){S.roteiro="A";S.poInicial=r.pos[0].c}
@@ -443,7 +433,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-21a";
+const VERSAO_APP="2026-12-21b";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
