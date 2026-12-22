@@ -278,6 +278,14 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <div id="eqCorpo"></div>
   <div class="row" style="margin-top:10px"><button class="sec" id="eqX">Fechar</button></div>
 </div></div>
+<div class="modal" id="mArmUso"><div class="box">
+  <h2 style="margin:0">Uso de armamento na via</h2>
+  <p class="mut" style="margin:2px 0 8px">Marque o(s) armamento(s) usado(s). A Supervisão vai registrar a limpeza antes de cautelar para outra guarnição.</p>
+  <div id="auLista"></div>
+  <label for="auObs" style="display:block;font-weight:800;font-size:13px;margin:10px 0 4px">Ocorrência (local, nº do BO, o que aconteceu)</label><textarea id="auObs" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+  <p class="err" id="auErr" style="color:#B42318;font-weight:700"></p>
+  <div class="row"><button class="ok" id="auOk">Confirmar uso</button><button class="sec" id="auX">Cancelar</button></div>
+</div></div>
 <div class="modal" id="mDB"><div class="box">
   <h2 style="margin:0">Diário de Bordo da Viatura</h2><p class="mut" style="margin:2px 0 6px" id="dbSub">Checklist da viatura na entrada e na saída do serviço.</p>
   <div id="dbForm"></div><p class="err" id="dbErr" style="color:#B42318;font-weight:700"></p>
@@ -461,7 +469,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-21f";
+const VERSAO_APP="2026-12-21g";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -732,7 +740,7 @@ function ouvirEquipe(){
  if(eqSub)eqSub();eqKeys=kk;
  eqSub=db.collection("guarnicoes").where("membros","array-contains-any",ks).onSnapshot(sn=>{
   EQ=sn.docs.map(d=>({id:d.id,...d.data()})).filter(g=>meuPapel(g).length).sort((a,b)=>(b.t||0)-(a.t||0));
-  renderEquipe();checaDiario()},()=>{});
+  renderEquipe();checaDiario();armAtualiza()},()=>{});
 }
 const eqAtivas=()=>EQ.filter(g=>!g.encerrada&&!g.fim&&!(S&&!S.fim&&S.turnoId===g.id));
 function renderEquipe(){
@@ -742,8 +750,8 @@ function renderEquipe(){
  c.innerHTML=L.map(g=>`<div class="card" style="border:2px solid #003a9b;margin:0 0 12px;padding:12px 14px"><div style="font-weight:800;color:#003a9b;font-size:15px">Você está na guarnição da VTR ${esc(g.vtr||"—")}</div>
   <div style="margin:3px 0 6px">Função: <b>${meuPapel(g).join(" e ")}</b> • Cmt: <b>${esc(g.comandante||"—")}</b>${g.motorista?` • Mot.: ${esc(g.motorista)}`:""}${(g.patrulheiros||[]).length?` • Patr.: ${g.patrulheiros.map(esc).join(", ")}`:""}<br><span class="mut">${esc(g.setor||"")}${g.statusDesde||g.t?" • desde "+hhmm(g.statusDesde&&g.acomp?g.t:g.t||Date.now()):""}</span></div>
   <p class="mut" style="margin:0 0 8px;font-size:12.5px">O serviço é registrado no celular do comandante. Você não precisa iniciar outro: acompanhe por aqui o roteiro, os POs feitos e o trajeto.</p>
-  <div class="row" style="gap:6px"><button class="ok" data-eqv="${g.id}">Acompanhar o dia</button>${meuPapel(g).includes("Motorista")?`<button class="sec" data-eqd="${g.id}">Diário de bordo</button>`:""}</div></div>`).join("");
- c.onclick=e=>{const v=e.target.closest("[data-eqv]"),d=e.target.closest("[data-eqd]");if(v)abrirAcomp(v.dataset.eqv);if(d){const g=EQ.find(x=>x.id===d.dataset.eqd);abrirDiario(g,g&&(g.encerrada||g.fim)?"saida":"entrada")}};
+  ${armCardHtml(g)}<div class="row" style="gap:6px"><button class="ok" data-eqv="${g.id}">Acompanhar o dia</button>${meuPapel(g).includes("Motorista")?`<button class="sec" data-eqd="${g.id}">Diário de bordo</button>`:""}</div></div>`).join("");
+ c.onclick=e=>{const v=e.target.closest("[data-eqv]"),d=e.target.closest("[data-eqd]"),au=e.target.closest("[data-auso]");if(au)abrirUsoArm(au.dataset.auso);if(v)abrirAcomp(v.dataset.eqv);if(d){const g=EQ.find(x=>x.id===d.dataset.eqd);abrirDiario(g,g&&(g.encerrada||g.fim)?"saida":"entrada")}};
  if($("#mEqp").classList.contains("on")&&eqCam)abrirAcomp(eqCam,true);
 }
 /* comandante: publica o andamento na guarnição (lido pelos integrantes). J1/J2 continuam só no celular do comandante */
@@ -781,6 +789,27 @@ function abrirAcomp(id,refresh){
 }
 $("#eqX").onclick=()=>{$("#mEqp").classList.remove("on");eqCam=null};
 
+
+/* ---------- armamento cautelado pela Supervisão (armamento.js na Central) ---------- */
+let ARMC={};
+function armIds(){const r=new Set(eqAtivas().map(g=>g.cautelaArm).filter(Boolean));if(S&&!S.fim&&S.cautelaArm)r.add(S.cautelaArm);return[...r]}
+function armAtualiza(){for(const id of armIds())if(!ARMC[id]){ARMC[id]={carregando:1};db.collection("cautelasArm").doc(id).get().then(x=>{ARMC[id]=x.exists?{id,...x.data()}:{id,nada:1};renderEquipe();if(S)renderHome()}).catch(()=>{delete ARMC[id]})}
+ if(S&&typeof renderHome==="function")armNaHome()}
+const auFeitos=id=>{try{return JSON.parse(localStorage.getItem("gmi_auso_"+id)||"[]")}catch(_){return[]}};
+function armCardHtml(g){const c=g&&g.cautelaArm&&ARMC[g.cautelaArm];if(!c||!c.armas||c.status==="devolvida")return"";const u=auFeitos(c.id);
+ return`<div style="border:1.5px solid #c9d1e3;border-radius:14px;padding:9px 11px;margin:0 0 8px;background:#f7f9fc"><div style="font-weight:800;font-size:13px;color:#001A67">ARMAMENTO CAUTELADO</div>${c.armas.map(a=>`<div style="font-size:14px">${esc(a.tipo)} <b>${esc(a.numero)}</b>${u.includes(a.id)?' <b style="color:#B42318">• uso informado</b>':""}</div>`).join("")}<button class="sec" data-auso="${esc(c.id)}" style="margin-top:6px;width:100%">Informar uso de armamento na via</button></div>`}
+function armNaHome(){const h=$("#v-home");if(!h||!S||S.fim)return;const old=$("#armHome");if(old)old.remove();if(!S.cautelaArm)return;const html=armCardHtml({cautelaArm:S.cautelaArm});if(!html)return;
+ const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=e=>{const b=e.target.closest("[data-auso]");if(b)abrirUsoArm(b.dataset.auso)};h.insertBefore(d,h.firstChild)}
+let auCaut=null;
+function abrirUsoArm(id){const c=ARMC[id];if(!c||!c.armas)return;auCaut=c;const u=auFeitos(id);
+ $("#auLista").innerHTML=c.armas.map(a=>`<label style="display:flex;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #e3e7ef;font-size:15px"><input type="checkbox" value="${esc(a.id)}" style="width:20px;height:20px"${u.includes(a.id)?" checked disabled":""}> ${esc(a.tipo)} <b>${esc(a.numero)}</b>${u.includes(a.id)?' <span class="mut">(já informado)</span>':""}</label>`).join("");
+ $("#auObs").value="";$("#auErr").textContent="";$("#mArmUso").classList.add("on")}
+$("#auX").onclick=()=>$("#mArmUso").classList.remove("on");
+$("#auOk").onclick=()=>{const c=auCaut;if(!c)return;const ids=[...document.querySelectorAll("#auLista input:checked:not(:disabled)")].map(x=>x.value),obs=$("#auObs").value.trim();
+ if(!ids.length){$("#auErr").textContent="Marque o armamento usado.";return}if(obs.length<5){$("#auErr").textContent="Descreva a ocorrência.";return}
+ const t=Date.now();for(const id of ids){const a=c.armas.find(x=>x.id===id);db.collection("armUsos").add({cautelaId:c.id,armaId:id,tipo:a.tipo,numero:a.numero,vtr:c.vtr||"",t,uid:U.uid,nome:meuNomeGuerra(),obs}).catch(()=>{})}
+ try{localStorage.setItem("gmi_auso_"+c.id,JSON.stringify([...new Set(auFeitos(c.id).concat(ids))]))}catch(_){}
+ $("#mArmUso").classList.remove("on");toast("Uso de armamento informado à Supervisão.");renderEquipe();if(S)renderHome()};
 /* ---------- Diário de Bordo (bordo.js) → coleção "diarioBordo" ---------- */
 let dbAtual=null,dbPerg={};
 function dbId(g,tipo){return g?`${g.id}_${tipo}_${U.uid}`:null}
@@ -1097,7 +1126,7 @@ function ouvirMeuTurno(){
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
  if(!S||!S.turnoId||S.fim)return;const id=S.turnoId;
  if(meuStSub){meuStSub();meuStSub=null}
- meuStSub=db.collection("guarnicoes").doc(id).onSnapshot(d=>{const g=d&&d.data&&d.data();if(!g||!S||S.turnoId!==id||S.fim||!g.status)return;   // status mudado pela Central
+ meuStSub=db.collection("guarnicoes").doc(id).onSnapshot(d=>{const g=d&&d.data&&d.data();if(g&&S&&S.turnoId===id&&(g.cautelaArm||null)!==(S.cautelaArm||null)){S.cautelaArm=g.cautelaArm||null;save();armAtualiza()}if(!g||!S||S.turnoId!==id||S.fim||!g.status)return;   // status mudado pela Central
   const s=stAtual();if(/\(Central\)$/.test(String((g.stHist||[]).slice(-1)[0]?.por||""))&&(g.statusDesde||0)>(s.desde||0)&&g.status!==s.cod){S.status={cod:g.status,desde:g.statusDesde,obs:g.statusObs||"",local:g.statusLocal||""};S.stHist=g.stHist||S.stHist;save();renderSt();refresh();toast(`A Central mudou o status para ${g.status}.`)}},()=>{});
  meuTurnoSub=db.collection("turnos").doc(id).onSnapshot(d=>{const x=d&&d.data&&d.data();
   if(x&&S&&S.turnoId===id&&!S.fim&&S.base&&x.naBase===null&&(x.baseVisitas||[]).some(v=>v.central&&v.ent===S.base.ent)){   // a Central registrou a saída da base
@@ -1191,7 +1220,8 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
  for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
    const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
 setInterval(avisoPausas,60000);
-function renderHome(){
+function renderHome(){renderHome0();armNaHome()}
+function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML="";return}
  const s=setor(),g=S.gu||{};
  $("#hTit").textContent=`VTR ${S.viatura}${g.tipo?" · "+g.tipo:""}`;
