@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px
 .mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:13.5px}.okmsg{color:#7ee2a8}
 .modal{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
-.rpassos{background:#13203a;border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13.5px}.rpassos>div{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.rpassos p{margin:0;flex:1}.rpassos i{flex:0 0 20px;font-style:normal;background:var(--gold);color:#111;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.rpassos a{color:var(--gold)}.o5c{border:1px solid #2a3b5f;border-radius:10px;padding:10px 12px;margin:8px 0}.o5c h3{margin:0 0 6px}.o5c ol{margin:6px 0 0 18px;padding:0;font-size:13px}.fixc{border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:6px 0}.fixc h4{margin:0 0 6px;font-size:15px}.fixc .chip{margin:2px 4px 2px 0}.rondal{margin:4px 0 0;font-size:13px}.vt.pisca,select.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
+.rpassos{background:#13203a;border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13.5px}.rpassos>div{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.rpassos p{margin:0;flex:1}.rpassos i{flex:0 0 20px;font-style:normal;background:var(--gold);color:#111;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.rpassos a{color:var(--gold)}.mnfc{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.mnfc label{display:flex;gap:5px;align-items:center;margin:4px 0}.mnfc input[type=radio]{width:auto;height:auto;min-height:0;margin:0}#mMan h3{margin:14px 0 2px}.vsub{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 10px}.vsub button{background:#22305a;border:0;border-radius:20px;padding:6px 14px;font-weight:700;color:#c8d2ee}.vsub button.on{background:var(--gold);color:#111}.avst{display:inline-block;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700}.avst.nova{background:#e5484d;color:#fff}.avst.enviada{background:#d4a000;color:#111}.avst.resolvida{background:#1fa463;color:#fff}.o5c{border:1px solid #2a3b5f;border-radius:10px;padding:10px 12px;margin:8px 0}.o5c h3{margin:0 0 6px}.o5c ol{margin:6px 0 0 18px;padding:0;font-size:13px}.fixc{border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:6px 0}.fixc h4{margin:0 0 6px;font-size:15px}.fixc .chip{margin:2px 4px 2px 0}.rondal{margin:4px 0 0;font-size:13px}.vt.pisca,select.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
 .q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}.q.qb{grid-template-columns:minmax(90px,38%) 1fr 54px}.q.qb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
@@ -105,7 +105,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <div id="shell">
 <nav id="menu" class="tabs" aria-label="Menu da Central">
   <div class="gt">Operação agora</div>
-  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="ron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Rondas</span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button>
+  <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="ron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Rondas</span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button><button data-t="vtr" id="tabVtr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><path d="M4 16h16v3H4z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg><span>Viaturas</span><span class="n r" id="nAvr"></span></button>
   <div class="gt">Planejamento</div>
   <button data-t="rot" id="tabRot" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiro do dia</span></button><button data-t="o135" id="tabO135" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>OS 135 – Rondas noturnas</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol" id="tabBol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
   <div class="gt">Pessoal</div>
@@ -184,6 +184,55 @@ h3{margin:12px 0 4px;font-size:15px}
       <div id="o5Set"></div>
       <div class="err" id="o5Err"></div>
       <div class="acts"><button id="o5Wa">Texto p/ WhatsApp</button></div>
+    </section>
+    <section id="t-vtr" hidden>
+      <div class="vsub" id="vSub"><button data-vs="cad" class="on">Cadastro</button><button data-vs="avr">Avarias <b id="nAvr2"></b></button><button data-vs="man">Manutenção</button><button data-vs="dbo">Diário de bordo <b id="nDbo"></b></button><button data-vs="lav">Lavação</button><button data-vs="cfg">Contatos</button></div>
+      <div id="vs-cad">
+        <div class="acts"><button class="pri" id="vNova">+ Cadastrar viatura</button><button id="vImp">Trazer da frota (prefixo e placa)</button></div>
+        <div class="card" id="vForm" hidden><h3 style="margin-top:0" id="vFormTit">Cadastrar viatura</h3>
+          <div class="g3"><div><label for="vPref">Prefixo</label><input id="vPref" placeholder="Ex.: 7055"></div><div><label for="vPlaca">Placa</label><input id="vPlaca" placeholder="Ex.: TPT8E62"></div><div><label for="vSit">Situação</label><select id="vSit"><option value="uso">Em uso</option><option value="manutencao">Em manutenção</option><option value="reserva">Reserva</option><option value="devolvida">Devolvida à locadora</option></select></div></div>
+          <div class="g3"><div><label for="vMarca">Marca</label><input id="vMarca" placeholder="Ex.: Chevrolet"></div><div><label for="vModelo">Modelo</label><input id="vModelo" placeholder="Ex.: Onix Plus LT"></div><div><label for="vAno">Ano (fabricação/modelo)</label><input id="vAno" placeholder="Ex.: 2024/2025"></div></div>
+          <div class="g3"><div><label for="vCor">Cor</label><input id="vCor"></div><div><label for="vRenavam">Renavam</label><input id="vRenavam" inputmode="numeric"></div><div><label for="vChassi">Chassi</label><input id="vChassi"></div></div>
+          <div class="g3"><div><label for="vTipo">Tipo</label><input id="vTipo" list="vTipos" placeholder="Ex.: Caracterizada"><datalist id="vTipos"><option>Caracterizada</option><option>Descaracterizada</option><option>Motocicleta</option><option>Van</option><option>Caminhonete</option></datalist></div><div><label for="vKm">Km atual</label><input id="vKm" inputmode="numeric"></div><div><label for="vLoc">Locadora</label><input id="vLoc" value="CS Brasil"></div></div>
+          <div class="g2"><div><label for="vContrato">Contrato</label><input id="vContrato"></div><div><label for="vCliente">Nome do cliente (sai na ficha de avarias)</label><input id="vCliente" value="Prefeitura Municipal de Itajaí – Guarda Municipal"></div></div>
+          <label for="vProt">Informações da proteção (inclusa no contrato)</label><input id="vProt" placeholder="Ex.: Proteção total, franquia conforme contrato">
+          <label for="vObs">Observações</label><textarea id="vObs" rows="2"></textarea>
+          <div class="err" id="vErr"></div><div class="acts"><button class="ok" id="vSalvar">Salvar</button><button id="vCancel">Cancelar</button><button class="no" id="vExcluir" hidden>Excluir</button></div>
+          <div id="vManBox" hidden><h3>Manutenção desta viatura</h3><div class="acts" style="margin-top:0"><button class="pri" id="vManNova">+ Solicitar manutenção</button></div><div id="vManList"></div></div></div>
+        <div id="vList"><p class="mut">Carregando…</p></div>
+      </div>
+      <div id="vs-avr" hidden>
+        <div class="g2"><div><label for="aFil">Mostrar</label><select id="aFil"><option value="abertas">Novas e enviadas à locadora</option><option value="nova">Só as novas</option><option value="enviada">Enviadas à locadora</option><option value="resolvida">Resolvidas</option><option value="">Todas</option></select></div><div><label for="aVtrF">Viatura</label><select id="aVtrF"><option value="">Todas</option></select></div></div>
+        <div id="aList"><p class="mut">Carregando…</p></div>
+      </div>
+      <div id="vs-man" hidden>
+        <p class="mut" style="margin-top:4px">Protocolo de Manutenção de Viaturas (controle interno): identificação, problema, comunicação à locadora, retorno e liberação, e contagem de dias para desconto. A avaria marcada como enviada à locadora abre o protocolo sozinha.</p>
+        <div class="acts"><button class="pri" id="mNovo">+ Solicitar manutenção</button><select id="mFil" style="width:auto"><option value="abertos">Em aberto</option><option value="finalizados">Concluídos</option><option value="">Todos</option></select></div>
+        <div id="mList"></div>
+      </div>
+      <div id="vs-dbo" hidden>
+        <p class="mut" style="margin-top:4px">Checklist feito pelo motorista no aplicativo, na entrada e na saída do serviço (mesmo modelo do Google Forms). Itens RUIM, FALTANDO ou QUEIMADO aparecem em vermelho; "não preenchido" é quando o motorista optou por não fazer.</p>
+        <div class="g3"><div><label for="dbDe">De</label><input id="dbDe" type="date"></div><div><label for="dbAte">Até</label><input id="dbAte" type="date"></div><div><label for="dbVtrF">VTR</label><select id="dbVtrF"><option value="">Todas</option></select></div></div>
+        <div class="acts"><select id="dbFil" style="width:auto"><option value="">Todos os registros</option><option value="prob">Só com problema</option><option value="nao">Só não preenchidos</option></select><button id="dbCsv">Exportar planilha (CSV)</button></div>
+        <div id="dbList"><p class="mut">Carregando…</p></div>
+      </div>
+      <div id="vs-lav" hidden>
+        <p class="mut" style="margin-top:4px">Agendamento da lavação pelo WhatsApp de <b id="lavNome">—</b> (<span id="lavTel">telefone em Contatos</span>) e registro no protocolo de controle de lavação.</p>
+        <div class="card"><div class="g3"><div><label for="lVtr">Viatura</label><select id="lVtr"></select></div><div><label for="lData">Data</label><input id="lData" type="date"></div><div><label for="lHora">Horário</label><input id="lHora" type="time"></div></div>
+          <label for="lObs">Observação</label><input id="lObs" placeholder="Ex.: lavação completa, interna">
+          <div class="err" id="lErr"></div><div class="acts"><button class="ok" id="lWa">Agendar pelo WhatsApp e registrar</button><button id="lReg">Só registrar</button></div></div>
+        <h3>Lavação conforme a necessidade</h3><p class="mut" style="margin:0 0 6px">Última lavação de cada viatura. Passou de <b id="lavDiasT">15</b> dias (ajuste em Contatos), aparece em vermelho.</p><div id="lNec"></div>
+        <h3>Agendamentos e lavações</h3>
+        <div class="acts"><select id="lFil" style="width:auto"><option value="prox">Próximas e de hoje</option><option value="">Todas</option></select></div>
+        <div id="lList"></div>
+        <div class="card"><h3 style="margin-top:0">Imprimir protocolo de lavação</h3><div class="g3"><div><label for="lpDe">De</label><input id="lpDe" type="date"></div><div><label for="lpAte">Até</label><input id="lpAte" type="date"></div><div style="display:flex;align-items:flex-end"><button id="lpImp">Imprimir protocolo</button></div></div><p class="mut" style="margin:4px 0 0">Sai no modelo da Diretoria Operacional (VTR, placa e data da lavação), só com as lavações realizadas no período.</p></div>
+      </div>
+      <div id="vs-cfg" hidden>
+        <p class="mut" style="margin-top:4px">Contatos usados nos envios. Ficam só no sistema (não vão para o GitHub) e só a Supervisão, a Coordenação, a Diretoria e o Adm veem.</p>
+        <label for="cEmails">E-mails da solicitação de manutenção (separados por vírgula)</label><input id="cEmails" placeholder="atendimento.sc@csbrasilservicos.com.br, …">
+        <div class="g3"><div><label for="cLavNome">Lavação – contato</label><input id="cLavNome" placeholder="Ex.: Maia"></div><div><label for="cLavTel">Lavação – WhatsApp</label><input id="cLavTel" placeholder="(47) 99914-5687"></div><div><label for="cLavDias">Lavar a cada (dias)</label><input id="cLavDias" inputmode="numeric" placeholder="15"></div></div>
+        <div class="err" id="cErr"></div><div class="acts"><button class="ok" id="cSalvar">Salvar contatos</button></div>
+      </div>
     </section>
     <section id="t-ron" hidden>
       <div class="g2"><div><label for="ronData">Rondas do dia</label><input id="ronData" type="date"></div><div style="display:flex;align-items:flex-end;gap:6px"><button id="ronPrev" title="Dia anterior">◀</button><button id="ronNext" title="Próximo dia">▶</button><button id="ronHoje">Hoje</button></div></div>
@@ -292,6 +341,36 @@ h3{margin:12px 0 4px;font-size:15px}
   <div class="acts"><button class="pri" id="bLogin" style="flex:1">Entrar</button></div>
 </div></div>
 
+<div class="modal" id="mAvC"><div class="box" style="max-width:640px;max-height:92vh;overflow:auto">
+  <h2 style="margin:0 0 4px">Ficha de avarias</h2><p class="mut" id="avcInfo" style="margin:0"></p>
+  <div id="avcForm"></div><div class="err" id="avcErr"></div>
+  <div class="acts"><button class="ok" id="avcSalvar">Salvar correções</button><button id="avcX">Fechar</button></div>
+</div></div>
+<div class="modal" id="mMan"><div class="box" style="max-width:720px;max-height:94vh;overflow:auto">
+  <h2 style="margin:0 0 4px">Protocolo de Manutenção de Viaturas</h2><p class="mut" id="mnInfo" style="margin:0"></p>
+  <h3>1. Identificação da viatura</h3>
+  <div class="g2"><div><label for="mnVtr">Número (VTR)</label><select id="mnVtr"></select></div><div><label for="mnPlaca">Placa</label><input id="mnPlaca"></div></div>
+  <div class="g2"><div><label for="mnModelo">Modelo/Marca</label><input id="mnModelo"></div><div><label for="mnKm">Hodômetro (km)</label><input id="mnKm" inputmode="numeric"></div></div>
+  <h3>2. Registro do problema</h3>
+  <label for="mnData">Data da ocorrência do problema</label><input id="mnData" type="date">
+  <label for="mnDesc">Descrição do problema</label><textarea id="mnDesc" rows="5"></textarea>
+  <label>Fotos (até 6)</label><input id="mnFotos" type="file" accept="image/*" multiple><div id="mnFotosL" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+  <h3>3. Comunicação à locadora</h3>
+  <div class="g2"><div><label for="mnNotif">Data de notificação à locadora</label><input id="mnNotif" type="date"></div><div><label for="mnResp">Nome do responsável pela comunicação</label><input id="mnResp" list="gNomes"></div></div>
+  <label>Forma de contato</label><div class="mnfc"><label><input type="radio" name="mnForma" value="email"> E-mail</label><label><input type="radio" name="mnForma" value="telefone"> Telefone</label><label><input type="radio" name="mnForma" value="aplicativo"> Aplicativo</label><label><input type="radio" name="mnForma" value="outro"> Outro:</label><input id="mnOutro" style="max-width:220px"></div>
+  <p class="mut" id="mnReit" style="margin:4px 0 0"></p>
+  <h3>4. Retorno e liberação da manutenção</h3>
+  <div class="g3"><div><label for="mnLib">Retorno da locadora com liberação</label><input id="mnLib" type="date"></div><div><label for="mnEnt">Viatura entregue para manutenção</label><input id="mnEnt" type="date"></div><div><label for="mnConc">Conclusão do serviço (voltou)</label><input id="mnConc" type="date"></div></div>
+  <p class="mut" style="margin:4px 0 0">O retorno deve ocorrer em até 5 dias úteis após a notificação.</p>
+  <h3>5. Contagem de dias para desconto</h3>
+  <p class="mut" style="margin:0" id="mnConta"></p>
+  <label for="mnObs">Observações adicionais</label><textarea id="mnObs" rows="2"></textarea>
+  <h3>6. Assinaturas</h3>
+  <label for="mnFrota">Responsável pela frota (nome)</label><input id="mnFrota" list="gNomes">
+  <div class="err" id="mnErr"></div>
+  <div class="acts"><button class="ok" id="mnSalvar">Salvar</button><button id="mnEmail">E-mail à locadora</button><button id="mnImp">Imprimir protocolo</button><button class="no" id="mnDel">Excluir</button><button id="mnX">Fechar</button></div>
+</div></div>
+<div class="modal" id="mAvV"><div class="box" style="max-width:860px;max-height:94vh;overflow:auto"><img id="avvImg" alt="Ficha de avarias" style="width:100%;background:#fff;border:1px solid #888"><div id="avvFotos" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div><div class="acts"><button id="avvX">Fechar</button></div></div></div>
 <div id="busca"><div class="box"><input id="buscaI" placeholder="Tela, VTR (ex.: 5116) ou guarnição" autocomplete="off"><div id="buscaR" style="margin-top:8px;max-height:50vh;overflow:auto"></div></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -302,6 +381,8 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="comum.js?v=20261219a"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261217c"></script>
+<script src="avaria.js?v=20261221a" charset="utf-8"></script>
+<script src="bordo.js?v=20261221a" charset="utf-8"></script>
 <script src="composicao.js?v=20261217c"></script>
 <script src="horasextras.js?v=20261217he2"></script>
 <script>
@@ -338,7 +419,7 @@ auth.onAuthStateChanged(async u=>{
  if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}   // erro de leitura não tira ninguém da conta
  ME=r.perfil;
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
- GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabO135").hidden=!podeRot();
+ GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral();$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabVtr").hidden=!podeRot();if(podeRot()){ouvirAvarias();ouvirDiario()}$("#tabO135").hidden=!podeRot();
  const bSup=document.querySelector('#menu [data-t="sup"]');if(bSup)bSup.hidden=ME.role==="central";   // Painel do supervisor: não aparece para o perfil Central
  $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${GMI.rotulo(ME.role)}`;
  if(!started){started=true;iniciar()}
@@ -348,9 +429,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hidden)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","ron","gu","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","ron","gu","vtr","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
  histLayer.clearLayers();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
+ if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
 const T={};let EV=[];
@@ -446,7 +527,7 @@ function renderVtrs(){renderSinal();
    else T[id].mk.setLatLng(ll)}
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>${i.loc?`<span class="locdest" style="font-size:13px">${esc(i.loc)}</span>`:""}`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>
-   ${stale&&d.diag?`<p class="mut" style="font-size:12px">Diagnóstico: versão ${esc(d.diag.v||"antiga")}${d.diag.fundoN!=null?` • ${esc(d.diag.fundoN)} posições com tela bloqueada${d.diag.fundoT?" (última "+hhmm(d.diag.fundoT)+")":""}`:""}${d.diag.tokT?` • acesso renovado ${hhmm(d.diag.tokT)}`:""}${d.last&&d.last.t?` • última posição ${hhmm(d.last.t)}`:""}</p>`:""}${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: o Android pode ter pausado o GMI (economia de bateria) ou o celular ficou sem internet. Peça para abrir o GMI; se voltar sozinho, ajuste a bateria do GMI para Sem restrições."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.paradaSemPo?`<p style="color:#fcd34d">Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})</p>`:""}${d.naBase?`<p style="color:${d.naBase.semResposta?"#ff8a8d":"#fcd34d"}">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):d.naBase.semResposta?" – <b>não respondeu aos avisos do app</b>":" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(d.comandante)} (${esc(d.matricula)}) • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
+   ${stale&&d.diag?`<p class="mut" style="font-size:12px">Diagnóstico: versão ${esc(d.diag.v||"antiga")}${d.diag.fundoN!=null?` • ${esc(d.diag.fundoN)} posições com tela bloqueada${d.diag.fundoT?" (última "+hhmm(d.diag.fundoT)+")":""}`:""}${d.diag.tokT?` • acesso renovado ${hhmm(d.diag.tokT)}`:""}${d.last&&d.last.t?` • última posição ${hhmm(d.last.t)}`:""}</p>`:""}${stale?`<p style="color:#ffb3b5">${!d.plataforma?"Turno iniciado numa versão antiga do GMI (sem diagnóstico). Peça para fechar e abrir o GMI.":d.plataforma==="app"?(d.diag&&!d.diag.bg?"App Android sem GPS em segundo plano"+(d.diag.bgErro?" ("+esc(d.diag.bgErro)+")":"")+": peça para abrir Eu › Diagnóstico do GPS.":d.diag&&d.diag.notif&&d.diag.notif!=="granted"?"App Android sem permissão de notificação: o Android corta o GPS com a tela bloqueada.":"O app Android parou de enviar: o Android pode ter pausado o GMI (economia de bateria) ou o celular ficou sem internet. Peça para abrir o GMI; se voltar sozinho, ajuste a bateria do GMI para Sem restrições."+(d.diag&&d.diag.erro?" Último erro: "+esc(d.diag.erro):"")):"Pelo navegador o GPS para com a tela bloqueada ou o GMI minimizado. Peça para reabrir o GMI"+(d.plataforma==="navegador"?" ou usar o app Android.":".")}</p>`:""}${d.guarnicao?`<p>${esc(d.guarnicao.tipo)} • ${esc(setorTxt(d.guarnicao))} • ${membros(d.guarnicao).map(([f,n])=>esc(n)).join(", ")}</p>`:""}${d.paradaSemPo?`<p style="color:#fcd34d">Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})</p>`:""}${d.naBase?`<p style="color:${d.naBase.semResposta?"#ff8a8d":"#fcd34d"}">Na base desde ${hhmm(d.naBase.ent)}${d.naBase.mot?" – "+esc(d.naBase.mot)+(d.naBase.txt?": "+esc(d.naBase.txt):""):d.naBase.semResposta?" – <b>não respondeu aos avisos do app</b>":" – motivo ainda não informado"}</p>`:""}${(d.alteracoes||[]).length?(()=>{const a=d.alteracoes[d.alteracoes.length-1];return`<p style="color:#c4b5fd">Guarnição alterada às ${hhmm(a.t)}${d.alteracoes.length>1?` (${d.alteracoes.length}ª alteração)`:""}: ${(a.mud||[]).map(esc).join("; ")}${a.motivo?" – "+esc(a.motivo):""}</p>`})():""}<p>Cmt: ${esc(cmtG(d))} • desde ${hhmm(d.inicio)} • ${km.toFixed(1)} km • último sinal ${ago(d.lastSeen)}</p>
    <p>${s.pos.length?`<b style="color:#a9ecc6">${ok}</b>/${s.pos.length} POs do setor • <b style="color:#ffb3b5">${no}</b> não realizados • `:""}${nav} PO(s) em outros locais${run?` • <b style="color:#bcd4ff">em PO: ${esc(run)}</b>`:""}</p>${ultRonda(d.ultimaRonda,(d.rondas||[]).length)}
    ${porBairro?bairroHTML(pts):s.pos.length||semPO?Object.entries(Q).map(([k,q])=>`<div class="q"><span>${k}</span><div class="bar"><i style="width:${Math.round(q.m/mx*100)}%"></i></div><span>${(q.m/1000).toFixed(1)} km</span></div>`).join("")+`<p>Direcionar ronda: <b style="color:var(--gold)">${fr?fr[0]:"—"}</b>${semPO?' <span class="mut" style="font-size:12px">(sem POs: calculado pelo próprio trajeto, a partir do centro da área percorrida)</span>':""}</p>`:""}<div class="acts" style="margin-top:6px"><button class="sm${stale?" no":""}" data-enc="${id}">Encerrar serviço</button><button class="sm" data-enc="${id}" data-teste="1" title="Encerra e tira o serviço das Estatísticas">Encerrar como teste</button></div></div>`}).join("");
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
@@ -490,7 +571,7 @@ let buscaSel=0;
 function abrirBusca(){$("#busca").classList.add("on");$("#buscaI").value="";buscaSel=0;buscaRender();setTimeout(()=>$("#buscaI").focus(),30)}
 function buscaItens(){const q=$("#buscaI").value.trim().toLowerCase(),r=[];
  document.querySelectorAll("#menu button").forEach(b=>{if(b.hidden)return;const n=b.querySelector("span").textContent;if(!q||n.toLowerCase().includes(q))r.push({t:"Tela: "+n,f:()=>b.click()})});
- Object.keys(T).forEach(id=>{const d=T[id].d,n=`VTR ${d.viatura} · ${d.comandante||""}${d.guarnicao?" · "+d.guarnicao.tipo:""}`;if(q&&n.toLowerCase().includes(q))r.push({t:n,f:()=>verVtr(id)})});
+ Object.keys(T).forEach(id=>{const d=T[id].d,n=`VTR ${d.viatura} · ${cmtG(d)} · ${d.comandante||""}${d.guarnicao?" · "+d.guarnicao.tipo:""}`;if(q&&n.toLowerCase().includes(q))r.push({t:n,f:()=>verVtr(id)})});
  return r.slice(0,12)}
 function buscaRender(){const r=buscaItens();buscaSel=Math.min(buscaSel,Math.max(0,r.length-1));$("#buscaR").innerHTML=r.length?r.map((x,i)=>`<button data-i="${i}" class="${i===buscaSel?"sel":""}">${esc(x.t)}</button>`).join(""):'<p class="mut">Nada encontrado.</p>'}
 function buscaIr(i){const r=buscaItens()[i];$("#busca").classList.remove("on");if(r)r.f()}
@@ -757,11 +838,11 @@ $("#stFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#stFu
 
 /* ---- guarnições do dia ---- */
 const TIPOS_GU=window.GMI_SETORES_GU||[],AREAS=window.GMI_AREAS||[];
-let FROTA=(window.GMI_FROTA||[]).slice(),GU=[],guSub=null,guDia=null,guEdit=null,NOMES=[];
+let FROTA=(()=>{try{return JSON.parse(localStorage.getItem("gmi_frota")||"[]")}catch(_){return[]}})(),GU=[],guSub=null,guDia=null,guEdit=null,NOMES=[];
 const vtrOpt=()=> '<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
 function iniciarGu(){
  $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");$("#gSetor2").innerHTML='<option value="">Nenhum</option>'+$("#gSetor").innerHTML;$("#gVtr").innerHTML=vtrOpt();
- db.collection("config").doc("frota").onSnapshot(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length)FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const v=$("#gVtr").value;$("#gVtr").innerHTML=vtrOpt();$("#gVtr").value=v;$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")},()=>{$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")});
+ db.collection("config").doc("frota").onSnapshot(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length)FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);try{localStorage.setItem("gmi_frota",JSON.stringify(FROTA))}catch(_){}const v=$("#gVtr").value;$("#gVtr").innerHTML=vtrOpt();$("#gVtr").value=v;$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")},()=>{$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")});
  db.collection("users").get().then(s=>{NOMES=s.docs.map(x=>x.data()).filter(u=>GMI.pode(u,"app")).map(u=>"GM "+u.nome);$("#gNomes").innerHTML=NOMES.map(n=>`<option value="${esc(n)}">`).join("");if(window.GMI_GD)GMI_GD.nomesGu()}).catch(()=>{});
 }
 function ouvirGu(){const d=$("#gData").value||hoje();if(d===guDia&&guSub)return;guDia=d;guSub&&guSub();
@@ -792,8 +873,8 @@ $("#gSalvar").onclick=async()=>{
  if(bloq.length){$("#gErr").textContent="Afastado(s) em "+dataBR($("#gData").value)+" – "+bloq.map(GMI_GD.textoBloq).join("; ")+". Troque o integrante ou corrija o afastamento em Guardas.";return}
  const dup=GU.find(x=>x.vtr===vtr&&vtr!=="Sem VTR"&&x.id!==guEdit);if(dup&&!$("#gSalvar").dataset.ok){$("#gErr").textContent=`A VTR ${vtr} já está em outra guarnição (${dup.tipo}). Toque em Salvar de novo para confirmar.`;$("#gSalvar").dataset.ok="1";return}
  delete $("#gSalvar").dataset.ok;
- try{if(guEdit)await db.collection("guarnicoes").doc(guEdit).update({...g,alteradoPor:ME.nome,alteradoEm:Date.now()});
-  else await db.collection("guarnicoes").add({...g,data:$("#gData").value,uid:ME.uid,origem:"central",lancadoPor:ME.nome,t:Date.now()});
+ try{if(guEdit)await db.collection("guarnicoes").doc(guEdit).update({...g,membros:GMI.membrosGu(g,(GU.find(x=>x.id===guEdit)||{}).data||$("#gData").value),alteradoPor:ME.nome,alteradoEm:Date.now()});
+  else await db.collection("guarnicoes").add({...g,data:$("#gData").value,membros:GMI.membrosGu(g,$("#gData").value),uid:ME.uid,origem:"central",lancadoPor:ME.nome,t:Date.now()});
   $("#gForm").hidden=true}catch(e){$("#gErr").textContent="Erro: "+(e.code||e.message)}};
 $("#gList").onclick=async e=>{const ed=e.target.closest("[data-ge]");if(ed){abrirGu(GU.find(x=>x.id===ed.dataset.ge));return}
  const d=e.target.closest("[data-gd]");if(d){if(d.dataset.ok!=="1"){d.dataset.ok="1";d.textContent="Confirmar?";setTimeout(()=>{d.dataset.ok="";d.textContent="Excluir"},4000);return}try{await db.collection("guarnicoes").doc(d.dataset.gd).delete()}catch(err){d.textContent="Erro"}}};
@@ -807,7 +888,7 @@ $("#gMsg").onclick=()=>{if(!GU.length){alert("Nenhuma guarnição cadastrada nes
 $("#gCopy").onclick=async()=>{const b=$("#gCopy"),d=$("#gData").value;b.disabled=true;
  try{const s=await db.collection("guarnicoes").where("data","==",addDia(d,-1)).get();let n=0;
   for(const x of s.docs){const g=x.data();if(GU.find(y=>y.vtr===g.vtr&&y.tipo===g.tipo))continue;const{tipo,vtr,placa,setor,motorista,comandante,patrulheiros}=g;
-   await db.collection("guarnicoes").add({tipo,vtr,placa:placa||"",setor,motorista:motorista||"",comandante:comandante||"",patrulheiros:patrulheiros||[],data:d,uid:ME.uid,origem:"central",lancadoPor:ME.nome,t:Date.now()});n++}
+   await db.collection("guarnicoes").add({tipo,vtr,placa:placa||"",setor,motorista:motorista||"",comandante:comandante||"",patrulheiros:patrulheiros||[],membros:GMI.membrosGu({motorista,comandante,patrulheiros},d),data:d,uid:ME.uid,origem:"central",lancadoPor:ME.nome,t:Date.now()});n++}
   b.textContent=`${n} copiada(s)`}catch(e){b.textContent="Erro"}setTimeout(()=>{b.disabled=false;b.textContent="Copiar do dia anterior"},2500)};
 $("#gPrint").onclick=()=>{const w=window.open("","_blank");if(!w)return;
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Guarnições ${dataBR($("#gData").value)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;font-weight:normal;margin:4px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:10.5pt;vertical-align:top;text-align:left}th{background:#dfe6f5}.t{background:#f2f2f2;font-weight:bold}</style></head><body>
@@ -1012,7 +1093,7 @@ function quemRecebe(doc){
  const vivos=Object.values(T).map(x=>x.d).filter(d=>d&&!d.fim&&d.status==="ativo");
  if(!vivos.length)return'<span class="mut">Nenhuma guarnição em serviço agora. Quem iniciar o serviço com esta opção recebe o roteiro.</span>';
  const sim=[],nao=[];for(const d of vivos){const m=porQueNao(doc,d);(m?nao:sim).push([d,m])}
- const nome=d=>`<b>VTR ${esc(d.viatura||"?")}</b>${d.comandante?" ("+esc(d.comandante)+")":""}`;
+ const nome=d=>`<b>VTR ${esc(d.viatura||"?")}</b>${d.comandante?" ("+esc(cmtG(d))+")":""}`;
  return(sim.length?`<div class="okmsg">Chega para: ${sim.map(([d])=>nome(d)).join(", ")}.</div>`:'<div class="err">Nenhuma guarnição em serviço recebe este roteiro agora.</div>')+
   nao.map(([d,m])=>`<div class="mut" style="margin-top:3px">Não chega para ${nome(d)}: ${esc(m)}.</div>`).join("");
 }
@@ -1128,6 +1209,203 @@ $("#ronPrint").onclick=()=>{const sel=$("#ronVtr").value,L=RON.filter(e=>!sel||S
  <table><thead><tr><th>Hora</th><th>VTR</th><th>Local</th><th>Cadastrada por</th></tr></thead><tbody>${L.map(e=>`<tr><td>${hhmm(e.t)}</td><td>${esc(e.viatura)}</td><td>${esc(e.local||"-")}</td><td>${esc(e.nome||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhuma ronda.</td></tr>'}</tbody></table>
  <p>Total: ${L.length} ronda(s). Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}.</p><script>print()<\/script></body></html>`);w.document.close()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-irfix]");if(!a)return;e.preventDefault();$("#rFixos").scrollIntoView({behavior:"smooth",block:"start"})});
+/* comandante pelo nome de guerra: o da guarnição cadastrada ("GM Fulano") ou, sem ele, o nome da conta convertido pela lista de guardas */
+function cmtG(d){const g=((d&&d.guarnicao)||{}).comandante;if(g)return g;const n=(d&&d.comandante)||"";return window.GMI_GD&&GMI_GD.guerra?GMI_GD.guerra(n):n}
+/* ---- viaturas (Supervisão, Coordenação, Diretoria e Adm): cadastro, avarias (ficha da locadora), manutenção e lavação ---- */
+let VTRS=[],vtrSub=null,AVR=[],avrSub=null,MAN=[],manSub=null,LAV=[],lavSub=null,CONT={},vEdit=null,vSubAba="cad",avcAtual=null,AVCF=null;
+const SIT={uso:"Em uso",manutencao:"Em manutenção",reserva:"Reserva",devolvida:"Devolvida"};
+const STA={nova:"Nova",enviada:"Enviada à locadora",resolvida:"Resolvida"};
+const vtrOpts=(sel,todas)=>(todas?'<option value="">Todas</option>':"")+VTRS.filter(v=>v.situacao!=="devolvida"||String(v.prefixo)===String(sel)).map(v=>`<option value="${esc(v.prefixo)}"${String(v.prefixo)===String(sel)?" selected":""}>VTR ${esc(v.prefixo)}${v.placa?" – "+esc(v.placa):""}</option>`).join("");
+const dtBR=t=>t?new Date(t).toLocaleDateString("pt-BR"):"";
+function ouvirAvarias(){if(avrSub)return;avrSub=db.collection("avarias").orderBy("criadoEm","desc").limit(300).onSnapshot(q=>{AVR=q.docs.map(x=>({id:x.id,...x.data()}));const n=AVR.filter(a=>a.status==="nova").length;$("#nAvr").textContent=n||"";$("#nAvr2").textContent=n?`(${n} nova${n>1?"s":""})`:"";if(tab==="vtr"){renderAvr();renderVtrs2()}},e=>{$("#aList").innerHTML=`<p class="err">Sem acesso às avarias (${esc(e.code||e.message)}). Publique as regras novas do firestore.rules.</p>`})}
+function abrirVtr(){
+ if(!vtrSub)vtrSub=db.collection("viaturas").onSnapshot(q=>{VTRS=q.docs.map(x=>({prefixo:x.id,...x.data()})).sort((a,b)=>String(a.prefixo).localeCompare(String(b.prefixo),"pt",{numeric:true}));renderVtrs2();vtrSelects();renderNec()},e=>{$("#vList").innerHTML=`<p class="err">Sem acesso às viaturas (${esc(e.code||e.message)}). Publique as regras novas do firestore.rules.</p>`});
+ if(!manSub)manSub=db.collection("manutencoes").orderBy("abertoEm","desc").limit(300).onSnapshot(q=>{MAN=q.docs.map(x=>({id:x.id,...x.data()}));renderMan()},()=>{});
+ if(!lavSub)lavSub=db.collection("lavacoes").orderBy("data","desc").limit(300).onSnapshot(q=>{LAV=q.docs.map(x=>({id:x.id,...x.data()}));renderLav()},()=>{});
+ db.collection("config").doc("frotaContatos").get().then(x=>{CONT=x.exists?x.data():{};$("#cEmails").value=(CONT.emails||[]).join(", ");$("#cLavNome").value=CONT.lavNome||"";$("#cLavTel").value=CONT.lavTel||"";$("#cLavDias").value=CONT.lavDias||"";$("#lavDiasT").textContent=CONT.lavDias||15;renderLav();$("#lavNome").textContent=CONT.lavNome||"—";$("#lavTel").textContent=CONT.lavTel||"telefone em Contatos"}).catch(()=>{});
+ ouvirAvarias();if(!$("#lData").value)$("#lData").value=hoje();mostraVSub(vSubAba);
+}
+function vtrSelects(){for(const[id,t]of [["lVtr",0],["aVtrF",1]]){const el=$("#"+id),v=el.value;el.innerHTML=vtrOpts(v,t);el.value=v}}
+function mostraVSub(k){vSubAba=k;document.querySelectorAll("#vSub button").forEach(b=>b.classList.toggle("on",b.dataset.vs===k));["cad","avr","man","dbo","lav","cfg"].forEach(x=>$("#vs-"+x).hidden=x!==k);if(k==="dbo")renderDbo();if(k==="avr")renderAvr();if(k==="man")renderMan();if(k==="lav")renderLav();if(k==="cad")renderVtrs2()}
+let DBO=[],dboSub=null;
+function ouvirDiario(){if(dboSub)return;dboSub=db.collection("diarioBordo").orderBy("criadoEm","desc").limit(500).onSnapshot(q=>{DBO=q.docs.map(x=>({id:x.id,...x.data()}));
+ const n=DBO.filter(d=>d.data===hoje()&&(GMI_BORDO.problemas(d).length||d.feito===false)).length;$("#nDbo").textContent=n?`(${n})`:"";if(vSubAba==="dbo")renderDbo()},e=>{$("#dbList").innerHTML=`<p class="mut">Sem acesso ao diário de bordo (${esc(e.code||e.message)}). Publique as regras do Firestore.</p>`})}
+function dboFiltrados(){const de=$("#dbDe").value,ate=$("#dbAte").value,v=$("#dbVtrF").value,f=$("#dbFil").value;
+ return DBO.filter(d=>(!de||d.data>=de)&&(!ate||d.data<=ate)&&(!v||String(d.vtr)===v)&&(!f||(f==="nao"?d.feito===false:GMI_BORDO.problemas(d).length>0)))}
+function renderDbo(){if(!$("#dbList"))return;ouvirDiario();
+ const vs=[...new Set(DBO.map(d=>String(d.vtr||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})),cur=$("#dbVtrF").value;
+ $("#dbVtrF").innerHTML='<option value="">Todas</option>'+vs.map(v=>`<option${v===cur?" selected":""}>${esc(v)}</option>`).join("");
+ const L=dboFiltrados();
+ $("#dbList").innerHTML=L.length?`<table><thead><tr><th>Data</th><th>E/S</th><th>VTR</th><th>Km</th><th>Turno</th><th>Condição</th><th>Problemas</th><th>Condutor</th><th></th></tr></thead><tbody>${L.map(d=>{const p=GMI_BORDO.problemas(d);
+  return`<tr${d.feito===false||p.length?' style="background:#3a1c22"':""}><td>${dataBR(d.data)} ${esc(d.hora||"")}</td><td>${d.tipo==="saida"?"Saída":"Entrada"}</td><td><b>${esc(d.vtr||"")}</b></td><td>${esc(d.km||"")}</td><td>${esc(d.turno||"")}</td><td>${esc(d.condicao||"")}</td><td>${d.feito===false?'<b style="color:#ffb3b5">NÃO PREENCHIDO</b>':p.length?`<b style="color:#ffb3b5">${p.map(esc).join("<br>")}</b>`:'<span style="color:#a9ecc6">sem problema</span>'}${d.obs?`<div class="mut" style="font-size:12px">${esc(d.obs)}</div>`:""}</td><td>${esc(d.condutor||d.nome||"")}</td><td><button class="sm" data-dbv="${d.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum registro no filtro.</p>'}
+["dbDe","dbAte","dbVtrF","dbFil"].forEach(i=>$("#"+i).onchange=renderDbo);
+$("#dbList").onclick=e=>{const b=e.target.closest("[data-dbv]");if(!b)return;const d=DBO.find(x=>x.id===b.dataset.dbv);if(!d)return;
+ const w=document.createElement("div");w.className="modal on";w.innerHTML=`<div class="box" style="max-width:640px"><h3 style="margin-top:0">Diário de bordo – VTR ${esc(d.vtr||"")}</h3><pre style="white-space:pre-wrap;font:14px/1.5 inherit">${esc(GMI_BORDO.resumo(d))}
+
+Registrado no app por ${esc(d.nome||"")} às ${new Date(d.criadoEm).toLocaleString("pt-BR")}</pre><div class="acts"><button id="dvX">Fechar</button></div></div>`;document.body.appendChild(w);w.querySelector("#dvX").onclick=()=>w.remove()};
+$("#dbCsv").onclick=()=>{const L=dboFiltrados();const b=new Blob([GMI_BORDO.csv(L)],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`Diario de bordo ${$("#dbDe").value||"inicio"} a ${$("#dbAte").value||hoje()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$("#vSub").onclick=e=>{const b=e.target.closest("[data-vs]");if(b)mostraVSub(b.dataset.vs)};
+/* cadastro */
+function renderVtrs2(){if(!$("#vList"))return;const ab=p=>AVR.filter(a=>String(a.vtr)===String(p)&&a.status!=="resolvida").length;
+ $("#vList").innerHTML=VTRS.length?`<table><thead><tr><th>VTR</th><th>Placa</th><th>Marca / modelo</th><th>Ano</th><th>Situação</th><th>Km</th><th>Avarias abertas</th><th></th></tr></thead><tbody>${VTRS.map(v=>`<tr><td><b>${esc(v.prefixo)}</b>${v.tipo?`<br><span class="mut">${esc(v.tipo)}</span>`:""}</td><td>${esc(v.placa||"")}</td><td>${esc([v.marca,v.modelo].filter(Boolean).join(" "))}</td><td>${esc(v.ano||"")}</td><td>${esc(SIT[v.situacao]||"Em uso")}</td><td>${v.km?Number(v.km).toLocaleString("pt-BR"):""}</td><td>${ab(v.prefixo)?`<b style="color:#ffb3b5">${ab(v.prefixo)}</b>`:"—"}</td><td><button class="sm" data-ved="${esc(v.prefixo)}">Editar</button></td></tr>`).join("")}</tbody></table><p class="mut">${VTRS.length} viatura(s) cadastrada(s).</p>`:'<p class="mut">Nenhuma viatura cadastrada. Use “Trazer da frota” para começar com prefixo e placa, e complete cada uma.</p>'}
+const VCAMPOS=[["vPref","prefixo"],["vPlaca","placa"],["vSit","situacao"],["vMarca","marca"],["vModelo","modelo"],["vAno","ano"],["vCor","cor"],["vRenavam","renavam"],["vChassi","chassi"],["vTipo","tipo"],["vKm","km"],["vLoc","locadora"],["vContrato","contrato"],["vCliente","cliente"],["vProt","protecao"],["vObs","obs"]];
+function abrirVForm(v){vEdit=v?String(v.prefixo):null;$("#vForm").hidden=false;$("#vFormTit").textContent=v?`Editar VTR ${v.prefixo}`:"Cadastrar viatura";$("#vErr").textContent="";
+ for(const[id,k]of VCAMPOS)$("#"+id).value=v?(v[k]??""):({vSit:"uso",vLoc:"CS Brasil",vCliente:"Prefeitura Municipal de Itajaí – Guarda Municipal"}[id]||"");$("#vPref").disabled=!!v;$("#vExcluir").hidden=!v;$("#vManBox").hidden=!v;renderMan();$("#vForm").scrollIntoView({behavior:"smooth"})}
+$("#vManNova").onclick=()=>abrirMan(null,vEdit);
+$("#vManList").onclick=e=>{const o=e.target.closest("[data-mo]"),p=e.target.closest("[data-mp]");if(o)abrirMan(MAN.find(x=>x.id===o.dataset.mo));if(p)imprimirMan(MAN.find(x=>x.id===p.dataset.mp))};
+$("#vNova").onclick=()=>abrirVForm(null);$("#vCancel").onclick=()=>{$("#vForm").hidden=true;vEdit=null};
+$("#vList").onclick=e=>{const b=e.target.closest("[data-ved]");if(b)abrirVForm(VTRS.find(v=>String(v.prefixo)===b.dataset.ved))};
+async function sincFrota(){const L=VTRS.filter(v=>v.situacao!=="devolvida").map(v=>({prefixo:String(v.prefixo),placa:v.placa||""}));if(L.length)await db.collection("config").doc("frota").set({lista:L,atualizadoPor:ME.nome,atualizadoEm:Date.now()})}
+$("#vSalvar").onclick=async()=>{const d={};for(const[id,k]of VCAMPOS)d[k]=$("#"+id).value.trim();d.prefixo=d.prefixo.toUpperCase().replace(/^VTR\s*/,"").replace(/[\/\s]/g,"");d.placa=d.placa.toUpperCase().replace(/[\s-]/g,"");d.km=d.km.replace(/\D/g,"");
+ if(!d.prefixo||!d.placa){$("#vErr").textContent="Informe prefixo e placa.";return}if(!vEdit&&VTRS.some(v=>String(v.prefixo)===d.prefixo)){$("#vErr").textContent=`A VTR ${d.prefixo} já está cadastrada.`;return}
+ $("#vErr").textContent="Salvando…";try{await db.collection("viaturas").doc(vEdit||d.prefixo).set({...d,atualizadoPor:ME.nome,atualizadoEm:Date.now()},{merge:true});
+  const i=VTRS.findIndex(v=>String(v.prefixo)===d.prefixo);if(i>=0)VTRS[i]={...VTRS[i],...d};else VTRS.push(d);await sincFrota();$("#vForm").hidden=true;vEdit=null}catch(e){$("#vErr").textContent="Erro: "+(e.code||e.message)}};
+$("#vExcluir").onclick=async()=>{if(!vEdit||!confirm(`Excluir a VTR ${vEdit} do cadastro? O histórico de avarias, manutenção e lavação continua.`))return;try{await db.collection("viaturas").doc(vEdit).delete();VTRS=VTRS.filter(v=>String(v.prefixo)!==vEdit);await sincFrota();$("#vForm").hidden=true;vEdit=null}catch(e){$("#vErr").textContent="Erro: "+(e.code||e.message)}};
+$("#vImp").onclick=async()=>{const novos=FROTA.filter(([p])=>!VTRS.some(v=>String(v.prefixo)===String(p)));if(!novos.length){alert("Todas as viaturas da frota já estão no cadastro.");return}
+ if(!confirm(`Cadastrar ${novos.length} viatura(s) da frota (só prefixo e placa)? Depois complete marca, modelo, ano e os demais dados.`))return;
+ for(const[p,pl]of novos)await db.collection("viaturas").doc(String(p)).set({prefixo:String(p),placa:pl||"",situacao:"uso",locadora:"CS Brasil",cliente:"Prefeitura Municipal de Itajaí – Guarda Municipal",atualizadoPor:ME.nome,atualizadoEm:Date.now()},{merge:true})};
+/* avarias */
+function renderAvr(){if(!$("#aList"))return;const f=$("#aFil").value,vf=$("#aVtrF").value;
+ const L=AVR.filter(a=>(f==="abertas"?a.status!=="resolvida":!f||a.status===f)&&(!vf||String(a.vtr)===vf));
+ $("#aList").innerHTML=L.length?L.map(a=>`<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>VTR ${esc(a.vtr)}</b> ${a.placa?`<span class="mut">${esc(a.placa)}</span>`:""} • ${esc(GMI_AVARIA.dataBR(a.data))} ${esc(a.hora||"")}<br><span class="mut">${esc([a.local,a.bairro].filter(Boolean).join(" – "))} • km ${esc(a.km||"-")} • registrada por ${esc(a.nome||"")} ${a.nFotos?`• ${a.nFotos} foto(s)`:""}</span></div><span class="avst ${a.status}">${STA[a.status]||a.status}</span></div>
+  <p style="margin:6px 0">${esc(String(a.descricao||"").slice(0,220))}${String(a.descricao||"").length>220?"…":""}</p>
+  ${a.notificacoes&&a.notificacoes.length?`<p class="mut" style="margin:0 0 6px">Notificações à locadora: ${a.notificacoes.map(x=>esc(GMI_AVARIA.dataBR(x))).join(", ")}${a.enviadaPor?` (${esc(a.enviadaPor)})`:""}</p>`:""}
+  <div class="acts" style="margin:0"><button class="sm" data-av="ver" data-id="${a.id}">Ver ficha</button><button class="sm" data-av="ed" data-id="${a.id}">Conferir / corrigir</button><button class="sm" data-av="pdf" data-id="${a.id}">PDF</button><button class="sm" data-av="imp" data-id="${a.id}">Imprimir</button><button class="sm ok" data-av="mail" data-id="${a.id}">E-mail à locadora</button>${a.status!=="resolvida"?`<button class="sm" data-av="env" data-id="${a.id}">${a.status==="enviada"?"Registrar nova notificação":"Marcar enviada à locadora"}</button><button class="sm" data-av="res" data-id="${a.id}">Resolvida</button>`:`<button class="sm" data-av="reab" data-id="${a.id}">Reabrir</button>`}<button class="sm no" data-av="del" data-id="${a.id}">Excluir</button></div></div>`).join(""):'<p class="mut">Nenhuma avaria nesta lista.</p>'}
+$("#aFil").onchange=renderAvr;$("#aVtrF").onchange=renderAvr;
+async function fotosDe(id){try{const q=await db.collection("avarias").doc(id).collection("fotos").get();return q.docs.map(x=>x.data()).sort((a,b)=>(a.ordem||0)-(b.ordem||0)).map(x=>x.img)}catch(_){return[]}}
+function baixa(url,nome){const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+async function notificar(a,quem){const d=hoje(),n=(a.notificacoes||[]).concat([d]);
+ await db.collection("avarias").doc(a.id).set({status:"enviada",notificacoes:n,enviadaPor:quem,enviadaEm:Date.now()},{merge:true});
+ const mr=db.collection("manutencoes").doc("av_"+a.id),mx=await mr.get();
+ if(mx.exists)await mr.set({notificacoes:(mx.data().notificacoes||[]).concat([d])},{merge:true});
+ else await mr.set({vtr:a.vtr,placa:a.placa||"",modelo:a.modelo||"",relato:a.descricao||"",km:a.km||"",dataOcorrencia:a.data||"",abertoEm:Date.now(),abertoPor:quem,notificacoes:[d],formaContato:"email",responsavelCom:window.GMI_GD&&GMI_GD.guerra?GMI_GD.guerra(quem):quem,avariaId:a.id,finalizadoEm:null,status:"aberto"})}
+$("#aList").onclick=async e=>{const b=e.target.closest("[data-av]");if(!b)return;const a=AVR.find(x=>x.id===b.dataset.id);if(!a)return;const k=b.dataset.av;
+ try{
+ if(k==="ver"){$("#avvImg").src=await GMI_AVARIA.png(a,130);$("#avvFotos").innerHTML="";$("#mAvV").classList.add("on");const F=await fotosDe(a.id);$("#avvFotos").innerHTML=F.map((f,i)=>`<a href="${f}" download="VTR ${esc(a.vtr)} - foto ${i+1}.jpg"><img src="${f}" style="height:110px;border-radius:6px;border:1px solid #888"></a>`).join("")}
+ if(k==="ed"){avcAtual=a;$("#avcInfo").textContent=`Registrada por ${a.nome||""} em ${new Date(a.criadoEm).toLocaleString("pt-BR")}. As correções ficam na ficha.`;$("#avcErr").textContent="";AVCF=GMI_AVARIA.formulario($("#avcForm"),a,{viaturas:VTRS.length?VTRS:FROTA.map(([p,pl])=>({prefixo:p,placa:pl})),fotos:false});$("#mAvC").classList.add("on")}
+ if(k==="pdf"){b.textContent="Gerando…";try{await GMI_AVARIA.baixarPDF(a)}catch(_){alert("Não foi possível gerar o PDF agora (sem acesso à biblioteca de PDF). Use Imprimir e escolha “Salvar como PDF”.")}b.textContent="PDF"}
+ if(k==="imp")await GMI_AVARIA.imprimir(a);
+ if(k==="mail"){const em=CONT.emails&&CONT.emails.length?CONT.emails:null;if(!em){alert("Cadastre os e-mails da manutenção em Viaturas › Contatos.");mostraVSub("cfg");return}
+  b.textContent="Preparando…";let pdfOk=true;try{await GMI_AVARIA.baixarPDF(a)}catch(_){pdfOk=false;await GMI_AVARIA.imprimir(a)}const F=await fotosDe(a.id);F.forEach((f,i)=>baixa(f,`VTR ${a.vtr} - foto ${i+1}.jpg`));b.textContent="E-mail à locadora";
+  const assunto=`Solicitação de manutenção – VTR ${a.vtr}${a.placa?" – placa "+a.placa:""} – Guarda Municipal de Itajaí`;
+  location.href=`mailto:${em.join(",")}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(GMI_AVARIA.textoLocadora({...a,nFotos:F.length}))}`;
+  setTimeout(()=>alert(`${pdfOk?"O PDF da ficha":"A ficha (salve como PDF na janela de impressão)"}${F.length?` e ${F.length} foto(s)`:""} ${pdfOk?"foram baixados":"estão prontos"}. Anexe-os ao e-mail que abriu. Depois de enviar, clique em “Marcar enviada à locadora”.`),600)}
+ if(k==="env"){await notificar(a,ME.nome)}
+ if(k==="res"){if(!confirm("Marcar a avaria como resolvida e finalizar o protocolo de manutenção?"))return;await db.collection("avarias").doc(a.id).set({status:"resolvida",resolvidaEm:Date.now(),resolvidaPor:ME.nome},{merge:true});const mr=db.collection("manutencoes").doc("av_"+a.id);if((await mr.get()).exists)await mr.set({status:"finalizado",dataConclusao:hoje(),finalizadoEm:Date.now(),finalizadoPor:ME.nome},{merge:true})}
+ if(k==="reab")await db.collection("avarias").doc(a.id).set({status:a.notificacoes&&a.notificacoes.length?"enviada":"nova"},{merge:true});
+ if(k==="del"){if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.ok="";b.textContent="Excluir"},4000);return}const F=await db.collection("avarias").doc(a.id).collection("fotos").get();for(const x of F.docs)await x.ref.delete();await db.collection("avarias").doc(a.id).delete()}
+ }catch(err){alert("Erro: "+(err.code||err.message))}};
+$("#avvX").onclick=()=>$("#mAvV").classList.remove("on");$("#avcX").onclick=()=>{$("#mAvC").classList.remove("on");AVCF=null};
+$("#avcSalvar").onclick=async()=>{if(!AVCF||!avcAtual)return;const d=AVCF.coletar(),er=AVCF.erro(d);if(er){$("#avcErr").textContent=er;return}
+ try{await db.collection("avarias").doc(avcAtual.id).set({...d,corrigidaPor:ME.nome,corrigidaEm:Date.now()},{merge:true});if(d.km)db.collection("viaturas").doc(String(d.vtr)).set({km:d.km},{merge:true}).catch(()=>{});$("#mAvC").classList.remove("on");AVCF=null}catch(e){$("#avcErr").textContent="Erro: "+(e.code||e.message)}};
+/* protocolo de manutenção (modelo da Diretoria Operacional): manutencoes/{id} + fotos em manutencoes/{id}/fotos */
+const addUteis=(iso,n)=>{let d=new Date(iso+"T12:00:00"),k=0;while(k<n){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6)k++}return hoje(d)};
+const diasEntre=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000);
+/* liberação deve sair em até 3 dias úteis após a notificação; depois disso conta-se, em dias corridos, até a liberação (ou até hoje) */
+function contagem(m){const n=(m.notificacoes||[])[0];if(!n)return{txt:"Sem data de notificação à locadora: a contagem começa quando ela for informada."};
+ const prazo=addUteis(n,3),ini=addDia(prazo,1),fim=m.dataLiberacao||hoje(),atr=Math.max(0,diasEntre(prazo,fim)),retorno5=addUteis(n,5);
+ if(m.dataLiberacao&&m.dataLiberacao<=prazo)return{prazo,atr:0,ini:"",txt:`Liberação em ${dataBR(m.dataLiberacao)}, dentro do prazo de 3 dias úteis (até ${dataBR(prazo)}). Sem desconto.`};
+ if(!m.dataLiberacao&&hoje()<=prazo)return{prazo,atr:0,ini:"",txt:`Aguardando liberação. Prazo de 3 dias úteis: até ${dataBR(prazo)} (retorno previsto em até 5 dias úteis: ${dataBR(retorno5)}).`};
+ return{prazo,ini,atr,txt:`Prazo de 3 dias úteis vencido em ${dataBR(prazo)}. Início da contagem para desconto: <b>${dataBR(ini)}</b>. Total de dias em atraso: <b>${atr}</b> ${atr===1?"dia":"dias"}${m.dataLiberacao?` (liberação em ${dataBR(m.dataLiberacao)})`:" (até hoje, ainda sem liberação)"}.`}}
+function situacaoMan(m){if(m.dataConclusao||m.status==="finalizado")return["resolvida","Concluída"];if(m.dataEntrega)return["enviada","Na manutenção"];if(m.dataLiberacao)return["enviada","Liberada"];if((m.notificacoes||[]).length){const c=contagem(m);return c.atr?["nova",`Em atraso: ${c.atr} dia(s)`]:["enviada","Aguardando liberação"]}return["nova","A notificar"]}
+function linhaMan(m){const [cl,tx]=situacaoMan(m);return`<tr><td><b>${esc(m.vtr)}</b><br><span class="mut">${esc(m.placa||"")}</span></td><td>${esc(String(m.relato||"").slice(0,120))}${String(m.relato||"").length>120?"…":""}${m.avariaId?'<br><span class="mut">aberto pela ficha de avaria</span>':""}</td><td>${(m.notificacoes||[]).map(x=>esc(dataBR(x))).join("<br>")||"—"}</td><td>${m.dataLiberacao?dataBR(m.dataLiberacao):"—"}</td><td>${m.dataEntrega?dataBR(m.dataEntrega):"—"}</td><td>${m.dataConclusao?dataBR(m.dataConclusao):"—"}</td><td><span class="avst ${cl}">${esc(tx)}</span></td><td><button class="sm" data-mo="${m.id}">Abrir</button><button class="sm" data-mp="${m.id}">Imprimir</button></td></tr>`}
+const cabMan='<table><thead><tr><th>VTR</th><th>Problema</th><th>Notificação</th><th>Liberação</th><th>Foi para manutenção</th><th>Voltou</th><th>Situação</th><th></th></tr></thead><tbody>';
+function renderMan(){if($("#mList")){const f=$("#mFil").value,L=MAN.filter(m=>f==="abertos"?!(m.dataConclusao||m.status==="finalizado"):f==="finalizados"?(m.dataConclusao||m.status==="finalizado"):true);
+ $("#mList").innerHTML=L.length?cabMan+L.map(linhaMan).join("")+"</tbody></table>":'<p class="mut">Nenhum protocolo nesta lista.</p>'}
+ if($("#vManList")&&vEdit){const L=MAN.filter(m=>String(m.vtr)===String(vEdit));$("#vManList").innerHTML=L.length?cabMan+L.map(linhaMan).join("")+"</tbody></table>":'<p class="mut">Nenhuma manutenção registrada para esta viatura.</p>'}}
+$("#mFil").onchange=renderMan;
+let MNA=null,MNF=[];
+function preencheVtrMan(){const v=VTRS.find(x=>String(x.prefixo)===$("#mnVtr").value)||{};$("#mnPlaca").value=v.placa||"";$("#mnModelo").value=[v.modelo,v.marca].filter(Boolean).join(" / ");if(!$("#mnKm").value&&v.km)$("#mnKm").placeholder="Último: "+v.km}
+function fotosMan(){$("#mnFotosL").innerHTML=MNF.map((f,i)=>`<div style="position:relative"><img src="${f}" style="width:84px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #888"><button type="button" data-mrf="${i}" style="position:absolute;top:2px;right:2px;min-height:0;padding:0 6px;font-size:12px">✕</button></div>`).join("")}
+async function abrirMan(m,vtrPadrao){MNA=m||null;MNF=[];$("#mnErr").textContent="";
+ $("#mnVtr").innerHTML=vtrOpts((m&&m.vtr)||vtrPadrao||"");if(m&&m.vtr)$("#mnVtr").value=m.vtr;else if(vtrPadrao)$("#mnVtr").value=vtrPadrao;
+ const g=x=>(m&&m[x])||"";$("#mnKm").value=g("km");$("#mnData").value=g("dataOcorrencia")||(!m?hoje():"");$("#mnDesc").value=g("relato");$("#mnNotif").value=((m&&m.notificacoes)||[])[0]||"";
+ $("#mnResp").value=g("responsavelCom");document.querySelectorAll('input[name=mnForma]').forEach(r=>r.checked=r.value===g("formaContato"));$("#mnOutro").value=g("formaOutro");
+ $("#mnLib").value=g("dataLiberacao");$("#mnEnt").value=g("dataEntrega");$("#mnConc").value=g("dataConclusao")||(m&&m.finalizadoEm?hoje(new Date(m.finalizadoEm)):"");$("#mnObs").value=g("obs");$("#mnFrota").value=g("responsavelFrota");
+ if(m){$("#mnPlaca").value=g("placa");$("#mnModelo").value=g("modelo")}else preencheVtrMan();
+ $("#mnReit").textContent=((m&&m.notificacoes)||[]).length>1?"Reiterações à locadora: "+m.notificacoes.slice(1).map(dataBR).join(", "):"";
+ $("#mnInfo").textContent=m?`Aberto por ${m.abertoPor||""} em ${new Date(m.abertoEm||Date.now()).toLocaleString("pt-BR")}`:"Nova solicitação de manutenção";
+ $("#mnDel").hidden=!m;contaMan();fotosMan();$("#mMan").classList.add("on");
+ if(m){try{const q=await db.collection("manutencoes").doc(m.id).collection("fotos").get();MNF=q.docs.map(x=>x.data()).sort((a,b)=>(a.ordem||0)-(b.ordem||0)).map(x=>x.img);MNF.__orig=MNF.length;fotosMan()}catch(_){}
+  if(m.avariaId&&!MNF.length){const F=await fotosDe(m.avariaId);if(F.length){MNF=F;fotosMan()}}}}
+function dadosMan(){const notifs=((MNA&&MNA.notificacoes)||[]).slice();const n=$("#mnNotif").value;if(n){if(notifs.length)notifs[0]=n;else notifs.push(n)}else if(notifs.length)notifs.shift();
+ return{vtr:$("#mnVtr").value,placa:$("#mnPlaca").value.trim(),modelo:$("#mnModelo").value.trim(),km:$("#mnKm").value.replace(/\D/g,""),dataOcorrencia:$("#mnData").value,relato:$("#mnDesc").value.trim(),
+  notificacoes:notifs.filter(Boolean),formaContato:(document.querySelector('input[name=mnForma]:checked')||{}).value||"",formaOutro:$("#mnOutro").value.trim(),responsavelCom:$("#mnResp").value.trim(),
+  dataLiberacao:$("#mnLib").value,dataEntrega:$("#mnEnt").value,dataConclusao:$("#mnConc").value,obs:$("#mnObs").value.trim(),responsavelFrota:$("#mnFrota").value.trim()}}
+function contaMan(){$("#mnConta").innerHTML=contagem(dadosMan()).txt}
+["mnNotif","mnLib"].forEach(k=>$("#"+k).addEventListener("change",contaMan));
+$("#mnVtr").onchange=preencheVtrMan;
+$("#mnFotos").onchange=async e=>{for(const f of [...e.target.files]){if(MNF.length>=6)break;try{MNF.push(await GMI_AVARIA.reduzFoto(f))}catch(_){}}e.target.value="";fotosMan()};
+$("#mnFotosL").onclick=e=>{const b=e.target.closest("[data-mrf]");if(b){MNF.splice(+b.dataset.mrf,1);MNF.__mudou=true;fotosMan()}};
+async function salvarMan(){const d=dadosMan();if(!d.vtr||d.relato.length<5){$("#mnErr").textContent="Escolha a viatura e descreva o problema.";return null}
+ const st=d.dataConclusao?"finalizado":"aberto";$("#mnErr").textContent="Salvando…";
+ const ref=MNA?db.collection("manutencoes").doc(MNA.id):db.collection("manutencoes").doc();
+ await ref.set({...d,status:st,...(st==="finalizado"&&!(MNA&&MNA.finalizadoEm)?{finalizadoEm:Date.now(),finalizadoPor:ME.nome}:{}),...(MNA?{alteradoPor:ME.nome,alteradoEm:Date.now()}:{abertoEm:Date.now(),abertoPor:ME.nome})},{merge:true});
+ const old=await ref.collection("fotos").get();const iguais=old.size===MNF.length&&!MNF.__mudou;
+ if(!iguais){for(const x of old.docs)await x.ref.delete();for(let i=0;i<MNF.length;i++)await ref.collection("fotos").doc("f"+(i+1)).set({img:MNF[i],ordem:i+1})}
+ if(d.km)db.collection("viaturas").doc(String(d.vtr)).set({km:d.km,...(d.dataEntrega&&!d.dataConclusao?{situacao:"manutencao"}:d.dataConclusao?{situacao:"uso"}:{})},{merge:true}).catch(()=>{});
+ if(MNA&&MNA.avariaId){const sa=d.dataConclusao?"resolvida":d.notificacoes.length?"enviada":"nova";db.collection("avarias").doc(MNA.avariaId).set({status:sa,notificacoes:d.notificacoes},{merge:true}).catch(()=>{})}
+ MNA={...(MNA||{}),...d,id:ref.id};$("#mnErr").innerHTML='<span class="okmsg">Protocolo salvo.</span>';$("#mnDel").hidden=false;return MNA}
+$("#mnSalvar").onclick=()=>salvarMan().catch(e=>$("#mnErr").textContent="Erro: "+(e.code||e.message));
+$("#mnX").onclick=()=>$("#mMan").classList.remove("on");
+$("#mnDel").onclick=async()=>{if(!MNA||!confirm("Excluir este protocolo de manutenção?"))return;try{const F=await db.collection("manutencoes").doc(MNA.id).collection("fotos").get();for(const x of F.docs)await x.ref.delete();await db.collection("manutencoes").doc(MNA.id).delete();$("#mMan").classList.remove("on")}catch(e){$("#mnErr").textContent="Erro: "+(e.code||e.message)}};
+$("#mnEmail").onclick=async()=>{const em=CONT.emails||[];if(!em.length){alert("Cadastre os e-mails em Viaturas › Contatos.");return}
+ if(!$("#mnNotif").value)$("#mnNotif").value=hoje();if(!document.querySelector('input[name=mnForma]:checked'))document.querySelector('input[name=mnForma][value=email]').checked=true;if(!$("#mnResp").value)$("#mnResp").value=(window.GMI_GD&&GMI_GD.guerra?GMI_GD.guerra(ME.nome):ME.nome);contaMan();
+ let m;try{m=await salvarMan()}catch(e){$("#mnErr").textContent="Erro: "+(e.code||e.message);return}if(!m)return;
+ MNF.forEach((f,i)=>baixa(f,`VTR ${m.vtr} - foto ${i+1}.jpg`));
+ const t=`Prezados,\n\nSolicitamos manutenção da viatura VTR ${m.vtr}${m.placa?" – placa "+m.placa:""}${m.modelo?" ("+m.modelo+")":""}, locada à Guarda Municipal de Itajaí.\n\nData da ocorrência do problema: ${dataBR(m.dataOcorrencia)}.\nKm atual: ${m.km||"-"}.\n\nDanos/avarias identificados:\n${m.relato}\n\n${MNF.length?`Seguem ${MNF.length} foto(s) em anexo.\n\n`:""}Atenciosamente,\n${m.responsavelCom||ME.nome}\nSupervisão – Guarda Municipal de Itajaí`;
+ location.href=`mailto:${em.join(",")}?subject=${encodeURIComponent(`Solicitação de manutenção – VTR ${m.vtr}${m.placa?" – placa "+m.placa:""} – Guarda Municipal de Itajaí`)}&body=${encodeURIComponent(t)}`;
+ if(MNF.length)setTimeout(()=>alert(`As ${MNF.length} foto(s) foram baixadas: anexe-as ao e-mail que abriu.`),600)};
+$("#mnImp").onclick=()=>imprimirMan(MNA?{...MNA,...dadosMan()}:dadosMan());
+/* impressão no modelo da Diretoria Operacional (2 páginas) */
+let BRASAO="";function brasao(){if(BRASAO)return Promise.resolve(BRASAO);return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);try{BRASAO=c.toDataURL("image/png")}catch(_){BRASAO="img/brasao_gm.png"}r(BRASAO)};i.onerror=()=>r("");i.src="img/brasao_gm.png?v=1"})}
+function imprimirMan(m){const w0=window.open("","_blank");if(!w0)return;brasao().then(br=>imprimirMan2(m,br,w0))}
+function imprimirMan2(m,br,w0){const c=contagem(m),n=(m.notificacoes||[])[0]||"",dt=x=>x?dataBR(x):"&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/",fc=k=>`(${m.formaContato===k?"<b>X</b>":"&nbsp;&nbsp;"})`,u=(v,w)=>`<span class="u" style="min-width:${w}mm">${v?esc(v):"&nbsp;"}</span>`;
+ const linhas=(t,n)=>{const L=String(t||"").split(/\n/);const out=[];for(const p of L){let l="";for(const w of p.split(/\s+/)){if((l+" "+w).length>78){out.push(l);l=w}else l=l?l+" "+w:w}out.push(l)}while(out.length<n)out.push("");return out.slice(0,Math.max(n,out.length)).map(x=>`<div class="ln">${esc(x)||"&nbsp;"}</div>`).join("")};
+ const cab=`<div class="cab">${br?`<img src="${br}">`:""}<div>Guarda Municipal de Itajaí</div><div>Diretoria Operacional</div></div>`,rod=`<div class="rod">Endereço: Rua Blumenau, 1500 - 153<br>CEP 88305-102 Itajaí/SC – guardamunicipal@itajai.sc.gov.br</div>`;
+ const obs=[m.obs,(m.notificacoes||[]).length>1?"Reiterações à locadora: "+m.notificacoes.slice(1).map(dataBR).join(", ")+".":""].filter(Boolean).join(" ");
+ const w=w0;
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Protocolo de manutenção – VTR ${esc(m.vtr)}</title><style>@page{size:A4;margin:0}body{margin:0;font:12pt Calibri,Carlito,Arial,sans-serif;color:#222}.pg{width:210mm;height:297mm;box-sizing:border-box;padding:22mm 18mm 0 24mm;position:relative;page-break-after:always}.pg:last-child{page-break-after:auto}
+ .cab{text-align:center;margin-left:70mm;width:60mm;font-size:12.5pt;line-height:1.35}.cab img{width:26mm;display:block;margin:0 auto 6px}h1{font-size:15pt;margin:20mm 0 6mm;font-weight:700}h2{font-size:12.5pt;margin:7mm 0 3mm;font-weight:700}ul{margin:0;padding-left:10mm}li{margin:0 0 4.2mm;font-weight:700}li span.n{font-weight:400}.u{display:inline-block;border-bottom:1px solid #222;padding:0 2mm;font-weight:400;color:#0b2a8a}.v{font-weight:400;color:#0b2a8a}.ln{border-bottom:1px solid #444;height:8.2mm;line-height:10mm;white-space:nowrap;overflow:hidden;font-weight:400;color:#0b2a8a;margin-left:14mm}.rod{position:absolute;bottom:12mm;left:0;right:0;text-align:center;font-size:11.5pt;line-height:1.35}.it{font-style:italic;font-weight:400}p{margin:0 0 3mm}</style></head><body>
+ <div class="pg">${cab}<h1>Protocolo de Manutenção de Viaturas</h1><h2>1. Identificação da Viatura</h2><ul><li>Placa: ${u(m.placa,55)}</li><li>Modelo/Marca: ${u(m.modelo,55)}</li><li>Número: ${u(m.vtr,30)}</li><li>Hodômetro Km:${u(m.km?Number(m.km).toLocaleString("pt-BR"):"",40)}</li></ul>
+ <h2>2. Registro do Problema</h2><ul><li>Data da ocorrência do problema: <span class="v" style="margin-left:10mm">${dt(m.dataOcorrencia)}</span></li><li>Descrição do problema:</li></ul>${linhas(m.relato,11)}${rod}</div>
+ <div class="pg">${cab}<h2 style="margin-top:16mm">3. Comunicação à Locadora</h2><ul><li>Data de notificação à locadora: <span class="v" style="margin-left:6mm">${dt(n)}</span></li><li>Forma de contato: ${fc("email")} E-mail ${fc("telefone")} Telefone ${fc("aplicativo")} Aplicativo ${fc("outro")} Outro: ${u(m.formaContato==="outro"?m.formaOutro:"",24)}</li><li>Nome do responsável pela comunicação: ${u(m.responsavelCom,62)}</li></ul>
+ <h2>4. Retorno e Liberação da Manutenção</h2><ul><li>Data de retorno da locadora com liberação da manutenção: <span class="v" style="margin-left:4mm">${dt(m.dataLiberacao)}</span><br><span class="it">(Este retorno deve ocorrer em até 5 dias úteis após a notificação)</span></li><li>Data em que a viatura foi entregue para manutenção: <span class="v" style="margin-left:4mm">${dt(m.dataEntrega)}</span></li><li>Data de conclusão do serviço: <span class="v" style="margin-left:6mm">${dt(m.dataConclusao)}</span></li></ul>
+ <h2>5. Contagem de Dias para Desconto</h2><p>Caso a liberação da manutenção pela locadora <b>não ocorra dentro de 3 dias úteis</b>, inicia-se uma contagem regressiva para desconto proporcional nos pagamentos de contrato, da seguinte forma:</p>
+ <ul><li>Data de início da contagem para desconto: <span class="v" style="margin-left:6mm">${dt(c.ini)}</span></li><li>Total de dias em atraso: ${u(c.atr!=null&&c.ini?String(c.atr):"",25)}<span class="n">dias</span></li><li>Observações adicionais:</li></ul>${linhas(obs,3)}
+ <h2>6. Assinaturas</h2><ul><li>Responsável pela frota: ${u(m.responsavelFrota,60)}<span class="n">(Nome e Assinatura)</span></li></ul>${rod}</div>
+ <script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
+$("#mNovo").onclick=()=>abrirMan(null,"");
+$("#mList").onclick=e=>{const o=e.target.closest("[data-mo]"),p=e.target.closest("[data-mp]");if(o)abrirMan(MAN.find(x=>x.id===o.dataset.mo));if(p)imprimirMan(MAN.find(x=>x.id===p.dataset.mp))};
+/* lavação */
+function renderLav(){renderNec();if(!$("#lList"))return;const f=$("#lFil").value,L=LAV.filter(l=>!f||l.data>=hoje()).sort((a,b)=>f?String(a.data+a.hora).localeCompare(String(b.data+b.hora)):0);
+ $("#lList").innerHTML=L.length?`<table><thead><tr><th>Data</th><th>Horário</th><th>VTR</th><th>Observação</th><th>Agendado por</th><th>Situação</th><th></th></tr></thead><tbody>${L.map(l=>`<tr><td><b>${esc(GMI_AVARIA.dataBR(l.data))}</b></td><td>${esc(l.hora||"")}</td><td>${esc(l.vtr)}</td><td>${esc(l.obs||"")}</td><td>${esc(l.agendadoPor||"")}<br><span class="mut">${dtBR(l.criadoEm)}</span></td><td>${l.status==="realizada"?'<span class="avst resolvida">Realizada</span>':`<button class="sm ok" data-lr="${l.id}">Realizada</button>`}</td><td><button class="sm no" data-ld="${l.id}">Excluir</button></td></tr>`).join("")}</tbody></table>`:'<p class="mut">Nenhuma lavação nesta lista.</p>'}
+$("#lFil").onchange=renderLav;
+function renderNec(){if(!$("#lNec"))return;const lim=+(CONT.lavDias||15),ult={},prox={};
+ LAV.forEach(l=>{if(l.status==="realizada"){if(!ult[l.vtr]||l.data>ult[l.vtr])ult[l.vtr]=l.data}else if(l.data>=hoje()){if(!prox[l.vtr]||l.data<prox[l.vtr])prox[l.vtr]=l.data}});
+ const L=VTRS.filter(v=>v.situacao!=="devolvida").map(v=>{const u=ult[v.prefixo],d=u?diasEntre(u,hoje()):null;return{v,u,d,p:prox[v.prefixo],venc:d==null||d>=lim}}).sort((a,b)=>(b.venc-a.venc)||((b.d??9999)-(a.d??9999)));
+ $("#lNec").innerHTML=L.length?`<table><thead><tr><th>VTR</th><th>Placa</th><th>Última lavação</th><th>Há</th><th>Agendada</th><th></th></tr></thead><tbody>${L.map(x=>`<tr${x.venc?' style="background:#3a1c22"':""}><td><b>${esc(x.v.prefixo)}</b></td><td>${esc(x.v.placa||"")}</td><td>${x.u?dataBR(x.u):"sem registro"}</td><td>${x.d==null?"—":`<b style="color:${x.venc?"#ffb3b5":"#a9ecc6"}">${x.d} dia(s)</b>`}</td><td>${x.p?dataBR(x.p):"—"}</td><td><button class="sm" data-lag="${esc(x.v.prefixo)}">Agendar</button><button class="sm ok" data-lhj="${esc(x.v.prefixo)}">Lavada hoje</button></td></tr>`).join("")}</tbody></table>`:'<p class="mut">Cadastre as viaturas na aba Cadastro.</p>'}
+$("#lNec").onclick=async e=>{const a=e.target.closest("[data-lag]"),h=e.target.closest("[data-lhj]");
+ if(a){$("#lVtr").value=a.dataset.lag;if(!$("#lData").value||$("#lData").value<hoje())$("#lData").value=hoje();$("#lVtr").scrollIntoView({behavior:"smooth",block:"center"});$("#lVtr").classList.add("pisca");setTimeout(()=>$("#lVtr").classList.remove("pisca"),2000)}
+ if(h){const v=VTRS.find(x=>String(x.prefixo)===h.dataset.lhj)||{};try{await db.collection("lavacoes").add({vtr:h.dataset.lhj,placa:v.placa||"",data:hoje(),hora:"",obs:"",agendadoPor:ME.nome,criadoEm:Date.now(),status:"realizada",realizadaEm:Date.now(),confirmadaPor:ME.nome})}catch(err){alert("Erro: "+(err.code||err.message))}}};
+$("#lpImp").onclick=()=>{const de=$("#lpDe").value||hoje().slice(0,8)+"01",ate=$("#lpAte").value||hoje(),w0=window.open("","_blank");if(!w0)return;
+ const L=LAV.filter(l=>l.status==="realizada"&&l.data>=de&&l.data<=ate).sort((a,b)=>String(a.data).localeCompare(b.data)||String(a.vtr).localeCompare(String(b.vtr),"pt",{numeric:true}));
+ brasao().then(br=>{const linhas=L.map(l=>[l.vtr,l.placa||((VTRS.find(x=>String(x.prefixo)===String(l.vtr))||{}).placa||""),dataBR(l.data)]);const por=20,pags=[];for(let i=0;i<Math.max(1,linhas.length);i+=por)pags.push(linhas.slice(i,i+por));
+  const pg=L2=>{const R=L2.concat(Array(por-L2.length).fill(["","",""]));return`<div class="pg"><div class="cab">${br?`<img src="${br}">`:""}<div>Guarda Municipal de Itajaí</div><div>Diretoria Operacional</div></div><h1>Protocolo de Lavação  de Viaturas</h1>
+   <table><thead><tr><th>VTR</th><th>PLACA</th><th>DATA DA LAVAÇÃO</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>
+   <div class="rod">Endereço: Rua Blumenau, 1500 - 153<br>CEP 88305-102 Itajaí/SC – guardamunicipal@itajai.sc.gov.br</div></div>`};
+  w0.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Protocolo de lavação ${dataBR(de)} a ${dataBR(ate)}</title><style>@page{size:A4;margin:0}body{margin:0;font:12pt Calibri,Carlito,Arial,sans-serif;color:#222}.pg{width:210mm;height:297mm;box-sizing:border-box;padding:16mm 16mm 0 18mm;position:relative;page-break-after:always}.pg:last-child{page-break-after:auto}.cab{text-align:center;margin-left:72mm;width:56mm;font-size:12.5pt;line-height:1.35}.cab img{width:24mm;display:block;margin:0 auto 6px}h1{font-size:15pt;margin:2mm 0 10mm;font-weight:700}table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;height:8.2mm;text-align:center;font-size:12pt}th{font-weight:400;height:7mm}td{color:#0b2a8a}.rod{position:absolute;bottom:12mm;left:0;right:0;text-align:center;font-size:11.5pt;line-height:1.35}</style></head><body>${pags.map(pg).join("")}<script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w0.document.close()})};
+async function regLav(){const vtr=$("#lVtr").value,data=$("#lData").value,hora=$("#lHora").value;if(!vtr||!data){$("#lErr").textContent="Escolha a viatura e a data.";return null}
+ await db.collection("lavacoes").add({vtr,placa:(VTRS.find(x=>String(x.prefixo)===vtr)||{}).placa||"",data,hora,obs:$("#lObs").value.trim(),agendadoPor:ME.nome,criadoEm:Date.now(),status:"agendada"});$("#lErr").innerHTML='<span class="okmsg">Lavação registrada no protocolo.</span>';return{vtr,data,hora}}
+$("#lReg").onclick=()=>regLav().catch(e=>$("#lErr").textContent="Erro: "+(e.code||e.message));
+$("#lWa").onclick=async()=>{const tel=String(CONT.lavTel||"").replace(/\D/g,"");if(!tel){$("#lErr").textContent="Cadastre o WhatsApp da lavação em Viaturas › Contatos.";return}
+ const w=window.open("about:blank","_blank");let r;try{r=await regLav()}catch(e){$("#lErr").textContent="Erro: "+(e.code||e.message);if(w)w.close();return}if(!r){if(w)w.close();return}
+ const v=VTRS.find(x=>String(x.prefixo)===r.vtr)||{},t=`Olá, ${CONT.lavNome||""}! Aqui é da Supervisão da Guarda Municipal de Itajaí. Gostaria de agendar a lavação da viatura VTR ${r.vtr}${v.placa?" (placa "+v.placa+")":""} para ${GMI_AVARIA.dataBR(r.data)}${r.hora?" às "+r.hora:""}.${$("#lObs").value.trim()?" Obs.: "+$("#lObs").value.trim()+".":""} Pode confirmar?`;
+ const u=`https://wa.me/${tel.length<=11?"55"+tel:tel}?text=${encodeURIComponent(t)}`;if(w)w.location.href=u;else location.href=u};
+$("#lList").onclick=async e=>{const r=e.target.closest("[data-lr]"),d=e.target.closest("[data-ld]");try{if(r)await db.collection("lavacoes").doc(r.dataset.lr).set({status:"realizada",realizadaEm:Date.now(),confirmadaPor:ME.nome},{merge:true});if(d){if(d.dataset.ok!=="1"){d.dataset.ok="1";d.textContent="Confirmar?";return}await db.collection("lavacoes").doc(d.dataset.ld).delete()}}catch(err){alert("Erro: "+(err.code||err.message))}};
+/* contatos */
+$("#cSalvar").onclick=async()=>{const emails=$("#cEmails").value.split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+ try{CONT={emails,lavNome:$("#cLavNome").value.trim(),lavTel:$("#cLavTel").value.trim(),lavDias:+$("#cLavDias").value.replace(/\D/g,"")||15,atualizadoPor:ME.nome,atualizadoEm:Date.now()};await db.collection("config").doc("frotaContatos").set(CONT);$("#lavNome").textContent=CONT.lavNome||"—";$("#lavTel").textContent=CONT.lavTel||"";$("#cErr").innerHTML=`<span class="okmsg">Contatos salvos (${emails.length} e-mail(s)).</span>`}catch(e){$("#cErr").textContent="Erro: "+(e.code||e.message)}};
 /* ---- quem monta roteiros: Supervisão (e Coordenação, Diretoria e Adm). A Central não. ---- */
 const podeRot=()=>!!ME&&["comando","coordenacao","diretoria","supervisao"].includes(ME.role);
 /* ---- OS 135 – rondas noturnas: VTR por setor → POs entram na planilha noturna da viatura (roteiros/<noite>|Noturno|Setor N|vtr:NNNN).
@@ -1300,7 +1578,7 @@ function renderSup(){
  $("#supList").innerHTML=L2.length?L2.map(x=>{const pc=x.tot?Math.round(x.feito/x.tot*100):0;
   return`<div class="sp ${x.atr.length?"at":x.tot&&x.feito>=x.tot?"ok":""}" data-sv="${x.id}">
   <h4>VTR ${esc(x.d.viatura)} ${x.si?`<span class="badge" style="background:${x.si.j[1]};color:#111">${x.si.cod} ${x.si.min}min</span>`:""}<span class="badge" style="background:#2a3655">${esc(x.s.nome)}</span>${x.stale?`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(x.d.lastSeen)}</span>`:`<span class="badge" style="background:#1f6f4a">online</span>`}</h4>
-  <p class="lin">${esc((x.d.guarnicao||{}).tipo||"")} • ${esc(setorTxt(x.d.guarnicao||{}))} • Cmt ${esc((x.d.guarnicao||{}).comandante||x.d.comandante||"")} • desde ${hhmm(x.d.inicio)}</p>
+  <p class="lin">${esc((x.d.guarnicao||{}).tipo||"")} • ${esc(setorTxt(x.d.guarnicao||{}))} • Cmt ${esc(cmtG(x.d))} • desde ${hhmm(x.d.inicio)}</p>
   <p class="lin" style="color:var(--ink)"><b>Agora:</b> ${x.agora?esc(x.agora):x.si?esc(x.si.cod+" – "+x.si.j[0])+(x.si.al?' <b style="color:#ff8a8d">(acima do limite)</b>':""):"patrulhando"}${x.prox?` • <b>Próximo:</b> ${esc(x.prox.c)} – ${esc(x.prox.n)}${x.prox.ini?" às "+esc(x.prox.ini):""}`:""}</p>
   ${x.tot?`<div class="pbar"><i style="width:${pc}%"></i></div><p class="lin">${x.feito}/${x.tot} cumpridos (${pc}%) • ${x.ok.length} ponto(s) do roteiro${x.mis.length?` • missões ${x.feito-x.ok.length}`:""}${x.nao.length?` • <span style="color:#ffb3b5">${x.nao.length} não realizado(s)</span>`:""}</p>`:'<p class="lin">Sem roteiro nem missões para esta guarnição.</p>'}
   ${x.pz.length?`<p class="lin"><b>Pausas previstas:</b> ${x.pz.map(pp=>`${esc(pp.cod)} ${esc(pp.ini)}${pp.dur?" ("+esc(pp.dur)+" min)":""}`).join(" • ")}</p>`:""}

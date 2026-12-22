@@ -222,6 +222,17 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <div class="row"><button class="ok" id="avGo">Iniciar PO aqui</button><button id="avX">Cancelar</button></div>
 </div></div>
 
+<div class="modal" id="mAvr"><div class="box">
+  <h2 style="margin:0 0 2px">Registrar avaria da viatura</h2>
+  <p class="mut" style="margin:0">Ficha de avarias da locadora. Vai para a Supervisão, que envia à locadora.</p>
+  <div id="avrForm"></div>
+  <div class="err" id="avrErr"></div>
+  <div class="row"><button class="ok" id="avrGo">Enviar para a Supervisão</button><button id="avrVer">Ver ficha</button><button id="avrX">Cancelar</button></div>
+</div></div>
+<div class="modal" id="mAvrVer"><div class="box" style="max-width:820px">
+  <h2 style="margin:0 0 6px">Ficha de avarias</h2><img id="avrImg" alt="Ficha de avarias preenchida" style="width:100%;border:1px solid #999;background:#fff">
+  <div class="row"><button id="avrVerX">Fechar</button></div>
+</div></div>
 <div class="modal" id="mRd"><div class="box">
   <h2 style="margin:0 0 4px">Cadastrar ronda</h2>
   <p class="mut" style="margin:0">A rua e o bairro vêm do mapa pela sua posição atual. Confira e corrija, se precisar.</p>
@@ -259,6 +270,22 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="dados.js?v=20261217c"></script>
 <script src="comum.js?v=20261219a"></script>
 <script src="guardas.js?v=20261217c"></script>
+<div class="modal" id="mEqp"><div class="box" style="max-width:720px">
+  <h2 style="margin:0">Acompanhar o dia</h2><p class="mut" style="margin:2px 0 8px" id="eqSub"></p>
+  <div id="eqSt" style="margin:0 0 8px"></div>
+  <div id="eqMap" style="height:260px;border-radius:16px;overflow:hidden;background:#e9edf5"></div>
+  <p class="mut" style="margin:4px 0 0;font-size:12px">Azul: PO a fazer • Verde: PO feito • Laranja: paradas • Linha: trajeto da viatura.</p>
+  <div id="eqCorpo"></div>
+  <div class="row" style="margin-top:10px"><button class="sec" id="eqX">Fechar</button></div>
+</div></div>
+<div class="modal" id="mDB"><div class="box">
+  <h2 style="margin:0">Diário de Bordo da Viatura</h2><p class="mut" style="margin:2px 0 6px" id="dbSub">Checklist da viatura na entrada e na saída do serviço.</p>
+  <div id="dbForm"></div><p class="err" id="dbErr" style="color:#B42318;font-weight:700"></p>
+  <div class="row"><button class="ok" id="dbSalvar">Enviar diário de bordo</button></div>
+  <div class="row" style="margin-top:6px"><button class="sec" id="dbNao">Não fazer agora</button><button class="sec" id="dbX">Fechar</button></div>
+</div></div>
+<script src="avaria.js?v=20261221a" charset="utf-8"></script>
+<script src="bordo.js?v=20261221a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -433,7 +460,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-21c";
+const VERSAO_APP="2026-12-21e";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -447,6 +474,7 @@ function syncTurno(extra){
  const {km}=cobertura(S.setor,S.track,S.po);
  const oculto=!NATIVO&&document.visibilityState==="hidden";
  if(emFundo()){grava("turnos",S.turnoId,{pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),diag:diagInfo(),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})});return}
+ pubAcomp();
  db.collection("turnos").doc(S.turnoId).set({pos:S.po,extras:S.extras||{},km:+km.toFixed(2),lastSeen:Date.now(),plataforma:plataforma(),diag:diagInfo(),segundoPlano:oculto,...(oculto?{ocultoEm:Date.now()}:{}),...(lastFix?{last:{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2]||null,t:lastFixT}}:{}),...(extra||{})},{merge:true}).catch(()=>{});
 }
 
@@ -482,7 +510,7 @@ $("#stOps").onclick=e=>{
 setInterval(()=>{if(S&&!S.fim)renderSt()},30000);
 
 /* ---------- cadastro de guarnição ---------- */
-let FROTA=window.GMI_FROTA||[];
+let FROTA=(()=>{try{return JSON.parse(localStorage.getItem("gmi_frota")||"[]")}catch(_){return[]}})();
 function preencheSetup(){
  passoSet(1);
  if(NATIVO)$("#gpsNota").textContent="Aplicativo Android: o trajeto continua sendo registrado com a tela bloqueada, enquanto aparecer a notificação “GMI – turno em andamento”. Deixe o celular carregando e desative a economia de bateria para o GMI.";
@@ -501,10 +529,18 @@ function preencheSetup(){
   try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.setor2)$("#fArea2").value=u.setor2;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
  if(!preencheSetup._ok){preencheSetup._ok=1;$("#fArea").onchange&&$("#fArea").onchange();$("#fArea2").onchange()}
  ouvirRoteiros();   // setor e área de POs começam combinando
- if(!$("#fCmd").value&&U)$("#fCmd").value="GM "+String(U.nome).split(" ")[0];
- $("#gmList").innerHTML=nomesRecentes().map(n=>`<option value="${esc(n)}">`).join("");
- db.collection("config").doc("frota").get().then(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length){FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);const vv=$("#fVtr").value;$("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';$("#fVtr").value=vv}}).catch(()=>{});
+ if(!$("#fCmd").value&&U)$("#fCmd").value=meuNomeGuerra();
+ listaNomesGM();ouvirEquipe();
+ db.collection("config").doc("frota").get().then(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length){FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);try{localStorage.setItem("gmi_frota",JSON.stringify(FROTA))}catch(_){}const vv=$("#fVtr").value;$("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';$("#fVtr").value=vv}}).catch(()=>{});
 }
+/* lista de nomes dos GMs (config/nomesGM, montada pela Central a partir da lista de guardas): "GM nome de guerra" com o nome completo ao lado */
+let NOMESGM=[];try{NOMESGM=JSON.parse(localStorage.getItem("gmi_nomesgm")||"[]")}catch(_){}
+const nNome2=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function meuNomeGuerra(){const n=nNome2(U&&U.nome),p=NOMESGM.find(x=>nNome2(x.n)===n);return p?p.g:"GM "+String((U&&U.nome)||"").split(" ")[0]}
+function desenhaNomesGM(){const vistos=new Set(),op=[];for(const x of NOMESGM){vistos.add(x.g);op.push(`<option value="${esc(x.g)}" label="${esc(x.n)}">${esc(x.n)}</option>`)}
+ for(const n of nomesRecentes())if(!vistos.has(n))op.push(`<option value="${esc(n)}">`);$("#gmList").innerHTML=op.join("")}
+function listaNomesGM(){desenhaNomesGM();db.collection("config").doc("nomesGM").get().then(x=>{if(!x.exists)return;NOMESGM=x.data().lista||[];try{localStorage.setItem("gmi_nomesgm",JSON.stringify(NOMESGM))}catch(_){}desenhaNomesGM();
+  const c=$("#fCmd");if(c&&/^GM \S+$/.test(c.value)&&!NOMESGM.some(y=>y.g===c.value))c.value=meuNomeGuerra()}).catch(()=>{})}
 function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
 function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
 /* ---------- alterar a guarnição durante o turno (ex.: atividade física -> setor) ---------- */
@@ -572,7 +608,7 @@ async function salvarAlt(){
  save();guardaNomes([novo.motorista,novo.comandante,...novo.patrulheiros]);
  try{localStorage.setItem("gmi_ultima_gu",JSON.stringify({tipo:novo.tipo,setor:novo.setor,setor2:novo.setor2,vtr,motorista:novo.motorista,p1:novo.patrulheiros[0]||"",p2:novo.patrulheiros[1]||""}))}catch(_){}
  db.collection("turnos").doc(S.turnoId).set({viatura:vtr,guarnicao:novo,gms:S.gms,setor:S.setor,opcoes:S.opcoes||[],rot:S.rot||null,roteiro:S.roteiro,poInicial:S.poInicial,alteracoes:S.alts,lastSeen:agora},{merge:true}).catch(()=>{});
- db.collection("guarnicoes").doc(S.turnoId).set({vtr,placa:novo.placa,setor:novo.setor,setor2:novo.setor2,comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros,alteracoes:S.alts},{merge:true}).catch(()=>{});
+ db.collection("guarnicoes").doc(S.turnoId).set({vtr,placa:novo.placa,setor:novo.setor,setor2:novo.setor2,comandante:novo.comandante,motorista:novo.motorista,patrulheiros:novo.patrulheiros,membros:GMI.membrosGu(novo,dataLocal(S.inicio)),alteracoes:S.alts},{merge:true}).catch(()=>{});
  evento("guarnicao_alterada",{mudancas:mud,motivo,de:alt.de,para:alt.para});
  boot();toast("Guarnição alterada e registrada.");
  showTexto(msgGuarnicao(novo).replace("*Cadastro de Guarnição*","*Alteração de Guarnição*")+(motivo?"\nMotivo: "+motivo:""),"Alteração de Guarnição");
@@ -603,7 +639,7 @@ $("#bStart").onclick=async()=>{
  save();
  ref.set({uid:U.uid,comandante:U.nome,matricula:U.matricula,viatura:S.viatura,gms:S.gms,guarnicao:g,setor:S.setor,opcoes:ops,rot,roteiro:S.roteiro,poInicial:S.poInicial,inicio:S.inicio,fim:null,status:"ativo",data:hoje(),pos:{},extras:{},km:0,lastSeen:Date.now()}).catch(()=>{});
  S.status={cod:"J1",desde:S.inicio,obs:""};S.stHist=[{cod:"J1",t:S.inicio,obs:"início do turno",por:U.nome}];save();
- db.collection("guarnicoes").doc(ref.id).set({...g,data:hoje(),uid:U.uid,turnoId:ref.id,origem:"app",lancadoPor:U.nome,t:Date.now(),status:"J1",statusDesde:S.inicio,statusObs:"",stHist:S.stHist}).catch(()=>{});
+ db.collection("guarnicoes").doc(ref.id).set({...g,data:hoje(),membros:GMI.membrosGu(g,hoje()),uid:U.uid,turnoId:ref.id,origem:"app",lancadoPor:U.nome,t:Date.now(),status:"J1",statusDesde:S.inicio,statusObs:"",stHist:S.stHist}).catch(()=>{});
  evento("turno_inicio",{guarnicao:g});
  $("#mSetup").classList.remove("on");$("#sErr").textContent="";boot();startGps();setTimeout(syncTurno,3000);   // a Central já recebe a plataforma e o diagnóstico
  showTexto(msgGuarnicao(g),"Cadastro de Guarnição");
@@ -685,6 +721,126 @@ $("#rdGo").onclick=()=>{
  if(S.gu)grava("guarnicoes",S.turnoId,{ultimaRonda:ur});$("#mRd").classList.remove("on");refresh();
  showWaTxt(`*Cadastro de Ronda*\nVTR: ${S.viatura||"-"}\nLocal: ${local}`)};
 
+/* ---------- guarnição interligada: cada integrante vê a própria guarnição; o motorista faz o Diário de Bordo ---------- */
+const dataLocal=ts=>{const d=new Date(ts||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let EQ=[],eqSub=null,eqKeys="",eqMapa=null,eqCam=null,acompT=0;
+function minhasChaves(){const ks=[...new Set([GMI.chaveNome(meuNomeGuerra()),GMI.chaveNome(U&&U.nome)].filter(Boolean))],r=[];for(const d of [GMI.ontem(),hoje()])for(const k of ks)r.push(d+"|"+k);return r}
+function meuPapel(g){const me=new Set(minhasChaves().map(k=>k.split("|")[1])),r=[];if(me.has(GMI.chaveNome(g.comandante)))r.push("Comandante");if(me.has(GMI.chaveNome(g.motorista)))r.push("Motorista");if((g.patrulheiros||[]).some(p=>me.has(GMI.chaveNome(p))))r.push("Patrulheiro");return r}
+function ouvirEquipe(){
+ if(!U||!db)return;const ks=minhasChaves();if(!ks.length)return;const kk=ks.join(",");if(eqSub&&eqKeys===kk)return;
+ if(eqSub)eqSub();eqKeys=kk;
+ eqSub=db.collection("guarnicoes").where("membros","array-contains-any",ks).onSnapshot(sn=>{
+  EQ=sn.docs.map(d=>({id:d.id,...d.data()})).filter(g=>meuPapel(g).length).sort((a,b)=>(b.t||0)-(a.t||0));
+  renderEquipe();checaDiario()},()=>{});
+}
+const eqAtivas=()=>EQ.filter(g=>!g.encerrada&&!g.fim&&!(S&&!S.fim&&S.turnoId===g.id));
+function renderEquipe(){
+ let c=$("#eqCard");
+ if(!c){c=document.createElement("div");c.id="eqCard";const b=$("#mSetup .box");b.insertBefore(c,b.firstChild)}
+ const L=eqAtivas();
+ c.innerHTML=L.map(g=>`<div class="card" style="border:2px solid #003a9b;margin:0 0 12px;padding:12px 14px"><div style="font-weight:800;color:#003a9b;font-size:15px">Você está na guarnição da VTR ${esc(g.vtr||"—")}</div>
+  <div style="margin:3px 0 6px">Função: <b>${meuPapel(g).join(" e ")}</b> • Cmt: <b>${esc(g.comandante||"—")}</b>${g.motorista?` • Mot.: ${esc(g.motorista)}`:""}${(g.patrulheiros||[]).length?` • Patr.: ${g.patrulheiros.map(esc).join(", ")}`:""}<br><span class="mut">${esc(g.setor||"")}${g.statusDesde||g.t?" • desde "+hhmm(g.statusDesde&&g.acomp?g.t:g.t||Date.now()):""}</span></div>
+  <p class="mut" style="margin:0 0 8px;font-size:12.5px">O serviço é registrado no celular do comandante. Você não precisa iniciar outro: acompanhe por aqui o roteiro, os POs feitos e o trajeto.</p>
+  <div class="row" style="gap:6px"><button class="ok" data-eqv="${g.id}">Acompanhar o dia</button>${meuPapel(g).includes("Motorista")?`<button class="sec" data-eqd="${g.id}">Diário de bordo</button>`:""}</div></div>`).join("");
+ c.onclick=e=>{const v=e.target.closest("[data-eqv]"),d=e.target.closest("[data-eqd]");if(v)abrirAcomp(v.dataset.eqv);if(d){const g=EQ.find(x=>x.id===d.dataset.eqd);abrirDiario(g,g&&(g.encerrada||g.fim)?"saida":"entrada")}};
+ if($("#mEqp").classList.contains("on")&&eqCam)abrirAcomp(eqCam,true);
+}
+/* comandante: publica o andamento na guarnição (lido pelos integrantes). J1/J2 continuam só no celular do comandante */
+function pubAcomp(forca){
+ if(!S||!S.turnoId||!S.gu||S.fim)return;if(!forca&&Date.now()-acompT<60000)return;acompT=Date.now();
+ try{const P=pontos().map(p=>{const x=S.po[p.c]||{},h=(x.hist||[]).concat(x.status==="realizado"?[x]:[]),ok=p.k==="mis"?feitos(p.c)>=esperado(p.m):x.status==="realizado";
+   return{l:String(p.lab||""),n:String(p.n||""),la:p.la==null?null:+p.la,lo:p.lo==null?null:+p.lo,k:p.k,st:ok?"feito":x.status==="andamento"?"andamento":"pendente",h:h.map(y=>y.fim||y.ini).filter(Boolean).slice(-4)}});
+  const T=S.track||[],passo=Math.max(1,Math.ceil(T.length/400)),tr=[];for(let i=0;i<T.length;i+=passo)tr.push(+T[i][0].toFixed(5),+T[i][1].toFixed(5));if(T.length){const u=T[T.length-1];tr.push(+u[0].toFixed(5),+u[1].toFixed(5))}
+  const R=S.rot||{};
+  const ac={t:Date.now(),roteiro:R.nome||S.roteiro||"",pos:P,tr,ini:S.inicio,
+   tarefas:(R.tarefas||[]).map(t=>({ini:t.ini||"",tipo:t.tipo||"",local:t.local||t.nome||t.desc||""})),pausas:(R.pausas||[]).map(p=>({cod:p.cod,ini:p.ini,dur:p.dur||0})),
+   rondas:(S.rondas||[]).map(r=>({t:r.t,local:(r.rua||"")+(r.bairro?" – "+r.bairro:""),lat:r.lat==null?null:r.lat,lon:r.lon==null?null:r.lon})).slice(-40),
+   paradas:(S.paradas||[]).slice(-25).map(p=>({desde:p.desde,ate:p.ate,min:p.min,lat:p.lat,lon:p.lon})),km:+(cobertura(S.setor,S.track,S.po).km||0).toFixed(1)};
+  db.collection("guarnicoes").doc(S.turnoId).set({acomp:ac},{merge:true}).catch(()=>{})}catch(_){}
+}
+function abrirAcomp(id,refresh){
+ const g=EQ.find(x=>x.id===id);if(!g)return;eqCam=id;const a=g.acomp||{};
+ $("#eqSub").textContent=`VTR ${g.vtr||"—"} • ${g.setor||""} • Cmt ${g.comandante||"—"}`+(a.t?` • atualizado às ${hhmm(a.t)}`:"");
+ const j=(JST[g.status]||[g.status||""])[0];$("#eqSt").innerHTML=g.status?`<span class="tag">Situação: <b>${esc(g.status)}</b> – ${esc(j)}${g.statusLocal?" ("+esc(g.statusLocal)+")":""}</span> <span class="mut" style="font-size:12px">(só o comandante altera)</span>`:"";
+ const P=a.pos||[],feitos_=P.filter(p=>p.st==="feito").length,hm=t=>t?hhmm(t):"";
+ $("#eqCorpo").innerHTML=!a.t?`<p class="mut" style="margin-top:10px">${g.origem==="central"?"Guarnição lançada pela Central: o andamento aparece quando o comandante iniciar o serviço no aplicativo.":"Aguardando o celular do comandante enviar o andamento (a cada minuto, com internet)."}</p>`:
+  `<h3 style="margin:12px 0 4px">Roteiro do dia${a.roteiro?" – "+esc(a.roteiro):""} <span class="mut" style="font-size:13px">(${feitos_} de ${P.length} feitos${a.km?` • ${a.km} km rodados`:""})</span></h3>
+  ${P.map(p=>`<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #e3e7ef"><b style="min-width:40px;color:${p.st==="feito"?"#11683a":p.st==="andamento"?"#b26a00":"#003a9b"}">${esc(p.l)}</b><span style="flex:1">${esc(p.n)}</span><span style="font-size:12px;font-weight:700;color:${p.st==="feito"?"#11683a":"#55607a"}">${p.st==="feito"?"Feito "+(p.h||[]).map(hm).join(", "):p.st==="andamento"?"Em andamento":"A fazer"}</span></div>`).join("")||'<p class="mut">Sem POs no roteiro.</p>'}
+  ${(a.tarefas||[]).length?`<h3 style="margin:12px 0 4px">Rondas e atividades programadas</h3>${a.tarefas.map(t=>`<div>• ${esc(t.ini)} ${esc(t.tipo)} ${esc(t.local)}</div>`).join("")}`:""}
+  ${(a.pausas||[]).length?`<h3 style="margin:12px 0 4px">Pausas previstas</h3>${a.pausas.map(p=>`<div>• ${esc(p.ini)} ${esc(p.cod)}${p.dur?" ("+p.dur+" min)":""}</div>`).join("")}`:""}
+  <h3 style="margin:12px 0 4px">Rondas feitas</h3>${(a.rondas||[]).slice().reverse().map(r=>`<div>• ${hm(r.t)} – ${esc(r.local)}</div>`).join("")||'<p class="mut" style="margin:0">Nenhuma ainda.</p>'}
+  <h3 style="margin:12px 0 4px">Onde a viatura parou</h3>${(a.paradas||[]).slice().reverse().map(p=>`<div>• ${hm(p.desde)}–${hm(p.ate)} (${p.min||0} min)</div>`).join("")||'<p class="mut" style="margin:0">Nenhuma parada longa.</p>'}`;
+ $("#mEqp").classList.add("on");
+ setTimeout(()=>{try{if(!eqMapa){eqMapa=L.map("eqMap");L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(eqMapa);eqMapa._cam=L.layerGroup().addTo(eqMapa)}
+  eqMapa.invalidateSize();const c=eqMapa._cam;c.clearLayers();const B=[];
+  const tr=a.tr||[],ll=[];for(let i=0;i+1<tr.length;i+=2)ll.push([tr[i],tr[i+1]]);if(ll.length){L.polyline(ll,{color:"#003a9b",weight:4,opacity:.7}).addTo(c);B.push(...ll);L.circleMarker(ll[ll.length-1],{radius:8,color:"#fff",weight:3,fillColor:"#d93025",fillOpacity:1}).addTo(c).bindTooltip("VTR "+(g.vtr||""))}
+  for(const p of a.pos||[])if(p.la!=null){L.circleMarker([p.la,p.lo],{radius:7,color:"#fff",weight:2,fillColor:p.st==="feito"?"#1e8e3e":"#1a56db",fillOpacity:1}).addTo(c).bindTooltip(p.l+" – "+p.n);B.push([p.la,p.lo])}
+  for(const p of a.paradas||[])if(p.lat!=null)L.circleMarker([p.lat,p.lon],{radius:6,color:"#fff",weight:2,fillColor:"#f29900",fillOpacity:1}).addTo(c).bindTooltip(`Parada ${hm(p.desde)}–${hm(p.ate)}`);
+  if(!refresh){if(B.length)eqMapa.fitBounds(B,{padding:[20,20],maxZoom:16});else eqMapa.setView([-26.905,-48.68],13)}}catch(_){}},60);
+}
+$("#eqX").onclick=()=>{$("#mEqp").classList.remove("on");eqCam=null};
+
+/* ---------- Diário de Bordo (bordo.js) → coleção "diarioBordo" ---------- */
+let dbAtual=null,dbPerg={};
+function dbId(g,tipo){return g?`${g.id}_${tipo}_${U.uid}`:null}
+async function checaDiario(){
+ for(const g of EQ){if(!meuPapel(g).includes("Motorista"))continue;
+  const fim=g.encerrada||g.fim,tipo=fim?"saida":"entrada";if(fim&&Date.now()-(g.fim||g.t||0)>10*3600000)continue;
+  const k=dbId(g,tipo);if(dbPerg[k]||localStorage.getItem("gmi_db_"+k))continue;dbPerg[k]=1;
+  const x=await db.collection("diarioBordo").doc(k).get().catch(()=>null);if(x&&x.exists){try{localStorage.setItem("gmi_db_"+k,"1")}catch(_){}continue}
+  if($("#mDB").classList.contains("on"))continue;
+  abrirDiario(g,tipo,true);return}
+}
+function abrirDiario(g,tipo,auto){
+ if(!g){g=(S&&!S.fim&&S.gu)?{id:S.turnoId,vtr:S.viatura,setor:S.gu.setor,setor2:S.gu.setor2,tipo:S.gu.tipo,motorista:S.gu.motorista,placa:S.gu.placa}:eqAtivas()[0]||null}
+ tipo=tipo||((g&&(g.encerrada||g.fim))?"saida":"entrada");
+ const ag=new Date(),turnoUlt=localStorage.getItem("gmi_db_turno")||"";
+ const kmUlt=localStorage.getItem("gmi_db_km_"+(g&&g.vtr))||"";
+ dbAtual={g,tipo,f:GMI_BORDO.formulario($("#dbForm"),{vtrs:FROTA,listaNomes:"gmList",pre:{tipo,data:dataLocal(),hora:String(ag.getHours()).padStart(2,"0")+":"+String(ag.getMinutes()).padStart(2,"0"),turno:turnoUlt,vtr:g&&g.vtr,setores:g?GMI_BORDO.setoresDe(g):[],km:tipo==="saida"?"":kmUlt,condutor:(g&&g.motorista)||meuNomeGuerra()}})};
+ $("#dbSub").textContent=auto?(tipo==="saida"?"Fim do serviço: faça o checklist de saída da viatura. Se não fizer agora, fica registrado que não foi feito.":"Você foi escalado como motorista. Antes de sair, faça o checklist de entrada da viatura. Se não fizer agora, fica registrado que não foi feito."):"Checklist da viatura na entrada e na saída do serviço.";
+ $("#dbNao").hidden=!auto||!g;$("#dbErr").textContent="";$("#mDB").classList.add("on");$("#mDB .box").scrollTop=0;
+}
+function gravaDiario(d){
+ const g=dbAtual.g,id=dbId(g,d.tipo)||db.collection("diarioBordo").doc().id;
+ const placa=((FROTA.find(f=>String(f[0])===String(d.vtr))||[])[1])||(g&&g.placa)||"";
+ const doc={...d,placa,guarnicaoId:g?g.id:null,uid:U.uid,nome:U.nome,matricula:U.matricula||"",criadoEm:Date.now()};
+ db.collection("diarioBordo").doc(id).set(doc).catch(()=>{});try{localStorage.setItem("gmi_db_"+id,"1")}catch(_){}
+ return doc}
+$("#dbSalvar").onclick=()=>{const d=dbAtual.f.coletar(),e=dbAtual.f.erro(d);if(e){$("#dbErr").textContent=e;return}
+ gravaDiario(d);try{localStorage.setItem("gmi_db_turno",d.turno);if(d.km)localStorage.setItem("gmi_db_km_"+d.vtr,d.km)}catch(_){}
+ $("#mDB").classList.remove("on");const p=GMI_BORDO.problemas(d);toast(p.length?`Diário enviado. A Supervisão vai ver: ${p.join("; ")}.`:"Diário de bordo enviado.");
+ if(p.length)setTimeout(()=>confirmar("Algum desses problemas é avaria na viatura (amassado, risco, quebra)? Registrar a ficha de avaria da locadora agora?",()=>abrirAvaria()),600);
+ setTimeout(checaDiario,800)};
+$("#dbNao").onclick=()=>{const g=dbAtual.g;if(!g)return;const ag=new Date();
+ gravaDiario({tipo:dbAtual.tipo,feito:false,motivo:"o GM optou por não fazer",data:dataLocal(),hora:String(ag.getHours()).padStart(2,"0")+":"+String(ag.getMinutes()).padStart(2,"0"),vtr:g.vtr||"",setores:dbAtual.tipo==="saida"?[]:GMI_BORDO.setoresDe(g),condutor:g.motorista||meuNomeGuerra()});
+ $("#mDB").classList.remove("on");toast("Registrado: diário de bordo não preenchido.")};
+$("#dbX").onclick=()=>$("#mDB").classList.remove("on");
+$("#dbForm").addEventListener("change",()=>{$("#dbErr").textContent=""});
+
+/* ---------- avaria da viatura: ficha da locadora (avaria.js) → coleção "avarias" (Supervisão envia à locadora) ---------- */
+let AVF=null;
+async function viaturasLista(){let L=[];try{const q=await db.collection("viaturas").get();L=q.docs.map(x=>({prefixo:x.id,...x.data()})).filter(v=>v.situacao!=="devolvida")}catch(_){}
+ if(!L.length)L=FROTA.map(([p,pl])=>({prefixo:p,placa:pl}));return L.sort((a,b)=>String(a.prefixo).localeCompare(String(b.prefixo)))}
+async function abrirAvaria(){
+ if(!window.GMI_AVARIA){toast("Atualize o app (feche e abra de novo).");return}
+ $("#avrErr").textContent="";$("#avrForm").innerHTML='<p class="mut">Carregando…</p>';$("#mAvr").classList.add("on");
+ const ag=new Date(),vtrs=await viaturasLista();
+ AVF=GMI_AVARIA.formulario($("#avrForm"),{vtr:(S&&!S.fim&&S.viatura)||"",condutor:(S&&S.gu&&S.gu.motorista)||"",habilitado:"sim",data:hoje(),hora:String(ag.getHours()).padStart(2,"0")+":"+String(ag.getMinutes()).padStart(2,"0"),declarante:U.nome,dataDecl:hoje()},{viaturas:vtrs,camera:false,listaNomes:"gmList"});
+ if(lastFix){AVF.local("","","Buscando o endereço pelo GPS…");ruaBairro(+lastFix[0].toFixed(6),+lastFix[1].toFixed(6)).then(r=>{if(!AVF)return;if(r&&(r.rua||r.bairro))AVF.local(r.rua,r.bairro,"Endereço sugerido pelo GPS. Confira.");else AVF.local("","","Não foi possível buscar o endereço. Digite.")})}
+}
+$("#avrX").onclick=()=>{$("#mAvr").classList.remove("on");AVF=null};
+$("#avrVer").onclick=async()=>{if(!AVF)return;const d=AVF.coletar();$("#avrImg").src=await GMI_AVARIA.png(d,110);$("#mAvrVer").classList.add("on")};
+$("#avrVerX").onclick=()=>$("#mAvrVer").classList.remove("on");
+$("#avrGo").onclick=async()=>{
+ if(!AVF)return;const d=AVF.coletar(),er=AVF.erro(d);if(er){$("#avrErr").textContent=er;return}
+ const b=$("#avrGo");b.disabled=true;$("#avrErr").textContent="Enviando…";
+ try{const fotos=AVF.fotos.slice(),ref=db.collection("avarias").doc();
+  const bt=db.batch();bt.set(ref,{...d,nFotos:fotos.length,status:"nova",uid:U.uid,nome:U.nome,matricula:U.matricula,turnoId:(S&&!S.fim&&S.turnoId)||null,criadoEm:Date.now()});
+  fotos.forEach((f,i)=>bt.set(ref.collection("fotos").doc("f"+(i+1)),{img:f,ordem:i+1,uid:U.uid,t:Date.now()}));
+  const envio=bt.commit();FILA.ini.set("av"+ref.id,Date.now());const fim=()=>FILA.ini.delete("av"+ref.id);envio.then(fim,e=>{fim();toast("A avaria não foi aceita pelo servidor ("+(e.code||e.message)+"). Avise a Supervisão.")});   // sem internet, sobe sozinha depois (faixa “Aguardando internet”)
+  $("#mAvr").classList.remove("on");AVF=null;toast(navigator.onLine?"Avaria enviada para a Supervisão.":"Avaria guardada no celular: vai para a Supervisão quando houver internet.")}
+ catch(e){$("#avrErr").textContent="Não foi possível enviar agora ("+(e.code||e.message)+"). Tente de novo com internet."}
+ b.disabled=false};
 /* ---------- boletins: semanal (segunda a domingo) e extraordinário; ciente guardado no servidor ---------- */
 const dSom=(iso,n)=>{const x=new Date(iso+"T12:00:00");x.setDate(x.getDate()+n);return hoje(x)};
 const segundaDe=iso=>{const x=new Date(iso+"T12:00:00");return dSom(iso,-((x.getDay()+6)%7))};
@@ -1068,6 +1224,8 @@ function renderHome(){
    <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
    <button class="tile" data-act="rd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg><span>Cadastrar ronda<small>${(S.rondas||[]).length?(S.rondas||[]).length+" hoje":"rua e bairro pelo GPS"}</small></span></button>
+   <button class="tile" data-act="avr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="16.5" cy="19" r="1.5"></circle><path d="M12 3v3M9 4l1 2M15 4l-1 2"></path></svg><span>Registrar avaria<small>ficha da locadora</small></span></button>
+   <button class="tile" data-act="dbo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path></svg><span>Diário de bordo<small>checklist da viatura</small></span></button>
    <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
    ${GMI.pode(U,"central")?'<button class="tile" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
    <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do serviço<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
@@ -1076,7 +1234,7 @@ function renderHome(){
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
+ if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
 /* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
 function abrirPainelSup(){if(!GMI.pode(U,"central"))return;const f=$("#supFrame");if(!f.src)f.src="central.html?embed=sup";$("#ovSup").hidden=false}
 $("#supVoltar").onclick=()=>{$("#ovSup").hidden=true;refresh()};
@@ -1338,7 +1496,7 @@ document.addEventListener("visibilitychange",()=>{
 function net(){$("#net").textContent=navigator.onLine?"online":"offline";$("#net").style.background=navigator.onLine?"#1f6f4a":"#e5484d"}
 addEventListener("online",()=>{net();flush(true)});addEventListener("offline",net);net();
 
-function boot(){
+function boot(){setTimeout(ouvirEquipe,1500);
  S.extras=S.extras||{};if(S.rot&&String(S.setor).startsWith("rot:"))regRot(S.setor,S.rot);ouvirRoteiros();setTimeout(abrirBase,800);
  const s=setor();
  $("#sub").textContent=`${s.nome} • VTR ${S.viatura}${s.pos.length?` • Roteiro ${S.roteiro}`:""}`;

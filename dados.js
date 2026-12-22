@@ -23,9 +23,8 @@ window.GMI_SET={
   comp:[["X10","Terminal Rodoviário",-26.91439,-48.69431],["X11","Fort Atacadista",-26.9123335,-48.6912867],["X12","Estefano Shopping",-26.90082,-48.688808],["X13","Praça Manoel Bernardino Vicente",-26.9111231,-48.7073571],["X14","CEI Hercílio Bento",-26.8935945,-48.6835957]]}
 };
 
-/* Frota da GMI (prefixo e placa) – fonte: Diário de Bordo das Viaturas 2026.
-   A Central pode atualizar a frota pela aba Guarnições; esta lista é o padrão. */
-window.GMI_FROTA = [["DESC","TPS4I12"],["5019","TPT8E12"],["3025","TPR6E42"],["1035","TPS6E82"],["1049","MKA6D25"],["7055","TPT8E62"],["9062","TPT8F72"],["3076","TPT8F82"],["6080","TPT8G42"],["7097","TPT8H22"],["1102","TPT8C72"],["5116","TPT8C02"],["8127","TPT8I42"],["6135","TPT8J02"],["9148","TPT8I72"],["1159","TPT9G92"],["4166","TPT9A12"],["6176","TPT9C12"],["9187","TPT9A72"],["2190","TPT9D42"],["4239","TPT9I02"],["8276","TPR1G02"]];
+/* A frota (prefixo e placa) NÃO fica no repositório público: vem do Firestore (config/frota), cadastrada pela Central/Supervisão. */
+window.GMI_FROTA = [];
 
 /* Tipos de guarnição, na ordem da mensagem do grupo */
 window.GMI_SETORES_GU = ["Comando","Diretoria Administrativa","Diretoria Operacional","Supervisão","Guarda Ambiental","Escola Guardada","Guardiã Delas","Reforçada","Rádio Patrulha","Inteligência","Manutenção"];

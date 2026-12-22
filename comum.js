@@ -105,7 +105,10 @@ window.GMI = (function () {
     }
     return { ok: false, erro: ult };
   }
+  /* chaves dos integrantes da guarnição (data|nome sem "GM"), para cada GM achar a própria guarnição no app */
+  function chaveNome(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\s*gm\.?\s+/, "").replace(/\s+/g, " ").trim(); }
+  function membrosGu(g, data) { const r = []; for (const x of [g.comandante, g.motorista, ...(g.patrulheiros || [])]) { const k = chaveNome(x); if (k && !r.includes(data + "|" + k)) r.push(data + "|" + k); } return r; }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
   return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE, podeBoletim };
+    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
 })();

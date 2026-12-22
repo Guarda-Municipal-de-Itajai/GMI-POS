@@ -97,7 +97,7 @@ window.GMI_GD = (function () {
     reIdx(); if (visivel("#t-gd")) render();
     if (window.renderCad && visivel("#t-cad")) renderCad();
     if (window.renderGu && visivel("#t-gu")) renderGu();
-    nomesGu();
+    nomesGu(); sincNomesApp();
     if (window.GMI_CP && visivel("#t-cp")) GMI_CP.render();
   }
   function iniciar(ctx) {
@@ -157,7 +157,7 @@ window.GMI_GD = (function () {
       .sort((a, b) => String(a.nomeGuerra || a.nome).localeCompare(b.nomeGuerra || b.nome));
     const tot = todos.length, lig = todos.filter(p => p.uid).length, af = todos.filter(sit).length;
     const cols = 8 + (pode("guardasFicha") || podeAf() ? 1 : 0);
-    t.innerHTML = `${pode("guardasImportar") ? cardImport() : ""}
+    t.innerHTML = `${pode("guardasImportar") ? cardImport() + cardNomes() : ""}
      <div class="card"><h3 style="margin-top:0">Guardas (${tot})</h3>
      <div class="g3"><div><label for="gdDia">Situação em</label><input type="date" id="gdDia" value="${esc(dia)}"></div>
       <div><label for="gdFiltro">Mostrar</label><select id="gdFiltro"><option value="">Todos</option><option value="_esc">Na escala</option><option value="_af">Afastados</option><option value="_sem">Sem cargo definido</option><option value="_24">Escala 24x72</option><option value="_12">Escala 12x12x12x60</option><option value="_fora">Fora da escala</option>${Object.entries(CARGOS).map(([k, v]) => `<option value="${k}">Cargo: ${esc(v)}</option>`).join("")}</select></div>
@@ -176,7 +176,7 @@ window.GMI_GD = (function () {
     document.querySelector("#gdFiltro").value = filtro;
     document.querySelector("#gdFiltro").onchange = e => { filtro = e.target.value; render(); };
     document.querySelector("#gdDia").onchange = e => { dia = e.target.value || GMI.hoje(); render(); };
-    t.onclick = clique; t.onchange = mudanca; const f = t.querySelector("#gdFile"); if (f) f.onchange = arquivo;
+    t.onclick = clique; t.onchange = mudanca; const f = t.querySelector("#gdFile"); if (f) f.onchange = arquivo; const fn = t.querySelector("#gdNomesF"); if (fn) fn.onchange = arquivoNomes;
     if (aberto && modo === "ficha") ficha(aberto);
   }
   function afHtml(p) {
@@ -210,6 +210,50 @@ window.GMI_GD = (function () {
     } catch (err) { prev = null; box.innerHTML = `<p class="err">${esc(err.code || err.message)}</p>`; }
     e.target.value = "";
   }
+  /* lista de nomes (nome completo, matrícula e nome de guerra): atualiza só esses três campos, sem tocar no resto da ficha */
+  let prevN = null;
+  function cardNomes() {
+    return `<details class="card" id="gdNomesBox"${prevN ? " open" : ""}><summary style="cursor:pointer;font-weight:700">Atualizar nomes de guerra (lista de GMs)</summary>
+      <p class="mut">Arquivo <b>.json</b> com matrícula, nome e nome de guerra (gerado a partir da lista em PDF; o nome de guerra é o que está em negrito). Só esses três campos são gravados. Quem saiu da Guarda: registre em Afastamentos como <b>Exonerado</b> e ele some das listas de nomes do app.</p>
+      <input type="file" id="gdNomesF" accept=".json,application/json"><div id="gdNomesP">${prevN ? prevNHtml() : ""}</div></details>`;
+  }
+  const prevNHtml = () => `<p><b>${prevN.L.length}</b> GMs no arquivo: ${prevN.novos.length} novos, ${prevN.mud.length} com nome ou nome de guerra alterado, ${prevN.iguais} iguais.${prevN.fora.length ? ` <b>${prevN.fora.length}</b> no sistema e fora da lista: ${prevN.fora.map(p => esc(p.nomeGuerra || p.nome)).join(", ")}.` : ""}</p>
+    ${prevN.mud.length ? `<p class="mut">${prevN.mud.slice(0, 20).map(x => `${esc(x.matricula)}: ${esc(x.de)} → <b>${esc(x.para)}</b>`).join("<br>")}${prevN.mud.length > 20 ? "<br>…" : ""}</p>` : ""}
+    <div class="acts"><button class="ok" id="gdNomesImp" ${prevN.novos.length + prevN.mud.length ? "" : "disabled"}>Gravar nomes</button><button id="gdNomesC">Cancelar</button></div><div class="err" id="gdNomesErr"></div>`;
+  async function arquivoNomes(e) {
+    const f = e.target.files[0]; if (!f) return; const box = document.querySelector("#gdNomesP");
+    try {
+      const J = JSON.parse(await f.text()), L = (Array.isArray(J) ? J : J.guardas || []).map(x => ({ matricula: matId(x.matricula), nome: String(x.nome || "").trim(), nomeGuerra: String(x.nomeGuerra || x.guerra || "").trim() })).filter(x => x.matricula && x.nome);
+      if (!L.length) throw new Error("Arquivo sem GMs (esperado: matricula, nome, nomeGuerra).");
+      const ids = new Set(L.map(x => x.matricula)), novos = L.filter(x => !PUBS[x.matricula]), mud = [];
+      let iguais = 0; L.forEach(x => { const p = PUBS[x.matricula]; if (!p) return; if (p.nome !== x.nome || (p.nomeGuerra || "") !== x.nomeGuerra) mud.push({ matricula: x.matricula, de: `${p.nomeGuerra || "—"} (${p.nome || ""})`, para: `${x.nomeGuerra} (${x.nome})` }); else iguais++; });
+      const fora = Object.values(PUBS).filter(p => !ids.has(p.matricula) && !(situacaoEm(AFS, p.matricula, GMI.hoje()) || {}).tipo);
+      prevN = { L, novos, mud, iguais, fora }; box.innerHTML = prevNHtml(); const bx = document.querySelector("#gdNomesBox"); if (bx) bx.open = true;
+    } catch (err) { prevN = null; box.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+    e.target.value = "";
+  }
+  async function importarNomes() {
+    const err = document.querySelector("#gdNomesErr"), bt = document.querySelector("#gdNomesImp"); bt.disabled = true; err.textContent = "Gravando…";
+    try {
+      const alvo = prevN.L.filter(x => !PUBS[x.matricula] || PUBS[x.matricula].nome !== x.nome || (PUBS[x.matricula].nomeGuerra || "") !== x.nomeGuerra), quem = { atualizadoPor: C.ME.nome, atualizadoEm: Date.now() };
+      for (let i = 0; i < alvo.length; i += 200) { const b = C.db.batch(); for (const x of alvo.slice(i, i + 200)) { b.set(C.db.collection("guardas_pub").doc(x.matricula), { ...x, ...quem }, { merge: true }); b.set(C.db.collection("guardas").doc(x.matricula), { ...x, ...quem }, { merge: true }); } await b.commit(); }
+      prevN = null; render(); ligar();
+    } catch (e) { bt.disabled = false; err.textContent = "Erro: " + (e.code || e.message); }
+  }
+  /* lista de nomes para o app (a guarnição não lê guardas_pub): só "GM nome de guerra" e nome completo, sem matrícula; exonerados e afastados por tempo indeterminado saem */
+  let ultNomesApp = "", tNomes = null;
+  function sincNomesApp() {
+    clearTimeout(tNomes); tNomes = setTimeout(async () => {
+      if (!C || !Object.keys(PUBS).length) return;
+      const hj = GMI.hoje(), L = Object.values(PUBS).filter(p => p.nomeGuerra || p.nome).filter(p => { const a = situacaoEm(AFS, p.matricula, hj); return !(a && a.tipo === "exonerado"); })
+        .map(p => ({ g: "GM " + (p.nomeGuerra || p.nome), n: p.nome || "" })).sort((a, b) => a.g.localeCompare(b.g, "pt"));
+      const j = JSON.stringify(L); if (j === ultNomesApp) return;
+      try { const x = await C.db.collection("config").doc("nomesGM").get(); if (x.exists && JSON.stringify(x.data().lista || []) === j) { ultNomesApp = j; return; }
+        await C.db.collection("config").doc("nomesGM").set({ lista: L, atualizadoEm: Date.now() }); ultNomesApp = j; } catch (_) { }
+    }, 2000);
+  }
+  /* nome de conta ou texto livre -> "GM nome de guerra" (se achar na lista) */
+  function guerra(nome) { const m = IDX[norm(nome)]; const p = m && m !== "?" ? PUBS[m] : null; return p && p.nomeGuerra ? "GM " + p.nomeGuerra : nome; }
   async function importar() {
     const err = document.querySelector("#gdErr"), bt = document.querySelector("#gdImp");
     bt.disabled = true; err.textContent = "Importando…";
@@ -247,6 +291,8 @@ window.GMI_GD = (function () {
     const f = e.target.closest("[data-gdf]"), a = e.target.closest("[data-gda]");
     if (f || a) { const id = (f || a).dataset[f ? "gdf" : "gda"], m = f ? "ficha" : "af"; if (aberto === id && modo === m) aberto = modo = null; else { aberto = id; modo = m; } render(); return; }
     if (e.target.id === "gdImp") importar();
+    if (e.target.id === "gdNomesImp") importarNomes();
+    if (e.target.id === "gdNomesC") { prevN = null; render(); }
     if (e.target.id === "gdCanc") { prev = null; render(); }
     const sv = e.target.closest("[data-afs]");
     if (sv) {
@@ -278,5 +324,5 @@ window.GMI_GD = (function () {
   const onde = m => window.GMI_CP ? GMI_CP.onde(m) : null;
   const pubs = () => PUBS, matDoNome = n => IDX[norm(n)] || null, afastadoEm = (m, d) => situacaoEm(AFS, m, d);
   const textoAf = a => AFAST[a.tipo] + (a.tipo === "exonerado" ? "" : a.fim ? " até " + dBR(a.fim) : " (tempo indeterminado)");
-  return { pubs, matDoNome, afastadoEm, textoAf, iniciar, render, nomesGu, situacao, bloqueados, textoBloq, minhaFicha, validar, comparar, vinculos, situacaoEm, validarAfast, indiceNomes, norm, matId, FICHA, PUB, CARGOS, AFAST };
+  return { guerra, pubs, matDoNome, afastadoEm, textoAf, iniciar, render, nomesGu, situacao, bloqueados, textoBloq, minhaFicha, validar, comparar, vinculos, situacaoEm, validarAfast, indiceNomes, norm, matId, FICHA, PUB, CARGOS, AFAST };
 })();
