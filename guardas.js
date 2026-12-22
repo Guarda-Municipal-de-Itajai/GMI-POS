@@ -246,7 +246,7 @@ window.GMI_GD = (function () {
     clearTimeout(tNomes); tNomes = setTimeout(async () => {
       if (!C || !Object.keys(PUBS).length) return;
       const hj = GMI.hoje(), L = Object.values(PUBS).filter(p => p.nomeGuerra || p.nome).filter(p => { const a = situacaoEm(AFS, p.matricula, hj); return !(a && a.tipo === "exonerado"); })
-        .map(p => ({ g: "GM " + (p.nomeGuerra || p.nome), n: p.nome || "" })).sort((a, b) => a.g.localeCompare(b.g, "pt"));
+        .map(p => ({ g: "GM " + (p.nomeGuerra || p.nome), n: p.nome || "", m: String(p.matricula || "") })).sort((a, b) => a.g.localeCompare(b.g, "pt"));
       const j = JSON.stringify(L); if (j === ultNomesApp) return;
       try { const x = await C.db.collection("config").doc("nomesGM").get(); if (x.exists && JSON.stringify(x.data().lista || []) === j) { ultNomesApp = j; return; }
         await C.db.collection("config").doc("nomesGM").set({ lista: L, atualizadoEm: Date.now() }); ultNomesApp = j; } catch (_) { }

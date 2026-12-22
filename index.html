@@ -178,10 +178,11 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       <p class="mut" id="areaHint" style="margin:6px 2px 0"></p>
     </div>
     <div id="st2" hidden>
-      <label for="fCmd">Comandante</label><input id="fCmd" list="gmList" autocomplete="off">
-      <label for="fMot">Motorista</label><input id="fMot" list="gmList" placeholder="Ex.: GM Henrique" autocomplete="off">
-      <label for="fP1">Patrulheiro</label><input id="fP1" list="gmList" placeholder="opcional" autocomplete="off">
-      <label for="fP2">Patrulheiro</label><input id="fP2" list="gmList" placeholder="opcional" autocomplete="off">
+      <label for="fCmd">Comandante (você, pela sua matrícula)</label><select id="fCmd" disabled></select>
+      <label for="fMot">Motorista</label><select id="fMot" class="selGM" data-vazio="— escolha o motorista —"></select>
+      <label for="fP1">Patrulheiro</label><select id="fP1" class="selGM" data-vazio="— nenhum —"></select>
+      <label for="fP2">Patrulheiro</label><select id="fP2" class="selGM" data-vazio="— nenhum —"></select>
+      <p class="mut" style="margin:2px 0 0;font-size:12px">Os nomes vêm da lista oficial de GMs. Se alguém não aparecer, avise a Supervisão.</p>
       <datalist id="gmList"></datalist>
     </div>
     <div id="st3" hidden>
@@ -470,7 +471,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-22b";
+const VERSAO_APP="2026-12-22c";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -536,21 +537,25 @@ function preencheSetup(){
   $("#fVtr").onchange=()=>fillIni();
   $("#fMod").onchange=()=>{const m=opcaoDaMod($("#fMod").value);if(m)$("#fSetor").value=m;else if(opcaoDaMod(ROT_OPCOES.find(o=>o===$("#fSetor").value)||""))$("#fSetor").value=opcaoDoSetor($("#fArea").value);fillIni()};
   $("#fArea").onchange=()=>{const v=$("#fArea").value;$("#fSetor").value=opcaoDaMod($("#fMod").value)||opcaoDoSetor(v);fillIni();const b=(window.GMI_AREAS_BAIRROS||{})[v];$("#areaHint").textContent=b?"Bairros: "+b+".":""};
-  try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.setor2)$("#fArea2").value=u.setor2;if(u.vtr)$("#fVtr").value=u.vtr;$("#fMot").value=u.motorista||"";$("#fP1").value=u.p1||"";$("#fP2").value=u.p2||""}}catch(_){}}
+  try{const u=JSON.parse(localStorage.getItem("gmi_ultima_gu")||"null");if(u){$("#fMod").value=u.tipo||"Rádio Patrulha";if(u.setor)$("#fArea").value=u.setor;if(u.setor2)$("#fArea2").value=u.setor2;if(u.vtr)$("#fVtr").value=u.vtr;opcoesGM($("#fMot"),u.motorista||"");opcoesGM($("#fP1"),u.p1||"");opcoesGM($("#fP2"),u.p2||"")}}catch(_){}}
  if(!preencheSetup._ok){preencheSetup._ok=1;$("#fArea").onchange&&$("#fArea").onchange();$("#fArea2").onchange()}
  ouvirRoteiros();   // setor e área de POs começam combinando
- if(!$("#fCmd").value&&U)$("#fCmd").value=meuNomeGuerra();
+ desenhaSelGM();
  listaNomesGM();ouvirEquipe();
  db.collection("config").doc("frota").get().then(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length){FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);try{localStorage.setItem("gmi_frota",JSON.stringify(FROTA))}catch(_){}const vv=$("#fVtr").value;$("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';$("#fVtr").value=vv}}).catch(()=>{});
 }
 /* lista de nomes dos GMs (config/nomesGM, montada pela Central a partir da lista de guardas): "GM nome de guerra" com o nome completo ao lado */
 let NOMESGM=[];try{NOMESGM=JSON.parse(localStorage.getItem("gmi_nomesgm")||"[]")}catch(_){}
 const nNome2=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
-function meuNomeGuerra(){const n=nNome2(U&&U.nome),p=NOMESGM.find(x=>nNome2(x.n)===n);return p?p.g:"GM "+String((U&&U.nome)||"").split(" ")[0]}
-function desenhaNomesGM(){const vistos=new Set(),op=[];for(const x of NOMESGM){vistos.add(x.g);op.push(`<option value="${esc(x.g)}" label="${esc(x.n)}">${esc(x.n)}</option>`)}
+function meuNomeGuerra(){const n=nNome2(U&&U.nome),mt=String((U&&U.matricula)||"").trim(),p=(mt&&NOMESGM.find(x=>x.m&&String(x.m)===mt))||NOMESGM.find(x=>nNome2(x.n)===n);return p?p.g:"GM "+String((U&&U.nome)||"").split(" ")[0]}
+/* comandante = quem inicia (pela matrícula da conta); motorista e patrulheiros só da lista oficial */
+function opcoesGM(sel,val){const v=val!==undefined?val:sel.value,vazio=sel.dataset.vazio||"—",cmd=meuNomeGuerra(),L=NOMESGM.filter(x=>x.g!==cmd);
+ sel.innerHTML=`<option value="">${esc(vazio)}</option>`+(v&&!L.some(x=>x.g===v)&&v!==cmd?`<option value="${esc(v)}">${esc(v)} (fora da lista)</option>`:"")+L.map(x=>`<option value="${esc(x.g)}">${esc(x.g)} – ${esc(x.n)}</option>`).join("");sel.value=v||""}
+function desenhaSelGM(){const cmd=meuNomeGuerra();for(const id of ["fCmd","aCmd"]){const c=$("#"+id);if(c)c.innerHTML=`<option value="${esc(cmd)}">${esc(cmd)}${U?" – "+esc(U.nome):""}</option>`}document.querySelectorAll("select.selGM").forEach(s=>opcoesGM(s))}
+function desenhaNomesGM(){desenhaSelGM();const vistos=new Set(),op=[];for(const x of NOMESGM){vistos.add(x.g);op.push(`<option value="${esc(x.g)}" label="${esc(x.n)}">${esc(x.n)}</option>`)}
  for(const n of nomesRecentes())if(!vistos.has(n))op.push(`<option value="${esc(n)}">`);$("#gmList").innerHTML=op.join("")}
 function listaNomesGM(){desenhaNomesGM();db.collection("config").doc("nomesGM").get().then(x=>{if(!x.exists)return;NOMESGM=x.data().lista||[];try{localStorage.setItem("gmi_nomesgm",JSON.stringify(NOMESGM))}catch(_){}desenhaNomesGM();
-  const c=$("#fCmd");if(c&&/^GM \S+$/.test(c.value)&&!NOMESGM.some(y=>y.g===c.value))c.value=meuNomeGuerra()}).catch(()=>{})}
+  desenhaSelGM()}).catch(()=>{})}
 function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
 function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
 /* ---------- alterar a guarnição durante o turno (ex.: atividade física -> setor) ---------- */
@@ -567,17 +572,17 @@ function renderAlt(){
   <label for="aSetor">Área de POs e roteiro</label><select id="aSetor">${opcoesHTML()}</select>
   <label for="aSetor2">2ª área de POs e roteiro (opcional)</label><select id="aSetor2">${opcoesHTML("Nenhuma")}</select>
   <label for="aVtr">Viatura</label><select id="aVtr">${vtrHTML()}</select>
-  <label for="aCmd">Comandante</label><input id="aCmd" list="gmList" autocomplete="off">
-  <label for="aMot2">Motorista</label><input id="aMot2" list="gmList" autocomplete="off">
-  <label for="aP1">Patrulheiro</label><input id="aP1" list="gmList" placeholder="opcional" autocomplete="off">
-  <label for="aP2">Patrulheiro</label><input id="aP2" list="gmList" placeholder="opcional" autocomplete="off">
+  <label for="aCmd">Comandante</label><select id="aCmd" disabled></select>
+  <label for="aMot2">Motorista</label><select id="aMot2" class="selGM" data-vazio="— escolha o motorista —"></select>
+  <label for="aP1">Patrulheiro</label><select id="aP1" class="selGM" data-vazio="— nenhum —"></select>
+  <label for="aP2">Patrulheiro</label><select id="aP2" class="selGM" data-vazio="— nenhum —"></select>
   <label for="aMotivo">Motivo (opcional)</label><input id="aMotivo" placeholder="Ex.: fim da atividade física">
   <div class="err" id="aErr"></div>
   <div class="row"><button class="pri" id="aSalvar">Salvar alteração</button></div>
   <h3>Alterações neste turno</h3>${A.length?A.slice().reverse().map(x=>`<p style="margin:4px 0"><b>${hhmm(x.t)}</b> ${x.mud.map(esc).join("; ")}${x.motivo?` <span class="mut">(${esc(x.motivo)})</span>`:""}</p>`).join(""):'<p class="mut">Nenhuma alteração.</p>'}`;
  $("#gmList").innerHTML=nomesRecentes().map(n=>`<option value="${esc(n)}">`).join("");
- const ops0=opsAtuais();$("#aArea").value=g.setor||"";$("#aArea2").value=g.setor2||"";$("#aSetor").value=ops0[0]||"livre";$("#aSetor2").value=ops0[1]||"";$("#aVtr").value=S.viatura;$("#aCmd").value=g.comandante||"";$("#aMot2").value=g.motorista||"";
- const p=g.patrulheiros||[];$("#aP1").value=p[0]||"";$("#aP2").value=p[1]||"";
+ const ops0=opsAtuais();$("#aArea").value=g.setor||"";$("#aArea2").value=g.setor2||"";$("#aSetor").value=ops0[0]||"livre";$("#aSetor2").value=ops0[1]||"";$("#aVtr").value=S.viatura;desenhaSelGM();opcoesGM($("#aMot2"),g.motorista||"");
+ const p=g.patrulheiros||[];opcoesGM($("#aP1"),p[0]||"");opcoesGM($("#aP2"),p[1]||"");
  $("#aArea").onchange=()=>{$("#aSetor").value=opcaoDoSetor($("#aArea").value)};$("#aArea2").onchange=()=>{const v=$("#aArea2").value;$("#aSetor2").value=v&&ROT_OPCOES.includes(v)?v:""};
  $("#aSalvar").onclick=salvarAlt;
 }

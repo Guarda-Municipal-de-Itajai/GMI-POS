@@ -251,8 +251,8 @@ h3{margin:12px 0 4px;font-size:15px}
         <h3 style="margin-top:0" id="gFormTit">Cadastro de Guarnição</h3>
         <label for="gTipo">Guarnição</label><select id="gTipo"></select>
         <div class="g3"><div><label for="gVtr">VTR</label><select id="gVtr"></select></div><div><label for="gSetor">Setor</label><select id="gSetor"></select></div><div><label for="gSetor2">2º setor (opcional)</label><select id="gSetor2"></select></div></div>
-        <div class="g2"><div><label for="gMot">Motorista</label><input id="gMot" list="gNomes" autocomplete="off"></div><div><label for="gCmd">Comandante</label><input id="gCmd" list="gNomes" autocomplete="off"></div></div>
-        <div class="g2"><div><label for="gP1">Patrulheiro</label><input id="gP1" list="gNomes" autocomplete="off"></div><div><label for="gP2">Patrulheiro</label><input id="gP2" list="gNomes" autocomplete="off"></div></div>
+        <div class="g2"><div><label for="gMot">Motorista</label><select id="gMot" class="selGM"></select></div><div><label for="gCmd">Comandante</label><select id="gCmd" class="selGM"></select></div></div>
+        <div class="g2"><div><label for="gP1">Patrulheiro</label><select id="gP1" class="selGM"></select></div><div><label for="gP2">Patrulheiro</label><select id="gP2" class="selGM"></select></div></div>
         <datalist id="gNomes"></datalist>
         <div class="err" id="gErr"></div>
         <div class="acts"><button class="ok" id="gSalvar">Salvar</button><button id="gCancel">Cancelar</button></div>
@@ -381,7 +381,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="dados.js?v=20261217c"></script>
 <script src="comum.js?v=20261219a"></script>
 <script src="ordens.js?v=20261217c"></script>
-<script src="guardas.js?v=20261217c"></script>
+<script src="guardas.js?v=20261222a"></script>
 <script src="armamento.js?v=20261221c" charset="utf-8"></script>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261221a" charset="utf-8"></script>
@@ -840,11 +840,14 @@ $("#stFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#stFu
 
 /* ---- guarnições do dia ---- */
 const TIPOS_GU=window.GMI_SETORES_GU||[],AREAS=window.GMI_AREAS||[];
+/* integrantes da guarnição: só da lista oficial de nomes de guerra (config/nomesGM) */
+let NGM=[];function selGM(e,val){const v=val!==undefined?val:e.value;e.innerHTML='<option value="">—</option>'+(v&&!NGM.some(x=>x.g===v)?`<option value="${esc(v)}">${esc(v)} (fora da lista)</option>`:"")+NGM.map(x=>`<option value="${esc(x.g)}">${esc(x.g)} – ${esc(x.n)}</option>`).join("");e.value=v||""}
 let FROTA=(()=>{try{return JSON.parse(localStorage.getItem("gmi_frota")||"[]")}catch(_){return[]}})(),GU=[],guSub=null,guDia=null,guEdit=null,NOMES=[];
 const vtrOpt=()=> '<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';
 function iniciarGu(){
  $("#gTipo").innerHTML=TIPOS_GU.map(x=>`<option>${esc(x)}</option>`).join("");$("#gSetor").innerHTML=AREAS.map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");$("#gSetor2").innerHTML='<option value="">Nenhum</option>'+$("#gSetor").innerHTML;$("#gVtr").innerHTML=vtrOpt();
  db.collection("config").doc("frota").onSnapshot(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length)FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);try{localStorage.setItem("gmi_frota",JSON.stringify(FROTA))}catch(_){}const v=$("#gVtr").value;$("#gVtr").innerHTML=vtrOpt();$("#gVtr").value=v;$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")},()=>{$("#frTxt").value=FROTA.map(f=>f.join(" ")).join("\n")});
+ db.collection("config").doc("nomesGM").get().then(x=>{NGM=x.exists?(x.data().lista||[]):[];document.querySelectorAll("select.selGM").forEach(e=>selGM(e))}).catch(()=>{});
  db.collection("users").get().then(s=>{NOMES=s.docs.map(x=>x.data()).filter(u=>GMI.pode(u,"app")).map(u=>"GM "+u.nome);$("#gNomes").innerHTML=NOMES.map(n=>`<option value="${esc(n)}">`).join("");if(window.GMI_GD)GMI_GD.nomesGu()}).catch(()=>{});
 }
 function ouvirGu(){const d=$("#gData").value||hoje();if(d===guDia&&guSub)return;guDia=d;guSub&&guSub();
@@ -863,8 +866,8 @@ function renderGu(){
  $("#gList").innerHTML=`<p class="mut">${GU.length} guarnição(ões) • ${tot} integrante(s).</p>`+h;
 }
 function abrirGu(g){guEdit=g?g.id:null;$("#gForm").hidden=false;$("#gFormTit").textContent=g?"Editar guarnição":"Cadastro de Guarnição";$("#gErr").textContent="";
- $("#gTipo").value=g?g.tipo:"Rádio Patrulha";$("#gVtr").value=g?g.vtr:"";$("#gSetor").value=g?g.setor:AREAS[0];$("#gSetor2").value=g?g.setor2||"":"";$("#gMot").value=g?g.motorista||"":"";$("#gCmd").value=g?g.comandante||"":"";
- const p=g?g.patrulheiros||[]:[];$("#gP1").value=p[0]||"";$("#gP2").value=p[1]||"";$("#gForm").scrollIntoView({behavior:"smooth"})}
+ $("#gTipo").value=g?g.tipo:"Rádio Patrulha";$("#gVtr").value=g?g.vtr:"";$("#gSetor").value=g?g.setor:AREAS[0];$("#gSetor2").value=g?g.setor2||"":"";selGM($("#gMot"),g?g.motorista||"":"");selGM($("#gCmd"),g?g.comandante||"":"");
+ const p=g?g.patrulheiros||[]:[];selGM($("#gP1"),p[0]||"");selGM($("#gP2"),p[1]||"");$("#gForm").scrollIntoView({behavior:"smooth"})}
 $("#gNova").onclick=()=>abrirGu(null);$("#gCancel").onclick=()=>{$("#gForm").hidden=true};
 $("#gSalvar").onclick=async()=>{
  const vtr=$("#gVtr").value,fr=FROTA.find(x=>x[0]===vtr);
