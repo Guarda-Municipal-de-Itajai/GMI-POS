@@ -471,7 +471,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-22c";
+const VERSAO_APP="2026-12-22d";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -851,6 +851,28 @@ $("#bSemTurno").onclick=entrarSemTurno;
 $("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;
  if(k==="doc2")nav("eu","doc");else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick()});
 
+/* ---------- aviso quando o GPS para de enviar ----------
+   1) "alarme reserva": enquanto o app está vivo, deixa agendada no Android uma notificação com som para daqui a 10 min e adia a cada posição.
+      Se o sistema congelar ou fechar o app, ninguém adia e a notificação toca: o GM abre o app e o envio volta.
+   2) app aberto, mas sem posição há 5 min: vibra, toca bipe e avisa na tela.
+   No APK com serviço nativo (watch "gn"), o alarme reserva é do próprio serviço (GmiAlarmeReceiver, GMI-APP). */
+const VIG_ID=7101,VIG_MIN=10,SEMFIX_MIN=5;let vigT=0,vigCanal=false,vigAvisoT=0;
+const LNp=()=>NATIVO&&window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+async function vigiaCanal(){const LN=LNp();if(!LN||vigCanal)return;vigCanal=true;try{await LN.createChannel({id:"gmi_alerta",name:"Alerta do GPS",description:"Avisa quando o GMI para de enviar a localização",importance:5,visibility:1,vibration:true,lights:true})}catch(_){}try{await LN.requestPermissions()}catch(_){}}
+async function vigiaArma(forca){const LN=LNp();if(!LN||!S||S.fim||!gpsOn||watch==="gn")return;   // com o serviço nativo (APK 1.0.11+), o alarme reserva fica no próprio serviço
+const now=Date.now();if(!forca&&now-vigT<60000)return;vigT=now;await vigiaCanal();
+ try{await LN.cancel({notifications:[{id:VIG_ID}]})}catch(_){}
+ try{await LN.schedule({notifications:[{id:VIG_ID,title:"GMI parou de enviar a localização",body:`VTR ${S.viatura}: toque aqui para abrir o aplicativo e voltar a enviar o GPS para a Central.`,channelId:"gmi_alerta",schedule:{at:new Date(now+VIG_MIN*60000),allowWhileIdle:true},autoCancel:true,ongoing:false}]})}catch(_){}}
+async function vigiaDesarma(){const LN=LNp();if(!LN)return;try{await LN.cancel({notifications:[{id:VIG_ID},{id:VIG_ID+1}]})}catch(_){}}
+function bipe(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ac=new C();[0,0.35,0.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=1100;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+t+0.28);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+0.3)});setTimeout(()=>ac.close(),1500)}catch(_){}}
+setInterval(async()=>{if(!S||S.fim||!gpsOn)return;const now=Date.now(),sem=lastFixT?(now-lastFixT)/60000:(now-(S.inicio||now))/60000;
+ if(sem<SEMFIX_MIN){vigiaArma();return}
+ if(now-vigAvisoT<10*60000)return;vigAvisoT=now;   // sem posição: avisa no máximo a cada 10 min
+ try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(_){}
+ if(document.visibilityState==="visible"){bipe();toast(`Atenção: o GPS não manda posição há ${Math.round(sem)} min. Confira se a localização está ligada e deixe o GMI aberto.`)}
+ else if(watch!=="gn"){const LN=LNp();if(LN){await vigiaCanal();try{await LN.schedule({notifications:[{id:VIG_ID+1,title:"GPS sem posição",body:`Há ${Math.round(sem)} min sem posição. Abra o GMI e confira se a localização está ligada.`,channelId:"gmi_alerta",schedule:{at:new Date(now+1500),allowWhileIdle:true},autoCancel:true}]})}catch(_){}}}
+},60000);
+
 /* ---------- Diário de Bordo (bordo.js) → coleção "diarioBordo" ---------- */
 let dbAtual=null,dbPerg={};
 function dbId(g,tipo){return g?`${g.id}_${tipo}_${U.uid}`:null}
@@ -1177,7 +1199,7 @@ function ouvirMeuTurno(){
   if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
   toast(`A Central encerrou o serviço da VTR ${S.viatura}.`);refresh();nav("home")},()=>{});
 }
-async function encerrarTurno(quando){
+async function encerrarTurno(quando){vigiaDesarma();
  await flush(true);S.fim=quando||Date.now();save();stopGps();evento("turno_fim",quando?{automatico:true}:{});
  if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
@@ -1452,7 +1474,7 @@ function onFix(la,lo,acc,tFix){
   if(document.visibilityState==="hidden"){DIAG.fundoN++;DIAG.fundoT=now;if(now-lastFlushT>=FLUSH)flush()}
   return}
  if(lastFixT&&now-lastFixT>GAP){if(watch==="gn")sincNativo(lastFixT,now);else registraGap(lastFixT,now)}
- lastFix=[la,lo,Math.round(acc)];lastFixT=now;S.lastT=now;
+ lastFix=[la,lo,Math.round(acc)];lastFixT=now;S.lastT=now;vigiaArma();
  $("#gps").textContent=`GPS ±${Math.round(acc)} m`;$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
  if($("#mAv").classList.contains("on"))$("#avPos").textContent=`Posição atual: ±${Math.round(acc)} m de precisão.`;
  if(!me){me=L.circleMarker([la,lo],{radius:8,color:"#fff",weight:3,fillColor:"#3b82f6",fillOpacity:1}).addTo(map);meAcc=L.circle([la,lo],{radius:acc,weight:0,fillOpacity:.12}).addTo(map);map.setView([la,lo],16)}
@@ -1501,7 +1523,7 @@ function startGps(){
   watch=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp),
    err=>gpsErro(err.code===1?"GPS sem permissão":"GPS indisponível"),{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
  }
- gpsOn=true;clearInterval(flushTimer);flushTimer=setInterval(flush,FLUSH);lockScreen();
+ gpsOn=true;clearInterval(flushTimer);flushTimer=setInterval(flush,FLUSH);lockScreen();setTimeout(()=>vigiaArma(true),3000);
 }
 function iniciarBG(){if(!BG)return;
  {
