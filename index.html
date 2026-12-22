@@ -260,7 +260,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
-<div class="modal" id="mConf"><div class="box"><p id="confTxt" style="font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
+<div class="modal" id="mConf"><div class="box"><p id="confTxt" style="white-space:pre-line;font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -280,9 +280,9 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 </div></div>
 <div class="modal" id="mArmUso"><div class="box">
   <h2 style="margin:0">Uso de armamento na via</h2>
-  <p class="mut" style="margin:2px 0 8px">Marque o(s) armamento(s) usado(s). A Supervisão vai registrar a limpeza antes de cautelar para outra guarnição.</p>
+  <p class="mut" style="margin:2px 0 8px">Marque a arma ou o espargidor usado. A Supervisão confere na descautela e registra a limpeza antes de cautelar para outra guarnição.</p>
   <div id="auLista"></div>
-  <label for="auObs" style="display:block;font-weight:800;font-size:13px;margin:10px 0 4px">Ocorrência (local, nº do BO, o que aconteceu)</label><textarea id="auObs" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+  <label for="auObs" style="display:block;font-weight:800;font-size:13px;margin:10px 0 4px">Ocorrência (local, nº do BO, munição usada, o que aconteceu)</label><textarea id="auObs" rows="3" style="width:100%;box-sizing:border-box"></textarea>
   <p class="err" id="auErr" style="color:#B42318;font-weight:700"></p>
   <div class="row"><button class="ok" id="auOk">Confirmar uso</button><button class="sec" id="auX">Cancelar</button></div>
 </div></div>
@@ -469,7 +469,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-21g";
+const VERSAO_APP="2026-12-21h";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -751,7 +751,7 @@ function renderEquipe(){
   <div style="margin:3px 0 6px">Função: <b>${meuPapel(g).join(" e ")}</b> • Cmt: <b>${esc(g.comandante||"—")}</b>${g.motorista?` • Mot.: ${esc(g.motorista)}`:""}${(g.patrulheiros||[]).length?` • Patr.: ${g.patrulheiros.map(esc).join(", ")}`:""}<br><span class="mut">${esc(g.setor||"")}${g.statusDesde||g.t?" • desde "+hhmm(g.statusDesde&&g.acomp?g.t:g.t||Date.now()):""}</span></div>
   <p class="mut" style="margin:0 0 8px;font-size:12.5px">O serviço é registrado no celular do comandante. Você não precisa iniciar outro: acompanhe por aqui o roteiro, os POs feitos e o trajeto.</p>
   ${armCardHtml(g)}<div class="row" style="gap:6px"><button class="ok" data-eqv="${g.id}">Acompanhar o dia</button>${meuPapel(g).includes("Motorista")?`<button class="sec" data-eqd="${g.id}">Diário de bordo</button>`:""}</div></div>`).join("");
- c.onclick=e=>{const v=e.target.closest("[data-eqv]"),d=e.target.closest("[data-eqd]"),au=e.target.closest("[data-auso]");if(au)abrirUsoArm(au.dataset.auso);if(v)abrirAcomp(v.dataset.eqv);if(d){const g=EQ.find(x=>x.id===d.dataset.eqd);abrirDiario(g,g&&(g.encerrada||g.fim)?"saida":"entrada")}};
+ c.onclick=e=>{const v=e.target.closest("[data-eqv]"),d=e.target.closest("[data-eqd]");armClique(e);if(v)abrirAcomp(v.dataset.eqv);if(d){const g=EQ.find(x=>x.id===d.dataset.eqd);abrirDiario(g,g&&(g.encerrada||g.fim)?"saida":"entrada")}};
  if($("#mEqp").classList.contains("on")&&eqCam)abrirAcomp(eqCam,true);
 }
 /* comandante: publica o andamento na guarnição (lido pelos integrantes). J1/J2 continuam só no celular do comandante */
@@ -790,16 +790,27 @@ function abrirAcomp(id,refresh){
 $("#eqX").onclick=()=>{$("#mEqp").classList.remove("on");eqCam=null};
 
 
-/* ---------- armamento cautelado pela Supervisão (armamento.js na Central) ---------- */
-let ARMC={};
+/* ---------- armamento cautelado pela Supervisão (armamento.js na Central): o comandante confirma o recebimento ---------- */
+let ARMC={},armSubs={};
+const ROTM={carreg:"carregadores",m9:"munições 9mm",balote:"munições balote",borracha:"munições de borracha"};
+const munTxtA=m=>Object.entries(m||{}).map(([k,v])=>`${v} ${ROTM[k]||k}`).join(", ");
 function armIds(){const r=new Set(eqAtivas().map(g=>g.cautelaArm).filter(Boolean));if(S&&!S.fim&&S.cautelaArm)r.add(S.cautelaArm);return[...r]}
-function armAtualiza(){for(const id of armIds())if(!ARMC[id]){ARMC[id]={carregando:1};db.collection("cautelasArm").doc(id).get().then(x=>{ARMC[id]=x.exists?{id,...x.data()}:{id,nada:1};renderEquipe();if(S)renderHome()}).catch(()=>{delete ARMC[id]})}
- if(S&&typeof renderHome==="function")armNaHome()}
+function souCmt(c){if(S&&!S.fim&&S.cautelaArm===c.id)return true;const g=EQ.find(x=>x.cautelaArm===c.id);return!!g&&meuPapel(g).includes("Comandante")}
+function armAtualiza(){const ids=armIds();
+ for(const id of Object.keys(armSubs))if(!ids.includes(id)){armSubs[id]();delete armSubs[id];delete ARMC[id]}
+ for(const id of ids)if(!armSubs[id])armSubs[id]=db.collection("cautelasArm").doc(id).onSnapshot(x=>{ARMC[id]=x.exists?{id,...x.data()}:{id,nada:1};renderEquipe();if(S)renderHome();armPede()},()=>{});
+ if(S)armNaHome()}
+let armPedido={};
+function armPede(){for(const c of Object.values(ARMC))if(c.status==="aguardando"&&souCmt(c)&&!armPedido[c.id]&&!$("#mConf").classList.contains("on")&&!$("#mDB").classList.contains("on")){armPedido[c.id]=1;
+ confirmar(`A Supervisão cautelou para a sua guarnição (VTR ${c.vtr}):\n\n${c.armas.map(a=>`• ${a.tipo} ${a.numero}${a.pesoIni?` – ${a.pesoIni} g`:""}${munTxtA(a.mun)?` (${munTxtA(a.mun)})`:""}`).join("\n")}\n\nConfirma que recebeu exatamente estes itens?`,()=>armConfirma(c.id));return}}
+function armConfirma(id){db.collection("cautelasArm").doc(id).update({status:"aberta",confirmadoPor:meuNomeGuerra(),confirmadoUid:U.uid,confirmadoEm:Date.now()}).then(()=>toast("Recebimento do armamento confirmado.")).catch(e=>toast("Não foi possível confirmar: "+(e.code||e.message)))}
 const auFeitos=id=>{try{return JSON.parse(localStorage.getItem("gmi_auso_"+id)||"[]")}catch(_){return[]}};
-function armCardHtml(g){const c=g&&g.cautelaArm&&ARMC[g.cautelaArm];if(!c||!c.armas||c.status==="devolvida")return"";const u=auFeitos(c.id);
- return`<div style="border:1.5px solid #c9d1e3;border-radius:14px;padding:9px 11px;margin:0 0 8px;background:#f7f9fc"><div style="font-weight:800;font-size:13px;color:#001A67">ARMAMENTO CAUTELADO</div>${c.armas.map(a=>`<div style="font-size:14px">${esc(a.tipo)} <b>${esc(a.numero)}</b>${u.includes(a.id)?' <b style="color:#B42318">• uso informado</b>':""}</div>`).join("")}<button class="sec" data-auso="${esc(c.id)}" style="margin-top:6px;width:100%">Informar uso de armamento na via</button></div>`}
+function armCardHtml(g){const c=g&&g.cautelaArm&&ARMC[g.cautelaArm];if(!c||!c.armas||c.status==="devolvida")return"";const u=auFeitos(c.id),ag=c.status==="aguardando";
+ return`<div style="border:1.5px solid ${ag?"#F2C200":"#c9d1e3"};border-radius:14px;padding:9px 11px;margin:0 0 8px;background:${ag?"#fff8db":"#f7f9fc"}"><div style="font-weight:800;font-size:13px;color:#001A67">ARMAMENTO CAUTELADO${ag?" – AGUARDANDO CONFIRMAÇÃO DO COMANDANTE":""}</div>${c.armas.map(a=>`<div style="font-size:14px">${esc(a.tipo)} <b>${esc(a.numero)}</b>${a.pesoIni?` – ${esc(a.pesoIni)} g`:""}${munTxtA(a.mun)?` <span class="mut" style="font-size:12.5px">(${esc(munTxtA(a.mun))})</span>`:""}${u.includes(a.id)?' <b style="color:#B42318">• uso informado</b>':""}</div>`).join("")}
+ ${ag?(souCmt(c)?`<button class="ok" data-acf="${esc(c.id)}" style="margin-top:6px;width:100%">Confirmo que recebi estes itens</button>`:'<p class="mut" style="margin:6px 0 0;font-size:12.5px">O comandante precisa confirmar o recebimento no celular dele.</p>'):`<div class="mut" style="font-size:12px;margin-top:3px">Recebimento confirmado por ${esc(c.confirmadoPor||"")} às ${hhmm(c.confirmadoEm)}</div><button class="sec" data-auso="${esc(c.id)}" style="margin-top:6px;width:100%">Informar uso de armamento na via</button>`}</div>`}
+function armClique(e){const b=e.target.closest("[data-auso]"),f=e.target.closest("[data-acf]");if(b)abrirUsoArm(b.dataset.auso);if(f){const c=ARMC[f.dataset.acf];if(c)confirmar(`Confirma que recebeu exatamente estes itens da VTR ${c.vtr}?`,()=>armConfirma(c.id))}}
 function armNaHome(){const h=$("#v-home");if(!h||!S||S.fim)return;const old=$("#armHome");if(old)old.remove();if(!S.cautelaArm)return;const html=armCardHtml({cautelaArm:S.cautelaArm});if(!html)return;
- const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=e=>{const b=e.target.closest("[data-auso]");if(b)abrirUsoArm(b.dataset.auso)};h.insertBefore(d,h.firstChild)}
+ const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 let auCaut=null;
 function abrirUsoArm(id){const c=ARMC[id];if(!c||!c.armas)return;auCaut=c;const u=auFeitos(id);
  $("#auLista").innerHTML=c.armas.map(a=>`<label style="display:flex;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #e3e7ef;font-size:15px"><input type="checkbox" value="${esc(a.id)}" style="width:20px;height:20px"${u.includes(a.id)?" checked disabled":""}> ${esc(a.tipo)} <b>${esc(a.numero)}</b>${u.includes(a.id)?' <span class="mut">(já informado)</span>':""}</label>`).join("");
@@ -809,7 +820,8 @@ $("#auOk").onclick=()=>{const c=auCaut;if(!c)return;const ids=[...document.query
  if(!ids.length){$("#auErr").textContent="Marque o armamento usado.";return}if(obs.length<5){$("#auErr").textContent="Descreva a ocorrência.";return}
  const t=Date.now();for(const id of ids){const a=c.armas.find(x=>x.id===id);db.collection("armUsos").add({cautelaId:c.id,armaId:id,tipo:a.tipo,numero:a.numero,vtr:c.vtr||"",t,uid:U.uid,nome:meuNomeGuerra(),obs}).catch(()=>{})}
  try{localStorage.setItem("gmi_auso_"+c.id,JSON.stringify([...new Set(auFeitos(c.id).concat(ids))]))}catch(_){}
- $("#mArmUso").classList.remove("on");toast("Uso de armamento informado à Supervisão.");renderEquipe();if(S)renderHome()};
+ $("#mArmUso").classList.remove("on");toast("Uso informado à Supervisão.");renderEquipe();if(S)renderHome()};
+
 /* ---------- Diário de Bordo (bordo.js) → coleção "diarioBordo" ---------- */
 let dbAtual=null,dbPerg={};
 function dbId(g,tipo){return g?`${g.id}_${tipo}_${U.uid}`:null}
