@@ -295,7 +295,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <div class="row" style="margin-top:6px"><button class="sec" id="dbNao">Não fazer agora</button><button class="sec" id="dbX">Fechar</button></div>
 </div></div>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
-<script src="bordo.js?v=20261221a" charset="utf-8"></script>
+<script src="bordo.js?v=20261222a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -471,7 +471,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-22d";
+const VERSAO_APP="2026-12-22e";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -889,7 +889,7 @@ function abrirDiario(g,tipo,auto){
  tipo=tipo||((g&&(g.encerrada||g.fim))?"saida":"entrada");
  const ag=new Date(),turnoUlt=localStorage.getItem("gmi_db_turno")||"";
  const kmUlt=localStorage.getItem("gmi_db_km_"+(g&&g.vtr))||"";
- dbAtual={g,tipo,f:GMI_BORDO.formulario($("#dbForm"),{vtrs:FROTA,listaNomes:"gmList",pre:{tipo,data:dataLocal(),hora:String(ag.getHours()).padStart(2,"0")+":"+String(ag.getMinutes()).padStart(2,"0"),turno:turnoUlt,vtr:g&&g.vtr,setores:g?GMI_BORDO.setoresDe(g):[],km:tipo==="saida"?"":kmUlt,condutor:(g&&g.motorista)||meuNomeGuerra()}})};
+ dbAtual={g,tipo,f:GMI_BORDO.formulario($("#dbForm"),{vtrs:FROTA,nomes:NOMESGM,kmAnterior:+(localStorage.getItem("gmi_db_km_"+(g&&g.vtr))||0),onFim:()=>{$("#dbSalvar").parentElement.style.display="none"},onEnviar:()=>$("#dbSalvar").click(),pre:{tipo,data:dataLocal(),hora:String(ag.getHours()).padStart(2,"0")+":"+String(ag.getMinutes()).padStart(2,"0"),turno:turnoUlt,vtr:g&&g.vtr,setores:g?GMI_BORDO.setoresDe(g):[],km:"",condutor:(g&&g.motorista)||meuNomeGuerra()}})};
  $("#dbSub").textContent=auto?(tipo==="saida"?"Fim do serviço: faça o checklist de saída da viatura. Se não fizer agora, fica registrado que não foi feito.":"Você foi escalado como motorista. Antes de sair, faça o checklist de entrada da viatura. Se não fizer agora, fica registrado que não foi feito."):"Checklist da viatura na entrada e na saída do serviço.";
  $("#dbNao").hidden=!auto||!g;$("#dbErr").textContent="";$("#mDB").classList.add("on");$("#mDB .box").scrollTop=0;
 }
