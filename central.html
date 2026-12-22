@@ -393,6 +393,10 @@ h3{margin:12px 0 4px;font-size:15px}
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
 const COR={centro:"#F2C200",cordeiros:"#22d3ee",saovicente:"#f472b6",livre:"#94a3b8"}, STALE=5*60000;
+/* cor forte e fixa para cada viatura (trajeto no mapa), com contorno escuro para destacar das ruas */
+const PAL_VTR=["#e11d48","#2563eb","#16a34a","#f59e0b","#9333ea","#0891b2","#ea580c","#db2777","#65a30d","#4f46e5","#b91c1c","#0d9488","#c026d3","#ca8a04"];
+function corVtr(v){const k=String(v||"");let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return PAL_VTR[h%PAL_VTR.length]}
+const trjEsc={};   // viaturas escondidas na legenda do trajeto
 const FB=GMI.iniciarFirebase();
 if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
 const {auth,db}=FB;
@@ -480,13 +484,13 @@ function iniciar(){
  db.collection("turnos").where("status","==","ativo").onSnapshot(snap=>{
   const vivos=new Set();
   snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();regRot(d);
-   if(!T[doc.id]){T[doc.id]={d,pts:[],line:L.polyline([],{color:COR[d.setor]||"#fff",weight:4,opacity:.85}).addTo(liveLayer),mk:null};
+   if(!T[doc.id]){const cor=corVtr(d.viatura);T[doc.id]={d,pts:[],casa:L.polyline([],{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(liveLayer),line:L.polyline([],{color:cor,weight:5,opacity:.95}).bindTooltip(`VTR ${esc(d.viatura)} – ruas percorridas hoje`,{sticky:true}).addTo(liveLayer),mk:null};
     T[doc.id].unsub=doc.ref.collection("trilha").onSnapshot(s=>{const t=T[doc.id];if(!t)return;
      t.pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>t.pts.push([p.lat,p.lon,p.t])));t.pts.sort((a,b)=>a[2]-b[2]);
-     t.line.setLatLngs(t.pts.map(p=>[p[0],p[1]]));renderVtrs()},()=>{})}
+     const ll=t.pts.map(p=>[p[0],p[1]]);t.line.setLatLngs(ll);t.casa.setLatLngs(ll);renderVtrs()},()=>{})}
    else T[doc.id].d=d;
   });
-  for(const id of Object.keys(T))if(!vivos.has(id)){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id]}
+  for(const id of Object.keys(T))if(!vivos.has(id)){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].casa&&liveLayer.removeLayer(T[id].casa);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id]}
   renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="rot"&&RDIA[rId()]&&!rDirty)$("#rQuem").innerHTML=quemRecebe(RDIA[rId()]);
  },e=>{$("#vtrs").innerHTML=`<p class="err">Erro ao ler viaturas: ${esc(e.code||e.message)}</p>`});
  db.collection("eventos").where("data","==",hoje()).onSnapshot(s=>{EV=s.docs.map(x=>x.data()).sort((a,b)=>b.t-a.t);renderFeed();if(tab==="ron"&&$("#ronData").value===hoje())renderRondas();},()=>{});
@@ -511,7 +515,11 @@ function renderSinal(){const tb=$("#sinalTab");if(!tb)return;const L=Object.entr
   envio=!d.diag?"—":g.gnAtivo||n.t?'<b style="color:#7ee2a8">nativo</b>':g.gn?"app (nativo não iniciou)":g.nativo?'<span style="color:#ff8a8d">APK antigo</span>':"navegador",
   bat=n.bateriaLiberada!=null?n.bateriaLiberada:g.bateria,batT=bat==null?"—":bat?'<span style="color:#7ee2a8">liberada</span>':'<b style="color:#ff8a8d">NÃO liberada</b>';
   return`<tr><td><b>${esc(d.viatura||"?")}</b></td><td>${esc(n.aparelho||g.aparelho||"—")}</td><td>${esc(n.android||g.android||"—")}</td><td>${esc(g.v||"antiga")}${g.apk?" · APK "+esc(g.apk):""}</td><td>${envio}${n.erro?`<br><small class="err">${esc(n.erro)}</small>`:""}</td><td>${batT}</td><td>${ev.length}</td><td>${min} min</td><td>${mx} min</td><td>${ult?hhmm(ult):"—"}${ult&&ag>=3?` <b style="color:#ff8a8d">(há ${ag} min)</b>`:""}</td></tr>`}).join("")}
-function renderVtrs(){renderSinal();
+function legTrajeto(){let el=$("#trjLeg");if(!el){el=document.createElement("div");el.id="trjLeg";el.style.cssText="position:absolute;top:10px;right:10px;z-index:500;background:rgba(15,24,48,.92);color:#fff;border-radius:14px;padding:10px 12px;max-height:46vh;overflow:auto;min-width:190px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:13px";const mp=$("#map");if(getComputedStyle(mp).position==="static")mp.style.position="relative";mp.appendChild(el);L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)
+  el.onclick=e=>{const c=e.target.closest("[data-trjc]"),f=e.target.closest("[data-trjf]");if(c){const id=c.dataset.trjc,t=T[id];if(!t)return;trjEsc[id]=!c.checked;for(const ly of [t.line,t.casa])if(ly){if(c.checked)ly.addTo(liveLayer);else liveLayer.removeLayer(ly)}}if(f){const t=T[f.dataset.trjf];if(t&&t.pts.length>1)map.fitBounds(t.line.getBounds().pad(.15))}}}
+ const L2=Object.entries(T).filter(([,t])=>t.d).sort((a,b)=>String(a[1].d.viatura).localeCompare(String(b[1].d.viatura),"pt",{numeric:true}));
+ el.hidden=!L2.length;el.innerHTML=`<div style="font-weight:800;margin-bottom:6px">Ruas percorridas hoje</div>`+L2.map(([id,t])=>{let km=0;for(let i=1;i<t.pts.length;i++)km+=GMI.dist(t.pts[i-1][0],t.pts[i-1][1],t.pts[i][0],t.pts[i][1]);return`<div style="display:flex;align-items:center;gap:7px;margin:4px 0"><input type="checkbox" style="width:auto;margin:0;flex:none" data-trjc="${id}" ${trjEsc[id]?"":"checked"} aria-label="Mostrar VTR ${esc(t.d.viatura)}"><span style="width:22px;height:6px;border-radius:4px;background:${corVtr(t.d.viatura)};box-shadow:0 0 0 2px #0b1020;flex:none"></span><button data-trjf="${id}" style="background:none;border:0;color:#fff;font-weight:700;padding:0;margin:0;width:auto;min-height:0;white-space:nowrap;cursor:pointer;text-align:left">VTR ${esc(t.d.viatura)}</button><span style="opacity:.7;margin-left:auto;white-space:nowrap;padding-left:8px">${km?(km/1000).toFixed(1)+" km":""}</span></div>`}).join("")+`<div style="opacity:.65;font-size:11.5px;margin-top:6px">Toque no nome para centralizar.</div>`}
+function renderVtrs(){renderSinal();legTrajeto();
  const ABAND=12*3600000,todos=Object.keys(T);
  const ids=todos.filter(id=>Date.now()-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);
  const esq=todos.filter(id=>!ids.includes(id));
@@ -593,7 +601,7 @@ $("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-en
  try{await db.collection("turnos").doc(id).set({status:"encerrado",fim,encerradoPor:ME.nome+" (Central)",...(teste?{teste:true}:{})},{merge:true});
   db.collection("guarnicoes").doc(id).set({encerrada:true,fim,...(teste?{teste:true}:{})},{merge:true}).catch(()=>{});
   if(STB[id]){delete STB[id];renderStatus()}
-  if(T[id]){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id];renderVtrs()}   // some da tela na hora, sem esperar o retorno do Firebase
+  if(T[id]){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].casa&&liveLayer.removeLayer(T[id].casa);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id];renderVtrs()}   // some da tela na hora, sem esperar o retorno do Firebase
   db.collection("eventos").add({tipo:"turno_fim",turnoId:id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula||"",viatura:d.viatura||"",setor:d.setor||"",t:Date.now(),data:hoje(),automatico:true,...(teste?{teste:true}:{})}).catch(()=>{})}catch(err){b.textContent="Erro: sem permissão";b.disabled=false;b.dataset.ok=""}});
 $("#vtrs").onclick=e=>{const c=e.target.closest(".vt");if(!c)return;const t=T[c.dataset.id];if(t&&t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t&&t.pts.length)map.fitBounds(t.line.getBounds())};
 const TXT={ronda:"cadastrou ronda",parada_sem_po:"está parada há mais de 30 min fora de PO",parada_fim:"saiu do local onde estava parada",base_sem_resposta:"está na base sem informar o motivo",po_saida:"saiu do local do PO em andamento",po_saida_sem_resposta:"saiu do PO e não respondeu se está em J1 (PO concluído na hora da saída)",base_entrada:"chegou na base",base_motivo:"informou o motivo na base",base_saida:"saiu da base",guarnicao_alterada:"alterou a guarnição",turno_inicio:"iniciou o turno",turno_fim:"encerrou o turno",po_inicio:"iniciou PO",po_fim:"concluiu PO",po_nao:"NÃO realizou PO",gps_gap:"ficou sem GPS",status:"mudou o status para"};
@@ -763,7 +771,7 @@ function htmlEst(S){
 }
 function desenhaEst(S,trilhas,T,OCp){
  estLimpa();
- const b=[];for(const t of T){const p=trilhas[t.id];if(!p||!p.length)continue;const ll=p.map(x=>[x[0],x[1]]);b.push(...ll);L.polyline(ll,{color:COR[t.setor]||"#fff",weight:3,opacity:.45}).addTo(LAY.trj)}
+ const b=[];for(const t of T){const p=trilhas[t.id];if(!p||!p.length)continue;const ll=p.map(x=>[x[0],x[1]]);b.push(...ll);L.polyline(ll,{color:"#0b1020",weight:6,opacity:.35,interactive:false}).addTo(LAY.trj);L.polyline(ll,{color:corVtr(t.viatura),weight:3,opacity:.85}).bindTooltip("VTR "+esc(t.viatura||""),{sticky:true}).addTo(LAY.trj)}
  desenhaCalor(LAY.heat,S.heat,"pat",m=>`Patrulha: ${fmtMin(m)}`);
  for(const p of S.pontos)L.circleMarker([p.la,p.lo],{radius:5+Math.min(10,p.v*2),color:"#111",weight:2,fillColor:p.v?"#1fa463":"#e5484d",fillOpacity:.9}).bindTooltip(`${p.c} – ${esc(p.n)}: ${p.v} visita(s)`).addTo(LAY.po);
  for(const a of S.avLoc)if(a.lat!=null)L.circleMarker([a.lat,a.lon],{radius:5+Math.min(10,a.n*2),color:"#111",weight:2,fillColor:"#f97316",fillOpacity:.9}).bindTooltip(`${esc(a.k)}: ${a.n}`).addTo(LAY.po);
@@ -1661,7 +1669,7 @@ async function loadHist(){
    `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
   $("#hList").onclick=async e=>{const b=e.target.closest("[data-h]");if(!b)return;histLayer.clearLayers();map.removeLayer(liveLayer);
    const t=turnos.find(x=>x.id===b.dataset.h),s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);
-   const ln=L.polyline(pts.map(p=>[p[0],p[1]]),{color:COR[t.setor]||"#fff",weight:4}).addTo(histLayer);if(pts.length)map.fitBounds(ln.getBounds().pad(.1));
+   L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(histLayer);const ln=L.polyline(pts.map(p=>[p[0],p[1]]),{color:corVtr(t.viatura),weight:5,opacity:.95}).addTo(histLayer);if(pts.length)map.fitBounds(ln.getBounds().pad(.1));
    for(const[c,n,la,lo]of (SET[t.setor]||SET.livre).pos){const v=((t.pos||{})[c]||{}).status||"pendente";L.circleMarker([la,lo],{radius:8,color:"#111",weight:2,fillColor:{realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[v]||"#888",fillOpacity:1}).bindTooltip(`${c} – ${esc(n)} • ${v}`).addTo(histLayer)}
    for(const[c,x]of Object.entries(t.extras||{}))L.circleMarker([x.lat,x.lon],{radius:7,color:"#111",weight:2,fillColor:"#f97316",fillOpacity:1}).bindTooltip(`${c} – ${esc(x.nome)}`).addTo(histLayer)};
  }catch(e){$("#hList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
