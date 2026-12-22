@@ -471,7 +471,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-22g";
+const VERSAO_APP="2026-12-22h";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -889,11 +889,14 @@ async function checaDiario(){
  for(const g of EQ){if(!meuPapel(g).includes("Motorista"))continue;
   const fim=g.encerrada||g.fim,tipo=fim?"saida":"entrada";if(fim&&Date.now()-(g.fim||g.t||0)>10*3600000)continue;
   const k=dbId(g,tipo);if(dbPerg[k]||localStorage.getItem("gmi_db_"+k))continue;dbPerg[k]=1;
-  const x=await db.collection("diarioBordo").doc(k).get().catch(()=>null);if(x&&x.exists){try{localStorage.setItem("gmi_db_"+k,"1")}catch(_){}continue}
+  const x=await db.collection("diarioBordo").doc(k).get().catch(()=>null);if(x&&x.exists){try{localStorage.setItem("gmi_db_"+k,"1")}catch(_){}const d=x.data();if(d.auto&&d.uid===U.uid&&!localStorage.getItem("gmi_dbaviso_"+k)){try{localStorage.setItem("gmi_dbaviso_"+k,"1")}catch(_){}avisoInfo("Diário de bordo pendente",`Você não registrou a saída do diário de bordo da VTR ${d.vtr}. Ele foi fechado automaticamente quando ${d.fechadoPorNome} fez a entrada (${dataBR(d.data)} ${d.hora}, km ${d.km}). A Supervisão foi avisada.`)}continue}
   if($("#mDB").classList.contains("on"))continue;
   abrirDiario(g,tipo,true);return}
 }
-function abrirDiario(g,tipo,auto){
+/* antes de abrir, busca o último km registrado na viatura (diarioVtr), com limite de 1,5 s para não travar sem internet */
+function abrirDiario(g,tipo,auto){const vtr0=(g&&g.vtr)||(S&&S.viatura);if(!vtr0)return abrirDiario0(g,tipo,auto);
+ Promise.race([db.collection("diarioVtr").doc(String(vtr0)).get(),new Promise(r=>setTimeout(()=>r(null),1500))]).then(x=>{const k=x&&x.exists&&x.data().ultKm;if(k){try{if(+k>+(localStorage.getItem("gmi_db_km_"+vtr0)||0))localStorage.setItem("gmi_db_km_"+vtr0,String(k))}catch(_){}}}).catch(()=>{}).then(()=>abrirDiario0(g,tipo,auto))}
+function abrirDiario0(g,tipo,auto){
  if(!g){g=(S&&!S.fim&&S.gu)?{id:S.turnoId,vtr:S.viatura,setor:S.gu.setor,setor2:S.gu.setor2,tipo:S.gu.tipo,motorista:S.gu.motorista,placa:S.gu.placa}:eqAtivas()[0]||null}
  tipo=tipo||((g&&(g.encerrada||g.fim))?"saida":"entrada");
  const ag=new Date(),turnoUlt=localStorage.getItem("gmi_db_turno")||"";
@@ -907,7 +910,23 @@ function gravaDiario(d){
  const placa=((FROTA.find(f=>String(f[0])===String(d.vtr))||[])[1])||(g&&g.placa)||"";
  const doc={...d,placa,guarnicaoId:g?g.id:null,uid:U.uid,nome:U.nome,matricula:U.matricula||"",criadoEm:Date.now()};
  db.collection("diarioBordo").doc(id).set(doc).catch(()=>{});try{localStorage.setItem("gmi_db_"+id,"1")}catch(_){}
+ diarioVtr(doc,id,g);
  return doc}
+/* diário aberto por viatura (diarioVtr/{vtr}): se a entrada anterior ficou sem saída, não bloqueia o novo GM.
+   A entrada anterior é fechada com uma saída automática usando os dados do novo registro (km, data e hora). */
+async function diarioVtr(doc,id,g){if(!doc.vtr)return;const ref=db.collection("diarioVtr").doc(String(doc.vtr));
+ try{
+  if(doc.tipo==="entrada"&&doc.feito!==false){
+   let ab=null;try{const x=await ref.get();ab=x.exists?x.data().aberto:null}catch(_){}
+   if(ab&&ab.id&&ab.id!==id){
+    const txt=`Saída não registrada por ${ab.nome}. Fechada automaticamente com os dados da entrada de ${meuNomeGuerra()} em ${dataBR(doc.data)} ${doc.hora} (km ${doc.km}).`;
+    await db.collection("diarioBordo").doc(ab.saidaId).set({tipo:"saida",feito:true,auto:true,pendente:true,data:doc.data,hora:doc.hora,vtr:doc.vtr,placa:doc.placa||"",km:doc.km,turno:ab.turno||"",setores:[],condutor:ab.condutor||ab.nome,obs:txt,uid:ab.uid,nome:ab.nomeCompleto||ab.nome,guarnicaoId:ab.gid||null,refEntrada:ab.id,fechadoPor:U.uid,fechadoPorNome:meuNomeGuerra(),criadoEm:Date.now()}).catch(()=>{});
+    avisoInfo("Diário de bordo pendente",`O diário de bordo da VTR ${doc.vtr} ficou pendente: ${ab.nome} fez a entrada em ${dataBR(ab.data)} ${ab.hora} e não registrou a saída.\n\nEle foi fechado automaticamente com os dados do seu registro (km ${doc.km}, ${doc.hora}). A Supervisão foi avisada.`)}
+   await ref.set({vtr:String(doc.vtr),aberto:{id,saidaId:g?`${g.id}_saida_${U.uid}`:id+"_saida",uid:U.uid,nome:meuNomeGuerra(),nomeCompleto:U.nome,data:doc.data,hora:doc.hora,km:doc.km||"",turno:doc.turno||"",condutor:doc.condutor||"",gid:g?g.id:null,t:Date.now()},ultKm:+doc.km||0,ultT:Date.now()},{merge:true})}
+  else if(doc.tipo==="saida"&&doc.feito!==false)await ref.set({aberto:null,ultKm:+doc.km||0,ultT:Date.now()},{merge:true})
+ }catch(_){}}
+function avisoInfo(tit,txt){let m=$("#mInfo");if(!m){m=document.createElement("div");m.className="modal";m.id="mInfo";m.innerHTML='<div class="box"><h2 id="infoT" style="margin:0 0 8px"></h2><p id="infoX" style="white-space:pre-line;margin:0 0 14px"></p><div class="row"><button class="pri" id="infoOk" style="width:100%">Entendi</button></div></div>';document.body.appendChild(m);$("#infoOk").onclick=()=>m.classList.remove("on")}
+ $("#infoT").textContent=tit;$("#infoX").textContent=txt;m.classList.add("on")}
 $("#dbSalvar").onclick=()=>{const d=dbAtual.f.coletar(),e=dbAtual.f.erro(d);if(e){$("#dbErr").textContent=e;return}
  gravaDiario(d);try{localStorage.setItem("gmi_db_turno",d.turno);if(d.km)localStorage.setItem("gmi_db_km_"+d.vtr,d.km)}catch(_){}
  $("#mDB").classList.remove("on");const p=GMI_BORDO.problemas(d);toast(p.length?`Diário enviado. A Supervisão vai ver: ${p.join("; ")}.`:"Diário de bordo enviado.");
