@@ -82,6 +82,7 @@ window.GMI_BORDO = (function () {
 .dbw .nota{margin-top:8px;width:100%;box-sizing:border-box;border:1.5px solid #f2a59e;border-radius:12px;padding:10px;font-size:15px}
 .dbw .cond{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.dbw .cond button{border:2px solid #E1E5EE;border-radius:16px;padding:14px 6px;background:#fff;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#0F1830}
 .dbw .cond button i{width:22px;height:22px;border-radius:50%;display:block}.dbw .cond button small{font-weight:600;font-size:11.5px;color:#5B6478}
+.dbw select.dbsel{font-size:20px;font-weight:800;color:#001A67;padding:16px 44px 16px 16px;border:2px solid #E1E5EE;border-radius:16px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23001A67' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}.dbw select.dbsel.ok{border-color:#001A67}
 .dbw select,.dbw textarea,.dbw input.ln{width:100%;box-sizing:border-box;border:1.5px solid #E1E5EE;border-radius:14px;padding:12px;font-size:16px;background:#fff}
 .dbw .res{border:1.5px solid #E1E5EE;border-radius:18px;overflow:hidden}.dbw .res div{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid #EEF1F7;font-size:14.5px}.dbw .res div:last-child{border:0}.dbw .res span{color:#5B6478}.dbw .res b{text-align:right}
 .dbw .selo{border-radius:16px;padding:14px;font-weight:800;display:flex;gap:10px;align-items:center;margin:0 0 12px}.dbw .selo.ok{background:#E6F6EE;color:#11683a}.dbw .selo.no{background:#FDECEA;color:#B42318}
@@ -95,6 +96,7 @@ window.GMI_BORDO = (function () {
     css(); o = o || {}; const p = o.pre || {};
     const st = { tipo: p.tipo || "entrada", data: p.data || "", hora: p.hora || "", turno: p.turno || "", vtr: p.vtr ? String(p.vtr) : "", setores: (p.setores || []).slice(), km: p.km || "", condicao: p.condicao || "", obs: p.obs || "", condutor: p.condutor || "", notas: {}, mudaQuando: false };
     for (const G of GRUPOS) st[G.k] = Object.assign({}, p[G.k] || {});
+    const placa = v => ((o.vtrs || []).find(x => String(x[0]) === v) || [])[1] || "";
     const vts = [...new Set((o.vtrs || []).map(v => String(v[0])).filter(Boolean).concat(st.vtr ? [st.vtr] : []))];
     let passo = 0;
     const passos = () => st.tipo === "saida" ? ["viatura", "turno", "final", "conferir"] : ["viatura", "turno", "seguranca", "acessorios", "iluminacao", "final", "conferir"];
@@ -107,7 +109,7 @@ window.GMI_BORDO = (function () {
       const ag = st.data && st.hora ? `${st.data === hojeL() ? "Hoje" : dataBR(st.data)}, ${st.hora}` : "Agora";
       return `<div class="dbl">O que você vai registrar?</div>
 <div class="duo"><button type="button" class="big${st.tipo === "entrada" ? " on" : ""}" data-tipo="entrada">${ic("entrada")}Entrada<small>início do serviço</small></button><button type="button" class="big${st.tipo === "saida" ? " on" : ""}" data-tipo="saida">${ic("saida")}Saída<small>fim do serviço</small></button></div>
-<div class="dbl">Viatura</div><div class="chips rolar">${vts.map(v => `<button type="button" class="chip${st.vtr === v ? " on" : ""}" data-vtr="${esc(v)}">${esc(v)}</button>`).join("") || '<span class="dica">Nenhuma viatura cadastrada.</span>'}</div>
+<div class="dbl">Viatura</div><select id="dbVtr" class="dbsel${st.vtr ? " ok" : ""}"><option value="">Toque para escolher a viatura</option>${vts.map(v => `<option value="${esc(v)}"${st.vtr === v ? " selected" : ""}>VTR ${esc(v)}${placa(v) ? " · " + esc(placa(v)) : ""}</option>`).join("")}</select>
 <div class="dbl">Quilometragem do painel</div><input class="km" id="dbKm" inputmode="numeric" placeholder="000000" value="${esc(st.km)}" autocomplete="off"><div class="dica" id="dbKmDica">${kmAnt ? `Último km registrado nesta viatura: ${kmAnt.toLocaleString("pt-BR")}` : "Digite só os números."}</div>
 <div class="dbl">Data e horário</div><div class="quando"><span>${esc(ag)}</span><button type="button" data-quando>${st.mudaQuando ? "Ok" : "Alterar"}</button></div>
 ${st.mudaQuando ? `<div class="duo" style="margin-top:8px"><input class="ln" type="date" id="dbData" value="${esc(st.data)}"><input class="ln" type="time" id="dbHora" value="${esc(st.hora)}"></div>` : ""}`;
@@ -148,6 +150,7 @@ ${mau ? `<input class="nota" data-nota="${i}" placeholder="O que houve? (obrigat
       el.oninput = () => { const e = el.querySelector("#dbPErr"); if (e) e.textContent = ""; };
       const km = el.querySelector("#dbKm"); if (km) km.oninput = () => { const e = el.querySelector("#dbPErr"); if (e) e.textContent = ""; st.km = km.value.replace(/\D/g, ""); km.value = st.km; const di = el.querySelector("#dbKmDica"); if (di && kmAnt) { const baixo = st.km && +st.km < kmAnt; di.className = "dica" + (baixo ? " alerta" : ""); di.textContent = baixo ? `Atenção: menor que o último km registrado (${kmAnt.toLocaleString("pt-BR")}).` : `Último km registrado nesta viatura: ${kmAnt.toLocaleString("pt-BR")}`; } };
       const dd = el.querySelector("#dbData"), hh = el.querySelector("#dbHora"); if (dd) dd.onchange = () => st.data = dd.value; if (hh) hh.onchange = () => st.hora = hh.value;
+      const sv = el.querySelector("#dbVtr"); if (sv) sv.onchange = () => { st.vtr = sv.value; sv.classList.toggle("ok", !!sv.value); };
       const cd = el.querySelector("#dbCondutor"); if (cd) cd.onchange = () => st.condutor = cd.value;
       const ob = el.querySelector("#dbObs"); if (ob) ob.oninput = () => st.obs = ob.value;
       el.querySelectorAll("[data-nota]").forEach(n => n.oninput = () => st.notas[n.dataset.nota] = n.value);
