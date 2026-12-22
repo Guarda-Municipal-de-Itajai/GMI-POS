@@ -7,8 +7,8 @@ window.GMI_ALMOX = (function () {
   const PODE = ["comando", "coordenacao", "diretoria", "supervisao"];
   const CATS = ["Uniforme", "Boné", "Distintivo", "Meia", "Equipamento", "Outro"];
   const ORD_TAM = ["PP", "P", "M", "G", "GG", "XG", "XGG", "EXG"];
-  /* kit liberado para cautela por GM (decisão da gestão em 22/12/2026) e quantidade padrão.
-     Os demais materiais ficam no estoque, mas não aparecem para cautelar (capa de colete só quando chegarem os coletes novos). */
+  /* kit por GM (decisão da gestão em 22/12/2026): ao selecionar, já entra a quantidade padrão.
+     Os demais materiais também podem ser cautelados (entram com 1 e a Supervisão ajusta). */
   const KIT = [
     { k: "combat", rot: "Combat shirt", re: /combat/i, q: 2 },
     { k: "calca", rot: "Calça", re: /cal[çc]a/i, q: 2 },
@@ -16,7 +16,7 @@ window.GMI_ALMOX = (function () {
     { k: "dist", rot: "Distintivo de graduação (gola)", re: /^distintivo/i, q: 2 },
     { k: "band", rot: "Bandeira de gola", re: /bandeira/i, q: 2 },
     { k: "meia", rot: "Meia", re: /meia/i, q: 2 },
-    { k: "cinto", rot: "Cinto", re: /cinto/i, q: 1 }
+    { k: "cinto", rot: "Cinto (preto Grayman)", re: /cinto preto grayman/i, q: 1 }
   ];
   const kitDe = item => KIT.find(x => x.re.test(item || "")) || null;
   let db = null, ME = null, IT = [], CAU = [], GMS = [], NGM = [], iniciado = false, sel = {}, PREV = null;
@@ -41,7 +41,7 @@ window.GMI_ALMOX = (function () {
   function html() {
     return `<h2>Almoxarifado</h2><div class="vsub" id="alSub"><button data-al="cau" class="on">Cautelar <b id="alNC"></b></button><button data-al="est">Estoque</button><button data-al="his">Cautelas por GM</button><button data-al="imp">Entrada / importar</button></div>
 <div id="al-cau">
-  <p class="mut" style="margin-top:4px">A Supervisão cautela no nome do GM e ele confirma o recebimento no aplicativo. O estoque baixa na hora da cautela. Liberado agora só o kit: combat shirt (2), calça (2), cobertura (2), distintivo de graduação de gola (2), bandeira de gola (2), meia (2) e cinto (1).</p>
+  <p class="mut" style="margin-top:4px">A Supervisão cautela no nome do GM e ele confirma o recebimento no aplicativo. O estoque baixa na hora da cautela. Itens do kit já entram com a quantidade padrão: combat shirt (2), calça (2), cobertura (2), distintivo de graduação de gola (2), bandeira de gola (2), meia (2) e cinto (1). Os demais entram com 1.</p>
   <div class="card"><div class="g2"><div><label for="alGm">GM que recebe</label><select id="alGm"></select></div><div><label for="alBusca">Procurar material</label><input id="alBusca" placeholder="Ex.: camisa, boné, M, 42…" autocomplete="off"></div></div>
     <div id="alKit" style="margin-top:8px"></div>
     <div id="alEscolha" style="max-height:340px;overflow:auto;margin-top:8px"></div>
@@ -86,12 +86,12 @@ window.GMI_ALMOX = (function () {
   function grupos(L) { const g = {}; for (const i of L) { const k = i.cat + "|" + i.item; (g[k] = g[k] || { cat: i.cat, item: i.item, obs: i.obs, tams: [] }).tams.push(i); } return Object.values(g); }
   function renderEscolha() {
     const q = (String($("#alBusca").value || "")).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    const L = IT.filter(i => kitDe(i.item) && (!q || (i.item + " " + i.cat + " " + i.tam).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q)));
-    $("#alEscolha").innerHTML = IT.length ? grupos(L).map(G => `<div style="margin:8px 0 3px"><b>${esc(G.item)}</b> <span class="mut" style="font-size:12px">${esc(G.cat)}${G.obs ? " · " + esc(G.obs) : ""}</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">${G.tams.map(i => { const d = i.qtd || 0, s = sel[i.id] || 0; return `<button class="sm${s ? " pri" : ""}" data-als="${esc(i.id)}" ${d - s <= 0 && !s ? "disabled" : ""} title="${d} em estoque">${esc(i.tam === "Único" ? "Unidade" : i.tam)} <span style="opacity:.75">(${d - s})</span>${s ? ` · ${s} sel.` : ""}</button>`; }).join("")}</div>`).join("") || '<p class="mut">Nada encontrado.</p>'
+    const L = IT.filter(i => (!q || (i.item + " " + i.cat + " " + i.tam).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q)));
+    $("#alEscolha").innerHTML = IT.length ? grupos(L).sort((a, b) => (kitDe(b.item) ? 1 : 0) - (kitDe(a.item) ? 1 : 0)).map(G => `<div style="margin:8px 0 3px"><b>${esc(G.item)}</b>${kitDe(G.item) ? ` <span style="background:#1FA463;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800">KIT · ${kitDe(G.item).q}</span>` : ""} <span class="mut" style="font-size:12px">${esc(G.cat)}${G.obs ? " · " + esc(G.obs) : ""}</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">${G.tams.map(i => { const d = i.qtd || 0, s = sel[i.id] || 0; return `<button class="sm${s ? " pri" : ""}" data-als="${esc(i.id)}" ${d - s <= 0 && !s ? "disabled" : ""} title="${d} em estoque">${esc(i.tam === "Único" ? "Unidade" : i.tam)} <span style="opacity:.75">(${d - s})</span>${s ? ` · ${s} sel.` : ""}</button>`; }).join("")}</div>`).join("") || '<p class="mut">Nada encontrado.</p>'
       : '<p class="mut">Estoque vazio. Dê entrada em "Entrada / importar".</p>';
     renderKit();
     const S = Object.entries(sel).filter(([, q]) => q > 0).map(([id, q]) => ({ ...IT.find(i => i.id === id), q })).filter(x => x.id);
-    $("#alSel").innerHTML = S.length ? `<b>Itens da cautela:</b><table style="margin-top:4px"><tbody>${S.map(x => `<tr><td>${esc(x.item)}${x.tam !== "Único" ? ` <b>${esc(x.tam)}</b>` : ""}</td><td style="white-space:nowrap"><button class="sm" data-alm="${esc(x.id)}" aria-label="menos">−</button> <b style="display:inline-block;min-width:26px;text-align:center">${x.q}</b> <button class="sm" data-alp="${esc(x.id)}" ${x.q >= (x.qtd || 0) ? "disabled" : ""} aria-label="mais">+</button></td><td><button class="sm" data-alx="${esc(x.id)}" title="Tirar">✕</button></td></tr>`).join("")}</tbody></table>` : '<span class="mut">Toque no tamanho: já entra a quantidade padrão do kit. Ajuste com − e +.</span>';
+    $("#alSel").innerHTML = S.length ? `<b>Itens da cautela:</b><table style="margin-top:4px"><tbody>${S.map(x => `<tr><td>${esc(x.item)}${x.tam !== "Único" ? ` <b>${esc(x.tam)}</b>` : ""}</td><td style="white-space:nowrap"><button class="sm" data-alm="${esc(x.id)}" aria-label="menos">−</button> <b style="display:inline-block;min-width:26px;text-align:center">${x.q}</b> <button class="sm" data-alp="${esc(x.id)}" ${x.q >= (x.qtd || 0) ? "disabled" : ""} aria-label="mais">+</button></td><td><button class="sm" data-alx="${esc(x.id)}" title="Tirar">✕</button></td></tr>`).join("")}</tbody></table>` : '<span class="mut">Toque no tamanho: itens do kit já entram com a quantidade padrão; os demais com 1. Ajuste com − e +.</span>';
   }
   function renderKit() {
     const el = $("#alKit"); if (!el) return; const uid = $("#alGm").value;
