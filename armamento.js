@@ -2,8 +2,8 @@
    ATENÇÃO: este arquivo é público. A relação de armamentos, espargidores e numerações NÃO fica aqui:
    é importada pela própria aba (arquivo .json guardado fora do repositório) ou cadastrada nela, e fica só no Firestore.
    Cautela de turno: só carabinas, espingardas calibre 12 e espargidores (as pistolas não são cauteladas no turno).
-   Fluxo: a Supervisão registra a cautela (armas, munição e espargidor com peso inicial) → o comandante confirma no app →
-   a guarnição informa uso na via → a Supervisão descautela conferindo item por item (OK ou com alteração) → relatório de uso.
+   A cautela é feita no NOME DO GM (não da viatura): a Supervisão registra (armas, munição e espargidor com peso inicial) →
+   o próprio GM confirma no app dele → o GM informa uso na via → a Supervisão descautela conferindo item por item (OK ou com alteração) → relatório de uso.
    Coleções: armamentos, cautelasArm, armUsos, armLimpezas, armConfig/geral. */
 window.GMI_ARM = (function () {
   const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -15,11 +15,14 @@ window.GMI_ARM = (function () {
   /* munição entregue com cada arma: [chave, rótulo, padrão] */
   const MUN = {
     "Carabina": [["carreg", "Carregadores", 2], ["m9", "Munição 9mm", 60]],
-    "Calibre 12": [["balote", "Munição balote", 10], ["borracha", "Munição de borracha (ex.: Condor AM-403/P)", 10]]
+    "Calibre 12": [["balote", "Munição balote", 10], ["borracha", "Munição de elastômero (Condor AM-403/P)", 10]]
   };
-  const ROT = { carreg: "carregadores", m9: "munições 9mm", balote: "munições balote", borracha: "munições de borracha" };
+  const ROT = { carreg: "carregadores", m9: "munições 9mm", balote: "munições balote", borracha: "munições de elastômero" };
+  /* total de carregadores e munições: carregadores, 9mm, balote, elastômero */
+  const ORDK = ["carreg", "m9", "balote", "borracha"];
+  function totMun(armas) { const t = {}; for (const a of armas || []) for (const [k, v] of Object.entries(a.mun || {})) if (v !== "" && v != null) t[k] = (t[k] || 0) + (+v); return ORDK.filter(k => t[k]).map(k => `${t[k]} ${ROT[k]}`).join(", "); }
   const TOL = 2;   // diferença de peso (g) do espargidor tolerada pela balança
-  let db = null, ME = null, ARM = [], CAU = [], USOS = [], LIMP = [], GUD = [], CFG = { dias: 30 }, subs = [], sel = new Set(), det = {}, iniciado = false, REL = [];
+  let db = null, ME = null, ARM = [], CAU = [], USOS = [], LIMP = [], GUD = [], GMS = [], FROTA = [], CFG = { dias: 30 }, subs = [], sel = new Set(), det = {}, iniciado = false, REL = [];
   const dl = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const hoje = () => dl(new Date()), ontem = () => dl(new Date(Date.now() - 864e5));
   const dataBR = d => d ? String(d).split("-").reverse().join("/") : "";
@@ -48,14 +51,20 @@ window.GMI_ARM = (function () {
     return { k: "ok", txt: `Em dia (última ${dataBR(a.ultLimpeza)}, próxima em ${falta} dias)`, bloq: false, cor: "#a9ecc6" };
   }
   const SIT = { reserva: "Na reserva", cautelado: "Cautelado", manutencao: "Em manutenção", baixado: "Baixado" };
-  const ST_CAU = { aguardando: "Aguardando confirmação do comandante", aberta: "Confirmada pelo comandante", devolvida: "Descautelada" };
+  const ST_CAU = { aguardando: "Aguardando confirmação do GM", aberta: "Recebimento confirmado pelo GM", devolvida: "Descautelada" };
+  const chave = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\s*gm\.?\s+/, "").replace(/\s+/g, " ").trim();
+  let NGM = [];   // lista oficial de nomes de guerra (config/nomesGM: {g:"GM X", n:"Nome completo"})
+  const guerraDe = n => { const k = chave(n), p = NGM.find(x => chave(x.n) === k); if (p) return p.g; try { return window.GMI_GD && GMI_GD.guerra ? GMI_GD.guerra(n) : "GM " + n; } catch (_) { return "GM " + n; } };
+  /* guarnição de hoje em que o GM está (só referência da viatura) */
+  function guDoGm(g) { const ks = [chave(g.guerra), chave(g.nome)]; return GUD.find(x => [x.comandante, x.motorista, ...(x.patrulheiros || [])].some(n => n && ks.includes(chave(n)))); }
 
   function html() {
     return `<div class="vsub" id="arSub"><button data-as="cau" class="on">Cautelas <b id="arNC"></b></button><button data-as="rel">Relatório de uso</button><button data-as="arm">Armamentos e espargidores</button><button data-as="lim">Limpeza <b id="arNL"></b></button><button data-as="imp">Importar / configurar</button></div>
 <div id="as-cau">
-  <p class="mut" style="margin-top:4px">No turno são cauteladas só as carabinas, as espingardas calibre 12 e os espargidores (as pistolas não). A Supervisão registra o que a guarnição recebeu, com munição e peso inicial do espargidor; o comandante confirma no aplicativo; na descautela, a Supervisão confere item por item.</p>
+  <p class="mut" style="margin-top:4px">A cautela é feita no nome do GM. No turno são cauteladas só as carabinas, as espingardas calibre 12 e os espargidores (as pistolas não). A Supervisão registra o que o GM recebeu: viatura, armas com carregadores e munição, espargidor com peso inicial, talonário de multa e baterias de rádio; o GM confirma no aplicativo dele; na descautela, a Supervisão confere item por item.</p>
   <div class="card"><h3 style="margin-top:0">Nova cautela</h3>
-    <div class="g2"><div><label for="arGu">Guarnição do dia</label><select id="arGu"></select></div><div><label for="arBusca">Procurar (número)</label><input id="arBusca" placeholder="Número da arma ou do espargidor" autocomplete="off"></div></div>
+    <div id="arGmHoje" style="margin:0 0 6px"></div><div class="g2"><div><label for="arGm">GM que recebe a cautela</label><select id="arGm"></select></div><div><label for="arVtr">Viatura cautelada</label><select id="arVtr"></select></div></div>
+    <div class="g3"><div><label for="arTal">Talonário de multa (nº)</label><input id="arTal" placeholder="Se for cautelado"></div><div><label for="arBat">Baterias de rádio (quantidade)</label><input id="arBat" inputmode="numeric" placeholder="0"></div><div><label for="arBusca">Procurar arma ou espargidor (nº)</label><input id="arBusca" placeholder="Número" autocomplete="off"></div></div>
     <div id="arEscolha" style="max-height:300px;overflow:auto;margin-top:8px"></div>
     <div id="arSel" style="margin:10px 0"></div><div class="err" id="arErr"></div>
     <div class="acts"><button class="pri" id="arCautelar">Registrar cautela</button></div></div>
@@ -105,17 +114,24 @@ window.GMI_ARM = (function () {
     subs.push(db.collection("armUsos").orderBy("t", "desc").limit(500).onSnapshot(q => { USOS = q.docs.map(d => ({ id: d.id, ...d.data() })); sincUsos(); render(); }, () => { }));
     subs.push(db.collection("armLimpezas").orderBy("t", "desc").limit(200).onSnapshot(q => { LIMP = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => { }));
     subs.push(db.collection("armConfig").doc("geral").onSnapshot(x => { CFG = Object.assign({ dias: 30 }, x.exists ? x.data() : {}); $("#arDias").value = CFG.dias; $("#arDiasT").textContent = CFG.dias; render(); }, () => { }));
-    subs.push(db.collection("guarnicoes").where("data", "in", [ontem(), hoje()]).onSnapshot(q => { GUD = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(g => !g.encerrada && !g.fim); guSelect(); }, () => { }));
+    subs.push(db.collection("guarnicoes").where("data", "in", [ontem(), hoje()]).onSnapshot(q => { GUD = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(g => !g.encerrada && !g.fim); gmSelect(); }, () => { }));
+    db.collection("config").doc("frota").get().then(x => { FROTA = x.exists && Array.isArray(x.data().lista) ? x.data().lista : []; gmSelect(); }).catch(() => { });
+    db.collection("config").doc("nomesGM").get().catch(() => null).then(x => { NGM = x && x.exists ? (x.data().lista || []) : []; return db.collection("users").get(); }).then(s => { GMS = s.docs.map(x => ({ uid: x.id, ...x.data() })).filter(u => u.nome && !["pendente", "inativo"].includes(u.role)).map(u => ({ uid: u.uid, nome: u.nome, matricula: u.matricula || "", guerra: guerraDe(u.nome) })).sort((a, b) => a.guerra.localeCompare(b.guerra, "pt")); gmSelect(); }).catch(() => { });
   }
   function guerraME() { try { return window.GMI_GD && GMI_GD.guerra ? GMI_GD.guerra(ME.nome) : ME.nome; } catch (_) { return ME.nome; } }
   function erro(e) { const el = $("#arAbertas"); if (el) el.innerHTML = `<p class="mut">Sem acesso à reserva de armamento (${esc(e.code || e.message)}). Publique as regras do Firestore.</p>`; }
   function sincUsos() { for (const a of ARM) { const u = ultUso(a); if (u && u > (a.ultUso || 0)) db.collection("armamentos").doc(a.id).set({ ultUso: u }, { merge: true }).catch(() => { }); } }
-  function guSelect() {
-    const el = $("#arGu"); if (!el) return; const v = el.value;
-    el.innerHTML = '<option value="">Escolha a guarnição…</option>' + GUD.sort((a, b) => String(a.vtr).localeCompare(String(b.vtr), "pt", { numeric: true })).map(g => `<option value="${esc(g.id)}">VTR ${esc(g.vtr || "—")} · ${esc(g.tipo || "")}${g.setor ? " · " + esc(g.setor) : ""} · Cmt ${esc(g.comandante || "—")}${g.cautelaArm ? " (já tem cautela)" : ""}</option>`).join("");
+  function gmSelect() {
+    const el = $("#arGm"); if (!el) return; const v = el.value, abertos = new Set(abertas().map(c => c.gmUid).filter(Boolean));
+    el.innerHTML = '<option value="">Escolha o GM…</option>' + GMS.map(g => { const gu = guDoGm(g); return `<option value="${esc(g.uid)}">${esc(g.guerra)} – ${esc(g.nome)}${gu ? ` (VTR ${esc(gu.vtr)})` : ""}${abertos.has(g.uid) ? " – já tem cautela" : ""}</option>`; }).join("");
     el.value = v;
+    const vs = $("#arVtr"), vv = vs.value, usadas = new Set(abertas().map(c => String(c.vtr || "")).filter(Boolean)), gsel = GMS.find(x => x.uid === v), gu = gsel && guDoGm(gsel);
+    vs.innerHTML = '<option value="">Sem viatura</option>' + FROTA.map(f => `<option value="${esc(f.prefixo)}"${usadas.has(String(f.prefixo)) ? " disabled" : ""}>VTR ${esc(f.prefixo)}${f.placa ? " – " + esc(f.placa) : ""}${usadas.has(String(f.prefixo)) ? " (já cautelada)" : ""}</option>`).join("");
+    vs.value = vv || (gu && !usadas.has(String(gu.vtr)) ? String(gu.vtr) : ""); if (vs.selectedIndex < 0) vs.value = "";
+    const hoje_ = GMS.filter(g => guDoGm(g));
+    $("#arGmHoje").innerHTML = hoje_.length ? `<div class="mut" style="font-size:12px;margin-bottom:3px">GMs nas guarnições de hoje:</div><div style="display:flex;flex-wrap:wrap;gap:5px">${hoje_.map(g => `<button class="sm${v === g.uid ? " pri" : ""}" data-argm="${esc(g.uid)}" ${abertos.has(g.uid) ? 'disabled style="opacity:.45" title="já tem cautela"' : ""}>${esc(g.guerra)} · VTR ${esc(guDoGm(g).vtr)}</button>`).join("")}</div>` : "";
   }
-  function render() { if (!$("#arSub")) return; renderEscolha(); renderAbertas(); renderArm(); renderLim(); const nU = ARM.filter(a => limpeza(a).bloq).length, nV = ARM.filter(a => ["venc", "uso"].includes(limpeza(a).k)).length, nA = abertas().length; $("#arNC").textContent = nA ? `(${nA})` : ""; $("#arNL").textContent = nV ? `(${nV})` : ""; const b = $("#nArm"); if (b) b.textContent = nU || ""; }
+  function render() { if (!$("#arSub")) return; gmSelect(); renderEscolha(); renderAbertas(); renderArm(); renderLim(); const nU = ARM.filter(a => limpeza(a).bloq).length, nV = ARM.filter(a => ["venc", "uso"].includes(limpeza(a).k)).length, nA = abertas().length; $("#arNC").textContent = nA ? `(${nA})` : ""; $("#arNL").textContent = nV ? `(${nV})` : ""; const b = $("#nArm"); if (b) b.textContent = nU || ""; }
 
   /* ---------- nova cautela ---------- */
   function renderEscolha() {
@@ -132,18 +148,19 @@ window.GMI_ARM = (function () {
       const campos = ehEsp(a) ? `<label style="display:inline-flex;gap:6px;align-items:center">Peso inicial (g) <input data-arp="${esc(a.id)}" value="${esc(d.pesoIni)}" inputmode="decimal" style="width:90px"></label>`
         : (MUN[a.tipo] || []).map(([k, r]) => `<label style="display:inline-flex;gap:6px;align-items:center;margin-right:10px">${esc(r)} <input data-arm="${esc(a.id)}" data-k="${k}" value="${esc(d.mun[k])}" inputmode="numeric" style="width:64px"></label>`).join("");
       return `<tr><td style="white-space:nowrap">${esc(a.tipo)} <b>${esc(a.numero)}</b>${limpeza(a).k === "venc" ? ' <span style="color:#ffb3b5">⚠ limpeza vencida</span>' : ""}</td><td>${campos}</td><td><button class="sm" data-arx="${esc(a.id)}" title="Tirar da cautela">✕</button></td></tr>`;
-    }).join("")}</tbody></table>` : '<span class="mut">Toque nos números para incluir carabinas, espingardas e espargidores na cautela.</span>';
+    }).join("")}</tbody></table>${totMun(S.map(a => ({ mun: (det[a.id] || {}).mun }))) ? `<div style="margin-top:6px"><b>Total da cautela:</b> ${esc(totMun(S.map(a => ({ mun: (det[a.id] || {}).mun }))))}</div>` : ""}` : '<span class="mut">Toque nos números para incluir carabinas, espingardas e espargidores na cautela.</span>';
   }
 
   /* ---------- cautelas em andamento e descauteladas ---------- */
+  function extrasTxt(c) { return [c.vtr ? `Viatura ${esc(c.vtr)}${c.placa ? " (" + esc(c.placa) + ")" : ""}` : "", c.talonario ? `Talonário nº ${esc(c.talonario)}` : "", c.baterias ? `${c.baterias} bateria(s) de rádio` : ""].filter(Boolean); }
   function itemTxt(a) { return `${esc(a.tipo)} <b>${esc(a.numero)}</b>${a.pesoIni !== undefined && a.pesoIni !== "" ? ` – ${esc(a.pesoIni)} g` : ""}${munTxt(a.mun) ? ` <span class="mut">(${esc(munTxt(a.mun))})</span>` : ""}`; }
   function renderAbertas() {
     const usosDe = c => USOS.filter(u => u.cautelaId === c.id);
-    const lin = (c, dev) => { const us = usosDe(c), alt = (c.devolucao || {}).alteracoes || []; return `<tr><td><b>VTR ${esc(c.vtr || "—")}</b><div class="mut" style="font-size:12px">${esc(c.tipoGu || "")} · Cmt ${esc(c.cmt || "—")}</div><div style="font-size:12px;font-weight:700;color:${c.status === "aguardando" ? "#ffd58a" : c.status === "aberta" ? "#a9ecc6" : "inherit"}">${ST_CAU[c.status] || ""}${c.confirmadoEm ? ` · recebida por ${esc(c.confirmadoPor || "")} às ${hm(c.confirmadoEm)}` : (c.status === "devolvida" ? " · sem confirmação do comandante" : "")}</div></td>
-      <td>${(c.armas || []).map(a => { const u = us.filter(x => x.armaId === a.id); return `<div>${itemTxt(a)}${u.length ? ` <b style="color:#ffb3b5">• USO ${u.map(x => hm(x.t)).join(", ")}</b>` : ""}</div>`; }).join("")}${us.filter(u => u.obs).map(u => `<div class="mut" style="font-size:12px">${esc(u.nome)}: ${esc(u.obs)}</div>`).join("")}${dev ? (alt.length ? `<div style="color:#ffb3b5;font-weight:700;margin-top:3px">Com alteração: ${alt.map(esc).join("; ")}</div>` : '<div style="color:#a9ecc6;font-weight:700;margin-top:3px">Devolvido sem alteração</div>') : ""}</td>
+    const lin = (c, dev) => { const us = usosDe(c), alt = (c.devolucao || {}).alteracoes || []; return `<tr><td><b>${esc(c.gm || "—")}</b><div class="mut" style="font-size:12px">${esc(c.gmNome || "")}${c.gmMat ? " · " + esc(c.gmMat) : ""}${c.gmUid ? "" : " · sem conta no app"}</div><div style="font-size:12px;font-weight:700;color:${c.status === "aguardando" ? "#ffd58a" : c.status === "aberta" ? "#a9ecc6" : "inherit"}">${ST_CAU[c.status] || ""}${c.confirmadoEm ? ` às ${hm(c.confirmadoEm)}` : (c.status === "devolvida" ? " · sem confirmação do GM" : "")}</div></td>
+      <td>${extrasTxt(c).map(x => `<div>${x}</div>`).join("")}${(c.armas || []).map(a => { const u = us.filter(x => x.armaId === a.id); return `<div>${itemTxt(a)}${u.length ? ` <b style="color:#ffb3b5">• USO ${u.map(x => hm(x.t)).join(", ")}</b>` : ""}</div>`; }).join("")}${totMun(c.armas) ? `<div style="font-size:12px;margin-top:2px"><b>Total:</b> ${esc(totMun(c.armas))}</div>` : ""}${us.filter(u => u.obs).map(u => `<div class="mut" style="font-size:12px">${esc(u.nome)}: ${esc(u.obs)}</div>`).join("")}${dev ? (alt.length ? `<div style="color:#ffb3b5;font-weight:700;margin-top:3px">Com alteração: ${alt.map(esc).join("; ")}</div>` : '<div style="color:#a9ecc6;font-weight:700;margin-top:3px">Devolvido sem alteração</div>') : ""}</td>
       <td>${dh(c.cauteladoEm)}<div class="mut" style="font-size:12px">${esc(c.cauteladoPor || "")}</div></td>
       <td>${dev ? `${dh(c.devolvidoEm)}<div class="mut" style="font-size:12px">${esc(c.devolvidoPor || "")}</div><button class="sm" data-arimp="${esc(c.id)}">Imprimir</button>` : `<button class="sm ok" data-ardev="${esc(c.id)}">Descautelar</button> <button class="sm" data-arimp="${esc(c.id)}">Imprimir</button>${c.status === "aguardando" ? ` <button class="sm" data-arcan="${esc(c.id)}">Cancelar</button>` : ""}`}</td></tr>`; };
-    const cab = dev => `<table><thead><tr><th>Guarnição</th><th>Itens cautelados</th><th>Cautela</th><th>${dev ? "Descautela" : ""}</th></tr></thead><tbody>`;
+    const cab = dev => `<table><thead><tr><th>GM</th><th>Itens cautelados</th><th>Cautela</th><th>${dev ? "Descautela" : ""}</th></tr></thead><tbody>`;
     const A = abertas().sort((a, b) => b.cauteladoEm - a.cauteladoEm), D = CAU.filter(c => c.status === "devolvida").sort((a, b) => b.devolvidoEm - a.devolvidoEm);
     $("#arAbertas").innerHTML = A.length ? cab(false) + A.map(c => lin(c, false)).join("") + "</tbody></table>" : '<p class="mut">Nenhuma cautela em andamento.</p>';
     $("#arDev").innerHTML = D.length ? cab(true) + D.map(c => lin(c, true)).join("") + "</tbody></table>" : '<p class="mut">Nenhuma.</p>';
@@ -152,7 +169,7 @@ window.GMI_ARM = (function () {
   function renderArm() {
     const L = filtArm(), cont = {}; ARM.forEach(a => { cont[a.tipo] = cont[a.tipo] || { t: 0, r: 0 }; cont[a.tipo].t++; if (a.situacao === "reserva") cont[a.tipo].r++; });
     $("#arResumo").innerHTML = Object.entries(cont).sort((a, b) => ordTipo(a[0]) - ordTipo(b[0])).map(([t, c]) => `${esc(t)}: <b>${c.t}</b> (${c.r} na reserva)`).join(" • ") + (ARM.length ? ` • Total: <b>${ARM.length}</b>` : "");
-    $("#arList").innerHTML = L.length ? `<table><thead><tr><th>Tipo</th><th>Numeração</th><th>Situação</th><th>Limpeza / peso</th><th></th></tr></thead><tbody>${L.map(a => { const l = limpeza(a), c = abertas().find(x => (x.armas || []).some(y => y.id === a.id)); return `<tr><td>${esc(a.tipo)}</td><td><b>${esc(a.numero)}</b></td><td>${c ? `Cautelado – VTR ${esc(c.vtr)}` : esc(SIT[a.situacao] || a.situacao)}${a.obs ? `<div class="mut" style="font-size:12px">${esc(a.obs)}</div>` : ""}</td><td style="color:${l.cor}">${esc(l.txt)}${ehEsp(a) ? ` <button class="sm" data-arpeso="${esc(a.id)}" ${c ? "disabled" : ""}>Pesar</button>` : ""}</td><td><select class="sm" data-arsit="${esc(a.id)}" ${c ? "disabled" : ""} style="width:auto">${Object.entries(SIT).filter(([k]) => k !== "cautelado" || c).map(([k, v]) => `<option value="${k}"${a.situacao === k ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`; }).join("")}</tbody></table>` : '<p class="mut">Nada no filtro.</p>';
+    $("#arList").innerHTML = L.length ? `<table><thead><tr><th>Tipo</th><th>Numeração</th><th>Situação</th><th>Limpeza / peso</th><th></th></tr></thead><tbody>${L.map(a => { const l = limpeza(a), c = abertas().find(x => (x.armas || []).some(y => y.id === a.id)); return `<tr><td>${esc(a.tipo)}</td><td><b>${esc(a.numero)}</b></td><td>${c ? `Cautelado – ${esc(c.gm)}` : esc(SIT[a.situacao] || a.situacao)}${a.obs ? `<div class="mut" style="font-size:12px">${esc(a.obs)}</div>` : ""}</td><td style="color:${l.cor}">${esc(l.txt)}${ehEsp(a) ? ` <button class="sm" data-arpeso="${esc(a.id)}" ${c ? "disabled" : ""}>Pesar</button>` : ""}</td><td><select class="sm" data-arsit="${esc(a.id)}" ${c ? "disabled" : ""} style="width:auto">${Object.entries(SIT).filter(([k]) => k !== "cautelado" || c).map(([k, v]) => `<option value="${k}"${a.situacao === k ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`; }).join("")}</tbody></table>` : '<p class="mut">Nada no filtro.</p>';
   }
   function renderLim() {
     const f = $("#arLF").value, L = ARM.filter(a => LIMPA.includes(a.tipo) && a.situacao !== "baixado" && (!f || ["uso", "venc", "sem"].includes(limpeza(a).k))).sort((a, b) => { const o = { uso: 0, venc: 1, sem: 2, perto: 3, ok: 4 }; return o[limpeza(a).k] - o[limpeza(b).k] || ordArm(a, b); });
@@ -165,14 +182,14 @@ window.GMI_ARM = (function () {
   let devC = null;
   function abrirDev(c) {
     devC = c; const us = USOS.filter(u => u.cautelaId === c.id);
-    $("#arDTit").textContent = `Descautela – VTR ${c.vtr} (${c.cmt || ""})`;
-    $("#arDItens").innerHTML = (c.status === "aguardando" ? '<p style="color:#ffd58a;font-weight:700">Atenção: o comandante ainda não confirmou o recebimento desta cautela.</p>' : "") + `<table><thead><tr><th>Item</th><th>Entregue</th><th>Devolvido</th><th>Conferência</th></tr></thead><tbody>${(c.armas || []).map(a => {
+    $("#arDTit").textContent = `Descautela – ${c.gm || ""}${c.vtr ? " (VTR " + c.vtr + ")" : ""}`;
+    $("#arDItens").innerHTML = (c.status === "aguardando" ? '<p style="color:#ffd58a;font-weight:700">Atenção: o GM ainda não confirmou o recebimento desta cautela.</p>' : "") + `<table><thead><tr><th>Item</th><th>Entregue</th><th>Devolvido</th><th>Conferência</th></tr></thead><tbody>${(c.armas || []).map(a => {
       const u = us.filter(x => x.armaId === a.id);
       const ent = ehEsp(a) ? `${esc(a.pesoIni)} g` : (munTxt(a.mun) || "—");
       const dev = ehEsp(a) ? `<label>Peso final (g) <input data-dp="${esc(a.id)}" inputmode="decimal" style="width:90px"></label>`
         : Object.entries(a.mun || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<label style="display:block">${esc(ROT[k] || k)} <input data-dm="${esc(a.id)}" data-k="${k}" value="${esc(v)}" inputmode="numeric" style="width:64px"></label>`).join("") || '<span class="mut">sem munição registrada</span>';
       return `<tr><td>${esc(a.tipo)} <b>${esc(a.numero)}</b>${u.length ? `<div style="color:#ffb3b5;font-weight:700;font-size:12px">uso informado ${u.map(x => hm(x.t)).join(", ")}</div>` : ""}</td><td>${ent}</td><td>${dev}</td><td><select data-dok="${esc(a.id)}" style="width:auto"><option value="ok">Devolvido – OK</option><option value="alt">Com alteração</option><option value="falta">Não devolvido</option></select><input data-dobs="${esc(a.id)}" placeholder="Observação do item" style="margin-top:4px"></td></tr>`;
-    }).join("")}</tbody></table>`;
+    }).join("")}${c.vtr ? `<tr><td>Viatura <b>${esc(c.vtr)}</b></td><td>${esc(c.placa || "")}</td><td></td><td><select data-dx="vtr" style="width:auto"><option value="ok">Devolvida – OK</option><option value="alt">Com alteração</option></select><input data-dxo="vtr" placeholder="Observação (avaria, km, limpeza…)" style="margin-top:4px"></td></tr>` : ""}${c.talonario ? `<tr><td>Talonário <b>${esc(c.talonario)}</b></td><td></td><td></td><td><select data-dx="tal" style="width:auto"><option value="ok">Devolvido – OK</option><option value="alt">Com alteração</option><option value="falta">Não devolvido</option></select><input data-dxo="tal" placeholder="Observação (autos lavrados etc.)" style="margin-top:4px"></td></tr>` : ""}${c.baterias ? `<tr><td>Baterias de rádio</td><td>${c.baterias}</td><td><label>Devolvidas <input data-dbat inputmode="numeric" value="${c.baterias}" style="width:64px"></label></td><td><input data-dxo="bat" placeholder="Observação"></td></tr>` : ""}</tbody></table>`;
     $("#arDObs").value = ""; $("#arDErr").textContent = ""; $("#arMDev").classList.add("on");
   }
   async function confirmarDev() {
@@ -191,19 +208,22 @@ window.GMI_ARM = (function () {
       it.alterado = ok !== "ok" || dif.length > 0; it.usado = usadas.has(a.id) || Object.values(it.munFalta || {}).some(x => x > 0);
       itens.push(it); alteracoes.push(...dif);
     }
+    const extras = {}, ob = k => ((document.querySelector(`[data-dxo="${k}"]`) || {}).value || "").trim(), sv = k => (document.querySelector(`[data-dx="${k}"]`) || {}).value || "ok";
+    if (c.vtr) { extras.vtr = { conf: sv("vtr"), obs: ob("vtr") }; if (extras.vtr.conf !== "ok") alteracoes.push(`viatura ${c.vtr}: alteração${extras.vtr.obs ? " – " + extras.vtr.obs : ""}`); }
+    if (c.talonario) { extras.tal = { conf: sv("tal"), obs: ob("tal") }; if (extras.tal.conf === "falta") alteracoes.push(`talonário ${c.talonario}: NÃO DEVOLVIDO`); else if (extras.tal.conf !== "ok") alteracoes.push(`talonário ${c.talonario}: alteração${extras.tal.obs ? " – " + extras.tal.obs : ""}`); }
+    if (c.baterias) { const el = document.querySelector("[data-dbat]"), dv = el && el.value !== "" ? +el.value : 0; extras.bat = { dev: dv, obs: ob("bat") }; if (dv !== +c.baterias) alteracoes.push(`baterias de rádio: ${dv < c.baterias ? "faltando " + (c.baterias - dv) : "sobrando " + (dv - c.baterias)}`); }
     if (alteracoes.length && !confirm(`Descautela COM ALTERAÇÃO:\n\n${alteracoes.join("\n")}\n\nConfirmar?`)) return;
     $("#arDErr").textContent = "Gravando…";
     try {
       const b = db.batch(), agora = Date.now();
-      b.set(db.collection("cautelasArm").doc(c.id), { status: "devolvida", devolvidoPor: guerraME(), devolvidoUid: ME.uid, devolvidoEm: agora, usos: us.map(u => ({ armaId: u.armaId, numero: u.numero, t: u.t, nome: u.nome, obs: u.obs || "" })), devolucao: { itens, alteracoes, obs: $("#arDObs").value.trim(), comAlteracao: alteracoes.length > 0 } }, { merge: true });
+      b.set(db.collection("cautelasArm").doc(c.id), { status: "devolvida", devolvidoPor: guerraME(), devolvidoUid: ME.uid, devolvidoEm: agora, usos: us.map(u => ({ armaId: u.armaId, numero: u.numero, t: u.t, nome: u.nome, obs: u.obs || "" })), devolucao: { itens, extras, alteracoes, obs: $("#arDObs").value.trim(), comAlteracao: alteracoes.length > 0 } }, { merge: true });
       for (const it of itens) {
         const up = { situacao: it.conf === "falta" ? "manutencao" : "reserva", cautelaId: null };
         if (it.usado) up.ultUso = Math.max(agora, ...us.filter(u => u.armaId === it.id).map(u => u.t));
         if (it.pesoFim !== undefined) up.peso = it.pesoFim;
-        if (it.conf === "falta") up.obs = `Não devolvido na descautela de ${dataBR(hoje())} (VTR ${c.vtr})`;
+        if (it.conf === "falta") up.obs = `Não devolvido na descautela de ${dataBR(hoje())} (${c.gm || ""})`;
         b.set(db.collection("armamentos").doc(it.id), up, { merge: true });
       }
-      if (c.guarnicaoId) b.set(db.collection("guarnicoes").doc(c.guarnicaoId), { cautelaArm: null }, { merge: true });
       await b.commit(); $("#arMDev").classList.remove("on");
     } catch (e) { $("#arDErr").textContent = "Erro: " + (e.code || e.message); }
   }
@@ -218,8 +238,8 @@ window.GMI_ARM = (function () {
   function relFilt() { return REL.filter(c => !$("#arRF").value || ((c.devolucao || {}).comAlteracao || (c.usos || []).length)); }
   function totais(L) { const t = {}, esp = { g: 0, n: 0 }; let usos = 0, nd = 0; for (const c of L) { usos += (c.usos || []).length; for (const it of (c.devolucao || {}).itens || []) { for (const [k, f] of Object.entries(it.munFalta || {})) if (f > 0) t[k] = (t[k] || 0) + f; if (it.pesoUsado > TOL) { esp.g += it.pesoUsado; esp.n++; } if (it.conf === "falta") nd++; } } return { t, esp, usos, nd }; }
   function totaisTxt(L) { const T = totais(L); return `<b>${L.length}</b> cautela(s) • com alteração: <b>${L.filter(c => (c.devolucao || {}).comAlteracao).length}</b> • usos informados: <b>${T.usos}</b>${Object.keys(T.t).length ? " • munição consumida: " + Object.entries(T.t).map(([k, v]) => `<b>${v}</b> ${ROT[k] || k}`).join(", ") : ""}${T.esp.n ? ` • espargidor: <b>${Math.round(T.esp.g * 10) / 10} g</b> em ${T.esp.n} uso(s)` : ""}${T.nd ? ` • <b style="color:#ffb3b5">${T.nd} item(ns) não devolvido(s)</b>` : ""}`; }
-  function linhaRel(c) { const d = c.devolucao || {}; return `<tr><td>${dataBR(c.data)}<div class="mut" style="font-size:12px">descautela ${dh(c.devolvidoEm)}</div></td><td><b>VTR ${esc(c.vtr)}</b><div class="mut" style="font-size:12px">Cmt ${esc(c.cmt || "")}</div></td><td>${(c.armas || []).map(itemTxt).join("<br>")}</td><td>${(c.usos || []).map(u => `${hm(u.t)} ${esc(u.numero)} – ${esc(u.obs || "")}`).join("<br>") || "Sem uso informado"}</td><td>${d.comAlteracao ? `<b style="color:#c0392b">${(d.alteracoes || []).map(esc).join("<br>")}</b>` : "Devolvido nos mesmos moldes"}${d.obs ? `<div class="mut" style="font-size:12px">${esc(d.obs)}</div>` : ""}</td></tr>`; }
-  function renderRel() { const L = relFilt(); $("#arRTot").innerHTML = totaisTxt(L); $("#arRList").innerHTML = L.length ? `<table><thead><tr><th>Data</th><th>Guarnição</th><th>Cautelado</th><th>Uso informado</th><th>Descautela</th></tr></thead><tbody>${L.map(linhaRel).join("")}</tbody></table>` : '<p class="mut">Nenhuma cautela descautelada no período.</p>'; }
+  function linhaRel(c) { const d = c.devolucao || {}; return `<tr><td>${dataBR(c.data)}<div class="mut" style="font-size:12px">descautela ${dh(c.devolvidoEm)}</div></td><td><b>${esc(c.gm || "")}</b><div class="mut" style="font-size:12px">${esc(c.gmNome || "")}${c.vtr ? " · VTR " + esc(c.vtr) : ""}</div></td><td>${extrasTxt(c).concat((c.armas || []).map(itemTxt)).join("<br>")}</td><td>${(c.usos || []).map(u => `${hm(u.t)} ${esc(u.numero)} – ${esc(u.obs || "")}`).join("<br>") || "Sem uso informado"}</td><td>${d.comAlteracao ? `<b style="color:#c0392b">${(d.alteracoes || []).map(esc).join("<br>")}</b>` : "Devolvido nos mesmos moldes"}${d.obs ? `<div class="mut" style="font-size:12px">${esc(d.obs)}</div>` : ""}</td></tr>`; }
+  function renderRel() { const L = relFilt(); $("#arRTot").innerHTML = totaisTxt(L); $("#arRList").innerHTML = L.length ? `<table><thead><tr><th>Data</th><th>GM</th><th>Cautelado</th><th>Uso informado</th><th>Descautela</th></tr></thead><tbody>${L.map(linhaRel).join("")}</tbody></table>` : '<p class="mut">Nenhuma cautela descautelada no período.</p>'; }
 
   function brasao() { return new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); try { r(c.toDataURL("image/png")); } catch (_) { r(""); } }; i.onerror = () => r(""); i.src = "img/brasao_gm.png?v=1"; }); }
   function imprimir(titulo, corpo) {
@@ -229,51 +249,56 @@ window.GMI_ARM = (function () {
   function imprimirCautela(c) {
     const us = c.usos && c.usos.length ? c.usos : USOS.filter(u => u.cautelaId === c.id), d = c.devolucao;
     const linha = (a, i) => { const it = d && (d.itens || []).find(x => x.id === a.id); return `<tr><td>${i + 1}</td><td>${esc(a.tipo)}</td><td>${esc(a.numero)}</td><td>${ehEsp(a) ? esc(a.pesoIni) + " g" : esc(munTxt(a.mun) || "—")}</td><td>${it ? (ehEsp(a) ? `${esc(it.pesoFim ?? "—")} g` : esc(munTxt(it.munDev) || "—")) : ""}</td><td>${us.some(u => u.armaId === a.id) ? "SIM" : ""}</td><td>${it ? (it.conf === "falta" ? "NÃO DEVOLVIDO" : it.alterado ? "Com alteração" : "OK") + (it.obs ? " – " + esc(it.obs) : "") : ""}</td></tr>`; };
-    imprimir(`Cautela de armamento – VTR ${c.vtr} – ${dataBR(c.data)}`, `<p><b>Guarnição:</b> ${esc(c.tipoGu || "")}${c.setor ? " – " + esc(c.setor) : ""}<br><b>Comandante:</b> ${esc(c.cmt || "")}${c.motorista ? ` • <b>Motorista:</b> ${esc(c.motorista)}` : ""}${(c.patrulheiros || []).length ? ` • <b>Patrulheiros:</b> ${c.patrulheiros.map(esc).join(", ")}` : ""}<br><b>Cautelado por:</b> ${esc(c.cauteladoPor || "")} em ${dh(c.cauteladoEm)}<br><b>Recebimento confirmado pelo comandante:</b> ${c.confirmadoEm ? esc(c.confirmadoPor || "") + " em " + dh(c.confirmadoEm) : "não confirmado"}${c.devolvidoEm ? `<br><b>Descautelado por:</b> ${esc(c.devolvidoPor || "")} em ${dh(c.devolvidoEm)}` : ""}</p>
+    imprimir(`Cautela de armamento – ${c.gm || ""} – ${dataBR(c.data)}`, `<p><b>GM:</b> ${esc(c.gm || "")} – ${esc(c.gmNome || "")}${c.gmMat ? " – matrícula " + esc(c.gmMat) : ""}<br><b>Cautelado por:</b> ${esc(c.cauteladoPor || "")} em ${dh(c.cauteladoEm)}<br><b>Recebimento confirmado pelo GM:</b> ${c.confirmadoEm ? esc(c.confirmadoPor || "") + " em " + dh(c.confirmadoEm) : "não confirmado"}${c.devolvidoEm ? `<br><b>Descautelado por:</b> ${esc(c.devolvidoPor || "")} em ${dh(c.devolvidoEm)}` : ""}</p>
 <table><thead><tr><th>#</th><th>Tipo</th><th>Numeração</th><th>Entregue</th><th>Devolvido</th><th>Uso na via</th><th>Conferência</th></tr></thead><tbody>${(c.armas || []).map(linha).join("")}</tbody></table>
+${extrasTxt(c).length ? `<p><b>Também cautelado:</b> ${extrasTxt(c).join(" • ")}${d && d.extras ? `<br><b>Na descautela:</b> ${[d.extras.vtr ? "viatura " + (d.extras.vtr.conf === "ok" ? "OK" : "com alteração") + (d.extras.vtr.obs ? " – " + esc(d.extras.vtr.obs) : "") : "", d.extras.tal ? "talonário " + (d.extras.tal.conf === "ok" ? "OK" : d.extras.tal.conf === "falta" ? "NÃO DEVOLVIDO" : "com alteração") + (d.extras.tal.obs ? " – " + esc(d.extras.tal.obs) : "") : "", d.extras.bat ? d.extras.bat.dev + " bateria(s) devolvida(s)" : ""].filter(Boolean).join(" • ")}` : ""}</p>` : ""}
+${totMun(c.armas) ? `<p><b>Total cautelado:</b> ${esc(totMun(c.armas))}${d ? `<br><b>Total devolvido:</b> ${esc(totMun((d.itens || []).map(x => ({ mun: x.munDev }))) || "—")}` : ""}</p>` : ""}
 ${us.length ? `<p><b>Uso informado pela guarnição:</b><br>${us.map(u => `${dh(u.t)} – ${esc(u.numero)} – ${esc(u.nome || "")}: ${esc(u.obs || "")}`).join("<br>")}</p>` : ""}
 ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alteracoes || []).map(esc).join("; ") : "devolvido nos mesmos moldes da cautela"}${d.obs ? `<br><b>Observação:</b> ${esc(d.obs)}` : ""}</p>` : ""}
-<div class="ass"><div>Supervisão</div><div>Comandante da guarnição</div></div>`);
+<div class="ass"><div>Supervisão</div><div>${esc(c.gm || "GM")}</div></div>`);
   }
 
   function ligar() {
     $("#arSub").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; document.querySelectorAll("#arSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "rel", "arm", "lim", "imp"].forEach(k => $("#as-" + k).hidden = k !== b.dataset.as); if (b.dataset.as === "rel" && !REL.length) gerarRel(); render(); };
     $("#arBusca").oninput = renderEscolha;
+    $("#arGm").onchange = () => { $("#arVtr").value = ""; gmSelect(); };
+    $("#arGmHoje").onclick = e => { const b = e.target.closest("[data-argm]"); if (!b || b.disabled) return; $("#arGm").value = b.dataset.argm; $("#arVtr").value = ""; gmSelect(); };
     $("#arEscolha").onclick = e => { const b = e.target.closest("[data-ars]"); if (!b || b.disabled) return; const id = b.dataset.ars; if (sel.has(id)) { sel.delete(id); delete det[id]; } else sel.add(id); renderEscolha(); };
     $("#arSel").oninput = e => { const m = e.target.closest("[data-arm]"), p = e.target.closest("[data-arp]"); if (m) det[m.dataset.arm].mun[m.dataset.k] = m.value.replace(/\D/g, ""); if (p) det[p.dataset.arp].pesoIni = p.value.replace(",", "."); };
     $("#arSel").onclick = e => { const x = e.target.closest("[data-arx]"); if (x) { sel.delete(x.dataset.arx); delete det[x.dataset.arx]; renderEscolha(); } };
     $("#arCautelar").onclick = async () => {
-      const gid = $("#arGu").value, g = GUD.find(x => x.id === gid), S = ARM.filter(a => sel.has(a.id)).sort(ordArm);
-      if (!g) { $("#arErr").textContent = "Escolha a guarnição."; return; } if (!S.length) { $("#arErr").textContent = "Selecione pelo menos um item."; return; }
+      const g = GMS.find(x => x.uid === $("#arGm").value), S = ARM.filter(a => sel.has(a.id)).sort(ordArm);
+      const vtrC = $("#arVtr").value, tal = $("#arTal").value.trim(), bat = +String($("#arBat").value).replace(/\D/g, "") || 0;
+      if (!g) { $("#arErr").textContent = "Escolha o GM que recebe a cautela."; return; } if (!S.length && !vtrC && !tal && !bat) { $("#arErr").textContent = "Inclua pelo menos um item: viatura, arma, espargidor, talonário ou bateria."; return; }
+      if (vtrC && abertas().some(c => String(c.vtr) === vtrC)) { $("#arErr").textContent = `A VTR ${vtrC} já está cautelada para outro GM.`; return; }
       const bloq = S.filter(a => !CAUT.includes(a.tipo) || limpeza(a).bloq || a.situacao !== "reserva"); if (bloq.length) { $("#arErr").textContent = "Não pode cautelar: " + bloq.map(a => a.numero).join(", ") + "."; return; }
       const semPeso = S.filter(a => ehEsp(a) && !(+(det[a.id] || {}).pesoIni > 0)); if (semPeso.length) { $("#arErr").textContent = "Informe o peso inicial do espargidor " + semPeso.map(a => a.numero).join(", ") + "."; return; }
-      if (g.cautelaArm && abertas().some(c => c.id === g.cautelaArm)) { $("#arErr").textContent = `A VTR ${g.vtr} já tem cautela em andamento. Descautele antes de registrar outra.`; return; }
-      $("#arErr").textContent = "Gravando…";
+      if (abertas().some(c => c.gmUid === g.uid)) { $("#arErr").textContent = `${g.guerra} já tem cautela em andamento. Descautele antes de registrar outra.`; return; }
+      const gu = guDoGm(g); $("#arErr").textContent = "Gravando…";
       try {
         const ref = db.collection("cautelasArm").doc(), b = db.batch();
         const armas = S.map(a => { const d = det[a.id] || {}; return ehEsp(a) ? { id: a.id, tipo: a.tipo, numero: a.numero, pesoIni: +d.pesoIni } : { id: a.id, tipo: a.tipo, numero: a.numero, mun: Object.fromEntries(Object.entries(d.mun || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => [k, +v])) }; });
-        b.set(ref, { data: hoje(), guarnicaoId: g.id, vtr: g.vtr || "", tipoGu: g.tipo || "", setor: g.setor || "", cmt: g.comandante || "", motorista: g.motorista || "", patrulheiros: g.patrulheiros || [], armas, status: "aguardando", cauteladoPor: guerraME(), cauteladoUid: ME.uid, cauteladoEm: Date.now() });
+        b.set(ref, { data: hoje(), gm: g.guerra, gmNome: g.nome, gmMat: g.matricula, gmUid: g.uid, vtr: vtrC, placa: ((FROTA.find(f => String(f.prefixo) === vtrC) || {}).placa) || "", talonario: tal, baterias: bat, guarnicaoId: gu ? gu.id : null, tipoGu: gu ? gu.tipo || "" : "", armas, status: "aguardando", cauteladoPor: guerraME(), cauteladoUid: ME.uid, cauteladoEm: Date.now() });
         S.forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "cautelado", cautelaId: ref.id }, { merge: true }));
-        b.set(db.collection("guarnicoes").doc(g.id), { cautelaArm: ref.id }, { merge: true });
-        await b.commit(); sel.clear(); det = {}; $("#arErr").innerHTML = `<span class="okmsg">Cautela registrada para a VTR ${esc(g.vtr)}. Aguardando o comandante confirmar no aplicativo.</span>`; render();
+        await b.commit(); sel.clear(); det = {}; $("#arGm").value = ""; $("#arVtr").value = ""; $("#arTal").value = ""; $("#arBat").value = ""; $("#arErr").innerHTML = `<span class="okmsg">Cautela registrada no nome de ${esc(g.guerra)}. Aguardando o GM confirmar no aplicativo.</span>`; render();
       } catch (e) { $("#arErr").textContent = "Erro: " + (e.code || e.message); }
     };
     const acoes = async e => {
       const d = e.target.closest("[data-ardev]"), p = e.target.closest("[data-arimp]"), cn = e.target.closest("[data-arcan]");
       if (p) { const c = CAU.find(x => x.id === p.dataset.arimp); if (c) imprimirCautela(c); }
       if (d) { const c = CAU.find(x => x.id === d.dataset.ardev); if (c) abrirDev(c); }
-      if (cn) { const c = CAU.find(x => x.id === cn.dataset.arcan); if (!c || !confirm(`Cancelar a cautela da VTR ${c.vtr}? Os itens voltam para a reserva.`)) return;
-        try { const b = db.batch(); b.delete(db.collection("cautelasArm").doc(c.id)); (c.armas || []).forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "reserva", cautelaId: null }, { merge: true })); if (c.guarnicaoId) b.set(db.collection("guarnicoes").doc(c.guarnicaoId), { cautelaArm: null }, { merge: true }); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
+      if (cn) { const c = CAU.find(x => x.id === cn.dataset.arcan); if (!c || !confirm(`Cancelar a cautela de ${c.gm}? Os itens voltam para a reserva.`)) return;
+        try { const b = db.batch(); b.delete(db.collection("cautelasArm").doc(c.id)); (c.armas || []).forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "reserva", cautelaId: null }, { merge: true })); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
     };
     $("#arAbertas").onclick = acoes; $("#arDev").onclick = acoes;
     $("#arDOk").onclick = confirmarDev; $("#arDX").onclick = () => $("#arMDev").classList.remove("on");
     $("#arRBusca").onclick = gerarRel; $("#arRF").onchange = renderRel;
-    $("#arRImp").onclick = () => { const L = relFilt(); imprimir(`Relatório de uso de armamento – ${dataBR($("#arRDe").value)} a ${dataBR($("#arRAte").value)}`, `<p>${totaisTxt(L)}</p><table><thead><tr><th>Data</th><th>Guarnição</th><th>Cautelado</th><th>Uso informado</th><th>Descautela</th></tr></thead><tbody>${L.map(linhaRel).join("")}</tbody></table>`); };
+    $("#arRImp").onclick = () => { const L = relFilt(); imprimir(`Relatório de uso de armamento – ${dataBR($("#arRDe").value)} a ${dataBR($("#arRAte").value)}`, `<p>${totaisTxt(L)}</p><table><thead><tr><th>Data</th><th>GM</th><th>Cautelado</th><th>Uso informado</th><th>Descautela</th></tr></thead><tbody>${L.map(linhaRel).join("")}</tbody></table>`); };
     ["arFT", "arFS"].forEach(i => $("#" + i).onchange = renderArm); $("#arFN").oninput = renderArm; $("#arLF").onchange = renderLim;
     $("#arList").onchange = async e => { const s = e.target.closest("[data-arsit]"); if (!s) return; try { await db.collection("armamentos").doc(s.dataset.arsit).set({ situacao: s.value }, { merge: true }); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
     $("#arList").onclick = async e => { const b = e.target.closest("[data-arpeso]"); if (!b) return; const a = ARM.find(x => x.id === b.dataset.arpeso); const v = prompt(`Peso atual do espargidor ${a.numero} (g):`, a.peso || ""); if (v == null) return; const n = +String(v).replace(",", "."); if (!(n > 0)) return; try { await db.collection("armamentos").doc(a.id).set({ peso: n, pesadoEm: Date.now() }, { merge: true }); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
     const npw = () => { $("#arNPw").style.visibility = $("#arNT").value === ESPT ? "visible" : "hidden"; }; $("#arNT").onchange = npw; npw();
-    $("#arImp").onclick = () => { const L = filtArm(); imprimir("Relação de armamentos – situação em " + new Date().toLocaleDateString("pt-BR"), `<table><thead><tr><th>Tipo</th><th>Numeração</th><th>Situação</th><th>Limpeza / peso</th></tr></thead><tbody>${L.map(a => { const c = abertas().find(x => (x.armas || []).some(y => y.id === a.id)); return `<tr><td>${esc(a.tipo)}</td><td>${esc(a.numero)}</td><td>${c ? "Cautelado – VTR " + esc(c.vtr) : esc(SIT[a.situacao] || "")}</td><td>${esc(limpeza(a).txt)}</td></tr>`; }).join("")}</tbody></table>`); };
+    $("#arImp").onclick = () => { const L = filtArm(); imprimir("Relação de armamentos – situação em " + new Date().toLocaleDateString("pt-BR"), `<table><thead><tr><th>Tipo</th><th>Numeração</th><th>Situação</th><th>Limpeza / peso</th></tr></thead><tbody>${L.map(a => { const c = abertas().find(x => (x.armas || []).some(y => y.id === a.id)); return `<tr><td>${esc(a.tipo)}</td><td>${esc(a.numero)}</td><td>${c ? "Cautelado – " + esc(c.gm) : esc(SIT[a.situacao] || "")}</td><td>${esc(limpeza(a).txt)}</td></tr>`; }).join("")}</tbody></table>`); };
     $("#arNovo").onclick = async () => { const t = $("#arNT").value, n = $("#arNN").value.trim().toUpperCase(), p = +String($("#arNP").value).replace(",", "."); if (!t || !n) { $("#arNErr").textContent = "Informe tipo e numeração."; return; } if (t === ESPT && !(p > 0)) { $("#arNErr").textContent = "Informe o peso do espargidor."; return; } const id = idArma(t, n); if (ARM.some(a => a.id === id)) { $("#arNErr").textContent = "Já está cadastrado."; return; } try { await db.collection("armamentos").doc(id).set({ tipo: t, numero: n, situacao: "reserva", ...(t === ESPT ? { peso: p, pesadoEm: Date.now() } : {}), criadoEm: Date.now(), criadoPor: guerraME() }); $("#arNN").value = ""; $("#arNP").value = ""; $("#arNErr").innerHTML = '<span class="okmsg">Cadastrado.</span>'; } catch (e) { $("#arNErr").textContent = "Erro: " + (e.code || e.message); } };
     $("#arLimpar").onclick = async () => {
       const ids = [...document.querySelectorAll("[data-arl]:checked")].map(x => x.dataset.arl), data = $("#arLData").value || hoje(), por = $("#arLPor").value.trim(), obs = $("#arLObs").value.trim();
@@ -292,5 +317,5 @@ ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alter
     $("#arImpOk").onclick = async () => { if (!PREV) return; $("#arImpOk").disabled = true; try { for (let i = 0; i < PREV.length; i += 400) { const b = db.batch(); PREV.slice(i, i + 400).forEach(x => b.set(db.collection("armamentos").doc(idArma(x.tipo, x.numero)), { tipo: x.tipo, numero: x.numero, situacao: "reserva", ...(x.peso ? { peso: +x.peso } : {}), criadoEm: Date.now(), criadoPor: guerraME() })); await b.commit(); } $("#arPrev").innerHTML = `<span class="okmsg">${PREV.length} itens gravados.</span>`; $("#arImpOk").hidden = true; $("#arArq").value = ""; PREV = null; } catch (e) { $("#arPrev").textContent = "Erro: " + (e.code || e.message); } $("#arImpOk").disabled = false; };
     $("#arDiasOk").onclick = async () => { const d = +String($("#arDias").value).replace(/\D/g, ""); if (!d) { $("#arCfgErr").textContent = "Informe os dias."; return; } try { await db.collection("armConfig").doc("geral").set({ dias: d }, { merge: true }); $("#arCfgErr").innerHTML = '<span class="okmsg">Salvo.</span>'; } catch (e) { $("#arCfgErr").textContent = "Erro: " + (e.code || e.message); } };
   }
-  return { iniciar, pode, limpeza, ROT, ESPT };
+  return { iniciar, pode, limpeza, ROT, ESPT, totMun };
 })();
