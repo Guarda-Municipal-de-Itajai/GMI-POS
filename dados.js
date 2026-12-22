@@ -49,9 +49,9 @@ window.GMI_AREA_OS135 = { "Setor 2": "centro", "Setor 3": "saovicente", "Setor 4
 window.GMI_AREA_ROTULO = function (a) { const n = (window.GMI_SETOR_NOME || {})[a]; return n ? a + " – " + n : a; };
 
 /* Áreas de POs e roteiro: setores e especializadas. A Supervisão publica um roteiro por opção, dia e turno (Central › Roteiros do dia). */
-window.GMI_ROT_OPCOES = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Supervisão","Guarda Ambiental","Escola Guardada","Guardiã Delas","Reforçadas"];
+window.GMI_ROT_OPCOES = ["Setor 1","Setor 2","Setor 3","Setor 4","Setor 5","Supervisão","Guarda Ambiental","Escola Guardada","Guardiã Delas","Reforçada"];
 /* prefixo dos códigos dos pontos novos de cada roteiro (ex.: GD3) */
-window.GMI_ROT_ABR = {"Setor 1":"S1","Setor 2":"S2","Setor 3":"S3","Setor 4":"S4","Setor 5":"S5","Supervisão":"SUP","Guarda Ambiental":"GA","Escola Guardada":"EG","Guardiã Delas":"GD","Reforçadas":"RF"};
+window.GMI_ROT_ABR = {"Setor 1":"S1","Setor 2":"S2","Setor 3":"S3","Setor 4":"S4","Setor 5":"S5","Supervisão":"SUP","Guarda Ambiental":"GA","Escola Guardada":"EG","Guardiã Delas":"GD","Reforçada":"RF"};
 
 /* Base da GMI: ao entrar no raio, a guarnição informa o que foi fazer (tempo e motivo vão para a Supervisão e as Estatísticas) */
 window.GMI_BASE = { nome: "Base da GMI", lat: -26.8922066549744, lon: -48.67536937889156, raio: 50 };

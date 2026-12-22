@@ -398,9 +398,10 @@ function feitos(c){const s=S.po[c]||{};return (s.hist||[]).length+(s.status==="r
 const ROT_OPCOES=window.GMI_ROT_OPCOES||[];
 const opcoesHTML=(vazio)=>(vazio?`<option value="">${vazio}</option>`:"")+ROT_OPCOES.map(o=>`<option value="${esc(o)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(o):o)}</option>`).join("")+'<option value="livre">Serviço geral / missões do dia (sem roteiro)</option>';
 const opcaoDoSetor=v=>ROT_OPCOES.includes(v)?v:"livre";
-/* modalidade especializada já define a área de roteiro (Reforçada → Reforçadas etc.) */
-const opcaoDaMod=m=>{const o=m==="Reforçada"?"Reforçadas":m;return ROT_OPCOES.includes(o)&&!String(o).startsWith("Setor ")?o:""};
-const opsEfetivas=()=>{const o=(S&&S.opcoes)||[];if(o.length)return o;const m=opcaoDaMod((S&&S.gu||{}).tipo);return m?[m]:[]};
+/* modalidade especializada já define a área de roteiro (Reforçada, Escola Guardada etc.) */
+const nOp=o=>o==="Reforçadas"?"Reforçada":o;   // roteiros antigos gravados como "Reforçadas"
+const opcaoDaMod=m=>{const o=nOp(m);return ROT_OPCOES.includes(o)&&!String(o).startsWith("Setor ")?o:""};
+const opsEfetivas=()=>{const o=((S&&S.opcoes)||[]).map(nOp);if(o.length)return o;const m=opcaoDaMod((S&&S.gu||{}).tipo);return m?[m]:[]};
 function turnoDe(ts){const d=new Date(ts),h=d.getHours();if(h>=6&&h<18)return{data:hoje(d),turno:"Diurno"};if(h>=18)return{data:hoje(d),turno:"Noturno"};return{data:hoje(new Date(ts-86400000)),turno:"Noturno"}}
 let RDOCS={},rotSubs=[],rotDia="",rotErro="";
 /* roteiro de uma opção: o do setor da guarnição (se a Supervisão escolheu setor) ou o de qualquer setor */
@@ -431,7 +432,7 @@ function ouvirRoteiros(){
  if(rotSubs.length&&rotDia===hoje())return;rotSubs.forEach(f=>f());rotSubs=[];rotDia=hoje();RDOCS={};
  for(const d of [GMI.ontem(),hoje()])rotSubs.push(db.collection("roteiros").where("data","==",d).onSnapshot(sn=>{
   for(const k of Object.keys(RDOCS))if(RDOCS[k].data===d)delete RDOCS[k];
-  sn.docs.forEach(x=>{RDOCS[x.id]={id:x.id,...x.data()}});rotErro="";rotMudou()},e=>{rotErro=e.code||e.message||"sem acesso"}));
+  sn.docs.forEach(x=>{const r=x.data();RDOCS[x.id]={id:x.id,...r,...(r.opcao?{opcao:nOp(r.opcao)}:{})}});rotErro="";rotMudou()},e=>{rotErro=e.code||e.message||"sem acesso"}));
 }
 function rotMudou(){
  if($("#mSetup").classList.contains("on"))fillIni();
@@ -460,7 +461,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-21e";
+const VERSAO_APP="2026-12-21f";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
