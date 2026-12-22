@@ -51,7 +51,9 @@ window.GMI_ARM = (function () {
     return { k: "ok", txt: `Em dia (última ${dataBR(a.ultLimpeza)}, próxima em ${falta} dias)`, bloq: false, cor: "#a9ecc6" };
   }
   const SIT = { reserva: "Na reserva", cautelado: "Cautelado", manutencao: "Em manutenção", baixado: "Baixado" };
-  const ST_CAU = { aguardando: "Aguardando confirmação do GM", aberta: "Recebimento confirmado pelo GM", devolvida: "Descautelada" };
+  const ST_CAU = { aguardando: "Aguardando o ok do GM no app", aberta: "✓ GM deu ok – pode entregar", devolvida: "Descautelada" };
+  function aviso(t) { let d = document.getElementById("gmiAviso"); if (!d) { d = document.createElement("div"); d.id = "gmiAviso"; d.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:3000;max-width:380px;background:#11683a;color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer"; d.onclick = () => d.remove(); document.body.appendChild(d); } d.textContent = t; clearTimeout(d._t); d._t = setTimeout(() => d.remove(), 12000); }
+  let jaOk = null;
   const chave = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\s*gm\.?\s+/, "").replace(/\s+/g, " ").trim();
   let NGM = [];   // lista oficial de nomes de guerra (config/nomesGM: {g:"GM X", n:"Nome completo"})
   const guerraDe = n => { const k = chave(n), p = NGM.find(x => chave(x.n) === k); if (p) return p.g; try { return window.GMI_GD && GMI_GD.guerra ? GMI_GD.guerra(n) : "GM " + n; } catch (_) { return "GM " + n; } };
@@ -109,7 +111,8 @@ window.GMI_ARM = (function () {
     $("#arLData").value = hoje(); $("#arLPor").value = guerraME(); $("#arRAte").value = hoje(); $("#arRDe").value = dl(new Date(Date.now() - 30 * 864e5));
     ligar();
     subs.push(db.collection("armamentos").onSnapshot(q => { ARM = q.docs.map(d => ({ id: d.id, ...d.data() })).sort(ordArm); sincUsos(); render(); }, e => erro(e)));
-    subs.push(db.collection("cautelasArm").where("status", "in", ["aguardando", "aberta"]).onSnapshot(q => { const ab = q.docs.map(d => ({ id: d.id, ...d.data() })); CAU = ab.concat(CAU.filter(c => c.status === "devolvida")); render(); }, e => erro(e)));
+    subs.push(db.collection("cautelasArm").where("status", "in", ["aguardando", "aberta"]).onSnapshot(q => { const ab = q.docs.map(d => ({ id: d.id, ...d.data() }));
+      const ok = new Set(ab.filter(c => c.status === "aberta").map(c => c.id)); if (jaOk) for (const c of ab) if (ok.has(c.id) && !jaOk.has(c.id)) aviso(`✓ ${c.gm} deu ok na cautela de armamento – pode entregar.`); jaOk = ok; CAU = ab.concat(CAU.filter(c => c.status === "devolvida")); render(); }, e => erro(e)));
     subs.push(db.collection("cautelasArm").where("devolvidoEm", ">=", Date.now() - 7 * 864e5).onSnapshot(q => { const dv = q.docs.map(d => ({ id: d.id, ...d.data() })); CAU = abertas().concat(dv); render(); }, () => { }));
     subs.push(db.collection("armUsos").orderBy("t", "desc").limit(500).onSnapshot(q => { USOS = q.docs.map(d => ({ id: d.id, ...d.data() })); sincUsos(); render(); }, () => { }));
     subs.push(db.collection("armLimpezas").orderBy("t", "desc").limit(200).onSnapshot(q => { LIMP = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => { }));

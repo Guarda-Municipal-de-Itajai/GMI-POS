@@ -19,9 +19,12 @@ window.GMI_ALMOX = (function () {
   const ordIt = (a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || a.item.localeCompare(b.item, "pt") || ordTam(a.tam, b.tam);
   const pode = me => !!me && PODE.includes(me.role);
   const guerraME = () => guerraDe(ME.nome);
-  const abertas = () => CAU.filter(c => c.status === "aguardando" || c.status === "confirmada");
+  const abertas = () => CAU.filter(c => c.status === "aguardando" || c.status === "confirmada" || c.status === "entregue");
   const itensTxt = c => (c.itens || []).map(x => `${x.qtd}× ${x.item}${x.tam && x.tam !== "Único" ? " (" + x.tam + ")" : ""}`);
-  const ST = { aguardando: "Aguardando confirmação do GM", confirmada: "Recebimento confirmado pelo GM", devolvida: "Devolvida", cancelada: "Cancelada" };
+  const ST = { aguardando: "Aguardando o ok do GM no app", confirmada: "✓ GM deu ok – pode entregar", entregue: "Entregue ao GM", devolvida: "Devolvida", cancelada: "Cancelada" };
+  /* aviso na tela da Supervisão quando o GM dá o ok */
+  function aviso(t) { let d = document.getElementById("gmiAviso"); if (!d) { d = document.createElement("div"); d.id = "gmiAviso"; d.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:3000;max-width:380px;background:#11683a;color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer"; d.onclick = () => d.remove(); document.body.appendChild(d); } d.textContent = t; clearTimeout(d._t); d._t = setTimeout(() => d.remove(), 12000); }
+  let jaVisto = null;
 
   function html() {
     return `<h2>Almoxarifado</h2><div class="vsub" id="alSub"><button data-al="cau" class="on">Cautelar <b id="alNC"></b></button><button data-al="est">Estoque</button><button data-al="his">Cautelas por GM</button><button data-al="imp">Entrada / importar</button></div>
@@ -55,14 +58,15 @@ window.GMI_ALMOX = (function () {
     if (!pode(ME) || iniciado) return; iniciado = true;
     $("#t-alm").innerHTML = html(); ligar();
     db.collection("almoxItens").onSnapshot(q => { IT = q.docs.map(d => ({ id: d.id, ...d.data() })).sort(ordIt); render(); }, e => { $("#alEscolha").innerHTML = `<p class="mut">Sem acesso ao almoxarifado (${esc(e.code || e.message)}).</p>`; });
-    db.collection("almoxCautelas").orderBy("criadoEm", "desc").limit(400).onSnapshot(q => { CAU = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => { });
+    db.collection("almoxCautelas").orderBy("criadoEm", "desc").limit(400).onSnapshot(q => { CAU = q.docs.map(d => ({ id: d.id, ...d.data() }));
+      const conf = new Set(CAU.filter(c => c.status === "confirmada").map(c => c.id)); if (jaVisto) for (const c of CAU) if (conf.has(c.id) && !jaVisto.has(c.id)) aviso(`✓ ${c.gm} deu ok nos materiais do almoxarifado – pode entregar.`); jaVisto = conf; render(); }, () => { });
     db.collection("config").doc("nomesGM").get().catch(() => null).then(x => { NGM = x && x.exists ? (x.data().lista || []) : []; return db.collection("users").get(); })
       .then(s => { GMS = s.docs.map(x => ({ uid: x.id, ...x.data() })).filter(u => u.nome && !["pendente", "inativo"].includes(u.role)).map(u => ({ uid: u.uid, nome: u.nome, matricula: u.matricula || "", guerra: guerraDe(u.nome) })).sort((a, b) => a.guerra.localeCompare(b.guerra, "pt")); gmSel(); }).catch(() => { });
   }
   function gmSel() {
     for (const id of ["alGm", "alHGm"]) { const el = $("#" + id); if (!el) continue; const v = el.value; el.innerHTML = '<option value="">Escolha o GM…</option>' + GMS.map(g => `<option value="${esc(g.uid)}">${esc(g.guerra)} – ${esc(g.nome)}</option>`).join(""); el.value = v; }
   }
-  function render() { if (!$("#alSub")) return; renderEscolha(); renderAbertas(); renderEst(); renderHis(); const n = CAU.filter(c => c.status === "aguardando").length; $("#alNC").textContent = n ? `(${n})` : ""; $("#alItensL").innerHTML = [...new Set(IT.map(i => i.item))].map(i => `<option value="${esc(i)}">`).join(""); }
+  function render() { if (!$("#alSub")) return; renderEscolha(); renderAbertas(); renderEst(); renderHis(); const n = CAU.filter(c => c.status === "confirmada").length, na = CAU.filter(c => c.status === "aguardando").length; $("#alNC").textContent = n ? `(${n} para entregar)` : na ? `(${na} aguardando)` : ""; const bt = $("#nAlm"); if (bt) bt.textContent = n || ""; $("#alItensL").innerHTML = [...new Set(IT.map(i => i.item))].map(i => `<option value="${esc(i)}">`).join(""); }
 
   /* ---------- cautelar ---------- */
   function grupos(L) { const g = {}; for (const i of L) { const k = i.cat + "|" + i.item; (g[k] = g[k] || { cat: i.cat, item: i.item, obs: i.obs, tams: [] }).tams.push(i); } return Object.values(g); }
@@ -76,7 +80,7 @@ window.GMI_ALMOX = (function () {
   }
   function renderAbertas() {
     const L = CAU.filter(c => c.status !== "cancelada").slice(0, 60);
-    $("#alAbertas").innerHTML = L.length ? `<table><thead><tr><th>GM</th><th>Materiais</th><th>Cautela</th><th></th></tr></thead><tbody>${L.map(c => `<tr><td><b>${esc(c.gm)}</b><div class="mut" style="font-size:12px">${esc(c.gmNome || "")}</div><div style="font-size:12px;font-weight:700;color:${c.status === "aguardando" ? "#ffd58a" : c.status === "confirmada" ? "#a9ecc6" : "inherit"}">${ST[c.status] || c.status}${c.status === "devolvida" && c.devolucao ? " em " + dh(c.devolucao.em) : c.confirmadoEm ? " em " + dh(c.confirmadoEm) : ""}</div></td><td>${itensTxt(c).map(esc).join("<br>")}${c.obs ? `<div class="mut" style="font-size:12px">${esc(c.obs)}</div>` : ""}${c.devolucao ? `<div class="mut" style="font-size:12px">Devolvido: ${esc(c.devolucao.txt || "")}</div>` : ""}</td><td>${dh(c.criadoEm)}<div class="mut" style="font-size:12px">${esc(c.cauteladoPor || "")}</div></td><td><button class="sm" data-alimp="${esc(c.id)}">Termo</button>${c.status === "aguardando" ? ` <button class="sm" data-alcan="${esc(c.id)}">Cancelar</button>` : ""}${c.status === "confirmada" ? ` <button class="sm" data-aldev="${esc(c.id)}">Devolução</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<p class="mut">Nenhuma cautela ainda.</p>';
+    $("#alAbertas").innerHTML = L.length ? `<table><thead><tr><th>GM</th><th>Materiais</th><th>Cautela</th><th></th></tr></thead><tbody>${L.map(c => `<tr${c.status === "confirmada" ? ' style="background:#123d27"' : ""}><td><b>${esc(c.gm)}</b><div class="mut" style="font-size:12px">${esc(c.gmNome || "")}</div><div style="font-size:12.5px;font-weight:800;color:${c.status === "aguardando" ? "#ffd58a" : c.status === "confirmada" ? "#7ef0b0" : "inherit"}">${ST[c.status] || c.status}</div><div class="mut" style="font-size:11.5px">${c.confirmadoEm ? "ok do GM: " + dh(c.confirmadoEm) : ""}${c.entregueEm ? "<br>entregue: " + dh(c.entregueEm) + (c.entreguePor ? " (" + esc(c.entreguePor) + ")" : "") : ""}${c.status === "devolvida" && c.devolucao ? "<br>devolvida: " + dh(c.devolucao.em) : ""}</div></td><td>${itensTxt(c).map(esc).join("<br>")}${c.obs ? `<div class="mut" style="font-size:12px">${esc(c.obs)}</div>` : ""}${c.devolucao ? `<div class="mut" style="font-size:12px">Devolvido: ${esc(c.devolucao.txt || "")}</div>` : ""}</td><td>${dh(c.criadoEm)}<div class="mut" style="font-size:12px">${esc(c.cauteladoPor || "")}</div></td><td><button class="sm" data-alimp="${esc(c.id)}">Termo</button>${c.status === "aguardando" ? ` <button class="sm" data-alcan="${esc(c.id)}">Cancelar</button>` : ""}${c.status === "confirmada" ? ` <button class="sm ok" data-alent="${esc(c.id)}">Entregar</button>` : ""}${c.status === "confirmada" || c.status === "entregue" ? ` <button class="sm" data-aldev="${esc(c.id)}">Devolução</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<p class="mut">Nenhuma cautela ainda.</p>';
   }
   /* ---------- estoque ---------- */
   function filtEst() { const c = $("#alFC").value, q = String($("#alFN").value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return IT.filter(i => (!c || i.cat === c) && (!q || (i.item + " " + i.tam).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q))); }
@@ -99,7 +103,7 @@ window.GMI_ALMOX = (function () {
     brasao().then(br => { w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>@page{size:A4;margin:14mm}body{font:11pt Calibri,Carlito,Arial,sans-serif;color:#222}.cab{text-align:center;line-height:1.35}.cab img{width:22mm;display:block;margin:0 auto 4px}h1{font-size:14pt;margin:8px 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #555;padding:4px 6px;font-size:10.5pt;text-align:left}th{background:#eee}.ass{margin-top:40px;display:flex;gap:40px}.ass div{flex:1;border-top:1px solid #333;text-align:center;padding-top:4px;font-size:10pt}.rod{margin-top:16px;text-align:center;font-size:9.5pt;color:#555}</style></head><body><div class="cab">${br ? `<img src="${br}">` : ""}<div>Guarda Municipal de Itajaí</div><div>Diretoria Operacional</div></div><h1>${esc(titulo)}</h1>${corpo}<div class="rod">Almoxarifado – documento de controle interno</div><script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); });
   }
   function termo(c) {
-    imprimir(`Termo de cautela de material – ${c.gm}`, `<p><b>GM:</b> ${esc(c.gm)} – ${esc(c.gmNome || "")}${c.gmMat ? " – matrícula " + esc(c.gmMat) : ""}<br><b>Cautelado por:</b> ${esc(c.cauteladoPor || "")} em ${dh(c.criadoEm)}<br><b>Recebimento confirmado no aplicativo:</b> ${c.confirmadoEm ? dh(c.confirmadoEm) : "não confirmado"}</p>
+    imprimir(`Termo de cautela de material – ${c.gm}`, `<p><b>GM:</b> ${esc(c.gm)} – ${esc(c.gmNome || "")}${c.gmMat ? " – matrícula " + esc(c.gmMat) : ""}<br><b>Cautelado por:</b> ${esc(c.cauteladoPor || "")} em ${dh(c.criadoEm)}<br><b>Ok do GM no aplicativo:</b> ${c.confirmadoEm ? dh(c.confirmadoEm) : "não confirmado"}${c.entregueEm ? `<br><b>Entregue em:</b> ${dh(c.entregueEm)}${c.entreguePor ? " por " + esc(c.entreguePor) : ""}` : ""}</p>
 <table><thead><tr><th>#</th><th>Material</th><th>Tamanho</th><th>Quantidade</th></tr></thead><tbody>${(c.itens || []).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.item)}</td><td>${esc(x.tam)}</td><td>${x.qtd}</td></tr>`).join("")}</tbody></table>
 ${c.obs ? `<p><b>Observação:</b> ${esc(c.obs)}</p>` : ""}<p style="margin-top:14px">Declaro ter recebido os materiais acima, comprometendo-me a zelar por sua guarda e conservação e a devolvê-los quando solicitado.</p>
 <div class="ass"><div>Supervisão</div><div>${esc(c.gm)}</div></div>`);
@@ -137,7 +141,8 @@ ${c.obs ? `<p><b>Observação:</b> ${esc(c.obs)}</p>` : ""}<p style="margin-top:
       });
     };
     $("#alAbertas").onclick = async e => {
-      const t = e.target.closest("[data-alimp]"), cn = e.target.closest("[data-alcan]"), dv = e.target.closest("[data-aldev]");
+      const t = e.target.closest("[data-alimp]"), cn = e.target.closest("[data-alcan]"), dv = e.target.closest("[data-aldev]"), en = e.target.closest("[data-alent]");
+      if (en) { const c = CAU.find(x => x.id === en.dataset.alent); if (!c || !confirm(`Confirmar a entrega dos materiais para ${c.gm}?`)) return; try { await db.collection("almoxCautelas").doc(c.id).update({ status: "entregue", entregueEm: Date.now(), entreguePor: guerraME() }); } catch (er) { alert("Erro: " + (er.code || er.message)); } return; }
       if (t) { const c = CAU.find(x => x.id === t.dataset.alimp); if (c) termo(c); }
       if (cn) { const c = CAU.find(x => x.id === cn.dataset.alcan); if (!c || !confirm(`Cancelar a cautela de ${c.gm}? Os materiais voltam ao estoque.`)) return; try { await volta(c, "cancelada"); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
       if (dv) { const c = CAU.find(x => x.id === dv.dataset.aldev); if (!c) return; const dev = {}, txt = [];
