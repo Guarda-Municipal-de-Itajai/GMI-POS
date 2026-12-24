@@ -276,7 +276,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261224b"></script>
+<script src="comum.js?v=20261224c"></script>
 <script src="guardas.js?v=20261217c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
   <h2 style="margin:0">Acompanhar o dia</h2><p class="mut" style="margin:2px 0 8px" id="eqSub"></p>
@@ -302,6 +302,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 </div></div>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261222b" charset="utf-8"></script>
+<script src="mandado.js?v=20261224a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -603,7 +604,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-24a";
+const VERSAO_APP="2026-12-24b";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -978,6 +979,7 @@ function semTurnoHtml(){const tile=(act,ic,t,sm)=>`<button class="tile" data-act
  ${tile("dbo",svg('<path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path>'),"Diário de bordo","checklist da viatura")}
  ${tile("esc",svg('<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>'),"Minha escala","horários")}
  ${tile("fic",svg('<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>'),"Minha ficha","dados de serviço")}
+ ${tile("t139",svg('<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>'),"Mandado regime aberto","termo da OS 139")}
  ${tile("trc",svg('<path d="M7 7h11l-3-3M17 17H6l3 3"></path>'),"Troca de plantão","pedir ou responder")}
  ${tile("sug",svg('<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>'),"Sugestões","anônimas")}
  </div>`}
@@ -989,7 +991,7 @@ function sairSemTurno(){SEMT=false;document.querySelectorAll('#bnav button,#euMe
 function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome");if(old)old.remove();const html=Object.values(ARMC).map(armCardHtml).join("")+almHtml();if(!html)return;const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 $("#bSemTurno").onclick=entrarSemTurno;
 $("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;
- if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick()});
+ if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="t139")abrirTermo139()});
 
 /* ---------- aviso quando o GPS para de enviar ----------
    1) "alarme reserva": enquanto o app está vivo, deixa agendada no Android uma notificação com som para daqui a 10 min e adia a cada posição.
@@ -1488,6 +1490,7 @@ function renderHome0(){
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
    <button class="tile" data-act="rd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg><span>Cadastrar ronda<small>${(S.rondas||[]).length?(S.rondas||[]).length+" hoje":"rua e bairro pelo GPS"}</small></span></button>
    <button class="tile" data-act="avr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="16.5" cy="19" r="1.5"></circle><path d="M12 3v3M9 4l1 2M15 4l-1 2"></path></svg><span>Registrar avaria<small>ficha da locadora</small></span></button>
+   <button class="tile" data-act="t139"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path></svg><span>Mandado regime aberto<small>termo da OS 139</small></span></button>
    <button class="tile" data-act="dbo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path></svg><span>Diário de bordo<small>checklist da viatura</small></span></button>
    <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
    ${GMI.pode(U,"central")?'<button class="tile" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
@@ -1497,7 +1500,9 @@ function renderHome0(){
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="iniT"){sairSemTurno();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup()});
+ if(k==="iniT"){sairSemTurno();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="t139")abrirTermo139()});
+/* mandado de prisão em regime aberto: Termo de Compromisso da OS 139 (mandado.js) */
+function abrirTermo139(){if(!window.GMI_TERMO){toast("Atualize o app (feche e abra de novo).");return}GMI_TERMO.abrir({db,U,S:S&&!S.fim?S:null,toast,NOMESGM,lastFix,ruaBairro})}
 /* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
 function abrirPainelSup(){if(!GMI.pode(U,"central"))return;const f=$("#supFrame");if(!f.src)f.src="central.html?embed=sup";$("#ovSup").hidden=false}
 $("#supVoltar").onclick=()=>{$("#ovSup").hidden=true;refresh()};

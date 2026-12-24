@@ -18,6 +18,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `guardas.js` | Lista de guardas: aba "Guardas" na Central, importação da planilha, cargo de cada GM, afastamentos (férias, licenças, exoneração) que bloqueiam a escala nas Guarnições, e "Minha ficha" no app (ver `GUARDAS.md`; os dados ficam só no Firestore) |
 | `composicao.js` | Composição da escala: aba "Composição" na Central (equipes, duplas e trios, 24x72 ou 12x12x12x60 de cada guarda), publica em Minha escala e cria as guarnições do dia pelo plantão (ver `COMPOSICAO.md`) |
 | `horasextras.js` | Horas extras: aba "Horas extras" na Central (vagas, confirmação com mensagem pronta no WhatsApp, planilha de controle) e página `horasextras.html` para o guarda reservar, com as regras de descanso da OS (ver `HORASEXTRAS.md`) |
+| `mandado.js` | Mandado de prisão em regime aberto (OS 139/2026): no app, anexa o mandado do BNMP (lido com pdf.js), cola os dados do sistema, foto da pessoa, assinatura na tela e gera o Termo de Compromisso em PDF; na Central, aba "Termos OS 139" (Supervisão, Coordenação, Diretoria e Adm). Dados só no Firestore (`termos139`) |
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |
 | `dados.js` | Pontos de Observação por setor |
 | `config.js` | Identificação do projeto Firebase (pública; a proteção vem do login e das regras) |
