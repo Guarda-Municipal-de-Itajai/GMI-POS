@@ -6,8 +6,8 @@
 (function () {
   "use strict";
   const IMG = { itajai: "img/termo_itajai.png", gm: "img/termo_gm.png", canto: "img/termo_canto.png" };
-  const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.530/legacy/build/pdf.min.mjs";
-  const PDFJS_W = "https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.530/legacy/build/pdf.worker.min.mjs";
+  const PDFJS = new URL("lib/pdfjs/pdf.min.mjs", location.href).href;   // pdf.js 5.4.530 guardado no próprio site (não depende de CDN)
+  const PDFJS_W = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
   const MAX_ANEXO = 700 * 1024;   // mandado guardado junto do termo (limite do documento do Firestore)
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const p2 = n => String(n).padStart(2, "0");

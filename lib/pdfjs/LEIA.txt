@@ -1,0 +1,1 @@
+pdf.js 5.4.530 (legacy build) – Mozilla, licença Apache 2.0. Usado por mandado.js para ler o texto do mandado no próprio celular.
