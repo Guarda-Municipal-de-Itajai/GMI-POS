@@ -61,7 +61,7 @@ window.GMI_ARM = (function () {
   function guDoGm(g) { const ks = [chave(g.guerra), chave(g.nome)]; return GUD.find(x => [x.comandante, x.motorista, ...(x.patrulheiros || [])].some(n => n && ks.includes(chave(n)))); }
 
   function html() {
-    return `<div class="vsub" id="arSub"><button data-as="cau" class="on">Cautelas <b id="arNC"></b></button><button data-as="rel">Relatório de uso</button><button data-as="arm">Armamentos e espargidores</button><button data-as="lim">Limpeza <b id="arNL"></b></button><button data-as="imp">Importar / configurar</button></div>
+    return `<div class="vsub" id="arSub"><button data-as="cau" class="on">Cautelas <b id="arNC"></b></button><button data-as="rel">Relatório de uso</button><button data-as="arm">Armamentos e espargidores</button><button data-as="lim">Limpeza <b id="arNL"></b></button><button data-as="aud">Auditoria</button><button data-as="imp">Importar / configurar</button></div>
 <div id="as-cau">
   <p class="mut" style="margin-top:4px">A cautela é feita no nome do GM. No turno são cauteladas só as carabinas, as espingardas calibre 12 e os espargidores (as pistolas não). A Supervisão registra o que o GM recebeu: viatura, armas com carregadores e munição, espargidor com peso inicial, talonário de multa e baterias de rádio; o GM confirma no aplicativo dele; na descautela, a Supervisão confere item por item.</p>
   <div class="card"><h3 style="margin-top:0">Nova cautela</h3>
@@ -93,6 +93,12 @@ window.GMI_ARM = (function () {
   <div id="arLList"></div>
   <h3>Histórico de limpezas</h3><div id="arLHist"></div>
 </div>
+<div id="as-aud" hidden>
+  <p class="mut" style="margin-top:4px">Registro permanente de tudo o que acontece na reserva: cautelas, confirmações do GM, usos informados, descautelas, cancelamentos, mudanças de situação, pesagens, limpezas, cadastros, importações e configuração. Cada registro guarda quem fez, o horário do servidor e o que mudou. <b>Ninguém altera nem apaga</b> (nem o Adm).</p>
+  <div class="g3"><div><label for="arADe">De</label><input id="arADe" type="date"></div><div><label for="arAAte">Até</label><input id="arAAte" type="date"></div><div><label for="arAN">Arma, GM ou ação</label><input id="arAN" placeholder="ex.: CT-0001, Mendes, cautela"></div></div>
+  <div class="acts"><button class="pri" id="arABusca">Buscar</button><button id="arAImp">Imprimir</button></div>
+  <div id="arATot" class="mut" style="margin:8px 0"></div><div id="arAList"></div>
+</div>
 <div id="as-imp" hidden>
   <div class="card"><h3 style="margin-top:0">Importar relação de armamentos</h3>
     <p class="mut">Use o arquivo <b>.json</b> da relação (entregue fora do GitHub). Itens novos entram como "Na reserva"; os que já existem não são alterados.</p>
@@ -121,9 +127,36 @@ window.GMI_ARM = (function () {
     db.collection("config").doc("frota").get().then(x => { FROTA = x.exists && Array.isArray(x.data().lista) ? x.data().lista : []; gmSelect(); }).catch(() => { });
     db.collection("config").doc("nomesGM").get().catch(() => null).then(x => { NGM = x && x.exists ? (x.data().lista || []) : []; return db.collection("users").get(); }).then(s => { GMS = s.docs.map(x => ({ uid: x.id, ...x.data() })).filter(u => u.nome && !["pendente", "inativo"].includes(u.role)).map(u => ({ uid: u.uid, nome: u.nome, matricula: u.matricula || "", guerra: guerraDe(u.nome) })).sort((a, b) => a.guerra.localeCompare(b.guerra, "pt")); gmSelect(); }).catch(() => { });
   }
+  /* AUDITORIA (para sempre): toda gravação na reserva vai num lote junto com um registro em armLog, que ninguém altera nem apaga.
+     As regras do Firestore só aceitam a gravação se o documento trouxer _log = id de um registro novo criado no mesmo lote. */
+  function aud(b, acao, info) {
+    const r = db.collection("armLog").doc();
+    b.set(r, Object.assign({ acao, uid: ME.uid, por: guerraME(), porNome: ME.nome || "", perfil: ME.role || "", t: Date.now(), em: firebase.firestore.FieldValue.serverTimestamp() }, info || {}));
+    return r.id;
+  }
+  const armRes = a => a ? { id: a.id, tipo: a.tipo || "", numero: a.numero || "" } : null;
+  /* ---- tela de auditoria ---- */
+  const ACAO = { cautela: "Cautela registrada", confirmacao_gm: "GM confirmou o recebimento", uso: "Uso informado pelo GM", descautela: "Descautela", cancelamento: "Cautela cancelada", situacao: "Situação alterada", peso: "Pesagem de espargidor", limpeza: "Limpeza", cadastro: "Cadastro de arma", importacao: "Importação da relação", config: "Configuração", ultimo_uso: "Último uso atualizado" };
+  let AUD = null;
+  const quando = x => { const ms = x.em && x.em.toMillis ? x.em.toMillis() : x.t; return ms ? new Date(ms).toLocaleString("pt-BR") : ""; };
+  const audTxt = x => { const p = []; if (x.gm) p.push(/^gm\b/i.test(x.gm) ? x.gm : "GM " + x.gm); if (x.vtr) p.push("VTR " + x.vtr); if ((x.armas || []).length) p.push(x.armas.map(a => (typeof a === "object" ? (a.tipo || "") + " " + (a.numero || "") : a)).join(", "));
+    if (x.antes || x.depois) p.push("de " + JSON.stringify(x.antes || {}).replace(/[{}"]/g, "") + " para " + JSON.stringify(x.depois || {}).replace(/[{}"]/g, ""));
+    if ((x.alteracoes || []).length) p.push("alterações: " + x.alteracoes.join("; ")); if (x.motivo) p.push("motivo: " + x.motivo); if (x.obs) p.push("obs.: " + x.obs); if (x.responsavel) p.push("responsável: " + x.responsavel); if (x.data && x.acao === "limpeza") p.push("data " + dataBR(x.data)); return p.join(" • "); };
+  async function buscarAud() {
+    if (!$("#arADe").value) { $("#arADe").value = dl(new Date(Date.now() - 7 * 864e5)); $("#arAAte").value = hoje(); }
+    const de = new Date($("#arADe").value + "T00:00:00").getTime(), ate = new Date(($("#arAAte").value || hoje()) + "T23:59:59").getTime();
+    $("#arATot").textContent = "Buscando…";
+    try { const q = await db.collection("armLog").where("t", ">=", de).where("t", "<=", ate).orderBy("t", "desc").limit(2000).get(); AUD = q.docs.map(d => ({ id: d.id, ...d.data() })); renderAud(); }
+    catch (e) { $("#arATot").textContent = "Sem acesso à auditoria (" + (e.code || e.message) + ")."; }
+  }
+  const audFilt = () => { const f = chave($("#arAN").value || ""); return (AUD || []).filter(x => !f || chave([ACAO[x.acao] || x.acao, x.por, x.gm, x.vtr, audTxt(x)].join(" ")).includes(f)); };
+  function renderAud() {
+    const L = audFilt(); $("#arATot").textContent = `${L.length} registro(s)${AUD && AUD.length >= 2000 ? " (mostrando os 2000 mais recentes; diminua o período)" : ""}.`;
+    $("#arAList").innerHTML = L.length ? `<table><thead><tr><th>Quando</th><th>Ação</th><th>Quem</th><th>Detalhes</th></tr></thead><tbody>${L.map(x => `<tr><td style="white-space:nowrap">${esc(quando(x))}</td><td>${esc(ACAO[x.acao] || x.acao)}</td><td>${esc(x.por || "")}</td><td style="font-size:12.5px">${esc(audTxt(x))}<div class="mut" style="font-size:11px">registro ${esc(x.id)}</div></td></tr>`).join("")}</tbody></table>` : '<p class="mut">Nenhum registro no período.</p>';
+  }
   function guerraME() { try { return window.GMI_GD && GMI_GD.guerra ? GMI_GD.guerra(ME.nome) : ME.nome; } catch (_) { return ME.nome; } }
   function erro(e) { const el = $("#arAbertas"); if (el) el.innerHTML = `<p class="mut">Sem acesso à reserva de armamento (${esc(e.code || e.message)}). Publique as regras do Firestore.</p>`; }
-  function sincUsos() { for (const a of ARM) { const u = ultUso(a); if (u && u > (a.ultUso || 0)) db.collection("armamentos").doc(a.id).set({ ultUso: u }, { merge: true }).catch(() => { }); } }
+  function sincUsos() { for (const a of ARM) { const u = ultUso(a); if (u && u > (a.ultUso || 0)) { a.ultUso = u; const b = db.batch(), lg = aud(b, "ultimo_uso", { armas: [armRes(a)], depois: { ultUso: u }, antes: { ultUso: a.ultUso || null } }); b.set(db.collection("armamentos").doc(a.id), { ultUso: u, _log: lg }, { merge: true }); b.commit().catch(() => { }); } } }
   function gmSelect() {
     const el = $("#arGm"); if (!el) return; const v = el.value, abertos = new Set(abertas().map(c => c.gmUid).filter(Boolean));
     el.innerHTML = '<option value="">Escolha o GM…</option>' + GMS.map(g => { const gu = guDoGm(g); return `<option value="${esc(g.uid)}">${esc(g.guerra)} – ${esc(g.nome)}${gu ? ` (VTR ${esc(gu.vtr)})` : ""}${abertos.has(g.uid) ? " – já tem cautela" : ""}</option>`; }).join("");
@@ -219,13 +252,14 @@ window.GMI_ARM = (function () {
     $("#arDErr").textContent = "Gravando…";
     try {
       const b = db.batch(), agora = Date.now();
-      b.set(db.collection("cautelasArm").doc(c.id), { status: "devolvida", devolvidoPor: guerraME(), devolvidoUid: ME.uid, devolvidoEm: agora, usos: us.map(u => ({ armaId: u.armaId, numero: u.numero, t: u.t, nome: u.nome, obs: u.obs || "" })), devolucao: { itens, extras, alteracoes, obs: $("#arDObs").value.trim(), comAlteracao: alteracoes.length > 0 } }, { merge: true });
+      const lg = aud(b, "descautela", { cautelaId: c.id, gm: c.gm || "", gmUid: c.gmUid || "", vtr: c.vtr || "", armas: (c.armas || []).map(armRes), itens, extras, alteracoes, obs: $("#arDObs").value.trim(), usos: us.length });
+      b.set(db.collection("cautelasArm").doc(c.id), { _log: lg, status: "devolvida", devolvidoPor: guerraME(), devolvidoUid: ME.uid, devolvidoEm: agora, usos: us.map(u => ({ armaId: u.armaId, numero: u.numero, t: u.t, nome: u.nome, obs: u.obs || "" })), devolucao: { itens, extras, alteracoes, obs: $("#arDObs").value.trim(), comAlteracao: alteracoes.length > 0 } }, { merge: true });
       for (const it of itens) {
         const up = { situacao: it.conf === "falta" ? "manutencao" : "reserva", cautelaId: null };
         if (it.usado) up.ultUso = Math.max(agora, ...us.filter(u => u.armaId === it.id).map(u => u.t));
         if (it.pesoFim !== undefined) up.peso = it.pesoFim;
         if (it.conf === "falta") up.obs = `Não devolvido na descautela de ${dataBR(hoje())} (${c.gm || ""})`;
-        b.set(db.collection("armamentos").doc(it.id), up, { merge: true });
+        up._log = lg; b.set(db.collection("armamentos").doc(it.id), up, { merge: true });
       }
       await b.commit(); $("#arMDev").classList.remove("on");
     } catch (e) { $("#arDErr").textContent = "Erro: " + (e.code || e.message); }
@@ -262,7 +296,7 @@ ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alter
   }
 
   function ligar() {
-    $("#arSub").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; document.querySelectorAll("#arSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "rel", "arm", "lim", "imp"].forEach(k => $("#as-" + k).hidden = k !== b.dataset.as); if (b.dataset.as === "rel" && !REL.length) gerarRel(); render(); };
+    $("#arSub").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; document.querySelectorAll("#arSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "rel", "arm", "lim", "aud", "imp"].forEach(k => $("#as-" + k).hidden = k !== b.dataset.as); if (b.dataset.as === "rel" && !REL.length) gerarRel(); if (b.dataset.as === "aud" && !AUD) buscarAud(); render(); };
     $("#arBusca").oninput = renderEscolha;
     $("#arGm").onchange = () => { $("#arVtr").value = ""; gmSelect(); };
     $("#arGmHoje").onclick = e => { const b = e.target.closest("[data-argm]"); if (!b || b.disabled) return; $("#arGm").value = b.dataset.argm; $("#arVtr").value = ""; gmSelect(); };
@@ -283,8 +317,9 @@ ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alter
       try {
         const ref = db.collection("cautelasArm").doc(), b = db.batch();
         const armas = S.map(a => { const d = det[a.id] || {}; return ehEsp(a) ? { id: a.id, tipo: a.tipo, numero: a.numero, pesoIni: +d.pesoIni } : { id: a.id, tipo: a.tipo, numero: a.numero, mun: Object.fromEntries(Object.entries(d.mun || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => [k, +v])), ...(limpeza(a).k === "uso" ? { limpar: true } : {}) }; });
-        b.set(ref, { data: hoje(), gm: g.guerra, gmNome: g.nome, gmMat: g.matricula, gmUid: g.uid, vtr: vtrC, placa: ((FROTA.find(f => String(f.prefixo) === vtrC) || {}).placa) || "", talonario: tal, baterias: bat, guarnicaoId: gu ? gu.id : null, tipoGu: gu ? gu.tipo || "" : "", armas, status: "aguardando", cauteladoPor: guerraME(), cauteladoUid: ME.uid, cauteladoEm: Date.now() });
-        S.forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "cautelado", cautelaId: ref.id }, { merge: true }));
+        const lg = aud(b, "cautela", { cautelaId: ref.id, gm: g.guerra, gmNome: g.nome, gmMat: g.matricula || "", gmUid: g.uid, vtr: vtrC, talonario: tal, baterias: bat, armas });
+        b.set(ref, { _log: lg, data: hoje(), gm: g.guerra, gmNome: g.nome, gmMat: g.matricula, gmUid: g.uid, vtr: vtrC, placa: ((FROTA.find(f => String(f.prefixo) === vtrC) || {}).placa) || "", talonario: tal, baterias: bat, guarnicaoId: gu ? gu.id : null, tipoGu: gu ? gu.tipo || "" : "", armas, status: "aguardando", cauteladoPor: guerraME(), cauteladoUid: ME.uid, cauteladoEm: Date.now() });
+        S.forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "cautelado", cautelaId: ref.id, _log: lg }, { merge: true }));
         await b.commit(); sel.clear(); det = {}; $("#arGm").value = ""; $("#arVtr").value = ""; $("#arTal").value = ""; $("#arBat").value = ""; $("#arErr").innerHTML = `<span class="okmsg">Cautela registrada no nome de ${esc(g.guerra)}. Aguardando o GM confirmar no aplicativo.</span>`; render();
       } catch (e) { $("#arErr").textContent = "Erro: " + (e.code || e.message); }
     };
@@ -293,23 +328,27 @@ ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alter
       if (p) { const c = CAU.find(x => x.id === p.dataset.arimp); if (c) imprimirCautela(c); }
       if (d) { const c = CAU.find(x => x.id === d.dataset.ardev); if (c) abrirDev(c); }
       if (cn) { const c = CAU.find(x => x.id === cn.dataset.arcan); if (!c || !confirm(`Cancelar a cautela de ${c.gm}? Os itens voltam para a reserva.`)) return;
-        try { const b = db.batch(); b.delete(db.collection("cautelasArm").doc(c.id)); (c.armas || []).forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "reserva", cautelaId: null }, { merge: true })); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
+        const mot = prompt("Motivo do cancelamento (fica registrado na auditoria):", ""); if (mot == null) return; if (mot.trim().length < 3) { alert("Informe o motivo."); return; }
+        try { const b = db.batch(), lg = aud(b, "cancelamento", { cautelaId: c.id, gm: c.gm || "", gmUid: c.gmUid || "", statusAntes: c.status, armas: (c.armas || []).map(armRes), motivo: mot.trim() });
+          b.set(db.collection("cautelasArm").doc(c.id), { status: "cancelada", canceladoPor: guerraME(), canceladoUid: ME.uid, canceladoEm: Date.now(), motivoCancel: mot.trim(), _log: lg }, { merge: true });
+          (c.armas || []).forEach(a => b.set(db.collection("armamentos").doc(a.id), { situacao: "reserva", cautelaId: null, _log: lg }, { merge: true })); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
     };
     $("#arAbertas").onclick = acoes; $("#arDev").onclick = acoes;
     $("#arDOk").onclick = confirmarDev; $("#arDX").onclick = () => $("#arMDev").classList.remove("on");
-    $("#arRBusca").onclick = gerarRel; $("#arRF").onchange = renderRel;
+    $("#arRBusca").onclick = gerarRel; $("#arABusca").onclick = buscarAud; $("#arAN").oninput = () => AUD && renderAud();
+    $("#arAImp").onclick = () => { const L = audFilt(); imprimir(`Auditoria da reserva de armamento – ${dataBR($("#arADe").value)} a ${dataBR($("#arAAte").value)}`, `<table><thead><tr><th>Quando</th><th>Ação</th><th>Quem</th><th>Detalhes</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(quando(x))}</td><td>${esc(ACAO[x.acao] || x.acao)}</td><td>${esc(x.por || "")}</td><td>${esc(audTxt(x))} (registro ${esc(x.id)})</td></tr>`).join("")}</tbody></table>`); }; $("#arRF").onchange = renderRel;
     $("#arRImp").onclick = () => { const L = relFilt(); imprimir(`Relatório de uso de armamento – ${dataBR($("#arRDe").value)} a ${dataBR($("#arRAte").value)}`, `<p>${totaisTxt(L)}</p><table><thead><tr><th>Data</th><th>GM</th><th>Cautelado</th><th>Uso informado</th><th>Descautela</th></tr></thead><tbody>${L.map(linhaRel).join("")}</tbody></table>`); };
     ["arFT", "arFS"].forEach(i => $("#" + i).onchange = renderArm); $("#arFN").oninput = renderArm; $("#arLF").onchange = renderLim;
-    $("#arList").onchange = async e => { const s = e.target.closest("[data-arsit]"); if (!s) return; try { await db.collection("armamentos").doc(s.dataset.arsit).set({ situacao: s.value }, { merge: true }); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
-    $("#arList").onclick = async e => { const b = e.target.closest("[data-arpeso]"); if (!b) return; const a = ARM.find(x => x.id === b.dataset.arpeso); const v = prompt(`Peso atual do espargidor ${a.numero} (g):`, a.peso || ""); if (v == null) return; const n = +String(v).replace(",", "."); if (!(n > 0)) return; try { await db.collection("armamentos").doc(a.id).set({ peso: n, pesadoEm: Date.now() }, { merge: true }); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
+    $("#arList").onchange = async e => { const s = e.target.closest("[data-arsit]"); if (!s) return; const a = ARM.find(x => x.id === s.dataset.arsit); try { const b = db.batch(), lg = aud(b, "situacao", { armas: [armRes(a)], antes: { situacao: a ? a.situacao || "" : "" }, depois: { situacao: s.value } }); b.set(db.collection("armamentos").doc(s.dataset.arsit), { situacao: s.value, _log: lg }, { merge: true }); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
+    $("#arList").onclick = async e => { const b = e.target.closest("[data-arpeso]"); if (!b) return; const a = ARM.find(x => x.id === b.dataset.arpeso); const v = prompt(`Peso atual do espargidor ${a.numero} (g):`, a.peso || ""); if (v == null) return; const n = +String(v).replace(",", "."); if (!(n > 0)) return; try { const b = db.batch(), lg = aud(b, "peso", { armas: [armRes(a)], antes: { peso: a.peso || null }, depois: { peso: n } }); b.set(db.collection("armamentos").doc(a.id), { peso: n, pesadoEm: Date.now(), _log: lg }, { merge: true }); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
     const npw = () => { $("#arNPw").style.visibility = $("#arNT").value === ESPT ? "visible" : "hidden"; }; $("#arNT").onchange = npw; npw();
     $("#arImp").onclick = () => { const L = filtArm(); imprimir("Relação de armamentos – situação em " + new Date().toLocaleDateString("pt-BR"), `<table><thead><tr><th>Tipo</th><th>Numeração</th><th>Situação</th><th>Limpeza / peso</th></tr></thead><tbody>${L.map(a => { const c = abertas().find(x => (x.armas || []).some(y => y.id === a.id)); return `<tr><td>${esc(a.tipo)}</td><td>${esc(a.numero)}</td><td>${c ? "Cautelado – " + esc(c.gm) : esc(SIT[a.situacao] || "")}</td><td>${esc(limpeza(a).txt)}</td></tr>`; }).join("")}</tbody></table>`); };
-    $("#arNovo").onclick = async () => { const t = $("#arNT").value, n = $("#arNN").value.trim().toUpperCase(), p = +String($("#arNP").value).replace(",", "."); if (!t || !n) { $("#arNErr").textContent = "Informe tipo e numeração."; return; } if (t === ESPT && !(p > 0)) { $("#arNErr").textContent = "Informe o peso do espargidor."; return; } const id = idArma(t, n); if (ARM.some(a => a.id === id)) { $("#arNErr").textContent = "Já está cadastrado."; return; } try { await db.collection("armamentos").doc(id).set({ tipo: t, numero: n, situacao: "reserva", ...(t === ESPT ? { peso: p, pesadoEm: Date.now() } : {}), criadoEm: Date.now(), criadoPor: guerraME() }); $("#arNN").value = ""; $("#arNP").value = ""; $("#arNErr").innerHTML = '<span class="okmsg">Cadastrado.</span>'; } catch (e) { $("#arNErr").textContent = "Erro: " + (e.code || e.message); } };
+    $("#arNovo").onclick = async () => { const t = $("#arNT").value, n = $("#arNN").value.trim().toUpperCase(), p = +String($("#arNP").value).replace(",", "."); if (!t || !n) { $("#arNErr").textContent = "Informe tipo e numeração."; return; } if (t === ESPT && !(p > 0)) { $("#arNErr").textContent = "Informe o peso do espargidor."; return; } const id = idArma(t, n); if (ARM.some(a => a.id === id)) { $("#arNErr").textContent = "Já está cadastrado."; return; } try { const b = db.batch(), lg = aud(b, "cadastro", { armas: [{ id, tipo: t, numero: n }], depois: { situacao: "reserva", ...(t === ESPT ? { peso: p } : {}) } }); b.set(db.collection("armamentos").doc(id), { tipo: t, numero: n, situacao: "reserva", ...(t === ESPT ? { peso: p, pesadoEm: Date.now() } : {}), criadoEm: Date.now(), criadoPor: guerraME(), _log: lg }); await b.commit(); $("#arNN").value = ""; $("#arNP").value = ""; $("#arNErr").innerHTML = '<span class="okmsg">Cadastrado.</span>'; } catch (e) { $("#arNErr").textContent = "Erro: " + (e.code || e.message); } };
     $("#arLimpar").onclick = async () => {
       const ids = [...document.querySelectorAll("[data-arl]:checked")].map(x => x.dataset.arl), data = $("#arLData").value || hoje(), por = $("#arLPor").value.trim(), obs = $("#arLObs").value.trim();
       if (!ids.length) { alert("Marque as armas limpas."); return; } if (!por) { alert("Informe o responsável pela limpeza."); return; }
       const agora = Date.now(), tl = data === hoje() ? agora : new Date(data + "T12:00:00").getTime();
-      try { for (let i = 0; i < ids.length; i += 200) { const b = db.batch(); ids.slice(i, i + 200).forEach(id => { const a = ARM.find(x => x.id === id); if (!a) return; b.set(db.collection("armamentos").doc(id), { ultLimpeza: data, ultLimpezaT: tl }, { merge: true }); b.set(db.collection("armLimpezas").doc(), { armaId: id, tipo: a.tipo, numero: a.numero, data, por, obs, motivo: limpeza(a).k === "uso" ? "uso" : "periodica", t: agora, registradoPor: guerraME() }); }); await b.commit(); } $("#arLObs").value = ""; } catch (e) { alert("Erro: " + (e.code || e.message)); }
+      try { for (let i = 0; i < ids.length; i += 200) { const b = db.batch(), pt = ids.slice(i, i + 200), lg = aud(b, "limpeza", { armas: pt.map(id => armRes(ARM.find(x => x.id === id))).filter(Boolean), data, responsavel: por, obs }); pt.forEach(id => { const a = ARM.find(x => x.id === id); if (!a) return; b.set(db.collection("armamentos").doc(id), { ultLimpeza: data, ultLimpezaT: tl, _log: lg }, { merge: true }); b.set(db.collection("armLimpezas").doc(), { _log: lg, armaId: id, tipo: a.tipo, numero: a.numero, data, por, obs, motivo: limpeza(a).k === "uso" ? "uso" : "periodica", t: agora, registradoPor: guerraME() }); }); await b.commit(); } $("#arLObs").value = ""; } catch (e) { alert("Erro: " + (e.code || e.message)); }
     };
     let PREV = null;
     $("#arArq").onchange = async () => {
@@ -319,8 +358,8 @@ ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alter
         PREV = novos; $("#arPrev").innerHTML = `<b>${L.length}</b> itens no arquivo (${Object.entries(cont).map(([t, n]) => `${esc(t)}: ${n}`).join(" • ")}). <b>${novos.length}</b> novos; ${L.length - novos.length} já cadastrados.`; $("#arImpOk").hidden = !novos.length;
       } catch (e) { $("#arPrev").textContent = "Arquivo inválido: " + e.message; }
     };
-    $("#arImpOk").onclick = async () => { if (!PREV) return; $("#arImpOk").disabled = true; try { for (let i = 0; i < PREV.length; i += 400) { const b = db.batch(); PREV.slice(i, i + 400).forEach(x => b.set(db.collection("armamentos").doc(idArma(x.tipo, x.numero)), { tipo: x.tipo, numero: x.numero, situacao: "reserva", ...(x.peso ? { peso: +x.peso } : {}), criadoEm: Date.now(), criadoPor: guerraME() })); await b.commit(); } $("#arPrev").innerHTML = `<span class="okmsg">${PREV.length} itens gravados.</span>`; $("#arImpOk").hidden = true; $("#arArq").value = ""; PREV = null; } catch (e) { $("#arPrev").textContent = "Erro: " + (e.code || e.message); } $("#arImpOk").disabled = false; };
-    $("#arDiasOk").onclick = async () => { const d = +String($("#arDias").value).replace(/\D/g, ""); if (!d) { $("#arCfgErr").textContent = "Informe os dias."; return; } try { await db.collection("armConfig").doc("geral").set({ dias: d }, { merge: true }); $("#arCfgErr").innerHTML = '<span class="okmsg">Salvo.</span>'; } catch (e) { $("#arCfgErr").textContent = "Erro: " + (e.code || e.message); } };
+    $("#arImpOk").onclick = async () => { if (!PREV) return; $("#arImpOk").disabled = true; try { for (let i = 0; i < PREV.length; i += 400) { const b = db.batch(), pt = PREV.slice(i, i + 400), lg = aud(b, "importacao", { armas: pt.map(x => ({ id: idArma(x.tipo, x.numero), tipo: x.tipo, numero: x.numero })) }); pt.forEach(x => b.set(db.collection("armamentos").doc(idArma(x.tipo, x.numero)), { tipo: x.tipo, numero: x.numero, situacao: "reserva", ...(x.peso ? { peso: +x.peso } : {}), criadoEm: Date.now(), criadoPor: guerraME(), _log: lg })); await b.commit(); } $("#arPrev").innerHTML = `<span class="okmsg">${PREV.length} itens gravados.</span>`; $("#arImpOk").hidden = true; $("#arArq").value = ""; PREV = null; } catch (e) { $("#arPrev").textContent = "Erro: " + (e.code || e.message); } $("#arImpOk").disabled = false; };
+    $("#arDiasOk").onclick = async () => { const d = +String($("#arDias").value).replace(/\D/g, ""); if (!d) { $("#arCfgErr").textContent = "Informe os dias."; return; } try { const b = db.batch(), lg = aud(b, "config", { antes: { dias: CFG.dias }, depois: { dias: d } }); b.set(db.collection("armConfig").doc("geral"), { dias: d, _log: lg }, { merge: true }); await b.commit(); $("#arCfgErr").innerHTML = '<span class="okmsg">Salvo.</span>'; } catch (e) { $("#arCfgErr").textContent = "Erro: " + (e.code || e.message); } };
   }
   return { iniciar, pode, limpeza, ROT, ESPT, totMun };
 })();

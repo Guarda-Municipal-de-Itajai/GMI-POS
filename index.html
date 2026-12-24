@@ -604,7 +604,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-24c";
+const VERSAO_APP="2026-12-24d";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -945,7 +945,10 @@ function ouvirCautelas(){ouvirAlmox();if(armSub||!U||!db)return;armSub=db.collec
 function armAtualiza(){ouvirCautelas()}
 function armPede(){for(const c of Object.values(ARMC))if(c.status==="aguardando"&&!armPedido[c.id]&&!$("#mConf").classList.contains("on")&&!$("#mDB").classList.contains("on")){armPedido[c.id]=1;
  confirmar(`A Supervisão registrou uma cautela no seu nome:\n\n${extrasA(c).map(x=>"• "+x).concat((c.armas||[]).map(a=>`• ${a.tipo} ${a.numero}${a.pesoIni?` – ${a.pesoIni} g`:""}${munTxtA(a.mun)?` (${munTxtA(a.mun)})`:""}`)).join("\n")}${totMunA(c.armas)?`\n\nTotal: ${totMunA(c.armas)}`:""}\n\nConfirma que recebeu exatamente estes itens?`,()=>armConfirma(c.id));return}}
-function armConfirma(id){db.collection("cautelasArm").doc(id).update({status:"aberta",confirmadoPor:meuNomeGuerra(),confirmadoUid:U.uid,confirmadoEm:Date.now()}).then(()=>toast("Recebimento da cautela confirmado.")).catch(e=>toast("Não foi possível confirmar: "+(e.code||e.message)))}
+/* auditoria da reserva (armLog): o registro vai no mesmo lote e ninguém altera nem apaga (ver armamento.js) */
+function armLog(b,acao,info){const r=db.collection("armLog").doc();b.set(r,Object.assign({acao,uid:U.uid,por:meuNomeGuerra(),porNome:U.nome||"",perfil:U.role||"",t:Date.now(),em:firebase.firestore.FieldValue.serverTimestamp()},info||{}));return r.id}
+function armConfirma(id){const c=ARMC[id]||{},b=db.batch(),lg=armLog(b,"confirmacao_gm",{cautelaId:id,gm:c.gm||"",gmUid:U.uid,vtr:c.vtr||"",armas:(c.armas||[]).map(a=>({id:a.id,tipo:a.tipo,numero:a.numero}))});
+ b.update(db.collection("cautelasArm").doc(id),{status:"aberta",confirmadoPor:meuNomeGuerra(),confirmadoUid:U.uid,confirmadoEm:Date.now(),_log:lg});b.commit().then(()=>toast("Recebimento da cautela confirmado.")).catch(e=>toast("Não foi possível confirmar: "+(e.code||e.message)))}
 const auFeitos=id=>{try{return JSON.parse(localStorage.getItem("gmi_auso_"+id)||"[]")}catch(_){return[]}};
 function armCardHtml(c){if(!c)return"";const u=auFeitos(c.id),ag=c.status==="aguardando",temArma=(c.armas||[]).length>0;
  return`<div class="armCard" style="border:1.5px solid ${ag?"#F2C200":"#c9d1e3"};border-radius:14px;padding:9px 11px;margin:0 0 10px;background:${ag?"#fff8db":"#f7f9fc"};color:#1d2433"><div style="font-weight:800;font-size:13px;color:#001A67">CAUTELA NO SEU NOME${ag?" – CONFIRME O RECEBIMENTO":""}</div>${extrasA(c).map(x=>`<div style="font-size:14px">${esc(x)}</div>`).join("")}${(c.armas||[]).map(a=>`<div style="font-size:14px">${esc(a.tipo)} <b>${esc(a.numero)}</b>${a.limpar?' <span style="color:#b45309;font-weight:700">⚠ precisa de limpeza</span>':""}${a.pesoIni?` – ${esc(a.pesoIni)} g`:""}${munTxtA(a.mun)?` <span class="mut" style="font-size:12.5px">(${esc(munTxtA(a.mun))})</span>`:""}${u.includes(a.id)?' <b style="color:#B42318">• uso informado</b>':""}</div>`).join("")}${totMunA(c.armas)?`<div style="font-size:13px;margin-top:3px"><b>Total:</b> ${esc(totMunA(c.armas))}</div>`:""}
@@ -961,7 +964,8 @@ function abrirUsoArm(id){const c=ARMC[id];if(!c||!c.armas)return;auCaut=c;const 
 $("#auX").onclick=()=>$("#mArmUso").classList.remove("on");
 $("#auOk").onclick=()=>{const c=auCaut;if(!c)return;const ids=[...document.querySelectorAll("#auLista input:checked:not(:disabled)")].map(x=>x.value),obs=$("#auObs").value.trim();
  if(!ids.length){$("#auErr").textContent="Marque o armamento usado.";return}if(obs.length<5){$("#auErr").textContent="Descreva a ocorrência.";return}
- const t=Date.now();for(const id of ids){const a=c.armas.find(x=>x.id===id);db.collection("armUsos").add({cautelaId:c.id,armaId:id,tipo:a.tipo,numero:a.numero,vtr:c.vtr||"",t,uid:U.uid,nome:meuNomeGuerra(),obs}).catch(()=>{})}
+ const t=Date.now(),b=db.batch(),lg=armLog(b,"uso",{cautelaId:c.id,gm:c.gm||"",vtr:c.vtr||"",armas:ids.map(id=>{const a=c.armas.find(x=>x.id===id);return{id,tipo:a.tipo,numero:a.numero}}),obs});
+ for(const id of ids){const a=c.armas.find(x=>x.id===id);b.set(db.collection("armUsos").doc(),{cautelaId:c.id,armaId:id,tipo:a.tipo,numero:a.numero,vtr:c.vtr||"",t,uid:U.uid,nome:meuNomeGuerra(),obs,_log:lg})}b.commit().catch(e=>toast("Não foi possível informar o uso: "+(e.code||e.message)))
  try{localStorage.setItem("gmi_auso_"+c.id,JSON.stringify([...new Set(auFeitos(c.id).concat(ids))]))}catch(_){}
  $("#mArmUso").classList.remove("on");toast("Uso informado à Supervisão.");renderArmSetup();if(S)renderHome()};
 
