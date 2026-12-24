@@ -492,12 +492,15 @@ async function buscarServicoAberto(){
 async function ofereceRetomar(){
  const t=await buscarServicoAberto();if(!t||(S&&!S.fim))return;
  confirmar(`Você tem um serviço em andamento: VTR ${t.viatura}, iniciado às ${hhmm(t.inicio)} em outro aparelho. Continuar esse serviço neste aparelho?`,()=>retomarServico(t))}
+/* visita à base registrada por outro aparelho (turnos.naBase): passa a valer neste, para a saída ser registrada aqui */
+function baseDeRemoto(nb){const sr=!!nb.semResposta;return{ent:nb.ent,mot:nb.mot||null,txt:nb.txt||"",avisos:nb.mot||sr?3:1,avisoT:Date.now(),auto:sr,remoto:true}}
 async function retomarServico(t){
  const tr=await db.collection("turnos").doc(t.id).collection("trilha").get().catch(()=>null),track=[];
  if(tr)tr.docs.forEach(x=>(x.data().pts||[]).forEach(p=>track.push([p.lat,p.lon,p.t])));track.sort((a,b)=>a[2]-b[2]);
  const gx=await db.collection("guarnicoes").doc(t.id).get().catch(()=>null),gd=gx&&gx.exists?gx.data():{};
  S={turnoId:t.id,uid:U.uid,setor:t.setor,opcoes:t.opcoes,rot:t.rot||null,viatura:t.viatura,gu:t.guarnicao||{},gms:t.gms||"",roteiro:t.roteiro||"-",poInicial:t.poInicial||"-",
   inicio:t.inicio,fim:null,track,pend:[],seq:0,po:t.pos||{},extras:t.extras||{},alts:t.alteracoes||[],paradas:t.paradas||[],baseHist:t.baseVisitas||[],
+  ...(t.naBase&&t.naBase.ent?{base:baseDeRemoto(t.naBase)}:{}),
   stHist:gd.stHist||[],...(gd.status?{status:{cod:gd.status,desde:gd.statusDesde||Date.now(),obs:gd.statusObs||"",local:gd.statusLocal||""}}:{})};
  save();$("#mSetup").classList.remove("on");boot();startGps();setTimeout(syncTurno,3000);nav("home");
  toast(`Serviço da VTR ${S.viatura} retomado neste aparelho.`)}
@@ -600,7 +603,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-23a";
+const VERSAO_APP="2026-12-24a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -632,8 +635,14 @@ $("#stBtn").onclick=()=>{
  $("#stOps").innerHTML=Object.entries(JST).filter(([k])=>k!=="NB").map(([k,[n,cor]])=>`<button data-j="${k}" style="width:100%;margin:4px 0;text-align:left;background:${k===st.cod?cor:"#EEF1F7"};color:${k===st.cod?"#111":"var(--ink)"};border-left:0"><b>${k}</b> – ${esc(n)}${k===st.cod?(st.local?" – "+esc(st.local):"")+" (atual)":""}</button>`).join("");
  $("#mSt").classList.add("on")};
 $("#stX").onclick=()=>$("#mSt").classList.remove("on");
+const COD_BASE=["J4","J5","J6","J8","J12","NB"];
+function fechaBase(agora,motivo){const v=S.base;if(!v)return;const min=Math.max(0,Math.round((agora-v.ent)/60000));
+ S.baseHist=(S.baseHist||[]).concat([{ent:v.ent,sai:agora,min,mot:v.mot||"sem resposta",txt:v.txt||"",...(motivo?{por:motivo}:{})}]).slice(-40);S.base=null;S.baseFora=0;S.baseSaiu=agora;save();
+ evento("base_saida",{ent:v.ent,sai:agora,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||"",...(motivo?{por:motivo}:{})});
+ grava("turnos",S.turnoId,{naBase:null,baseVisitas:S.baseHist});$("#mBase").classList.remove("on")}
 function mudaStatus(cod,obs,extra){
  const ant=stAtual(),agora=Date.now(),local=(extra&&extra.local)||"",desc=(JST[cod]||[cod])[0];
+ if(S.base&&!(extra&&extra.base)&&!COD_BASE.includes(cod)){fechaBase(agora,"status "+cod);S.baseIgnora=agora+10*60000}   // saiu da base pelo status (ex.: J1)
  S.status={cod,desde:agora,obs,local};S.stHist=(S.stHist||[]).concat([{cod,t:agora,obs,local,por:U.nome,...(extra&&extra.base?{base:true}:{})}]).slice(-50);save();
  grava("guarnicoes",S.turnoId,{status:cod,statusDesde:agora,statusObs:obs,statusLocal:local,statusPor:U.nome,stHist:S.stHist}).catch(()=>{});
  evento("status",{cod,desc,obs,local,anterior:ant.cod,minutosAnterior:Math.round((agora-ant.desde)/60000),...(extra&&extra.base?{base:true}:{})});
@@ -1353,6 +1362,7 @@ function ouvirMeuTurno(){
  meuTurnoSub=db.collection("turnos").doc(id).onSnapshot(d=>{const x=d&&d.data&&d.data();
   if(x&&S&&S.turnoId===id&&!S.fim&&S.base&&x.naBase===null&&(x.baseVisitas||[]).some(v=>v.central&&v.ent===S.base.ent)){   // a Central registrou a saída da base
    S.baseHist=x.baseVisitas.slice(-40);S.base=null;S.baseFora=0;save();$("#mBase").classList.remove("on")}
+  if(x&&S&&S.turnoId===id&&!S.fim&&!S.base&&x.naBase&&x.naBase.ent&&!(S.baseHist||[]).some(v=>v.ent===x.naBase.ent)&&!(S.baseSaiu&&S.baseSaiu>=x.naBase.ent)){S.base=baseDeRemoto(x.naBase);save()}   // aberta em outro aparelho
   if(!x||x.status!=="encerrado"||!S||S.turnoId!==id||S.fim)return;
   S.fim=x.fim||Date.now();S.encCentral=String(x.encerradoPor||"").replace(/ \(Central\)$/,"")||true;save();stopGps();
   if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
@@ -1562,7 +1572,7 @@ function baseCheck(la,lo,now){
    S.base.auto=true;save();mudaStatus("J12","sem resposta após 3 avisos",{base:true,local:"motivo não informado"});evento("base_sem_resposta",{ent:S.base.ent,minutos:Math.round((now-S.base.ent)/60000)});
    grava("turnos",S.turnoId,{naBase:{ent:S.base.ent,mot:null,semResposta:true}})}
   if(S.base&&!S.base.mot&&(S.base.avisos||0)<3&&now-(S.base.avisoT||0)>120000){S.base.avisos=(S.base.avisos||0)+1;S.base.avisoT=now;save();avisoBase()}   // lembra até 3 vezes, a cada 2 min
-  if(!S.base){S.base={ent:now,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent:now});avisoBase();
+  if(!S.base&&!(S.baseIgnora&&now<S.baseIgnora)){S.base={ent:now,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent:now});avisoBase();
    grava("turnos",S.turnoId,{naBase:{ent:now,mot:null}});
    if(document.visibilityState==="visible")abrirBase()}}
  else if(S.base&&d>BASE.raio+25){S.baseFora=(S.baseFora||0)+1;

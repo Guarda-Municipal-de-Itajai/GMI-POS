@@ -513,13 +513,14 @@ function cobTrilha(pts){const Q={Norte:{m:0,t:0,f:0},Sul:{m:0,t:0,f:0},Leste:{m:
 function iniciar(){
  db.collection("turnos").where("status","==","ativo").onSnapshot(snap=>{
   const vivos=new Set();
-  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();regRot(d);
+  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();d._nb=d.naBase||null;regRot(d);
    if(!T[doc.id]){const cor=corVtr(d.viatura);T[doc.id]={d,pts:[],casa:L.polyline([],{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(liveLayer),line:L.polyline([],{color:cor,weight:5,opacity:.95}).bindTooltip(`VTR ${esc(d.viatura)} – ruas percorridas hoje`,{sticky:true}).addTo(liveLayer),mk:null};
     T[doc.id].unsub=doc.ref.collection("trilha").onSnapshot(s=>{const t=T[doc.id];if(!t)return;
      t.pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>t.pts.push([p.lat,p.lon,p.t])));t.pts.sort((a,b)=>a[2]-b[2]);
      const ll=t.pts.map(p=>[p[0],p[1]]);t.line.setLatLngs(ll);t.casa.setLatLngs(ll);desParadas(doc.id);renderVtrs()},()=>{})}
    else T[doc.id].d=d;
   });
+  for(const id of vivos)nbAjusta(id);
   for(const id of Object.keys(T))if(!vivos.has(id)){T[id].unsub&&T[id].unsub();liveLayer.removeLayer(T[id].line);T[id].casa&&liveLayer.removeLayer(T[id].casa);T[id].parL&&liveLayer.removeLayer(T[id].parL);T[id].mk&&liveLayer.removeLayer(T[id].mk);delete T[id]}
   renderVtrs();drawPOs();drawAv();if(tab==="pos")renderPOs();if(tab==="rot"&&RDIA[rId()]&&!rDirty)$("#rQuem").innerHTML=quemRecebe(RDIA[rId()]);
  },e=>{$("#vtrs").innerHTML=`<p class="err">Erro ao ler viaturas: ${esc(e.code||e.message)}</p>`});
@@ -872,11 +873,17 @@ $("#ePrint").onclick=()=>{if(!EST)return;const w=window.open("","_blank");if(!w)
 
 /* ---- status das viaturas (códigos J) ---- */
 const JST=GMI.JST;let STB={},stSubs=[];
+/* "Na base desde…": só vale se o status é de base (J4, J5, J6, J8, J12) ou se a viatura ainda está perto da base.
+   Evita que fique preso quando o GM troca de aparelho (navegador → app) e o aparelho novo não sabe que a viatura estava na base. */
+const COD_BASE=["J4","J5","J6","J8","J12","NB"];
+function nbAjusta(id){const t=T[id];if(!t||!t.d)return;const nb=t.d._nb!==undefined?t.d._nb:t.d.naBase;if(!nb){t.d.naBase=null;return}
+ const st=(STB[id]||{}).status,base=window.GMI_BASE,ult=t.d.last,longe=!!(base&&ult&&ult.lat!=null&&(ult.t||0)>nb.ent&&GMI.dist(base.lat,base.lon,ult.lat,ult.lon)>base.raio+150);
+ t.d.naBase=(st&&!COD_BASE.includes(st)&&longe)?null:nb}
 function iniciarStatus(){
  stSubs.forEach(f=>f());stSubs=[];const cache={};
  for(const d of [GMI.ontem(),hoje()])stSubs.push(db.collection("guarnicoes").where("data","==",d).onSnapshot(s=>{
   cache[d]=s.docs.map(x=>({id:x.id,...x.data()})).filter(g=>!g.encerrada&&(d===hoje()||g.origem==="app"));
-  STB={};for(const k in cache)for(const g of cache[k])STB[g.id]=g;renderStatus();renderVtrs()},()=>{}));
+  STB={};for(const k in cache)for(const g of cache[k])STB[g.id]=g;for(const id in T)nbAjusta(id);renderStatus();renderVtrs()},()=>{}));
  setInterval(renderStatus,30000);
 }
 function stInfo(g){const nb=g.status==="NB",cod=nb?"J12":g.status||"J1",j=JST[cod]||JST.J1,loc=(cod==="J2"||cod==="J12")?(g.statusLocal||(cod==="J12"?(nb?"motivo não informado":String(g.statusObs||"").replace(/^na base$/i,"")):"")):"",desde=g.statusDesde||g.t||Date.now(),min=Math.floor((Date.now()-desde)/60000);return{cod,j,loc,desde,min,al:!!(j[2]&&min>j[2])}}
