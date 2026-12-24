@@ -27,6 +27,14 @@ header b{font-size:16px}header small{display:block;color:#c8d2ee;font-size:12px}
 #menu button{display:flex;align-items:center;gap:9px;width:100%;background:transparent;color:#d9e1f5;text-align:left;font-weight:600;font-size:13.5px;padding:7px 9px;min-height:36px;border-radius:9px;margin:1px 0}
 #menu button:hover{background:#1a2850}#menu button.on{background:var(--gold);color:#111}
 #menu button[hidden],#menu .gt[hidden]{display:none}
+#subBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid var(--line)}#subBar[hidden]{display:none}
+#subBar button{min-height:34px;padding:6px 12px;font-size:13.5px}#subBar button.on{background:var(--gold);color:#111}#subBar .vol{background:transparent;border:1px solid var(--line)}
+#areaCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#areaCards .gtit{grid-column:1/-1;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800;margin:8px 0 0}
+#areaCards button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:#13224a;border:1px solid #2a3b6f;border-radius:14px;padding:14px;min-height:112px;color:#d9e1f5}
+#areaCards button:hover{border-color:var(--gold)}#areaCards b{font-size:15.5px;color:#fff;display:flex;align-items:center;gap:8px}
+#areaCards svg{width:19px;height:19px;stroke:var(--gold);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#areaCards .ds{font-size:12.8px;color:#b9c3e6;font-weight:400}#areaCards .pd{font-size:12.8px;font-weight:700;color:#fdba74}#areaCards .pd.okk{color:#a9ecc6}
 #menu button svg{flex:none;width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #menu .n{margin-left:auto;font-size:11.5px;font-weight:800;border-radius:20px;padding:1px 7px;background:#26335c;color:#d9e1f5}
 #menu .n:empty{display:none}#menu .n.r{background:var(--no);color:#fff}#menu .n.a{background:var(--gold);color:#111}
@@ -106,19 +114,20 @@ h3{margin:12px 0 4px;font-size:15px}
 </header>
 <div id="shell">
 <nav id="menu" class="tabs" aria-label="Menu da Central">
-  <div class="gt">Operação agora</div>
+  <div id="menuVis"></div>
+  <div id="mzbox" hidden>
   <button data-t="vivo" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="ron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Rondas</span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button><button data-t="vtr" id="tabVtr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><path d="M4 16h16v3H4z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg><span>Viaturas</span><span class="n r" id="nAvr"></span></button><button data-t="arm" id="tabArm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Reserva de armamento</span><span class="n r" id="nArm"></span></button><button data-t="alm" id="tabAlm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg><span>Almoxarifado</span><span class="n" id="nAlm"></span></button>
-  <div class="gt">Planejamento</div>
   <button data-t="rot" id="tabRot" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiro do dia</span></button><button data-t="o135" id="tabO135" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>OS 135 – Rondas noturnas</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol" id="tabBol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
-  <div class="gt">Pessoal</div>
   <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="he" id="tabHe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Horas extras</span><span class="n r" id="nHe"></span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
-  <div class="gt">Análise</div>
-  <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button><button data-t="oco" id="tabOco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Furtos e roubos</span><span class="n" style="background:#3b3214;color:#ffd75e">teste</span></button>
+  <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button><button data-t="oco" id="tabOco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Furtos e roubos</span><span class="n" style="background:#3b3214;color:#ffd75e">teste</span></button><button data-t="area" id="tabArea" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Área do Supervisor</span></button>
+  </div>
 </nav>
 <div id="wrap">
   <div id="map"></div>
   <div id="side">
     <div id="alertas"></div>
+    <div id="subBar" hidden></div>
+    <section id="t-area" hidden><p class="mut" style="margin:2px 0 2px;font-size:13px">Supervisão › Área do Supervisor</p><h2 style="margin:0 0 4px">Área do Supervisor</h2><p class="mut" style="margin:0 0 12px">Telas da Supervisão, Diretoria, Coordenação e Comando. Cada cartão mostra o que está pendente.</p><div id="areaCards"></div></section>
     <section id="t-vivo"><h3 style="margin-top:4px">Viaturas em serviço</h3><div id="vtrs"><p class="mut">Nenhuma viatura em serviço.</p></div>
       <details class="card" id="sinalBox"><summary style="cursor:pointer;font-weight:700">Qualidade do sinal GPS (viaturas em serviço)</summary><p class="mut" style="margin:6px 0">Quedas = intervalos de mais de 2 min sem posição registrados pelo app. Envio "nativo" é o do APK novo, que continua com a tela bloqueada. Use para ver quais celulares falham e se a atualização resolveu.</p><div class="rtabw"><table class="rtab sm" style="min-width:760px"><thead><tr><th>VTR</th><th>Aparelho</th><th>Android</th><th>App</th><th>Envio</th><th>Bateria</th><th>Quedas</th><th>Sem sinal</th><th>Maior</th><th>Último sinal</th></tr></thead><tbody id="sinalTab"></tbody></table></div></details>
       <h3>Registros de hoje</h3><div id="feed"><p class="mut">Sem registros.</p></div></section>
@@ -456,7 +465,7 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="vivo";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hidden)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["vivo","sup","st","pos","ron","gu","vtr","arm","alm","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["area","vivo","sup","st","pos","ron","gu","vtr","arm","alm","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
  histLayer.clearLayers();if(tab!=="o135")o5Sai();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
  if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
 
@@ -569,6 +578,39 @@ function renderVtrs(){renderSinal();legTrajeto();
  const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
 }
 /* ---- alertas no topo (todas as telas), contadores do menu e busca rápida ---- */
+/* ---- menu organizado: grupos visíveis montados a partir dos botões originais (que continuam valendo para permissões e irPara) ---- */
+const AREA_T=[["Acompanhar o turno",[["sup","O que cada viatura está fazendo, o que cumpriu do roteiro e as paradas"],["rot","Roteiros fixos e roteiro por viatura"],["o135","Viatura e Opção A ou B de cada setor"]]],["Material e viaturas",[["vtr","Cadastro, diário de bordo, avarias, manutenção e lavação"],["arm","Cautela e descautela no nome do GM, uso e limpeza"],["alm","Estoque, cautela de uniformes e kit por GM"]]],["Comunicação",[["bol","Boletim da semana e ciência da tropa"]]]];
+const AREA_M=AREA_T.flatMap(g=>g[1].map(x=>x[0]));
+const MENU_G=[["Operação agora",[["vivo"],["st"],["pos","ron","POs e Rondas"],["gu"],["os","doc","Ordens de serviço e Normas"]]],["Supervisão",[["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"]]],["Análise",[["hist","est","Histórico e Estatísticas"],["oco"]]]];
+const ob=t=>document.querySelector(`#mzbox [data-t="${t}"]`);
+const vis=t=>{const b=ob(t);return !!b&&!b.hidden};
+const nomeT=t=>{const b=ob(t);return b?(b.querySelector("span")||{}).textContent||t:t};
+const badgeN=t=>{const b=ob(t),n=b&&b.querySelector(".n");const v=n?parseInt(n.textContent,10):NaN;return{v:isNaN(v)?0:v,r:!!(n&&n.classList.contains("r")),txt:n?n.textContent:""}};
+function montaMenu(){const box=$("#menuVis");if(!box||montaMenu.ok)return;montaMenu.ok=true;
+ box.innerHTML=MENU_G.map(([gt,itens])=>`<div class="gt">${esc(gt)}</div>`+itens.map((g,i)=>{const m=g[0]==="AREA"?"area":g[0];const b=ob(m);const svg=b?(b.querySelector("svg")||{}).outerHTML||"":"";
+  const rot=g[0]==="AREA"?"Área do Supervisor":(g.length>2?g[g.length-1]:nomeT(m));return`<button type="button" data-g="${esc(g.slice(0,g.length>2?-1:g.length).join(","))}">${svg}<span>${esc(rot)}</span><span class="n"></span></button>`}).join("")).join("");
+ box.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const ms=b.dataset.g==="AREA"?["area"]:b.dataset.g.split(",");const t=ms.find(vis);if(t)irPara(t)}))}
+function arrumaMenu(){montaMenu();const box=$("#menuVis");if(!box)return;
+ $("#tabArea").hidden=!AREA_M.some(vis);
+ box.querySelectorAll("[data-g]").forEach(b=>{const ms=b.dataset.g==="AREA"?["area",...AREA_M]:b.dataset.g.split(",");b.hidden=!ms.some(vis);
+  const on=b.dataset.g==="AREA"?(tab==="area"||AREA_M.includes(tab)):ms.includes(tab);b.classList.toggle("on",on);
+  const bs=(b.dataset.g==="AREA"?AREA_M:ms).filter(vis).map(badgeN),n=b.querySelector(".n");
+  if(ms.length===1&&b.dataset.g!=="AREA"){const o=ob(ms[0]).querySelector(".n");n.className=o?o.className:"n";n.textContent=o?o.textContent:"";n.style.cssText=o?o.getAttribute("style")||"":""}
+  else{const tot=bs.reduce((a,x)=>a+x.v,0);n.className="n"+(bs.some(x=>x.r&&x.v)||b.dataset.g==="AREA"?" r":"");n.textContent=tot?String(tot):""}});
+ box.querySelectorAll(".gt").forEach(g=>{let x=g.nextElementSibling,algum=false;while(x&&!x.classList.contains("gt")){if(!x.hidden)algum=true;x=x.nextElementSibling}g.hidden=!algum});
+ // barra de sub-abas
+ const sb=$("#subBar");if(sb){let h="";
+  if(AREA_M.includes(tab))h=`<button class="vol" data-sb="area">← Área do Supervisor</button><span class="mut" style="font-size:13px">› ${esc(nomeT(tab))}</span>`;
+  else{const g=MENU_G.flatMap(x=>x[1]).find(g=>g.length>2&&g.slice(0,-1).includes(tab));if(g){const ms=g.slice(0,-1).filter(vis);if(ms.length>1)h=ms.map(t=>`<button class="${t===tab?"on":""}" data-sb="${t}">${esc(nomeT(t))}</button>`).join("")}}
+  if(sb.innerHTML!==h)sb.innerHTML=h;sb.hidden=!h}
+ if(tab==="area")desenhaArea()}
+function desenhaArea(){const el=$("#areaCards");if(!el)return;
+ const h=AREA_T.map(([gt,L])=>{const cs=L.filter(([t])=>vis(t));if(!cs.length)return"";return`<div class="gtit">${esc(gt)}</div>`+cs.map(([t,ds])=>{const b=ob(t),svg=b?(b.querySelector("svg")||{}).outerHTML||"":"",x=badgeN(t);
+  return`<button type="button" data-ar="${t}"><b>${svg}${esc(nomeT(t))}</b><span class="ds">${esc(ds)}</span>${x.v?`<span class="pd">${x.v} ${x.v>1?"pendências":"pendência"}</span>`:`<span class="pd okk">Nada pendente</span>`}</button>`}).join("")}).join("");
+ if(el.innerHTML!==h)el.innerHTML=h}
+document.addEventListener("click",e=>{const a=e.target.closest("#areaCards [data-ar]"),sbb=e.target.closest("#subBar [data-sb]");if(a)irPara(a.dataset.ar);if(sbb)irPara(sbb.dataset.sb)});
+document.querySelector(".tabs").addEventListener("click",()=>setTimeout(arrumaMenu,0));
+setInterval(arrumaMenu,1500);setTimeout(arrumaMenu,50);
 function irPara(t){const b=document.querySelector(`#menu [data-t="${t}"]`);if(b&&!b.hidden)b.click()}
 /* rótulos das viaturas: as que estão no mesmo ponto do mapa ficam empilhadas, cada uma clicável */
 function iconeVtr(id,i){const d=(T[id]||{}).d||{};return L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}</span>`,iconAnchor:[30,10-i*24]})}
