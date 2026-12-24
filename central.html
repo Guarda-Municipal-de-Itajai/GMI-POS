@@ -103,6 +103,7 @@ h3{margin:12px 0 4px;font-size:15px}
 .parMk{width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #e11d48;color:#111;font:800 11px/24px system-ui,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .sp h4{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.sp .lin{font-size:13px;margin:4px 0 0;color:var(--mut)}
 .pbar{height:9px;border-radius:6px;background:#26304a;overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--ok)}.jb button{min-height:30px;padding:3px 8px;font-size:12.5px}
+.okatr{width:auto;min-height:0;height:auto;line-height:1.4;padding:3px 14px;border-radius:999px;border:1px solid #ffb3b5;background:transparent;color:#ffd6d7;font-size:12.5px;font-weight:700;cursor:pointer;flex:none}.okatr:hover{background:#ffb3b5;color:#3b0a0b}
 </style>
 </head>
 <body>
@@ -515,7 +516,7 @@ function cobTrilha(pts){const Q={Norte:{m:0,t:0,f:0},Sul:{m:0,t:0,f:0},Leste:{m:
 function iniciar(){
  db.collection("turnos").where("status","==","ativo").onSnapshot(snap=>{
   const vivos=new Set();
-  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();d._nb=d.naBase||null;regRot(d);
+  snap.docs.forEach(doc=>{vivos.add(doc.id);const d=doc.data();d._nb=d.naBase||null;d._ps=d.paradaSemPo||null;regRot(d);
    if(!T[doc.id]){const cor=corVtr(d.viatura);T[doc.id]={d,pts:[],casa:L.polyline([],{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(liveLayer),line:L.polyline([],{color:cor,weight:5,opacity:.95}).bindTooltip(`VTR ${esc(d.viatura)} – ruas percorridas hoje`,{sticky:true}).addTo(liveLayer),mk:null};
     T[doc.id].unsub=doc.ref.collection("trilha").onSnapshot(s=>{const t=T[doc.id];if(!t)return;
      t.pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>t.pts.push([p.lat,p.lon,p.t])));t.pts.sort((a,b)=>a[2]-b[2]);
@@ -638,8 +639,8 @@ function renderAlertas(){
  $("#nVivo").textContent=ids.length||"";$("#nPos").textContent=total?feitos+"/"+total:"";
  const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
  sem.forEach(id=>a.push(`<button class="no" data-vtr="${id}" title="Ver no mapa">VTR ${esc(T[id].d.viatura)} sem sinal ${ago(T[id].d.lastSeen)}</button>`));
- ids.filter(id=>T[id].d.naBase&&T[id].d.naBase.semResposta).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="Não respondeu aos 3 avisos do app">VTR ${esc(d.viatura)} na base sem motivo há ${Math.floor((agora-d.naBase.ent)/60000)} min</button>`)});
- ids.filter(id=>T[id].d.paradaSemPo).forEach(id=>{const d=T[id].d;a.push(`<button class="w" data-vtr="${id}" title="Parada mais de 30 min em local que não é PO cadastrado">VTR ${esc(d.viatura)} parada há ${Math.floor((agora-d.paradaSemPo.desde)/60000)} min fora de PO</button>`)});
+ ids.filter(id=>T[id].d.naBase&&T[id].d.naBase.semResposta&&!okAtr("nb|"+id+"|"+T[id].d.naBase.ent)).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="Não respondeu aos 3 avisos do app">VTR ${esc(d.viatura)} na base sem motivo há ${Math.floor((agora-d.naBase.ent)/60000)} min</button>`)});
+ ids.filter(id=>T[id].d.paradaSemPo&&!okAtr("ps|"+id+"|"+T[id].d.paradaSemPo.desde)).forEach(id=>{const d=T[id].d;a.push(`<button class="w" data-vtr="${id}" title="Parada mais de 30 min em local que não é PO cadastrado">VTR ${esc(d.viatura)} parada há ${Math.floor((agora-d.paradaSemPo.desde)/60000)} min fora de PO</button>`)});
  pausas.forEach(({g,i})=>a.push(`<button class="w" data-ir="st">${i.cod} ${esc(i.j[0])} há ${i.min} min · VTR ${esc(g.vtr||"")}</button>`));
  if(esq)a.push(`<button class="i" data-ir="vivo">${esq} turno${esq>1?"s":""} não encerrado${esq>1?"s":""}</button>`);
  if(pend)a.push(`<button class="i" data-ir="cad">${pend} cadastro${pend>1?"s":""} pendente${pend>1?"s":""}</button>`);
@@ -879,9 +880,13 @@ const JST=GMI.JST;let STB={},stSubs=[];
 /* "Na base desde…": só vale se o status é de base (J4, J5, J6, J8, J12) ou se a viatura ainda está perto da base.
    Evita que fique preso quando o GM troca de aparelho (navegador → app) e o aparelho novo não sabe que a viatura estava na base. */
 const COD_BASE=["J4","J5","J6","J8","J12","NB"];
-function nbAjusta(id){const t=T[id];if(!t||!t.d)return;const nb=t.d._nb!==undefined?t.d._nb:t.d.naBase;if(!nb){t.d.naBase=null;return}
+function nbAjusta(id){const t=T[id];if(!t||!t.d)return;const nb=t.d._nb!==undefined?t.d._nb:t.d.naBase;if(!nb){t.d.naBase=null;psAjusta(t);return}
  const st=(STB[id]||{}).status,base=window.GMI_BASE,ult=t.d.last,longe=!!(base&&ult&&ult.lat!=null&&(ult.t||0)>nb.ent&&GMI.dist(base.lat,base.lon,ult.lat,ult.lon)>base.raio+150);
- t.d.naBase=(st&&!COD_BASE.includes(st)&&longe)?null:nb}
+ t.d.naBase=(st&&!COD_BASE.includes(st)&&longe)?null:nb;psAjusta(t)}
+/* "Parada fora de PO": não vale mais se a viatura já saiu do local (mais de 150 m) ou iniciou um PO depois */
+function psAjusta(t){const ps=t.d._ps!==undefined?t.d._ps:t.d.paradaSemPo;if(!ps){t.d.paradaSemPo=null;return}const ult=t.d.last;
+ const saiu=!!(ult&&ult.lat!=null&&ps.lat!=null&&(ult.t||0)>ps.desde&&GMI.dist(ps.lat,ps.lon,ult.lat,ult.lon)>150),emPO=Object.values(t.d.pos||{}).some(p=>p&&p.status==="andamento"&&(p.ini||0)>ps.desde);
+ t.d.paradaSemPo=saiu||emPO?null:ps}
 function iniciarStatus(){
  stSubs.forEach(f=>f());stSubs=[];const cache={};
  for(const d of [GMI.ontem(),hoje()])stSubs.push(db.collection("guarnicoes").where("data","==",d).onSnapshot(s=>{
@@ -1665,14 +1670,18 @@ $("#rEscImg").onclick=async()=>{$("#rEscErr").textContent="";try{const E=await e
 let MISH=[],misHSub=null;
 function ouvirMisHoje(){if(misHSub)return;misHSub=db.collection("missoes").where("data","==",hoje()).onSnapshot(s=>{MISH=s.docs.map(x=>({id:x.id,...x.data()})).filter(m=>!m.cancelada);MISH.forEach(m=>MISD[m.id]=m);if(tab==="sup")renderSup()},()=>{})}
 const TOL=15;   // minutos de tolerância antes de marcar atraso
+/* OK da Supervisão nos alertas do painel: guardado neste computador por 24 h; um alerta novo (outra parada, outro PO) volta a aparecer */
+let OKATR={};try{OKATR=JSON.parse(localStorage.gmiOkAtr||"{}");const lim=Date.now()-864e5;for(const k in OKATR)if(OKATR[k]<lim)delete OKATR[k]}catch(_){OKATR={}}
+const okAtr=k=>!!(k&&OKATR[k]);
+function darOk(ks){for(const k of ks)if(k)OKATR[k]=Date.now();try{localStorage.gmiOkAtr=JSON.stringify(OKATR)}catch(_){}renderSup();renderAlertas()}
 function minAgora(){const n=new Date();return n.getHours()*60+n.getMinutes()}
 function passou(hm,ini){if(!hm)return false;const a=minutos(hm),x=minAgora(),i=new Date(ini),i0=i.getHours()*60+i.getMinutes();const rel=v=>(v-i0+1440)%1440;return rel(x)>rel(a)+TOL&&rel(x)<rel(a)+720}
 function supInfo(id){
  const {d}=T[id],s=SET[d.setor]||SET.livre,P=d.pos||{},meta=s.meta||s.pos.map(p=>({c:p[0],n:p[1]}));
  const ok=meta.filter(p=>P[p.c]?.status==="realizado"),nao=meta.filter(p=>P[p.c]?.status==="nao");
- const atr=meta.filter(p=>p.ini&&!P[p.c]?.status&&passou(p.ini,d.inicio)).map(p=>({t:`${p.c} – ${p.n}`,h:p.ini}));
+ let atr=meta.filter(p=>p.ini&&!P[p.c]?.status&&passou(p.ini,d.inicio)).map(p=>({t:`${p.c} – ${p.n}`,h:p.ini,k:"po|"+id+"|"+p.c}));
  const ops=d.opcoes||[],mis=MISH.filter(m=>(m.viatura&&String(m.viatura).trim()===String(d.viatura).trim())||(!m.viatura&&m.setor&&(ops.includes(m.setor)||m.setor===d.setor)));
- let mE=0,mF=0;for(const m of mis){const e=esperado(m),f=EV.filter(x=>x.missao===m.id&&x.tipo==="po_fim"&&x.turnoId===id).length;mE+=e;mF+=Math.min(e,f);if(f<e&&passou(m.fim,d.inicio))atr.push({t:`Missão ${m.titulo} – ${m.local} (${f}/${e})`,h:m.fim})}
+ let mE=0,mF=0;for(const m of mis){const e=esperado(m),f=EV.filter(x=>x.missao===m.id&&x.tipo==="po_fim"&&x.turnoId===id).length;mE+=e;mF+=Math.min(e,f);if(f<e&&passou(m.fim,d.inicio))atr.push({t:`Missão ${m.titulo} – ${m.local} (${f}/${e})`,h:m.fim,k:"mis|"+id+"|"+m.id+"|"+f})}
  const runK=Object.keys(P).find(k=>P[k].status==="andamento");let agora="";
  if(runK){const p=meta.find(x=>x.c===runK);agora=`Em PO: ${runK.startsWith("M_")?"missão "+((MISD[runK.slice(2)]||{}).titulo||""):p?p.c+" – "+p.n:runK} desde ${hhmm(P[runK].ini)}`}
  const g=STB[id],si=g?stInfo(g):null;
@@ -1680,11 +1689,12 @@ function supInfo(id){
  else if(si&&si.loc&&!agora)agora=`${si.cod} – ${si.loc} há ${si.min} min`;
  if(d.paradaSemPo&&!d.naBase&&!runK)agora=`Parada fora de PO há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min`+(si?` (${si.cod}${si.loc?" – "+si.loc:""})`:"");
  const pz=(d.rot&&d.rot.pausas)||[],H=(g&&g.stHist)||[];
- for(const pp of pz){const feita=H.some(x=>x.cod===pp.cod&&x.t>=d.inicio&&Math.abs(((new Date(x.t).getHours()*60+new Date(x.t).getMinutes())-minutos(pp.ini)+1440+720)%1440-720)<=90);if(!feita&&passou(pp.ini,d.inicio))atr.push({t:`Pausa ${pp.cod} prevista às ${pp.ini} não iniciada`,h:pp.ini})}
- if(si&&pz.some(pp=>pp.cod===si.cod)){const ok=pz.some(pp=>{if(pp.cod!==si.cod)return false;const a=minutos(pp.ini),x=new Date(si.desde),m=x.getHours()*60+x.getMinutes();return Math.abs(((m-a+1440+720)%1440)-720)<=TOL+15});if(!ok)atr.push({t:`${si.cod} fora do horário previsto (${pz.filter(pp=>pp.cod===si.cod).map(pp=>pp.ini).join(", ")})`,h:""})}
+ for(const pp of pz){const feita=H.some(x=>x.cod===pp.cod&&x.t>=d.inicio&&Math.abs(((new Date(x.t).getHours()*60+new Date(x.t).getMinutes())-minutos(pp.ini)+1440+720)%1440-720)<=90);if(!feita&&passou(pp.ini,d.inicio))atr.push({t:`Pausa ${pp.cod} prevista às ${pp.ini} não iniciada`,h:pp.ini,k:"pz|"+id+"|"+pp.cod+pp.ini})}
+ if(si&&pz.some(pp=>pp.cod===si.cod)){const ok=pz.some(pp=>{if(pp.cod!==si.cod)return false;const a=minutos(pp.ini),x=new Date(si.desde),m=x.getHours()*60+x.getMinutes();return Math.abs(((m-a+1440+720)%1440)-720)<=TOL+15});if(!ok)atr.push({t:`${si.cod} fora do horário previsto (${pz.filter(pp=>pp.cod===si.cod).map(pp=>pp.ini).join(", ")})`,h:"",k:"pzh|"+id+"|"+si.cod+"|"+si.desde})}
  const prox=meta.filter(p=>!P[p.c]?.status).sort((a,b)=>(a.ini?minutos(a.ini):9999)-(b.ini?minutos(b.ini):9999))[0];
- if(d.paradaSemPo)atr.unshift({t:`Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})`,h:""});
- if(d.naBase&&d.naBase.semResposta)atr.unshift({t:`Na base sem informar o motivo (desde ${hhmm(d.naBase.ent)})`,h:""});
+ if(d.paradaSemPo)atr.unshift({t:`Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})`,h:"",k:"ps|"+id+"|"+d.paradaSemPo.desde});
+ if(d.naBase&&d.naBase.semResposta)atr.unshift({t:`Na base sem informar o motivo (desde ${hhmm(d.naBase.ent)})`,h:"",k:"nb|"+id+"|"+d.naBase.ent});
+ atr=atr.filter(a=>!okAtr(a.k));   // a Supervisão deu OK: some da tela
  const tot=meta.length+mE,feito=ok.length+mF;
  return{pz,d,s,ok,nao,atr,agora,si,prox,tot,feito,mis,stale:Date.now()-(d.lastSeen||0)>STALE}}
 function renderSup(){
@@ -1701,11 +1711,11 @@ function renderSup(){
   <p class="lin" style="color:var(--ink)"><b>Agora:</b> ${x.agora?esc(x.agora):x.si?esc(x.si.cod+" – "+x.si.j[0])+(x.si.al?' <b style="color:#ff8a8d">(acima do limite)</b>':""):"patrulhando"}${x.prox?` • <b>Próximo:</b> ${esc(x.prox.c)} – ${esc(x.prox.n)}${x.prox.ini?" às "+esc(x.prox.ini):""}`:""}</p>
   ${x.tot?`<div class="pbar"><i style="width:${pc}%"></i></div><p class="lin">${x.feito}/${x.tot} cumpridos (${pc}%) • ${x.ok.length} ponto(s) do roteiro${x.mis.length?` • missões ${x.feito-x.ok.length}`:""}${x.nao.length?` • <span style="color:#ffb3b5">${x.nao.length} não realizado(s)</span>`:""}</p>`:'<p class="lin">Sem roteiro nem missões para esta guarnição.</p>'}
   ${x.pz.length?`<p class="lin"><b>Pausas previstas:</b> ${x.pz.map(pp=>`${esc(pp.cod)} ${esc(pp.ini)}${pp.dur?" ("+esc(pp.dur)+" min)":""}`).join(" • ")}</p>`:""}
-  ${x.atr.length?`<p class="lin" style="color:#ffb3b5"><b>Atrasado:</b> ${x.atr.map(a=>esc(a.t)+(a.h?" (previsto "+esc(a.h)+")":"")).join("; ")}</p>`:""}
+  ${x.atr.length?`<div class="lin" style="color:#ffb3b5"><b>Atrasado:</b>${x.atr.length>1?` <button class="okatr" data-okall="${esc(x.atr.map(a=>a.k).join("~"))}" title="Dar OK em todos os alertas desta viatura">OK em todos</button>`:""}${x.atr.map(a=>`<div style="display:flex;gap:8px;align-items:center;margin-top:3px"><span style="flex:1">${esc(a.t)+(a.h?" (previsto "+esc(a.h)+")":"")}</span><button class="okatr" data-okatr="${esc(a.k)}" title="Ciente: some da tela">OK</button></div>`).join("")}</div>`:""}
   ${verPar()&&(T[x.id].par||[]).length?`<p class="lin"><b style="color:#fcd34d">Paradas de ${PAR_MIN} min ou mais:</b> ${T[x.id].par.map(p=>`${hhmm(p.ini)}–${hhmm(p.fim)} (${p.min} min, ${esc(p.onde)}${p.st?", "+esc(p.st.split(" – ")[0]):""})`).join(" • ")}</p>`:""}
   ${x.ok.length?`<p class="lin"><b style="color:#a9ecc6">Cumprido:</b> ${x.ok.map(p=>esc(p.c)+" "+hhmm((x.d.pos||{})[p.c].ini)).join(" • ")}</p>`:""}</div>`}).join(""):'<p class="mut">Nenhuma viatura em serviço.</p>';
 }
-$("#supList").onclick=e=>{const c=e.target.closest("[data-sv]");if(c)verVtr(c.dataset.sv)};
+$("#supList").onclick=e=>{const o=e.target.closest("[data-okatr],[data-okall]");if(o){e.stopPropagation();darOk(o.dataset.okatr?[o.dataset.okatr]:o.dataset.okall.split("~"));return}const c=e.target.closest("[data-sv]");if(c)verVtr(c.dataset.sv)};
 
 /* ---- furtos e roubos (fase de teste) – coleção "ocorrencias", só Central/Supervisão ---- */
 let OC=[],ocSub=null,ocEdit=null,ocPickPos=null,ocPicking=false,ocPickMk=null,ocErro="";

@@ -604,7 +604,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-24b";
+const VERSAO_APP="2026-12-24c";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1364,6 +1364,7 @@ function ouvirMeuTurno(){
  meuTurnoSub=db.collection("turnos").doc(id).onSnapshot(d=>{const x=d&&d.data&&d.data();
   if(x&&S&&S.turnoId===id&&!S.fim&&S.base&&x.naBase===null&&(x.baseVisitas||[]).some(v=>v.central&&v.ent===S.base.ent)){   // a Central registrou a saída da base
    S.baseHist=x.baseVisitas.slice(-40);S.base=null;S.baseFora=0;save();$("#mBase").classList.remove("on")}
+  if(x&&S&&S.turnoId===id&&!S.fim){S.paradaRem=x.paradaSemPo&&x.paradaSemPo.desde&&x.paradaSemPo.desde!==S.psFim&&!(S.parada&&S.parada.alertou&&S.parada.desde===x.paradaSemPo.desde)?x.paradaSemPo:null}
   if(x&&S&&S.turnoId===id&&!S.fim&&!S.base&&x.naBase&&x.naBase.ent&&!(S.baseHist||[]).some(v=>v.ent===x.naBase.ent)&&!(S.baseSaiu&&S.baseSaiu>=x.naBase.ent)){S.base=baseDeRemoto(x.naBase);save()}   // aberta em outro aparelho
   if(!x||x.status!=="encerrado"||!S||S.turnoId!==id||S.fim)return;
   S.fim=x.fim||Date.now();S.encCentral=String(x.encerradoPor||"").replace(/ \(Central\)$/,"")||true;save();stopGps();
@@ -1597,12 +1598,13 @@ function pertoDePO(la,lo){try{   // qualquer PO cadastrado: o roteiro da guarni�
  for(const [k,st] of Object.entries(SET))if(!k.startsWith("rot:")&&(st.pos||[]).concat(st.comp||[]).some(p=>perto(p[2],p[3])))return true;
  if(Object.values(RDOCS).some(r=>(r.itens||[]).some(it=>perto(it.lat,it.lon))))return true;
  return (MIS||[]).some(m=>!m.cancelada&&perto(m.lat,m.lon))}catch(_){return false}}
-function fimParada(p,now,motivo){const min=Math.round((now-p.desde)/60000);
+function fimParada(p,now,motivo){const min=Math.round((now-p.desde)/60000);S.psFim=p.desde;
  evento("parada_fim",{desde:p.desde,ate:now,minutos:min,lat:p.lat,lon:p.lon,motivo});
  S.paradas=(S.paradas||[]).concat([{desde:p.desde,ate:now,min,lat:p.lat,lon:p.lon}]).slice(-50);
  grava("turnos",S.turnoId,{paradaSemPo:null,paradas:S.paradas})}
 function paradaCheck(la,lo,now){
  if(!S||S.fim)return;const p=S.parada;
+ const rem=S.paradaRem;if(rem&&(dist(rem.lat,rem.lon,la,lo)>PARADA_R||Object.keys(S.po||{}).some(k=>S.po[k].status==="andamento"))){S.paradaRem=null;fimParada(rem,now,"registrada em outro aparelho; já saiu do local")}   // não fica "parada fora de PO" preso
  if(!p||dist(p.lat,p.lon,la,lo)>PARADA_R){if(p&&p.alertou)fimParada(p,now,"saiu do local");S.parada={lat:la,lon:lo,desde:now};save();return}
  const emPO=Object.keys(S.po||{}).some(k=>S.po[k].status==="andamento");
  if(p.alertou){if(emPO){fimParada(p,now,"iniciou PO");S.parada={lat:la,lon:lo,desde:now};save()}return}
