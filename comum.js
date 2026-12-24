@@ -59,7 +59,9 @@ window.GMI = (function () {
     instrucaoCfg: 4,   // configurar instruções
     cadastros: 3,      // definir perfis: só Diretoria, Coordenação e Adm/Central (cada um só gerencia quem está abaixo); a Supervisão só aprova pendentes (podeAprovar)
     instrutores: 3,    // definir grupos de instrução e instrutores
-    estatisticas: 3,   // aba Estatísticas
+    estatisticas: 4,   // aba Estatísticas (níveis 1 a 4, menos o perfil Central: ver EXCLUI)
+    pessoal: 4,        // grupo Pessoal no menu da Central (Guardas, Cadastros, Composição, Horas extras), menos o perfil Central
+    furtos: 3,         // aba Furtos e roubos: Adm, Coordenação e Diretoria (menos o perfil Central)
     guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
     guardasFicha: 3,   // ficha completa dos guardas (dados pessoais)
     guardasImportar: 2,// importar a lista de guardas
@@ -68,8 +70,10 @@ window.GMI = (function () {
     composicaoVer: 4,  // ver a composição da escala (equipes, duplas e trios)
     guarnicaoFixa: 3   // marcar ou desmarcar uma guarnição como inseparável
   };
+  /* perfis que não usam uma função mesmo tendo o nível (a Central fica com a operação: viaturas ao vivo e status J) */
+  const EXCLUI = { estatisticas: ["central"], pessoal: ["central"], furtos: ["central"] };
   const nivel = r => NIVEL[r] || 99;
-  const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0);
+  const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u);
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
   const podeAfastar = (u, tipo) => pode(u, "afastamentos") || (!!u && u.role === "supervisao" && tipo === "licenca_medica");

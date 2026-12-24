@@ -29,7 +29,9 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Aba Cadastros: definir perfis (quem é guarda, supervisor, NIC…) | 1 a 3 |
 | Aprovar cadastros pendentes (como Guarnição) ou recusá-los (Inativo) | 1 a 3 e a Supervisão |
 | Grupos de instrução e instrutores | 1 a 3 |
-| Estatísticas | 1 a 3 |
+| Estatísticas | 1 a 4, menos a Central (Adm, Coordenação, Diretoria, Supervisão e NIC) |
+| Grupo Pessoal no menu da Central (Guardas, Cadastros, Composição, Horas extras) | quem tem a função, menos a Central |
+| Furtos e roubos | Adm, Coordenação e Diretoria |
 | Boletins (semanal e extraordinário): criar, publicar e ver a ciência | Adm, Coordenação, Diretoria, Supervisão e NIC (a Central não) |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
 | Ficha dos guardas (categoria da CNH, ETSP e conta ligada) | 1 a 3, e o próprio guarda |
