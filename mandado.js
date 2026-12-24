@@ -392,13 +392,14 @@
         <div id="t9Lista" style="margin-top:10px">${L.length ? "" : '<p class="mut">Nenhum termo no período.</p>'}</div>`;
       el.querySelector("#t9Dias").onchange = e => { dias = +e.target.value; carregar(); };
       if (!L.length) return;
-      el.querySelector("#t9Lista").innerHTML = `<table><thead><tr><th>Data</th><th>Pessoa</th><th>Mandado / juízo</th><th>Situação</th><th>GM</th><th></th></tr></thead><tbody>${L.map(t => { const d = t.dados || {}; return `<tr>
-        <td>${esc(dBR(d.data))} ${esc(d.hora || "")}<div class="mut" style="font-size:12px">VTR ${esc(d.vtr || "-")}</div></td>
-        <td><b>${esc(d.nome || "")}</b><div class="mut" style="font-size:12px">${esc(d.cpf || "")}</div></td>
-        <td style="font-size:12.5px">${esc(d.mandado || "")}<div class="mut">${esc(d.juizo || "")} – ${esc(d.comarca || "")}</div></td>
-        <td>${t.recusa ? '<span class="badge" style="background:#C62828">Recusa</span>' : `<span class="badge" style="background:#1f6f4a">Compromisso</span><div class="mut" style="font-size:12px">fórum em ${esc(dBR(d.compData))}</div>`}${t.encaminhadoEm ? `<div class="mut" style="font-size:12px">Enviado ao juízo em ${esc(new Date(t.encaminhadoEm).toLocaleDateString("pt-BR"))}${t.encaminhadoPor ? " por " + esc(t.encaminhadoPor) : ""}</div>` : ""}</td>
-        <td style="font-size:12.5px">${esc((t.gms || []).map(g => g.nome).join(", ") || t.gmNome || "")}</td>
-        <td style="white-space:nowrap"><button class="sec" data-pdf="${t.id}" style="width:auto">PDF</button> ${t.temMandado ? `<button class="sec" data-man="${t.id}" style="width:auto">Mandado</button>` : ""} ${enc && !t.encaminhadoEm ? `<button class="sec" data-enc="${t.id}" style="width:auto">Enviado ao juízo</button>` : ""}</td></tr>`; }).join("")}</tbody></table>`;
+      el.querySelector("#t9Lista").innerHTML = L.map(t => { const d = t.dados || {}; return `<div class="card" style="padding:12px 14px;margin:8px 0">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(d.nome || "")}</b><div class="mut" style="font-size:12.5px">${esc(d.cpf || "")}${d.nasc ? " • nasc. " + esc(d.nasc) : ""}</div></div>
+        ${t.recusa ? '<span class="badge" style="background:#C62828">Recusa</span>' : '<span class="badge" style="background:#1f6f4a">Compromisso</span>'}</div>
+        <div style="font-size:13px;margin-top:6px">${esc(dBR(d.data))} às ${esc(d.hora || "")} • VTR ${esc(d.vtr || "-")} • ${esc(d.local || "")}</div>
+        <div class="mut" style="font-size:12.5px;margin-top:2px">Mandado ${esc(d.mandado || "")} – ${esc(d.juizo || "")} (${esc(d.comarca || "")})</div>
+        <div class="mut" style="font-size:12.5px;margin-top:2px">${t.recusa ? "Encaminhada ao Complexo Penitenciário" : "Fórum em " + esc(dBR(d.compData)) + " • " + esc(HIP[d.hip] || "")} • ${esc((t.gms || []).map(g => g.nome).join(", ") || t.gmNome || "")}</div>
+        ${t.encaminhadoEm ? `<div style="font-size:12.5px;margin-top:4px;color:#a9ecc6">Enviado ao juízo em ${esc(new Date(t.encaminhadoEm).toLocaleDateString("pt-BR"))}${t.encaminhadoPor ? " por " + esc(t.encaminhadoPor) : ""}</div>` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sec" data-pdf="${t.id}" style="width:auto">Termo em PDF</button>${t.temMandado ? `<button class="sec" data-man="${t.id}" style="width:auto">Mandado</button>` : ""}${enc && !t.encaminhadoEm ? `<button class="sec" data-enc="${t.id}" style="width:auto">Marcar enviado ao juízo</button>` : ""}</div></div>`; }).join("");
     };
     const carregar = () => {
       const de = isoL(new Date(Date.now() - dias * 864e5));
