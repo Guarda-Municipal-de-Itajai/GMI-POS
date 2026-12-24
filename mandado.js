@@ -236,9 +236,9 @@
     ["sec", "Abordagem"], ["ocorr", "Relatório/ocorrência nº"], ["data", "Data", "date"], ["hora", "Hora", "time"], ["vtr", "Viatura"], ["local", "Local da abordagem"],
     ["sec", "1. Dados da pessoa"], ["nome", "Nome completo"], ["mae", "Nome da mãe"], ["nasc", "Nascimento (dd/mm/aaaa)"], ["doc", "Documento (tipo e nº)"], ["cpf", "CPF", "cpf"],
     ["end", "Endereço atualizado (rua e nº) – pergunte à pessoa"], ["bairro", "Bairro"], ["mun", "Município/UF"], ["cep", "CEP"], ["ref", "Ponto de referência"], ["tel", "Telefone para contato", "tel"], ["tel2", "Outro telefone", "tel"],
-    ["sec", "2. Dados do mandado"], ["mandado", "Nº do mandado (BNMP)"], ["juizo", "Juízo/Vara que expediu"], ["comarca", "Comarca/UF"], ["confHora", "Confirmado no BNMP pela Central em (hora)", "time"], ["operador", "Operador da Central"]
+    ["sec", "2. Dados do mandado"], ["mandado", "Nº do mandado (BNMP)"], ["juizo", "Juízo/Vara que expediu"], ["comarca", "Comarca/UF"], ["confHora", "Confirmado no BNMP pela Central em (hora) – opcional", "time"], ["operador", "Operador da Central – opcional"]
   ];
-  const OBRIG = ["data", "hora", "local", "nome", "end", "mun", "tel", "mandado", "juizo", "comarca", "confHora", "operador"];
+  const OBRIG = ["data", "hora", "local", "nome", "end", "mun", "tel", "mandado", "juizo", "comarca"];   // confirmação pela Central é opcional
   let F = null;   // estado do formulário aberto
 
   function abrir(ctx) {
@@ -252,7 +252,7 @@
     const outros = equipe.filter(n => n !== meuG && n !== eu);
     m.innerHTML = `<div class="box" style="max-width:720px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Mandado em regime aberto</h2><button class="sec" id="t9X" style="width:auto">Fechar</button></div>
-      <p class="mut" style="margin:4px 0 10px;font-size:13.5px">OS 139/2026 – DO. Antes de tudo: confirme a identidade e, pela Central, o mandado no BNMP (regime, juízo e se há ordem expressa de recolhimento) e avise a Supervisão.</p>
+      <p class="mut" style="margin:4px 0 10px;font-size:13.5px">OS 139/2026 – DO. Antes de tudo: confirme a identidade da pessoa e o mandado (regime, juízo e se há ordem expressa de recolhimento) e avise a Supervisão.</p>
       <div class="card" style="padding:12px;margin:8px 0;background:#F4F7FD">
         <b>1. Anexe o mandado (PDF)</b><input type="file" id="t9Arq" accept="application/pdf,.pdf" style="margin-top:6px">
         <div id="t9ArqMsg" class="mut" style="font-size:13px;margin-top:4px"></div>
@@ -290,6 +290,9 @@
     $("#t9Form").innerHTML = CAMPOS.map(([k, r, tp]) => k === "sec" ? `<h3 style="margin:14px 0 2px;font-size:15px;color:#1f3a8a">${esc(r)}</h3>` : `<label for="t9_${k}">${esc(r)}${OBRIG.includes(k) ? " *" : ""}</label><input id="t9_${k}" ${tp === "date" ? 'type="date"' : tp === "time" ? 'type="time"' : ""} ${tp === "tel" || tp === "cpf" ? 'inputmode="numeric"' : ""}>`).join("");
     const preenche = (o, sobrescreve) => { for (const [k, v] of Object.entries(o || {})) { const e = $("#t9_" + k); if (e && v && (sobrescreve || !e.value)) { e.value = v; e.style.background = "#FFF8DB"; } } };
     preenche(F.dados, true); CAMPOS.forEach(([k]) => { const e = $("#t9_" + k); if (e) e.style.background = ""; });
+    /* a pessoa pode não ter telefone */
+    { const tel = $("#t9_tel"), l = document.createElement("label"); l.style.cssText = "display:flex;gap:8px;align-items:center;margin:6px 0 0;font-size:14px;color:var(--ink);font-weight:500"; l.innerHTML = '<input type="checkbox" id="t9SemTel" style="width:20px;height:20px;flex:none"> A pessoa não possui telefone'; tel.after(l);
+      $("#t9SemTel").onchange = e => { const on = e.target.checked; ["#t9_tel", "#t9_tel2"].forEach(s => { const x = $(s); x.disabled = on; if (on) x.value = ""; x.style.opacity = on ? ".5" : ""; }); }; }
     $("#t9G2").onchange = () => { const v = achaMat($("#t9G2").value); if (v) $("#t9M2").value = v; };
     if (lastFix && ruaBairro) ruaBairro(+lastFix[0].toFixed(6), +lastFix[1].toFixed(6)).then(r => { const e = $("#t9_local"); if (r && (r.rua || r.bairro) && e && !e.value) { e.value = [r.rua, r.bairro].filter(Boolean).join(", ") + " – Itajaí/SC"; e.style.background = "#FFF8DB"; } }).catch(() => { });
     const hipUI = sel => { $("#t9Hip").innerHTML = Object.entries(HIP).map(([k, r]) => `<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px;color:var(--ink);font-weight:500"><input type="radio" name="t9Hip" value="${k}" ${sel === k ? "checked" : ""} style="width:auto"> ${esc(r)}</label>`).join(""); };
@@ -339,7 +342,8 @@
       const err = $("#t9Err"); err.textContent = "";
       const d = {}; CAMPOS.forEach(([k]) => { const e = $("#t9_" + k); if (e) d[k] = e.value.trim(); });
       d.hip = (m.querySelector('input[name="t9Hip"]:checked') || {}).value || ""; d.compData = $("#t9Comp").value;
-      const rec = $("#t9Rec").checked;
+      const rec = $("#t9Rec").checked, semTel = $("#t9SemTel").checked;
+      if (semTel) { d.tel = "Não possui"; d.tel2 = ""; d.semTel = true; }
       if (F.sit && F.sit.bloq && !rec) { err.textContent = "Pela OS 139 este caso não é de termo (veja o aviso em vermelho). Se mesmo assim precisar registrar, fale com a Supervisão."; return; }
       if (!rec) {
         const falta = OBRIG.filter(k => !d[k]).map(k => (CAMPOS.find(c => c[0] === k) || [])[1]);
