@@ -31,6 +31,13 @@ window.GMI_ALMOX = (function () {
   const ordIt = (a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || a.item.localeCompare(b.item, "pt") || ordTam(a.tam, b.tam);
   const pode = me => !!me && PODE.includes(me.role);
   const guerraME = () => guerraDe(ME.nome);
+  /* AUDITORIA (para sempre): toda gravação no almoxarifado vai no mesmo lote/transação com um registro em almoxLog,
+     que ninguém altera nem apaga. As regras só aceitam a gravação com _log = id de um registro novo criado junto. */
+  function aud(w, acao, info) {
+    const r = db.collection("almoxLog").doc();
+    w.set(r, Object.assign({ acao, uid: ME.uid, por: guerraME(), porNome: ME.nome || "", perfil: ME.role || "", t: Date.now(), em: firebase.firestore.FieldValue.serverTimestamp() }, info || {}));
+    return r.id;
+  }
   const abertas = () => CAU.filter(c => c.status === "aguardando" || c.status === "confirmada" || c.status === "entregue");
   const itensTxt = c => (c.itens || []).map(x => `${x.qtd}× ${x.item}${x.tam && x.tam !== "Único" ? " (" + x.tam + ")" : ""}`);
   const ST = { aguardando: "Aguardando o ok do GM no app", confirmada: "✓ GM deu ok – pode entregar", entregue: "Entregue ao GM", devolvida: "Devolvida", cancelada: "Cancelada" };
@@ -39,7 +46,7 @@ window.GMI_ALMOX = (function () {
   let jaVisto = null;
 
   function html() {
-    return `<h2>Almoxarifado</h2><div class="vsub" id="alSub"><button data-al="cau" class="on">Cautelar <b id="alNC"></b></button><button data-al="est">Estoque</button><button data-al="his">Cautelas por GM</button><button data-al="imp">Entrada / importar</button></div>
+    return `<h2>Almoxarifado</h2><div class="vsub" id="alSub"><button data-al="cau" class="on">Cautelar <b id="alNC"></b></button><button data-al="est">Estoque</button><button data-al="his">Cautelas por GM</button><button data-al="aud">Auditoria</button><button data-al="imp">Entrada / importar</button></div>
 <div id="al-cau">
   <p class="mut" style="margin-top:4px">A Supervisão cautela no nome do GM e ele confirma o recebimento no aplicativo. O estoque baixa na hora da cautela. Itens do kit já entram com a quantidade padrão: combat shirt (2), calça (2), cobertura (2), distintivo de graduação de gola (2), bandeira de gola (2), meia (2) e cinto (1). Os demais entram com 1.</p>
   <div class="card"><div class="g2"><div><label for="alGm">GM que recebe</label><select id="alGm"></select></div><div><label for="alBusca">Procurar material</label><input id="alBusca" placeholder="Ex.: camisa, boné, M, 42…" autocomplete="off"></div></div>
@@ -58,6 +65,12 @@ window.GMI_ALMOX = (function () {
   <div class="acts"><button id="alHImp">Imprimir</button><button id="alHCsv">Baixar planilha (Excel)</button><span class="mut" style="font-size:12px">Escolha “Todos os GMs” para ver e imprimir o que cada um pegou.</span></div>
   <div id="alHList" style="margin-top:8px"></div>
 </div>
+<div id="al-aud" hidden>
+  <p class="mut" style="margin-top:4px">Registro permanente de tudo o que acontece no almoxarifado: entradas, cautelas, confirmações do GM, entregas, devoluções, cancelamentos e ajustes de estoque. Cada registro guarda quem fez, o horário do servidor e o que mudou. <b>Ninguém altera nem apaga</b> (nem o Adm).</p>
+  <div class="g3"><div><label for="alADe">De</label><input id="alADe" type="date"></div><div><label for="alAAte">Até</label><input id="alAAte" type="date"></div><div><label for="alAN">Material, GM ou ação</label><input id="alAN" placeholder="ex.: gandola, Mendes, ajuste"></div></div>
+  <div class="acts"><button class="pri" id="alABusca">Buscar</button><button id="alAImp">Imprimir</button></div>
+  <div id="alATot" class="mut" style="margin:8px 0"></div><div id="alAList"></div>
+</div>
 <div id="al-imp" hidden>
   <div class="card"><h3 style="margin-top:0">Importar entrada de material (arquivo .json)</h3><p class="mut">Use o arquivo de entrada preparado a partir das notas fiscais (fica fora do GitHub). Uma nota já importada não soma de novo.</p>
     <input type="file" id="alArq" accept=".json,application/json"><div id="alPrev" style="margin-top:8px"></div><div class="acts"><button class="pri" id="alImpOk" hidden>Dar entrada no estoque</button></div></div>
@@ -67,6 +80,26 @@ window.GMI_ALMOX = (function () {
 </div>`;
   }
 
+  /* ---- tela de auditoria ---- */
+  const ACAO = { entrada: "Entrada no estoque", cautela: "Cautela registrada", confirmacao_gm: "GM confirmou o recebimento", entrega: "Entrega ao GM", devolucao: "Devolução", cancelamento: "Cautela cancelada", ajuste: "Ajuste de estoque" };
+  let AUD = null;
+  const quando = x => { const ms = x.em && x.em.toMillis ? x.em.toMillis() : x.t; return ms ? new Date(ms).toLocaleString("pt-BR") : ""; };
+  const audTxt = x => { const p = []; if (x.gm) p.push(/^gm\b/i.test(x.gm) ? x.gm : "GM " + x.gm);
+    if ((x.itens || []).length) p.push(x.itens.map(i => `${i.qtd != null ? i.qtd + "× " : ""}${i.item || ""}${i.tam && i.tam !== "Único" ? " " + i.tam : ""}${i.voltou != null ? " (voltou " + i.voltou + ")" : ""}`).join(", "));
+    if (x.item) p.push(`${x.item}${x.tam && x.tam !== "Único" ? " " + x.tam : ""}`); if (x.acao === "entrada") p.push(`+${x.qtd}${x.nf ? " • NF " + x.nf : ""} (estoque antes: ${x.estoqueAntes})`);
+    if (x.acao === "ajuste") p.push(`de ${x.de} para ${x.para}`); if (x.motivo) p.push("motivo: " + x.motivo); if (x.obs) p.push("obs.: " + x.obs); return p.join(" • "); };
+  async function buscarAud() {
+    if (!$("#alADe").value) { $("#alADe").value = dl(new Date(Date.now() - 7 * 864e5)); $("#alAAte").value = hoje(); }
+    const de = new Date($("#alADe").value + "T00:00:00").getTime(), ate = new Date(($("#alAAte").value || hoje()) + "T23:59:59").getTime();
+    $("#alATot").textContent = "Buscando…";
+    try { const q = await db.collection("almoxLog").where("t", ">=", de).where("t", "<=", ate).orderBy("t", "desc").limit(2000).get(); AUD = q.docs.map(d => ({ id: d.id, ...d.data() })); renderAud(); }
+    catch (e) { $("#alATot").textContent = "Sem acesso à auditoria (" + (e.code || e.message) + ")."; }
+  }
+  const audFilt = () => { const f = chave($("#alAN").value || ""); return (AUD || []).filter(x => !f || chave([ACAO[x.acao] || x.acao, x.por, x.gm, audTxt(x)].join(" ")).includes(f)); };
+  function renderAud() {
+    const L = audFilt(); $("#alATot").textContent = `${L.length} registro(s)${AUD && AUD.length >= 2000 ? " (mostrando os 2000 mais recentes; diminua o período)" : ""}.`;
+    $("#alAList").innerHTML = L.length ? `<table><thead><tr><th>Quando</th><th>Ação</th><th>Quem</th><th>Detalhes</th></tr></thead><tbody>${L.map(x => `<tr><td style="white-space:nowrap">${esc(quando(x))}</td><td>${esc(ACAO[x.acao] || x.acao)}</td><td>${esc(x.por || "")}</td><td style="font-size:12.5px">${esc(audTxt(x))}<div class="mut" style="font-size:11px">registro ${esc(x.id)}</div></td></tr>`).join("")}</tbody></table>` : '<p class="mut">Nenhum registro no período.</p>';
+  }
   function iniciar(o) {
     db = o.db; ME = o.ME; const tab = $("#tabAlm"); if (tab) tab.hidden = !pode(ME);
     if (!pode(ME) || iniciado) return; iniciado = true;
@@ -145,7 +178,9 @@ ${c.obs ? `<p><b>Observação:</b> ${esc(c.obs)}</p>` : ""}<p style="margin-top:
   }
 
   function ligar() {
-    $("#alSub").onclick = e => { const b = e.target.closest("[data-al]"); if (!b) return; document.querySelectorAll("#alSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "est", "his", "imp"].forEach(k => $("#al-" + k).hidden = k !== b.dataset.al); render(); };
+    $("#alSub").onclick = e => { const b = e.target.closest("[data-al]"); if (!b) return; document.querySelectorAll("#alSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "est", "his", "aud", "imp"].forEach(k => $("#al-" + k).hidden = k !== b.dataset.al); if (b.dataset.al === "aud" && !AUD) buscarAud(); render(); };
+    $("#alABusca").onclick = buscarAud; $("#alAN").oninput = () => AUD && renderAud();
+    $("#alAImp").onclick = () => { const L = audFilt(); imprimir(`Auditoria do almoxarifado – ${$("#alADe").value.split("-").reverse().join("/")} a ${$("#alAAte").value.split("-").reverse().join("/")}`, `<table><thead><tr><th>Quando</th><th>Ação</th><th>Quem</th><th>Detalhes</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(quando(x))}</td><td>${esc(ACAO[x.acao] || x.acao)}</td><td>${esc(x.por || "")}</td><td>${esc(audTxt(x))} (registro ${esc(x.id)})</td></tr>`).join("")}</tbody></table>`); };
     $("#alBusca").oninput = renderEscolha; $("#alGm").onchange = renderKit; $("#alFC").onchange = renderEst; $("#alFN").oninput = renderEst; $("#alHGm").onchange = renderHis;
     $("#alEscolha").onclick = e => { const b = e.target.closest("[data-als]"); if (!b || b.disabled) return; const i = IT.find(x => x.id === b.dataset.als); if (!i) return; const s = sel[i.id] || 0, K = kitDe(i.item); if (!s) sel[i.id] = Math.min(K ? K.q : 1, i.qtd || 0); else if (s < (i.qtd || 0)) sel[i.id] = s + 1; renderEscolha(); };
     $("#alSel").onclick = e => { const m = e.target.closest("[data-alm]"), p = e.target.closest("[data-alp]"), x = e.target.closest("[data-alx]");
@@ -162,8 +197,9 @@ ${c.obs ? `<p><b>Observação:</b> ${esc(c.obs)}</p>` : ""}<p style="margin-top:
           const docs = []; for (const [id] of S) docs.push(await tx.get(db.collection("almoxItens").doc(id)));
           const itens = [];
           S.forEach(([id, q], k) => { const d = docs[k].data() || {}; if ((d.qtd || 0) < q) throw new Error(`Estoque insuficiente: ${d.item} ${d.tam} (tem ${d.qtd || 0})`); itens.push({ id, item: d.item, tam: d.tam, cat: d.cat, qtd: q }); });
-          S.forEach(([id, q], k) => tx.update(db.collection("almoxItens").doc(id), { qtd: (docs[k].data().qtd || 0) - q }));
-          tx.set(ref, { gmUid: g.uid, gm: g.guerra, gmNome: g.nome, gmMat: g.matricula, itens, obs: $("#alObs").value.trim(), status: "aguardando", cauteladoPor: guerraME(), cauteladoUid: ME.uid, criadoEm: Date.now() });
+          const lg = aud(tx, "cautela", { cautelaId: ref.id, gm: g.guerra, gmNome: g.nome, gmMat: g.matricula || "", gmUid: g.uid, itens: itens.map(x => ({ ...x, antes: (docs[S.findIndex(([i]) => i === x.id)].data().qtd || 0) })), obs: $("#alObs").value.trim() });
+          S.forEach(([id, q], k) => tx.update(db.collection("almoxItens").doc(id), { qtd: (docs[k].data().qtd || 0) - q, _log: lg }));
+          tx.set(ref, { _log: lg, gmUid: g.uid, gm: g.guerra, gmNome: g.nome, gmMat: g.matricula, itens, obs: $("#alObs").value.trim(), status: "aguardando", cauteladoPor: guerraME(), cauteladoUid: ME.uid, criadoEm: Date.now() });
         });
         sel = {}; $("#alObs").value = ""; $("#alErr").innerHTML = `<span class="okmsg">Cautela registrada no nome de ${esc(g.guerra)}. Aguardando o GM confirmar no aplicativo.</span>`; render();
       } catch (e) { $("#alErr").textContent = "Erro: " + (e.code || e.message); }
@@ -171,21 +207,22 @@ ${c.obs ? `<p><b>Observação:</b> ${esc(c.obs)}</p>` : ""}<p style="margin-top:
     const volta = async (c, status, extra) => {
       await db.runTransaction(async tx => {
         const docs = []; for (const x of c.itens || []) docs.push(await tx.get(db.collection("almoxItens").doc(x.id)));
-        (c.itens || []).forEach((x, k) => { if (docs[k].exists) tx.update(db.collection("almoxItens").doc(x.id), { qtd: (docs[k].data().qtd || 0) + (extra && extra.dev ? (extra.dev[x.id] || 0) : x.qtd) }); });
-        tx.update(db.collection("almoxCautelas").doc(c.id), { status, ...(extra ? extra.campos : {}), alteradoPor: guerraME(), alteradoEm: Date.now() });
+        const lg = aud(tx, status === "cancelada" ? "cancelamento" : "devolucao", { cautelaId: c.id, gm: c.gm || "", gmUid: c.gmUid || "", statusAntes: c.status, itens: (c.itens || []).map((x, k) => ({ id: x.id, item: x.item, tam: x.tam, qtd: x.qtd, voltou: extra && extra.dev ? (extra.dev[x.id] || 0) : x.qtd, estoqueAntes: docs[k].exists ? (docs[k].data().qtd || 0) : null })), ...(extra && extra.motivo ? { motivo: extra.motivo } : {}) });
+        (c.itens || []).forEach((x, k) => { if (docs[k].exists) tx.update(db.collection("almoxItens").doc(x.id), { qtd: (docs[k].data().qtd || 0) + (extra && extra.dev ? (extra.dev[x.id] || 0) : x.qtd), _log: lg }); });
+        tx.update(db.collection("almoxCautelas").doc(c.id), { status, ...(extra ? extra.campos : {}), alteradoPor: guerraME(), alteradoEm: Date.now(), _log: lg });
       });
     };
     $("#alAbertas").onclick = async e => {
       const t = e.target.closest("[data-alimp]"), cn = e.target.closest("[data-alcan]"), dv = e.target.closest("[data-aldev]"), en = e.target.closest("[data-alent]");
-      if (en) { const c = CAU.find(x => x.id === en.dataset.alent); if (!c || !confirm(`Confirmar a entrega dos materiais para ${c.gm}?`)) return; try { await db.collection("almoxCautelas").doc(c.id).update({ status: "entregue", entregueEm: Date.now(), entreguePor: guerraME() }); } catch (er) { alert("Erro: " + (er.code || er.message)); } return; }
+      if (en) { const c = CAU.find(x => x.id === en.dataset.alent); if (!c || !confirm(`Confirmar a entrega dos materiais para ${c.gm}?`)) return; try { const b = db.batch(), lg = aud(b, "entrega", { cautelaId: c.id, gm: c.gm || "", gmUid: c.gmUid || "", itens: c.itens || [] }); b.update(db.collection("almoxCautelas").doc(c.id), { status: "entregue", entregueEm: Date.now(), entreguePor: guerraME(), _log: lg }); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } return; }
       if (t) { const c = CAU.find(x => x.id === t.dataset.alimp); if (c) termo(c); }
-      if (cn) { const c = CAU.find(x => x.id === cn.dataset.alcan); if (!c || !confirm(`Cancelar a cautela de ${c.gm}? Os materiais voltam ao estoque.`)) return; try { await volta(c, "cancelada"); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
+      if (cn) { const c = CAU.find(x => x.id === cn.dataset.alcan); if (!c || !confirm(`Cancelar a cautela de ${c.gm}? Os materiais voltam ao estoque.`)) return; const mot = prompt("Motivo do cancelamento (fica registrado na auditoria):", ""); if (mot === null) return; if (mot.trim().length < 3) { alert("Informe o motivo."); return; } try { await volta(c, "cancelada", { motivo: mot.trim(), campos: { motivoCancel: mot.trim() } }); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
       if (dv) { const c = CAU.find(x => x.id === dv.dataset.aldev); if (!c) return; const dev = {}, txt = [];
         for (const x of c.itens || []) { const r = prompt(`Quantos "${x.item}${x.tam !== "Único" ? " " + x.tam : ""}" voltaram ao estoque? (cautelados: ${x.qtd})`, x.qtd); if (r === null) return; const n = Math.max(0, Math.min(x.qtd, +r || 0)); dev[x.id] = n; txt.push(`${n}/${x.qtd} ${x.item}${x.tam !== "Único" ? " " + x.tam : ""}`); }
         try { await volta(c, "devolvida", { dev, campos: { devolucao: { em: Date.now(), por: guerraME(), qtd: dev, txt: txt.join("; ") } } }); } catch (er) { alert("Erro: " + (er.code || er.message)); } }
     };
     $("#alList").onclick = async e => { const b = e.target.closest("[data-alaj]"); if (!b) return; const i = IT.find(x => x.id === b.dataset.alaj); const v = prompt(`Quantidade em estoque de "${i.item} ${i.tam}" (contagem física):`, i.qtd || 0); if (v === null) return; const n = Math.max(0, +v || 0), mot = prompt("Motivo do ajuste (ex.: contagem, perda, avaria):", "contagem"); if (mot === null) return;
-      try { await db.collection("almoxItens").doc(i.id).update({ qtd: n, ajuste: (i.ajuste || 0) + (n - (i.qtd || 0)) }); await db.collection("almoxMov").add({ tipo: "ajuste", itemId: i.id, item: i.item, tam: i.tam, de: i.qtd || 0, para: n, motivo: mot, por: guerraME(), t: Date.now() }); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
+      try { const b = db.batch(), lg = aud(b, "ajuste", { itemId: i.id, item: i.item, tam: i.tam, de: i.qtd || 0, para: n, motivo: mot }); b.update(db.collection("almoxItens").doc(i.id), { qtd: n, ajuste: (i.ajuste || 0) + (n - (i.qtd || 0)), _log: lg }); b.set(db.collection("almoxMov").doc(), { tipo: "ajuste", itemId: i.id, item: i.item, tam: i.tam, de: i.qtd || 0, para: n, motivo: mot, por: guerraME(), t: Date.now(), _log: lg }); await b.commit(); } catch (er) { alert("Erro: " + (er.code || er.message)); } };
     $("#alImpEst").onclick = () => { const L = filtEst(); imprimir("Estoque do almoxarifado – " + new Date().toLocaleDateString("pt-BR"), `<table><thead><tr><th>Categoria</th><th>Material</th><th>Tamanho</th><th>Recebidos</th><th>Em estoque</th></tr></thead><tbody>${grupos(L).map(G => G.tams.map(i => `<tr><td>${esc(i.cat)}</td><td>${esc(i.item)}</td><td>${esc(i.tam)}</td><td>${i.entrada || 0}</td><td>${i.qtd || 0}</td></tr>`).join("") + `<tr style="background:#f2f2f2"><td></td><td><b>Total – ${esc(G.item)}</b></td><td></td><td><b>${G.tams.reduce((t, i) => t + (i.entrada || 0), 0)}</b></td><td><b>${G.tams.reduce((t, i) => t + (i.qtd || 0), 0)}</b></td></tr>`).join("")}</tbody></table>`); };
     $("#alHImp").onclick = () => { const uid = $("#alHGm").value; if (!uid) { alert("Escolha um GM ou “Todos os GMs”."); return; } const L = hisLista(), de = $("#alHDe").value, ate = $("#alHAte").value, per = de || ate ? ` – ${de ? de.split("-").reverse().join("/") : "início"} a ${ate ? ate.split("-").reverse().join("/") : "hoje"}` : "";
       if (uid === "*") imprimir(`Materiais cautelados – todos os GMs${per}`, `<p>${porGm(L).length} GM(s) • ${L.length} cautela(s)</p>` + porGm(L).map(G => `<h3 style="margin:14px 0 4px;font-size:12pt">${esc(G.gm)} – ${esc(G.nome || "")}${G.mat ? " – matrícula " + esc(G.mat) : ""}</h3><p style="margin:0 0 4px;font-size:10pt"><b>Total:</b> ${totItens(G.L).map(esc).join(" • ")}</p>${tabelaHis(G.L, false)}`).join(""));
@@ -209,8 +246,9 @@ ${c.obs ? `<p><b>Observação:</b> ${esc(c.obs)}</p>` : ""}<p style="margin-top:
     const ref = db.collection("almoxItens").doc(idItem(x.item, x.tam));
     await db.runTransaction(async tx => { const d = await tx.get(ref), a = d.exists ? d.data() : null; const nfs = (a && a.nfs) || [];
       if (a && x.nf && nfs.includes(x.nf)) return;
-      tx.set(ref, { cat: x.cat, item: x.item, tam: x.tam, qtd: ((a && a.qtd) || 0) + x.qtd, entrada: ((a && a.entrada) || 0) + x.qtd, nfs: x.nf ? nfs.concat([x.nf]) : nfs, ...(x.obs ? { obs: x.obs } : {}), ...(x.valor ? { valor: x.valor } : {}), atualizadoEm: Date.now() }, { merge: true }); });
-    await db.collection("almoxMov").add({ tipo: "entrada", itemId: ref.id, item: x.item, tam: x.tam, qtd: x.qtd, nf: x.nf || "", por: guerraME(), t: Date.now() });
+      const lg = aud(tx, "entrada", { itemId: ref.id, item: x.item, tam: x.tam, cat: x.cat, qtd: x.qtd, nf: x.nf || "", estoqueAntes: (a && a.qtd) || 0 });
+      tx.set(db.collection("almoxMov").doc(), { tipo: "entrada", itemId: ref.id, item: x.item, tam: x.tam, qtd: x.qtd, nf: x.nf || "", por: guerraME(), t: Date.now(), _log: lg });
+      tx.set(ref, { _log: lg, cat: x.cat, item: x.item, tam: x.tam, qtd: ((a && a.qtd) || 0) + x.qtd, entrada: ((a && a.entrada) || 0) + x.qtd, nfs: x.nf ? nfs.concat([x.nf]) : nfs, ...(x.obs ? { obs: x.obs } : {}), ...(x.valor ? { valor: x.valor } : {}), atualizadoEm: Date.now() }, { merge: true }); });
   }
   return { iniciar, pode };
 })();

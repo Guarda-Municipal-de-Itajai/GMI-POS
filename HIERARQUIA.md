@@ -40,6 +40,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Alerta de emergência do GM (localização e áudio) | Central, Supervisão, NIC, Diretoria, Coordenação e Adm (níveis 1 a 4) |
 | Diretor de Ensino (`users.ensino = true`, `GMI.ensino`) | só o Adm marca, na aba Cadastros, em qualquer perfil de 1 a 5. Administra as Instruções (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central |
 | Termos da OS 139 (mandado em regime aberto) | preencher: qualquer GM no app; ver e baixar: Supervisão, Coordenação, Diretoria e Adm (`GMI.pode(u,"termos139")`); nem a Central nem o NIC |
+| Auditoria do almoxarifado (`almoxLog`) | igual à da reserva: ver Supervisão, Coordenação, Diretoria e Adm; ninguém altera nem apaga; toda gravação em `almoxItens`, `almoxMov` e `almoxCautelas` exige registro novo no mesmo lote ou transação; cancelar pede motivo |
 | Auditoria da reserva de armamento (`armLog`) | ver: Supervisão, Coordenação, Diretoria e Adm; **ninguém altera nem apaga** (nem o Adm). Toda gravação na reserva exige um registro novo de auditoria no mesmo lote, e nada da reserva é apagado (cancelar cautela muda o status para "cancelada") |
 | Mensagem da semana (escrever) | só a Psicologia, em `psicologia.html` |
 | Perfil Psicologia | não entra no app nem na Central; configura o envio e escreve a mensagem da semana em `psicologia.html`. Os pedidos de apoio vão do celular do GM direto para o e-mail dela e não ficam no Firestore |
