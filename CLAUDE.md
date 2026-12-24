@@ -14,6 +14,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `central.html` | Central de Operações: ao vivo, guarnições do dia, planejamento, documentos, cadastros e estatísticas |
 | `instrucao.html` | Instruções 2027: calendário, área do instrutor e avaliações |
 | `escala.html` | Minha escala: horários de cada guarda na escala híbrida 24x72 com 12x12x12x60 (ver `ESCALA.md`) |
+| `escaladez.js` | Escala de dezembro de 2026 (modelo antigo, até 31/12) em Minha escala: plantões do guarda, calendário do mês e "quem trabalha hoje" para gestores. Nomes só no Firestore (`config/escalaDez`), publicados pelo Diretor Administrativo pelo `.json` fora do repositório |
 | `ordens.js` | Ordens de serviço: cadastro na Central (aba "Ordens de serviço") e distribuição automática das OS em missões para as guarnições (ver `ORDENS.md`) |
 | `guardas.js` | Lista de guardas: aba "Guardas" na Central, importação da planilha, cargo de cada GM, afastamentos (férias, licenças, exoneração) que bloqueiam a escala nas Guarnições, e "Minha ficha" no app (ver `GUARDAS.md`; os dados ficam só no Firestore) |
 | `composicao.js` | Composição da escala: aba "Composição" na Central (equipes, duplas e trios, 24x72 ou 12x12x12x60 de cada guarda), publica em Minha escala e cria as guarnições do dia pelo plantão (ver `COMPOSICAO.md`) |

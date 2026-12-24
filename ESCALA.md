@@ -19,6 +19,16 @@ Página do GMI-POS onde cada guarda vê os próprios horários da escala híbrid
 - **Baixar a escala:** o botão "Baixar a escala atual" salva a versão publicada.
 - **Arquivo de janeiro de 2027:** `escala-janeiro-2027.json`. Ele fica **fora** do repositório, e o `.gitignore` bloqueia `escala*.json`.
 
+## Escala de dezembro de 2026 (`escaladez.js`)
+
+Dezembro ainda segue o modelo antigo, e a página mostra um cartão "Escala de dezembro" por cima da escala nova até 31/12 (depois some sozinho):
+
+- **24x72:** ALPHA, BRAVO, CHARLIE e DELTA, das 08h às 08h (inspetores e COI das 07h às 07h), em ciclo de 4 dias (01/12 = BRAVO).
+- **12x12x12x60 diurno:** ECHO e FOX, das 07h às 19h, em dois dias seguidos (1 e 2) e dois de folga (01/12 = FOX 1).
+- **Reforçada:** das 13h à 01h, nos dias de ALPHA e BRAVO.
+- **Afastados no mês** (licença-prêmio, licença para tratamento de saúde): aparecem sem plantões.
+- Os nomes ficam em `config/escalaDez` (campo `json`, texto). Publica o Diretor Administrativo (ou o Adm) na área da Central desta página, a partir de `escala-dezembro-2026.json`, guardado **fora** do repositório.
+
 ## Como cada guarda acha o próprio nome
 
 1. Se a conta estiver ligada à ficha da lista de guardas (`GUARDAS.md`), a página abre direto no nome de guerra dele.
