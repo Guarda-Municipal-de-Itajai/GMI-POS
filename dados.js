@@ -23,6 +23,28 @@ window.GMI_SET={
   comp:[["X10","Terminal Rodoviário",-26.91439,-48.69431],["X11","Fort Atacadista",-26.9123335,-48.6912867],["X12","Estefano Shopping",-26.90082,-48.688808],["X13","Praça Manoel Bernardino Vicente",-26.9111231,-48.7073571],["X14","CEI Hercílio Bento",-26.8935945,-48.6835957]]}
 };
 
+
+/* OS 135 – Opção B: segundo conjunto de POs por setor (pontos quentes da madrugada, SMSP 12/2026, mesclados com POs da Opção A).
+   A Supervisão escolhe A ou B a cada noite (Central › OS 135) para não haver previsibilidade. Opção A = GMI_SET[área].pos */
+window.GMI_OS135_B={
+ centro:[
+  ["CB1","Av. Cel. Marcos Konder x R. Tijucas",-26.90440,-48.66403],["CB2","Av. José Eugênio Muller x R. Cap. Adolfo G. de Andrade",-26.90395,-48.66805],
+  ["CB3","R. Felipe Reiser x R. Benjamin Franklin Pereira (São João)",-26.90305,-48.67234],["CB4","R. Santo Antônio x R. Maria da Glória (São Judas)",-26.90802,-48.67561],
+  ["CB5","R. Dr. Pedro Rangel (São João)",-26.90124,-48.68216],["CB6","Av. José Eugênio Muller x R. João Gaya (Vila Operária)",-26.91096,-48.66982],
+  ["CB7","R. José Gall x R. José Testoni (Dom Bosco)",-26.91865,-48.67284],["CB8","R. José Raimundo de Oliveira x R. Brusque",-26.91571,-48.66856],
+  ["CB9","R. Domingos José Cabral x R. João Rodi (Fazenda)",-26.91480,-48.65748],["C5","Mercado Público",-26.9063919,-48.6543738]],
+ saovicente:[
+  ["VB1","R. São Vicente x R. Estefano José Vanolli",-26.90056,-48.68845],["VB2","Av. Campos Novos x R. Chapecó",-26.90689,-48.70054],
+  ["VB3","R. Israel de Almeida x Av. Nilo Bittencourt",-26.91141,-48.70457],["VB4","R. Israel de Almeida (sul) x R. Dr. João Américo Watzko",-26.91503,-48.70482],
+  ["VB5","R. Luiz Bela Cruz x R. Fabiano e Silva Marques (Cidade Nova)",-26.92204,-48.70155],["VB6","R. Francisco Nicolletti x R. Ivana Werner (Cidade Nova)",-26.92814,-48.70054],
+  ["V1","Centro Integrado de Saúde (CIS)",-26.9107935,-48.6868911],["X10","Terminal Rodoviário",-26.91439,-48.69431],["V8","Mercado Municipal Vitor J. Soares",-26.8973126,-48.6938789],["V9","UBS Bambuzal",-26.8975458,-48.6845655]],
+ cordeiros:[
+  ["DB1","Terminal Urbano x R. João Emiliano da Silva",-26.88250,-48.69670],["DB2","R. Ver. Telêmaco de Oliveira x R. Hamilton Pimentel",-26.88412,-48.70078],
+  ["DB3","R. Santo Agostinho x R. São Cristóvão",-26.88503,-48.69272],["DB4","R. Enedina D’Ávila Ferreira",-26.89339,-48.70557],
+  ["DB5","R. Eredes Serpa x R. Pará",-26.89520,-48.70204],
+  ["X8","Praça Santos Dumont / E.B. Antônio Ramos",-26.8902424,-48.6978449],["X9","Praça Poliesportiva (R. Gercino J. Corrêa)",-26.8853054,-48.7055473],["D1","Praça Dr. Celso Pereira da Silva",-26.8753957,-48.7087309],["D9","Parque Náutico Odílio Garcia",-26.8878396,-48.6875888],["D6","Novo Koch (Av. Mário Uriarte)",-26.8998364,-48.7077052]]
+};
+
 /* A frota (prefixo e placa) NÃO fica no repositório público: vem do Firestore (config/frota), cadastrada pela Central/Supervisão. */
 window.GMI_FROTA = [];
 

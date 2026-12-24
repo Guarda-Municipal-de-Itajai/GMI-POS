@@ -380,7 +380,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js?v=20261217c"></script>
+<script src="dados.js?v=20261223a"></script>
 <script src="comum.js?v=20261219a"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261222a"></script>
@@ -409,7 +409,7 @@ function paradasDe(pts){const R=[];let i=0;
   i=j>i+1?j:i+1}
  return R}
 function ondeParada(p,t){const B=window.GMI_BASE;if(B&&GMI.dist(B.lat,B.lon,p.lat,p.lon)<=Math.max(B.raio||0,120))return"Base";let b=null;
- const cand=[...((SET[t.setor]||SET.livre).pos||[]).map(([c,n,la,lo])=>[c+" – "+n,la,lo]),...Object.entries(t.extras||{}).map(([c,x])=>[c+" – "+(x.nome||""),x.lat,x.lon])];
+ const cand=[...((SET[t.setor]||SET.livre).pos||[]).map(([c,n,la,lo])=>[c+" – "+n,la,lo]),...Object.entries(t.extras||{}).map(([c,x])=>[c+" – "+(x.nome||""),x.lat,x.lon]),...Object.values(window.GMI_OS135_B||{}).flat().map(([c,n,la,lo])=>[c+" – "+n,la,lo])];
  for(const[tx,la,lo]of cand){if(la==null)continue;const d=GMI.dist(p.lat,p.lon,la,lo);if(d<=150&&(!b||d<b.d))b={d,tx}}return b?"PO "+b.tx:"fora de PO"}
 function stParada(p,H){const meio=(p.ini+p.fim)/2;let x=null;for(const h of (H||[]).slice().sort((a,b)=>a.t-b.t))if(h.t<=meio)x=h;return x?x.cod+" "+((JST[x.cod]||[])[0]||"")+(x.local?" – "+x.local:""):""}
 function prepParadas(pts,t,H){return paradasDe(pts).map(p=>({...p,onde:ondeParada(p,t),st:stParada(p,H)}))}
@@ -1447,22 +1447,32 @@ const podeRot=()=>!!ME&&["comando","coordenacao","diretoria","supervisao"].inclu
 /* ---- OS 135 – rondas noturnas: VTR por setor → POs entram na planilha noturna da viatura (roteiros/<noite>|Noturno|Setor N|vtr:NNNN).
    O documento roteiros/"os135|<noite>" guarda qual viatura está com cada setor. ---- */
 const O5=[["centro","Centro"],["cordeiros","Cordeiros"],["saovicente","São Vicente"]];
-let O5D={},o5Sub=null,o5Noite="";
+let O5D={},o5Sub=null,o5Noite="",O5OP={},O5HIST={};
+/* Opção A = POs da OS 135 (GMI_SET); Opção B = GMI_OS135_B. A Supervisão escolhe por noite; sugestão = o contrário da noite anterior */
+const o5Lista=(area,op,comp)=>op==="B"?((window.GMI_OS135_B||{})[area]||[]):(SET[area]||{pos:[]}).pos.concat(comp?((SET[area]||{}).comp||[]):[]);
+const o5Sug=area=>{const ant=(O5HIST[addDia(o5Noite,-1)]||{})[area];return ant==="A"?"B":ant==="B"?"A":"A"};
+const o5Op=area=>O5OP[area]||((O5D.op||{})[area])||o5Sug(area);
+async function o5Historico(){const n=o5Noite,ds=Array.from({length:7},(_,i)=>addDia(n,-(i+1)));
+ const r=await Promise.all(ds.map(d=>db.collection("roteiros").doc("os135|"+d).get().then(x=>[d,x.exists?(x.data().op||{}):{}]).catch(()=>[d,{}])));
+ O5HIST=Object.fromEntries(r);if(n===o5Noite)desenhaO135()}
 const opDaArea=a=>(Object.entries(window.GMI_AREA_OS135||{}).find(([,v])=>v===a)||[""])[0];
 function noiteAtual(){return new Date().getHours()<7?addDia(hoje(),-1):hoje()}
 function abrirO135(){if(!$("#o5Noite").value)$("#o5Noite").value=noiteAtual();
  $("#o5Vtrs").innerHTML=FROTA.map(([p,pl])=>`<option value="${esc(p)}">${esc(pl||"")}</option>`).join("");ouvirO135()}
-function ouvirO135(){const n=$("#o5Noite").value||noiteAtual();if(n===o5Noite&&o5Sub){desenhaO135();return}o5Noite=n;o5Sub&&o5Sub();
+function ouvirO135(){const n=$("#o5Noite").value||noiteAtual();if(n===o5Noite&&o5Sub){desenhaO135();return}o5Noite=n;O5OP={};O5HIST={};o5Historico();o5Sub&&o5Sub();
  o5Sub=db.collection("roteiros").doc("os135|"+n).onSnapshot(x=>{O5D=x.exists?x.data():{};desenhaO135()},e=>{$("#o5Err").textContent="Sem acesso: "+(e.code||e.message)})}
 $("#o5Noite").onchange=ouvirO135;
 function desenhaO135(){
  const n=o5Noite,st=O5D.setores||{},inf=O5D.info||{},emServ=new Set(Object.values(T).filter(t=>!t.d.fim).map(t=>String(t.d.viatura)));
  $("#o5Info").innerHTML=`Turno noturno de <b>${dataBR(n)}</b> para <b>${dataBR(addDia(n,1))}</b>.`;
- $("#o5Set").innerHTML=O5.map(([k,nm],i)=>{const S0=SET[k]||{pos:[],comp:[]},v=st[k]||"",f=inf[k]||{};
-  return`<div class="o5c"><h3>${i+1}º ${nm} <span class="mut" style="font-weight:400;font-size:13px">${S0.pos.length} POs + ${S0.comp.length} complementares</span></h3>
+ $("#o5Set").innerHTML=O5.map(([k,nm],i)=>{const S0=SET[k]||{pos:[],comp:[]},v=st[k]||"",f=inf[k]||{},op=o5Op(k),opIn=(O5D.op||{})[k]||(v?"A":""),sug=o5Sug(k),ant=(O5HIST[addDia(n,-1)]||{})[k];
+  const L0=o5Lista(k,op,false),hist=Array.from({length:7},(_,j)=>addDia(n,-(7-j))).map(d=>(O5HIST[d]||{})[k]||"–");
+  return`<div class="o5c"><h3>${i+1}º ${nm} <span class="mut" style="font-weight:400;font-size:13px">Opção A: ${S0.pos.length} POs + ${S0.comp.length} complementares • Opção B: ${((window.GMI_OS135_B||{})[k]||[]).length} POs</span></h3>
+  <div class="acts" style="margin:0 0 8px;align-items:center"><span style="font-weight:700;margin-right:4px">Opção da noite:</span><button class="${op==="A"?"pri":""}" data-o5op="${k}|A" aria-pressed="${op==="A"}">A</button><button class="${op==="B"?"pri":""}" data-o5op="${k}|B" aria-pressed="${op==="B"}">B</button><button data-o5sort="${k}">Sortear</button>
+   <span class="mut" style="font-size:12.5px">Sugerida: <b>${sug}</b>${ant?` (noite anterior: ${ant})`:" (sem registro da noite anterior)"} • últimas 7 noites: ${hist.join(" ")}</span></div>
   <div class="acts" style="margin:0;align-items:center"><input id="o5v_${k}" list="o5Vtrs" inputmode="numeric" placeholder="Nº da VTR" value="${esc(v)}" style="max-width:150px"><button class="ok" data-o5="${k}">Incluir na planilha</button>${v?`<button data-o5ver="${k}">Abrir planilha</button><button class="no" data-o5x="${k}">Retirar</button>`:""}</div>
-  <p class="mut" style="margin:6px 0 0">${v?`<b style="color:#a9ecc6">Na planilha da VTR ${esc(v)}</b>${emServ.has(String(v))?" • em serviço agora":" • ainda não está em serviço (recebe ao iniciar)"}${f.por?` • incluído por ${esc(f.por)} às ${hhmm(f.em)}`:""}`:"Nenhuma viatura neste setor."}</p>
-  <details><summary style="cursor:pointer;font-size:13px">Ver os POs do setor</summary><ol>${S0.pos.map(p=>`<li>${esc(p[0])} – ${esc(p[1])}</li>`).join("")}</ol></details></div>`}).join("");
+  <p class="mut" style="margin:6px 0 0">${v?`<b style="color:#a9ecc6">Na planilha da VTR ${esc(v)} – Opção ${esc(opIn)}</b>${opIn&&opIn!==op?` <b style="color:#fcd34d">• você escolheu a Opção ${op}: toque em “Incluir na planilha” para trocar</b>`:""}${emServ.has(String(v))?" • em serviço agora":" • ainda não está em serviço (recebe ao iniciar)"}${f.por?` • incluído por ${esc(f.por)} às ${hhmm(f.em)}`:""}`:"Nenhuma viatura neste setor."}</p>
+  <details><summary style="cursor:pointer;font-size:13px">Ver os POs da Opção ${op}</summary><ol>${L0.map(p=>`<li>${esc(p[0])} – ${esc(p[1])}</li>`).join("")}</ol></details></div>`}).join("");
 }
 async function roteirosNoite(n){const q=await db.collection("roteiros").where("data","==",n).get();return q.docs.map(x=>nRot({id:x.id,...x.data()})).filter(r=>r.opcao)}
 const docDaVtr=(L,vtr)=>L.find(r=>String(r.vtr)===String(vtr)&&r.turno==="Noturno")||L.find(r=>String(r.vtr)===String(vtr)&&r.turno==="Dia todo");
@@ -1476,25 +1486,27 @@ async function incluirO135(area){
  $("#o5Err").textContent="Incluindo…";
  try{const L=await roteirosNoite(n);
   if(st[area]&&String(st[area])!==vtr)await tiraDaPlanilha(L,st[area],area);
-  const alvo=docDaVtr(L,vtr),op=opDaArea(area),S0=SET[area],linhas=(alvo?linhasDe(alvo):[]).filter(l=>l.os135!==area),cods=new Set(linhas.map(l=>l.cod).filter(Boolean));
-  const pts=S0.pos.concat($("#o5Comp").checked?S0.comp:[]).filter(p=>!cods.has(p[0]));
-  linhas.push({id:rid(),ini:"",fim:"",tipo:"RONDA NOTURNA",local:`OS 135 – ${nm}: ciclos de 30 min de ronda + 1 PO de até 15 min`,obs:"Prioridade 23h às 05h • alternar o ponto inicial (Anexo I)",cor:"",os135:area});
-  for(const p of pts)linhas.push({id:rid(),ini:"",fim:"",tipo:"PO",local:p[1],obs:"OS 135",cor:"",lat:p[2],lon:p[3],cod:p[0],os:true,os135:area});
-  const id=alvo?alvo.id:idDe(n,{turno:"Noturno",opcao:op,setor:"",vtr});
-  await db.collection("roteiros").doc(id).set(docRot(n,alvo?alvo.turno:"Noturno",alvo?alvo.opcao:op,alvo?alvo.setor:"",linhas,{vtr,setor2:alvo?alvo.setor2:"",gms:alvo?alvo.gms:[]}));
-  st[area]=vtr;await db.collection("roteiros").doc("os135|"+n).set({data:n,tipo:"os135",setores:st,info:{...(O5D.info||{}),[area]:{por:ME.nome,em:Date.now(),doc:id}},autor:ME.nome,atualizadoEm:Date.now()},{merge:true});
-  $("#o5Err").innerHTML=`<span class="okmsg">${pts.length} POs de ${nm} incluídos na planilha da VTR ${esc(vtr)}${alvo?"":" (planilha noturna criada)"}.</span>`}
+  const alvo=docDaVtr(L,vtr),opR=opDaArea(area),linhas=(alvo?linhasDe(alvo):[]).filter(l=>l.os135!==area),cods=new Set(linhas.map(l=>l.cod).filter(Boolean));
+  const op=o5Op(area),pts=o5Lista(area,op,$("#o5Comp").checked).filter(p=>!cods.has(p[0]));
+  linhas.push({id:rid(),ini:"",fim:"",tipo:"RONDA NOTURNA",local:`OS 135 – ${nm} (Opção ${op}): ciclos de 30 min de ronda + 1 PO de até 15 min`,obs:"Prioridade 23h às 05h • alternar o ponto inicial (Anexo I)",cor:"",os135:area,o5op:op});
+  for(const p of pts)linhas.push({id:rid(),ini:"",fim:"",tipo:"PO",local:p[1],obs:"OS 135 – Opção "+op,cor:"",lat:p[2],lon:p[3],cod:p[0],os:true,os135:area,o5op:op});
+  const id=alvo?alvo.id:idDe(n,{turno:"Noturno",opcao:opR,setor:"",vtr});
+  await db.collection("roteiros").doc(id).set(docRot(n,alvo?alvo.turno:"Noturno",alvo?alvo.opcao:opR,alvo?alvo.setor:"",linhas,{vtr,setor2:alvo?alvo.setor2:"",gms:alvo?alvo.gms:[]}));
+  st[area]=vtr;await db.collection("roteiros").doc("os135|"+n).set({data:n,tipo:"os135",setores:st,op:{...(O5D.op||{}),[area]:op},info:{...(O5D.info||{}),[area]:{por:ME.nome,em:Date.now(),doc:id}},autor:ME.nome,atualizadoEm:Date.now()},{merge:true});
+  $("#o5Err").innerHTML=`<span class="okmsg">${pts.length} POs de ${nm} (Opção ${op}) incluídos na planilha da VTR ${esc(vtr)}${alvo?"":" (planilha noturna criada)"}.</span>`}
  catch(e){$("#o5Err").textContent="Erro: "+(e.code||e.message)}}
 async function retirarO135(area){const st={...(O5D.setores||{})},v=st[area],nm=(O5.find(x=>x[0]===area)||[])[1];if(!v)return;
  if(!confirm(`Retirar os POs de ${nm} da planilha da VTR ${v}?`))return;
- try{await tiraDaPlanilha(await roteirosNoite(o5Noite),v,area);st[area]="";await db.collection("roteiros").doc("os135|"+o5Noite).set({setores:st,atualizadoEm:Date.now()},{merge:true});$("#o5Err").innerHTML=`<span class="okmsg">POs de ${nm} retirados da VTR ${esc(v)}.</span>`}catch(e){$("#o5Err").textContent="Erro: "+(e.code||e.message)}}
-$("#o5Set").onclick=async e=>{const a=e.target.closest("[data-o5]"),x=e.target.closest("[data-o5x]"),v=e.target.closest("[data-o5ver]");
+ try{await tiraDaPlanilha(await roteirosNoite(o5Noite),v,area);st[area]="";const opx={...(O5D.op||{})};delete opx[area];await db.collection("roteiros").doc("os135|"+o5Noite).set({setores:st,op:opx,atualizadoEm:Date.now()},{merge:true});$("#o5Err").innerHTML=`<span class="okmsg">POs de ${nm} retirados da VTR ${esc(v)}.</span>`}catch(e){$("#o5Err").textContent="Erro: "+(e.code||e.message)}}
+$("#o5Set").onclick=async e=>{const a=e.target.closest("[data-o5]"),x=e.target.closest("[data-o5x]"),v=e.target.closest("[data-o5ver]"),po=e.target.closest("[data-o5op]"),so=e.target.closest("[data-o5sort]");
+ if(po){const[k,o]=po.dataset.o5op.split("|");const dig=$("#o5v_"+k).value;O5OP[k]=o;desenhaO135();if(dig)$("#o5v_"+k).value=dig;return}
+ if(so){const k=so.dataset.o5sort,dig=$("#o5v_"+k).value;O5OP[k]=Math.random()<.5?"A":"B";desenhaO135();if(dig)$("#o5v_"+k).value=dig;$("#o5Err").innerHTML=`<span class="okmsg">Sorteio: Opção ${O5OP[k]} para ${esc((O5.find(x=>x[0]===k)||[])[1])}.</span>`;return}
  if(a){a.disabled=true;await incluirO135(a.dataset.o5);a.disabled=false}
  if(x)retirarO135(x.dataset.o5x);
  if(v){const area=v.dataset.o5ver,info=(O5D.info||{})[area]||{},r=info.doc?parseRid(info.doc):null;irPara("rot");
   setTimeout(()=>{$("#rData").value=o5Noite;if(r){$("#rTurno").value=r.turno;$("#rOp").value=r.opcao;rSetorUI();$("#rVtr").value=r.vtr}rDirty=false;ouvirRotDia()},150)}};
 $("#o5Set").addEventListener("keydown",e=>{const i=e.target.closest("input[id^=o5v_]");if(i&&e.key==="Enter")incluirO135(i.id.slice(4))});
-$("#o5Wa").onclick=()=>{const st=O5D.setores||{},n=o5Noite;const t=[`*OS 135 – Rondas noturnas*`,`Noite de ${dataBR(n)} para ${dataBR(addDia(n,1))}`,...O5.map(([k,nm],i)=>`${i+1}º ${nm}: ${st[k]?"VTR "+st[k]:"sem viatura"}`)].join("\n");window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
+$("#o5Wa").onclick=()=>{const st=O5D.setores||{},n=o5Noite;const t=[`*OS 135 – Rondas noturnas*`,`Noite de ${dataBR(n)} para ${dataBR(addDia(n,1))}`,...O5.map(([k,nm],i)=>`${i+1}º ${nm}: ${st[k]?"VTR "+st[k]+" – Opção "+((O5D.op||{})[k]||"A"):"sem viatura"}`)].join("\n");window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
 /* ---- roteiros fixos (modelos): lista clicável; um clique carrega o roteiro no editor ---- */
 const FIX_ORD=["ALFA","ALPHA","BRAVO","CHARLIE","DELTA"];
 function ordFix(a,b){const i=x=>{const k=FIX_ORD.findIndex(f=>String(x.nome).toUpperCase().startsWith(f));return k<0?99:k};return i(a)-i(b)||String(a.nome).localeCompare(b.nome)}
