@@ -32,6 +32,11 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Estatísticas | 1 a 4, menos a Central (Adm, Coordenação, Diretoria, Supervisão e NIC) |
 | Grupo Pessoal no menu da Central (Guardas, Cadastros, Composição, Horas extras) | quem tem a função, menos a Central |
 | Furtos e roubos | Adm, Coordenação e Diretoria |
+| Grupo Comando na Central: Resumo semanal, Caixa de sugestões (leitura), Trocas de plantão (acompanhar), Cursos (ver), Mensagem da semana | Adm, Coordenação e Diretoria (`comandoArea`) |
+| Aprovar trocas de plantão e cadastrar cursos obrigatórios | Diretor Administrativo (`users.funcao = "diretor_adm"`) e o Adm (`GMI.dirAdm`) |
+| Função dentro do Comando (Coordenador, Diretor Administrativo, Diretor Operacional) | só o Adm define, na aba Cadastros |
+| Alerta de emergência do GM (localização e áudio) | Central, Supervisão, NIC, Diretoria, Coordenação e Adm (níveis 1 a 4) |
+| Perfil Psicologia | não entra no app nem na Central; só configura o envio em `psicologia.html`. Os pedidos de apoio vão do celular do GM direto para o e-mail dela e não ficam no Firestore |
 | Boletins (semanal e extraordinário): criar, publicar e ver a ciência | Adm, Coordenação, Diretoria, Supervisão e NIC (a Central não) |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
 | Ficha dos guardas (categoria da CNH, ETSP e conta ligada) | 1 a 3, e o próprio guarda |

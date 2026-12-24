@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#001A67">
+<title>GMI – Psicologia</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1626;--panel:#18223a;--ink:#eef2fb;--muted:#9aa6c2;--line:#26304a;--soft:#2a3655;--ok:#7ee2a0;--no:#ff8a8d}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+.app{max-width:640px;margin:0 auto;padding:0 16px 40px}
+header{background:#001A67;color:#F4F3EE;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header .in{max-width:608px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:20px;margin:0;font-weight:800}header small{display:block;color:#C9D0E0;font-size:13px}
+button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);cursor:pointer}
+button.pri{background:#F2C200;color:#001A67}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F2C200;outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{font-size:19px;margin:0 0 8px}.mut{color:var(--muted)}.err{color:var(--no);font-size:14px;margin-top:6px}.ok{color:var(--ok);font-weight:700}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px}
+textarea{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:300px}
+ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="in"><div><h1>Psicologia – GMI</h1><small id="who">Pedidos de apoio dos guardas</small></div><button id="bOut" class="hide">Sair</button></div></header>
+<div class="app">
+ <div class="card" id="cLogin">
+  <h2>Entrar</h2><p class="mut" style="margin-top:0">Use a conta cadastrada com o perfil Psicologia.</p>
+  <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
+  <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
+  <div class="acts"><button class="pri" id="bLogin">Entrar</button></div><div class="err" id="lErr"></div>
+ </div>
+ <div id="cPsi" class="hide">
+  <div class="card">
+   <h2>Como funciona</h2>
+   <p style="margin-top:0">No aplicativo, o guarda toca em <b>“Preciso conversar com a psicóloga”</b> e confirma. O pedido (nome, matrícula, telefone e urgência) sai do celular dele <b>direto para o seu e-mail</b>, por um script que fica <b>na sua conta Google</b>.</p>
+   <p>Nada disso é gravado no sistema da GMI: nem o Adm, nem a Central, nem a Supervisão conseguem ver quem pediu ou que alguém pediu. O único registro fica no seu e-mail.</p>
+   <p class="mut" id="stConf">Verificando a configuração…</p>
+  </div>
+  <div class="card">
+   <h2>Configurar (uma vez, cerca de 5 minutos)</h2>
+   <ol>
+    <li>No computador, entre na <b>sua conta Google</b> e abra <b>script.google.com</b>. Clique em <b>Novo projeto</b>.</li>
+    <li>Apague o que estiver escrito e cole o código abaixo. Se quiser receber em outro e-mail, troque o endereço na linha <code>PARA</code>.</li>
+    <li>Clique em <b>Implantar › Nova implantação</b>. Em “Tipo”, escolha <b>App da Web</b>. Em “Executar como”, escolha <b>Eu</b>. Em “Quem pode acessar”, escolha <b>Qualquer pessoa</b>. Clique em <b>Implantar</b> e autorize com a sua conta.</li>
+    <li>Copie o <b>URL do app da Web</b> (começa com https://script.google.com/…) e cole no campo abaixo. Clique em <b>Salvar</b> e depois em <b>Enviar teste</b>.</li>
+   </ol>
+   <label for="cod">Código do script (copie tudo)</label>
+   <textarea id="cod" readonly></textarea>
+   <div class="acts"><button id="bCopiar">Copiar o código</button></div>
+   <label for="url">URL do app da Web</label><input id="url" placeholder="https://script.google.com/macros/s/…/exec">
+   <div class="acts"><button class="pri" id="bSalvar">Salvar</button><button id="bTeste">Enviar teste</button></div>
+   <div class="err" id="cErr"></div>
+  </div>
+ </div>
+</div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="dados.js?v=20261223a"></script>
+<script src="comum.js?v=20261223b"></script>
+<script>
+{
+const FB=GMI.iniciarFirebase();const {auth,db}=FB;const q=s=>document.querySelector(s);
+const COD=`// GMI – pedidos de apoio psicológico. Fica na conta Google da psicóloga; só ela vê os envios.
+var PARA = Session.getEffectiveUser().getEmail();   // ou troque por "seu.email@exemplo.com"
+
+function doPost(e) {
+  var d = {};
+  try { d = JSON.parse(e.postData.contents); } catch (err) {}
+  var t = function (v, n) { return String(v || "").slice(0, n || 120); };
+  if (d.teste) {
+    MailApp.sendEmail(PARA, "GMI – teste do botão de apoio psicológico", "Funcionou. Os pedidos dos guardas vão chegar neste e-mail.");
+    return ContentService.createTextOutput("ok");
+  }
+  var hoje = d.urgencia === "Preciso falar hoje";
+  var corpo = "Pedido de apoio psicológico enviado pelo aplicativo GMI.\\n\\n" +
+    "Guarda: " + t(d.nome) + "\\n" +
+    "Nome de guerra: " + t(d.nomeGuerra) + "\\n" +
+    "Matrícula: " + t(d.matricula, 20) + "\\n" +
+    "Telefone: " + t(d.telefone, 30) + "\\n" +
+    "Urgência: " + t(d.urgencia, 40) + "\\n" +
+    "Enviado em: " + t(d.quando, 40) + "\\n\\n" +
+    "Este pedido não fica registrado no sistema da GMI. Só você recebeu.";
+  MailApp.sendEmail(PARA, "GMI – pedido de apoio psicológico" + (hoje ? " (PRECISA FALAR HOJE)" : ""), corpo);
+  return ContentService.createTextOutput("ok");
+}`;
+q("#cod").value=COD;
+q("#bCopiar").onclick=async()=>{try{await navigator.clipboard.writeText(COD);q("#cErr").innerHTML='<span class="ok">Código copiado.</span>'}catch(e){q("#cod").select();document.execCommand("copy")}};
+q("#bLogin").onclick=async()=>{q("#lErr").textContent="Entrando…";try{await auth.signInWithEmailAndPassword(q("#lEmail").value.trim(),q("#lSenha").value)}catch(e){q("#lErr").textContent=GMI.erroAuth(e)}};
+q("#lSenha").onkeydown=e=>{if(e.key==="Enter")q("#bLogin").click()};
+q("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
+const REF=db.collection("config").doc("psicologia");
+auth.onAuthStateChanged(async u=>{
+ if(!u){q("#cLogin").classList.remove("hide");q("#cPsi").classList.add("hide");return}
+ const r=await GMI.lerPerfil(db,u.uid);const me=r.ok?r.perfil:null;
+ if(!me||me.role!=="psicologia"){q("#lErr").textContent="Esta página é só do perfil Psicologia.";await auth.signOut();return}
+ q("#cLogin").classList.add("hide");q("#cPsi").classList.remove("hide");q("#bOut").classList.remove("hide");q("#who").textContent=me.nome;
+ try{const d=await REF.get();const url=d.exists?d.data().url||"":"";q("#url").value=url;q("#stConf").innerHTML=url?'<span class="ok">Configurado: os pedidos estão indo para o seu e-mail.</span>':"Ainda não configurado: siga os passos abaixo."}catch(e){q("#stConf").textContent="Não foi possível ler a configuração ("+(e.code||e.message)+")."}
+});
+q("#bSalvar").onclick=async()=>{const url=q("#url").value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){q("#cErr").textContent="Cole o URL do app da Web (termina em /exec).";return}
+ try{await REF.set({url,em:Date.now()});q("#cErr").innerHTML='<span class="ok">Salvo. Agora clique em Enviar teste.</span>';q("#stConf").innerHTML='<span class="ok">Configurado: os pedidos estão indo para o seu e-mail.</span>'}catch(e){q("#cErr").textContent="Erro: "+(e.code||e.message)}};
+q("#bTeste").onclick=async()=>{const url=q("#url").value.trim();if(!url){q("#cErr").textContent="Cole e salve o URL primeiro.";return}
+ try{await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({teste:true})});q("#cErr").innerHTML='<span class="ok">Teste enviado. Confira o seu e-mail em alguns segundos.</span>'}catch(e){q("#cErr").textContent="Não foi possível enviar: "+(e.message||e)}};
+}
+</script>
+</body>
+</html>

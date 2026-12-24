@@ -57,6 +57,9 @@ main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bott
 .tip{background:#FFF8DB;color:#4A3B00;padding:12px 14px;border-radius:14px;margin:10px 0;font-size:14px}
 #near{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:900;background:var(--gold);color:#1a1400;border-radius:16px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #near span{flex:1;font-weight:700}
+#bSOS{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:900;width:60px;height:60px;min-height:0;padding:0;border-radius:50%;background:#dc2626;color:#fff;font:900 15px/1 system-ui,sans-serif;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none}
+#bSOS svg{position:absolute;left:-9px;top:-9px;width:72px;height:72px;transform:rotate(-90deg);pointer-events:none}
+#bSOS circle{fill:none;stroke:#dc2626;stroke-width:4;stroke-dasharray:100;stroke-dashoffset:100}#bSOS.seg circle{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}#bSOS.seg{transform:scale(1.08)}
 .modal{position:fixed;inset:0;background:rgba(15,24,48,.45);z-index:1000;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .full{align-items:center}.full .box{border-radius:24px;margin:12px}
@@ -109,12 +112,15 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <a href="horasextras.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg>Horas extras<span class="sub">reservar vagas e ver confirmações</span></a>
         <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
         <button id="bFicha2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Minha ficha</button>
+        <button data-sub="trc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>Troca de plantão<span class="n" id="nTrcEu"></span></button>
+        <button data-sub="cur"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Meus cursos</button>
+        <button data-sub="sug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg>Caixa de sugestões (anônima)</button>
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
         <button id="bSairEu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 12h9M7 8l-4 4 4 4"></path></svg>Sair da conta</button>
       </div>
       <div class="view" id="euSub" hidden>
         <button class="back" id="euBack">‹ Voltar</button>
-        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div>
+        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div>
       </div>
     </section>
   </main>
@@ -270,7 +276,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261223a"></script>
+<script src="comum.js?v=20261223b"></script>
 <script src="guardas.js?v=20261217c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
   <h2 style="margin:0">Acompanhar o dia</h2><p class="mut" style="margin:2px 0 8px" id="eqSub"></p>
@@ -349,13 +355,136 @@ async function checkPerfil(user){
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
  {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral"),$("#mSupEu")]){e.hidden=!g;e.style.display=g?"":"none"}}
  $("#mSupEu").onclick=abrirPainelSup;
- ouvirBoletim();ouvirDocs();
+ ouvirBoletim();ouvirDocs();apoioIniciar();
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
  else if(S&&S.fim&&S.uid===U.uid){boot();ofereceRetomar()}
  else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on");ofereceRetomar()}
 }
+/* ================= Bem-estar, apoio psicológico, emergência, trocas, sugestões e cursos ================= */
+/* Mensagem da semana (config/mensagemSemana) + botão de apoio psicológico.
+   O pedido de apoio vai do celular direto para o e-mail da psicóloga (script na conta Google dela, endereço em config/psicologia).
+   NADA é gravado no Firestore, no celular ou em registro do app: só a psicóloga recebe. */
+let MSGSEM=null,PSI=null,CURM=[],TRCM={eu:[],pra:[]},trcSubs=[],curSub=null;
+const segDaSemana=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function msgSemana(){const x=MSGSEM||{};return((x.semanas||{})[segDaSemana()]||x.padrao||"Regra nº 1: voltar vivo para casa.")}
+function bemHtml(){return`<div class="card" id="bemCard" style="margin-bottom:12px;border-left:0;background:linear-gradient(0deg,#fff,#fff)"><div style="font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.04em">MENSAGEM DA SEMANA</div>
+ <div style="font-size:18px;font-weight:800;color:var(--navy,#001A67);margin:4px 0 10px;white-space:pre-line">${esc(msgSemana())}</div>
+ <button class="sec" style="width:100%" data-psi="1">Preciso conversar com a psicóloga</button>
+ <div class="mut" style="font-size:12.5px;margin-top:8px">Só a psicóloga recebe o seu pedido. Em crise, a qualquer hora: <b>CVV 188</b> • <b>SAMU 192</b>.</div></div>`}
+function bemNaHome(){const h=$("#v-home");if(!h||!U)return;let c=$("#bemHome");if(!c){c=document.createElement("div");c.id="bemHome";c.onclick=bemClique}c.innerHTML=bemHtml()+cursosAvisoHtml();if(h.firstChild!==c)h.insertBefore(c,h.firstChild)}
+function bemNoSetup(){const s=$("#st1");if(!s||!U)return;let c=$("#bemSetup");if(!c){c=document.createElement("div");c.id="bemSetup";c.onclick=bemClique;s.insertBefore(c,s.firstChild)}c.innerHTML=bemHtml()}
+function bemClique(e){if(e.target.closest("[data-psi]"))pedirPsicologa();const c=e.target.closest("[data-cur]");if(c)nav("eu","cur")}
+function pedirPsicologa(){let m=$("#mPsi");if(!m){m=document.createElement("div");m.className="modal";m.id="mPsi";document.body.appendChild(m)}
+ m.innerHTML=`<div class="box"><h2 style="margin:0 0 6px">Conversar com a psicóloga</h2><p style="margin:0 0 12px">A psicóloga vai receber, <b>só no e-mail dela</b>, o seu nome, matrícula e telefone, e vai te chamar para conversar. Ninguém mais fica sabendo, e nada fica gravado no aplicativo.</p>
+ <div style="font-weight:700;margin-bottom:6px">Quando você precisa?</div>
+ <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="psiU" value="Assim que possível" checked style="width:auto"> Assim que possível</label>
+ <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="psiU" value="Preciso falar hoje" style="width:auto"> Preciso falar hoje</label>
+ <label for="psiTel" style="margin-top:8px;display:block">Telefone para ela te chamar</label><input id="psiTel" inputmode="tel" placeholder="(47) 9…">
+ <p class="mut" style="font-size:13px">Se estiver em crise agora, ligue já: <a href="tel:188"><b>CVV 188</b></a> (24 h, grátis) ou <a href="tel:192"><b>SAMU 192</b></a>.</p>
+ <div class="err" id="psiErr"></div><div class="row"><button class="sec" id="psiNo">Cancelar</button><button class="pri" id="psiOk">Confirmar e enviar</button></div></div>`;
+ m.classList.add("on");$("#psiNo").onclick=()=>m.classList.remove("on");
+ const ft=$("#psiTel");db.collection("guardas").where("uid","==",U.uid).limit(1).get().then(q=>{if(!q.empty&&!ft.value)ft.value=q.docs[0].data().telFuncional||""}).catch(()=>{});
+ $("#psiOk").onclick=async()=>{const b=$("#psiOk");b.disabled=true;$("#psiErr").textContent="Enviando…";
+  let url="";try{const d=await db.collection("config").doc("psicologia").get();url=d.exists?String(d.data().url||""):""}catch(_){}
+  if(!/^https:\/\/script\.google\.com\//.test(url)){$("#psiErr").innerHTML="O envio para a psicóloga ainda não foi configurado. Procure-a pessoalmente ou ligue para o CVV 188.";b.disabled=false;return}
+  const urg=(document.querySelector('input[name="psiU"]:checked')||{}).value||"Assim que possível";
+  const corpo={nome:U.nome||"",matricula:U.matricula||"",nomeGuerra:meuNomeGuerra(),telefone:ft.value.trim().slice(0,30),urgencia:urg,quando:new Date().toLocaleString("pt-BR")};
+  try{await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)});
+   m.querySelector(".box").innerHTML=`<h2 style="margin:0 0 8px">Pedido enviado</h2><p style="margin:0 0 12px">A psicóloga recebeu o seu pedido e vai te chamar${urg==="Preciso falar hoje"?" hoje":""}. Você não está sozinho.</p><p class="mut" style="font-size:13px">Se piorar antes disso: <a href="tel:188"><b>CVV 188</b></a> • <a href="tel:192"><b>SAMU 192</b></a>.</p><div class="row"><button class="pri" id="psiFim">Entendi</button></div>`;
+   $("#psiFim").onclick=()=>m.classList.remove("on")}
+  catch(e){$("#psiErr").innerHTML="Sem internet agora. Tente de novo em instantes ou ligue para o CVV 188.";b.disabled=false}}}
+
+/* ---------- Emergência: segurar 3 s → Central e Supervisão recebem com a localização; depois áudio de 10 s ---------- */
+let sosT=null,sosId=null,sosPos=null,sosRec=null,sosSub=null;
+function sosBotao(){if($("#bSOS")||!U)return;const b=document.createElement("button");b.id="bSOS";b.type="button";b.setAttribute("aria-label","Emergência: segure 3 segundos para pedir ajuda");
+ b.innerHTML='<span>SOS</span><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" pathLength="100"></circle></svg>';document.body.appendChild(b);
+ const solta=()=>{b.classList.remove("seg");clearTimeout(sosT);sosT=null};
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("seg");try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}sosT=setTimeout(()=>{solta();dispararSOS()},3000)});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,solta));
+ b.addEventListener("click",()=>{if(!sosT)toast("Segure o botão SOS por 3 segundos para pedir ajuda.")})}
+function posAgora(){return new Promise(r=>{const rec=lastFix&&lastFixT&&Date.now()-lastFixT<120000?{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2],t:lastFixT}:null;
+ if(!navigator.geolocation){r(rec||(lastFix?{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2],t:lastFixT}:null));return}
+ let ok=false;const fim=v=>{if(ok)return;ok=true;r(v)};setTimeout(()=>fim(rec||(lastFix?{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2],t:lastFixT}:null)),6000);
+ navigator.geolocation.getCurrentPosition(p=>fim({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()}),()=>{},{enableHighAccuracy:true,timeout:6000,maximumAge:30000})})}
+async function dispararSOS(){if(sosId)return;try{navigator.vibrate&&navigator.vibrate([200,100,200,100,400])}catch(_){}
+ let m=$("#mSOS");if(!m){m=document.createElement("div");m.className="modal";m.id="mSOS";document.body.appendChild(m)}
+ m.innerHTML=`<div class="box" style="border-top:6px solid #dc2626"><h2 style="margin:0 0 6px;color:#b91c1c">Enviando pedido de ajuda…</h2><p id="sosTx" style="margin:0">Pegando a sua localização.</p></div>`;m.classList.add("on");
+ const p=await posAgora();sosPos=p;
+ const eq=S&&S.gu?[S.gu.comandante,S.gu.motorista,...(S.gu.patrulheiros||[])].filter(Boolean).join(", "):"";
+ const doc={uid:U.uid,nome:U.nome||"",matricula:U.matricula||"",nomeGuerra:meuNomeGuerra(),viatura:S?String(S.viatura||""):"",setor:S?String(S.setor||""):"",equipe:eq,turnoId:S?S.turnoId||"":"",
+  lat:p?p.lat:null,lon:p?p.lon:null,acc:p?Math.round(p.acc||0):null,posT:p?p.t:null,t:Date.now(),data:hoje(),status:"aberta"};
+ try{const r=await db.collection("emergencias").add(doc);sosId=r.id}catch(e){$("#sosTx").innerHTML=`<b>Não foi possível enviar pelo aplicativo.</b> Chame a Central pelo rádio ou ligue <a href="tel:190">190</a>.`;return}
+ sosSub=db.collection("emergencias").doc(sosId).onSnapshot(d=>{const x=d.data()||{};if(x.status==="atendida"){const t=$("#sosAt");if(t)t.innerHTML=`<b style="color:#15803d">${esc(x.atendidaPor||"A Central")} recebeu o seu pedido: apoio a caminho.</b>`}},()=>{});
+ const atual=setInterval(async()=>{if(!sosId)return clearInterval(atual);const q=await posAgora();if(q)db.collection("emergencias").doc(sosId).update({lat:q.lat,lon:q.lon,acc:Math.round(q.acc||0),posT:q.t}).catch(()=>{})},15000);setTimeout(()=>clearInterval(atual),600000);
+ m.innerHTML=`<div class="box" style="border-top:6px solid #dc2626"><h2 style="margin:0 0 6px;color:#b91c1c">Pedido de ajuda enviado</h2><p style="margin:0 0 10px">A Central e a Supervisão receberam o alerta com a sua localização${p?"":" (sem GPS no momento)"}.</p>
+ <div id="sosAud"><p style="margin:0 0 8px"><b>Fale em 10 segundos o que está acontecendo.</b></p><div style="display:flex;align-items:center;gap:10px"><div id="sosSeg" style="font-size:28px;font-weight:900;color:#b91c1c;min-width:56px">10</div><div class="mut" id="sosRecTx">Iniciando a gravação…</div></div>
+ <div class="row" style="margin-top:10px"><button class="sec" id="sosNao">Não gravar</button><button class="pri" id="sosPara">Parar e enviar</button></div></div>
+ <p id="sosAt" class="mut" style="margin:10px 0 0">Aguardando a Central…</p><div class="row" style="margin-top:10px"><button class="sec" id="sosFecha">Fechar esta janela</button></div></div>`;
+ $("#sosFecha").onclick=()=>m.classList.remove("on");
+ gravarSOS()}
+async function gravarSOS(){const fim=(txt)=>{const a=$("#sosAud");if(a)a.innerHTML=`<p class="mut" style="margin:0">${txt}</p>`};
+ if(!navigator.mediaDevices||!window.MediaRecorder){db.collection("emergencias").doc(sosId).update({semAudio:true}).catch(()=>{});fim("Este aparelho não grava áudio. A Central vai te chamar.");return}
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){db.collection("emergencias").doc(sosId).update({semAudio:true}).catch(()=>{});fim("Sem permissão do microfone. A Central vai te chamar.");return}
+ const tipo=["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||"";
+ const rec=new MediaRecorder(st,tipo?{mimeType:tipo,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000});sosRec=rec;const partes=[];let n=10,cancel=false;
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)partes.push(e.data)};
+ rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearInterval(tm);if(cancel){db.collection("emergencias").doc(sosId).update({semAudio:true}).catch(()=>{});fim("Sem áudio. A Central vai te chamar.");return}
+  const bl=new Blob(partes,{type:rec.mimeType||tipo||"audio/webm"});const fr=new FileReader();fr.onload=()=>{const u=String(fr.result);if(u.length>900000){db.collection("emergencias").doc(sosId).update({semAudio:true}).catch(()=>{});fim("O áudio ficou grande demais. A Central vai te chamar.");return}
+   fim("Enviando o áudio…");db.collection("emergencias").doc(sosId).update({audio:u,audioEm:Date.now()}).then(()=>fim("Áudio enviado. A Central vai entrar em contato. Mantenha-se em segurança.")).catch(()=>fim("Não foi possível enviar o áudio. A Central já recebeu o alerta."))};fr.readAsDataURL(bl)};
+ rec.start(1000);$("#sosRecTx").textContent="Gravando…";const tm=setInterval(()=>{n--;const s=$("#sosSeg");if(s)s.textContent=n;if(n<=0&&rec.state==="recording")rec.stop()},1000);
+ $("#sosPara").onclick=()=>{if(rec.state==="recording")rec.stop()};$("#sosNao").onclick=()=>{cancel=true;if(rec.state==="recording")rec.stop()}}
+
+/* ---------- Fim de turno: confere o que ficou aberto antes de encerrar ---------- */
+async function pendenciasFim(){const L=[];
+ const po=Object.entries(S&&S.po||{}).find(([,x])=>x&&x.status==="andamento");if(po)L.push(`PO ${po[0]} ainda em andamento (conclua ou registre a saída)`);
+ try{if(S&&S.viatura){const d=await Promise.race([db.collection("diarioVtr").doc(String(S.viatura)).get(),new Promise(r=>setTimeout(()=>r(null),1500))]);const ab=d&&d.exists?(d.data()||{}).aberto:null;if(ab&&ab.uid===U.uid)L.push(`Diário de bordo da VTR ${S.viatura}: falta registrar a saída`)}}catch(_){}
+ if(Object.values(ARMC||{}).some(c=>c&&c.status==="aberta"))L.push("Armamento cautelado no seu nome: devolva na Supervisão (descautela)");
+ if(S&&S.status&&S.status.cod&&S.status.cod!=="J1")L.push(`Status atual ${S.status.cod}: confira se a guarnição ficou disponível`);
+ return L}
+
+/* ---------- Troca de plantão (aprovação do Diretor Administrativo), sugestões anônimas e cursos ---------- */
+const ST_TRC={pedida:"Aguardando o colega aceitar",aceita:"Aguardando o Diretor Administrativo",aprovada:"Aprovada",recusada:"Recusada pelo colega",negada:"Não aprovada",cancelada:"Cancelada"};
+function ouvirTrocasCursos(){if(trcSubs.length||!U||!db)return;
+ trcSubs.push(db.collection("trocasPlantao").where("solicitanteUid","==",U.uid).onSnapshot(q=>{TRCM.eu=q.docs.map(d=>({id:d.id,...d.data()}));trcAtualiza()},()=>{}));
+ if(U.matricula)trcSubs.push(db.collection("trocasPlantao").where("colegaMat","==",String(U.matricula)).onSnapshot(q=>{TRCM.pra=q.docs.map(d=>({id:d.id,...d.data()}));trcAtualiza()},()=>{}));
+ if(U.matricula)curSub=db.collection("cursosGM").where("gmMat","==",String(U.matricula)).onSnapshot(q=>{CURM=q.docs.map(d=>({id:d.id,...d.data()}));if(tab==="cur")renderCursosApp();if(!S||view==="home")bemNaHome()},()=>{});
+ db.collection("config").doc("mensagemSemana").get().then(d=>{MSGSEM=d.exists?d.data():null;bemNaHome();bemNoSetup()}).catch(()=>{})}
+function trcAtualiza(){const n=TRCM.pra.filter(t=>t.status==="pedida").length,b=$("#nTrcEu");if(b)b.textContent=n||"";if(tab==="trc")renderTrocasApp();if(n&&!trcAtualiza.av){trcAtualiza.av=1;toast(`${n} pedido(s) de troca de plantão aguardando a sua resposta (Eu › Troca de plantão).`)}}
+const dBR2=s=>s?String(s).split("-").reverse().join("/"):"—";
+const diasAte2=s=>Math.round((new Date(s+"T12:00:00")-new Date(hoje()+"T12:00:00"))/864e5);
+function cursosAvisoHtml(){const v=CURM.filter(c=>c.validade&&diasAte2(c.validade)<=30);if(!v.length)return"";
+ return`<div class="card" style="margin-bottom:12px;border:2px solid #f59e0b"><div style="font-size:12px;font-weight:800;color:#b45309">CURSO OBRIGATÓRIO</div>${v.map(c=>{const d=diasAte2(c.validade);return`<div style="margin:4px 0"><b>${esc(c.curso)}</b>: ${d<0?`venceu há ${-d} dia(s)`:`vence em ${d} dia(s)`} (${dBR2(c.validade)})</div>`}).join("")}<button class="sec" style="width:100%;margin-top:6px" data-cur="1">Ver meus cursos</button></div>`}
+function renderTrocasApp(){const el=$("#t-trc");if(!el)return;
+ const ops=NOMESGM.filter(x=>x.m&&String(x.m)!==String(U.matricula||"")).map(x=>`<option value="${esc(x.m)}|${esc(x.g)}">${esc(x.g)}</option>`).join("");
+ const lin=(t,eu)=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${eu?"Você ↔ "+esc(t.colega):esc(t.solicitante)+" ↔ você"}</b><div class="mut" style="font-size:13px">Plantão de ${eu?"você":esc(t.solicitante)} em ${dBR2(t.dataSol)}${t.dataCol?` • devolve em ${dBR2(t.dataCol)}`:" • só cobrir"}${t.motivo?` • ${esc(t.motivo)}`:""}</div><div style="font-size:13.5px;font-weight:700;color:${t.status==="aprovada"?"#15803d":["recusada","negada","cancelada"].includes(t.status)?"#b91c1c":"#b45309"}">${esc(ST_TRC[t.status]||t.status)}</div>
+  ${!eu&&t.status==="pedida"?`<div class="row" style="margin-top:6px"><button class="no" data-trcr="${t.id}">Recusar</button><button class="ok" data-trca="${t.id}">Aceitar</button></div>`:""}${eu&&["pedida","aceita"].includes(t.status)?`<button class="sec" style="margin-top:6px" data-trcc="${t.id}">Cancelar pedido</button>`:""}</div>`;
+ const pra=TRCM.pra.slice().sort((a,b)=>b.criadoEm-a.criadoEm),eu=TRCM.eu.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+ el.innerHTML=`<h2 style="margin-top:0">Troca de plantão</h2><p class="mut" style="margin-top:0">Você pede, o colega aceita e o <b>Diretor Administrativo</b> aprova. Aprovada, vale como escala.</p>
+ ${pra.length?`<h3>Pedidos para você</h3>${pra.map(t=>lin(t,false)).join("")}`:""}
+ <h3>Novo pedido</h3><label for="trD1">Data do seu plantão</label><input id="trD1" type="date"><label for="trCol">Colega que vai trabalhar no seu lugar</label><select id="trCol"><option value="">Escolha da lista…</option>${ops}</select>
+ <label for="trD2">Data em que você trabalha no plantão dele (opcional)</label><input id="trD2" type="date"><label for="trMot">Motivo</label><input id="trMot" maxlength="140" placeholder="Ex.: consulta médica">
+ <div class="err" id="trErr"></div><button class="pri" style="width:100%" id="trPedir">Pedir troca</button>
+ ${eu.length?`<h3>Seus pedidos</h3>${eu.map(t=>lin(t,true)).join("")}`:""}`;
+ $("#trPedir").onclick=async()=>{const d1=$("#trD1").value,[cm,cg]=($("#trCol").value||"|").split("|");if(!d1||!cm){$("#trErr").textContent="Informe a data e escolha o colega.";return}
+  try{await db.collection("trocasPlantao").add({solicitanteUid:U.uid,solicitante:meuNomeGuerra(),solicitanteMat:String(U.matricula||""),colega:cg,colegaMat:cm,dataSol:d1,dataCol:$("#trD2").value||"",motivo:$("#trMot").value.trim().slice(0,140),status:"pedida",criadoEm:Date.now()});toast("Pedido de troca enviado ao colega.");const x=$("#trErr");if(x)x.innerHTML='<span style="color:#15803d;font-weight:700">Pedido enviado ao colega.</span>'}catch(e){$("#trErr").textContent="Erro: "+(e.code||e.message)}};
+ el.onclick=async e=>{const a=e.target.closest("[data-trca]"),r=e.target.closest("[data-trcr]"),c=e.target.closest("[data-trcc]");
+  try{if(a)await db.collection("trocasPlantao").doc(a.dataset.trca).update({status:"aceita",colegaUid:U.uid,aceitoEm:Date.now()});
+   if(r)await db.collection("trocasPlantao").doc(r.dataset.trcr).update({status:"recusada",colegaUid:U.uid,aceitoEm:Date.now()});
+   if(c)await db.collection("trocasPlantao").doc(c.dataset.trcc).update({status:"cancelada",canceladoEm:Date.now()})}catch(err){toast("Erro: "+(err.code||err.message))}}}
+const CAT_SUG=["Escala e plantão","Viaturas e equipamentos","Uniformes e material","Procedimentos e normas","Aplicativo GMI","Ambiente de trabalho","Outro"];
+function renderSugApp(){const el=$("#t-sug");if(!el)return;
+ el.innerHTML=`<h2 style="margin-top:0">Caixa de sugestões</h2><p style="margin-top:0"><b>Anônima de verdade:</b> a sugestão é gravada sem o seu nome, sem matrícula e sem horário, só a semana. Ninguém consegue saber quem escreveu, nem o Adm.</p>
+ <label for="sgCat">Assunto</label><select id="sgCat">${CAT_SUG.map(c=>`<option>${esc(c)}</option>`).join("")}</select><label for="sgTx">Sua sugestão</label><textarea id="sgTx" rows="5" maxlength="1500" placeholder="Escreva aqui. Evite colocar o seu nome ou detalhes que identifiquem você."></textarea>
+ <div class="err" id="sgErr"></div><button class="pri" style="width:100%" id="sgEnv">Enviar sem identificação</button>`;
+ $("#sgEnv").onclick=async()=>{const t=$("#sgTx").value.trim();if(t.length<5){$("#sgErr").textContent="Escreva a sugestão.";return}
+  const d=new Date(),j=new Date(d);j.setDate(d.getDate()+3-((d.getDay()+6)%7));const a=new Date(j.getFullYear(),0,4),w=1+Math.round(((j-a)/864e5-3+((a.getDay()+6)%7))/7);
+  try{await db.collection("sugestoes").add({texto:t.slice(0,1500),categoria:$("#sgCat").value,semana:j.getFullYear()+"-S"+String(w).padStart(2,"0")});$("#sgTx").value="";$("#sgErr").innerHTML='<span style="color:#15803d;font-weight:700">Sugestão enviada, sem identificação. Obrigado!</span>'}catch(e){$("#sgErr").textContent="Erro: "+(e.code||e.message)}}}
+function renderCursosApp(){const el=$("#t-cur");if(!el)return;const L=CURM.slice().sort((a,b)=>String(a.validade||"9").localeCompare(String(b.validade||"9")));
+ el.innerHTML=`<h2 style="margin-top:0">Meus cursos obrigatórios</h2><p class="mut" style="margin-top:0">Cadastrados pela Diretoria Administrativa. O app avisa 30 dias antes de vencer.</p>${L.length?L.map(c=>{const d=c.validade?diasAte2(c.validade):null;return`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(c.curso)}</b><div class="mut" style="font-size:13px">Concluído em ${dBR2(c.concluido)} • válido até ${dBR2(c.validade)}</div><div style="font-weight:700;font-size:13.5px;color:${d==null?"#555":d<0?"#b91c1c":d<=30?"#b45309":"#15803d"}">${d==null?"sem validade":d<0?`Vencido há ${-d} dia(s)`:d<=30?`Vence em ${d} dia(s)`:"Em dia"}</div></div>`}).join(""):`<p class="mut">Nenhum curso cadastrado para você.</p>`}`}
+function apoioIniciar(){sosBotao();ouvirTrocasCursos();bemNaHome();bemNoSetup()}
+
 /* serviço iniciado em outro aparelho (ex.: no navegador e depois no app): busca o serviço aberto deste GM e oferece continuar aqui */
 async function buscarServicoAberto(){
  try{const q=await db.collection("turnos").where("uid","==",U.uid).where("status","==","ativo").get();
@@ -471,7 +600,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-22i";
+const VERSAO_APP="2026-12-23a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -840,8 +969,10 @@ function semTurnoHtml(){const tile=(act,ic,t,sm)=>`<button class="tile" data-act
  ${tile("dbo",svg('<path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path>'),"Diário de bordo","checklist da viatura")}
  ${tile("esc",svg('<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>'),"Minha escala","horários")}
  ${tile("fic",svg('<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>'),"Minha ficha","dados de serviço")}
+ ${tile("trc",svg('<path d="M7 7h11l-3-3M17 17H6l3 3"></path>'),"Troca de plantão","pedir ou responder")}
+ ${tile("sug",svg('<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>'),"Sugestões","anônimas")}
  </div>`}
-function entrarSemTurno(){SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="GMI – sem turno";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
+function entrarSemTurno(){setTimeout(bemNaHome,0);SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="GMI – sem turno";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
  document.querySelectorAll('#bnav [data-v="lista"],#bnav [data-v="mapa"],#euMenu [data-sub="alt"],#euMenu [data-sub="rel"],#euMenu [data-sub="cob"]').forEach(b=>{b.hidden=true;b.style.display="none"});
  nav("home");armNaHomeSem()}
 function sairSemTurno(){SEMT=false;document.querySelectorAll('#bnav button,#euMenu [data-sub]').forEach(b=>{b.hidden=false;b.style.display=""});$("#v-home").innerHTML="";preencheSetup();fillIni();$("#mSetup").classList.add("on")}
@@ -849,7 +980,7 @@ function sairSemTurno(){SEMT=false;document.querySelectorAll('#bnav button,#euMe
 function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome");if(old)old.remove();const html=Object.values(ARMC).map(armCardHtml).join("")+almHtml();if(!html)return;const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 $("#bSemTurno").onclick=entrarSemTurno;
 $("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;
- if(k==="doc2")nav("eu","doc");else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick()});
+ if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick()});
 
 /* ---------- aviso quando o GPS para de enviar ----------
    1) "alarme reserva": enquanto o app está vivo, deixa agendada no Android uma notificação com som para daqui a 10 min e adia a cada posição.
@@ -1198,8 +1329,8 @@ function renderRel(){
  $("#relPre").textContent=t;
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
- const e=$("#rEnd");if(e)e.onclick=()=>confirmar("Encerrar o serviço? O GPS será desligado."+filaAviso(),async()=>{
-  await encerrarTurno()});
+ const e=$("#rEnd");if(e)e.onclick=async()=>{const pend=await pendenciasFim();confirmar((pend.length?"Antes de encerrar, confira:\n• "+pend.join("\n• ")+"\n\nEncerrar mesmo assim? ":"Encerrar o serviço? ")+"O GPS será desligado."+filaAviso(),async()=>{
+  await encerrarTurno()})};
  const n=$("#rNovo");if(n)n.onclick=()=>confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
 }
 /* novo serviço sem sair do app: limpa o turno encerrado e abre o cadastro da guarnição */
@@ -1258,7 +1389,7 @@ let view="home";
 function nav(v,sub){
  view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="alt")renderAlt()}
+ if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
  else tab=v==="lista"?"pos":v;
  if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
  const m=document.querySelector("main");if(m)m.scrollTop=0;
@@ -1311,7 +1442,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
  for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
    const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
 setInterval(avisoPausas,60000);
-function renderHome(){renderHome0();if(S)armNaHome();else armNaHomeSem()}
+function renderHome(){renderHome0();if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";return}
  const s=setor(),g=S.gu||{};

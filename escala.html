@@ -130,7 +130,7 @@ button.sec{background:var(--soft);color:var(--ink)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261223a"></script>
+<script src="comum.js?v=20261223b"></script>
 <script>
 {
 const FB=GMI.iniciarFirebase();
@@ -155,7 +155,7 @@ auth.onAuthStateChanged(async u=>{
  q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");
  if(gestor())q("#lnkVoltar").href="central.html";
  q("#who").textContent=`${ME.nome} (${ME.matricula})`;
- carregar();
+ carregar();trocasAprovadas();
 });
 
 /* ---- escala guardada no Firestore: config/escala, campo json (o Firestore não aceita listas dentro de listas) ---- */
@@ -181,6 +181,13 @@ async function carregar(){
    const nm=[g.nomeGuerra,g.nome].filter(Boolean).map(t).find(x=>L.includes(JSON.stringify(x)));if(nm)ME.escalaNome=nm}}catch(e){}}
  start(ATUAL,ME,db,gestor);adm();
 }
+/* trocas de plantão aprovadas pelo Diretor Administrativo (pedidas no app): aparecem aqui por cima da escala */
+async function trocasAprovadas(){try{const hj=new Date().toISOString().slice(0,10),L=[];
+ const a=await db.collection("trocasPlantao").where("solicitanteUid","==",ME.uid).get();a.docs.forEach(d=>L.push({...d.data(),eu:true}));
+ if(ME.matricula){const b=await db.collection("trocasPlantao").where("colegaMat","==",String(ME.matricula)).get();b.docs.forEach(d=>L.push({...d.data(),eu:false}))}
+ const v=L.filter(t=>t.status==="aprovada"&&((t.dataSol||"")>=hj||(t.dataCol||"")>=hj)).sort((x,y)=>String(x.dataSol).localeCompare(String(y.dataSol)));if(!v.length)return;
+ const br=s=>s?String(s).split("-").reverse().join("/"):"";let el=q("#trocasAp");if(!el){el=document.createElement("div");el.id="trocasAp";el.style.cssText="background:#14301f;border:1px solid #1f7a45;border-radius:12px;padding:12px 14px;margin:12px 0";q("#aviso").parentNode.insertBefore(el,q("#aviso"))}
+ el.innerHTML=`<b>Trocas de plantão aprovadas</b>`+v.map(t=>t.eu?`<div class="small">${escH(br(t.dataSol))}: ${escH(t.colega)} trabalha no seu lugar${t.dataCol?` • ${escH(br(t.dataCol))}: você trabalha no lugar dele`:""}</div>`:`<div class="small">${escH(br(t.dataSol))}: você trabalha no lugar de ${escH(t.solicitante)}${t.dataCol?` • ${escH(br(t.dataCol))}: ${escH(t.solicitante)} trabalha no seu lugar`:""}</div>`).join("")+`<div class="small muted">A escala abaixo ainda mostra a escala original.</div>`}catch(e){}}
 function aviso(h){const a=q("#aviso");a.innerHTML=h;a.classList.remove("hide")}
 
 /* ---- área da Central: publicar a escala a partir de um arquivo .json ---- */

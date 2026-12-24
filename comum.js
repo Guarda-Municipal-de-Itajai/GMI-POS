@@ -48,7 +48,14 @@ window.GMI = (function () {
      Nível 1 é o mais alto. Quem gerencia cadastros só mexe em quem está abaixo dele. */
   const NIVEL = { comando: 1, central: 1, coordenacao: 2, diretoria: 3, supervisao: 4, nic: 4, guarnicao: 5 };
   const ROTULO = { comando: "Adm", central: "Central", coordenacao: "Coordenação", diretoria: "Diretoria", supervisao: "Supervisão", nic: "NIC", /* Núcleo de Inteligência e Contrainteligência */ guarnicao: "Guarnição", pendente: "Pendente", inativo: "Inativo" };
-  const PERFIS = ["comando", "central", "coordenacao", "diretoria", "supervisao", "nic", "guarnicao", "pendente", "inativo"];
+  const PERFIS = ["comando", "central", "coordenacao", "diretoria", "supervisao", "nic", "guarnicao", "psicologia", "pendente", "inativo"];
+  /* psicologia: perfil da psicóloga – não entra no app nem na Central (nível 99); só configura o envio dos pedidos de apoio (psicologia.html) */
+  ROTULO.psicologia = "Psicologia";
+  /* função dentro do Comando (users.funcao): quem é coordenador, diretor administrativo ou operacional. Definida pelo Adm na aba Cadastros. */
+  const FUNCOES = { coordenador: "Coordenador", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional" };
+  const funcao = u => (u && FUNCOES[u.funcao]) ? u.funcao : "";
+  /* Diretor Administrativo: aprova trocas de plantão e cadastra os cursos obrigatórios (o Adm também pode) */
+  const dirAdm = u => !!u && (u.role === "comando" || (funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role)));
   /* nível máximo (número) que pode usar cada função */
   const PERM = {
     app: 5,            // app da viatura, escala, instruções, normas públicas
@@ -62,6 +69,7 @@ window.GMI = (function () {
     estatisticas: 4,   // aba Estatísticas (níveis 1 a 4, menos o perfil Central: ver EXCLUI)
     pessoal: 4,        // grupo Pessoal no menu da Central (Guardas, Cadastros, Composição, Horas extras), menos o perfil Central
     furtos: 3,         // aba Furtos e roubos: Adm, Coordenação e Diretoria (menos o perfil Central)
+    comandoArea: 3,    // grupo Comando no menu da Central: resumo semanal, sugestões, trocas, cursos, mensagem da semana (menos a Central)
     guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
     guardasFicha: 3,   // ficha completa dos guardas (dados pessoais)
     guardasImportar: 2,// importar a lista de guardas
@@ -71,7 +79,7 @@ window.GMI = (function () {
     guarnicaoFixa: 3   // marcar ou desmarcar uma guarnição como inseparável
   };
   /* perfis que não usam uma função mesmo tendo o nível (a Central fica com a operação: viaturas ao vivo e status J) */
-  const EXCLUI = { estatisticas: ["central"], pessoal: ["central"], furtos: ["central"] };
+  const EXCLUI = { estatisticas: ["central"], pessoal: ["central"], furtos: ["central"], comandoArea: ["central"] };
   const nivel = r => NIVEL[r] || 99;
   const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u);
   const rotulo = r => ROTULO[r] || r || "—";
@@ -114,5 +122,5 @@ window.GMI = (function () {
   function membrosGu(g, data) { const r = []; for (const x of [g.comandante, g.motorista, ...(g.patrulheiros || [])]) { const k = chaveNome(x); if (k && !r.includes(data + "|" + k)) r.push(data + "|" + k); } return r; }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
   return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
+    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
 })();
