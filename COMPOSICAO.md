@@ -12,7 +12,8 @@ Aba **Composição** da Central. Nela se monta quem trabalha em cada equipe da e
 | Ação | Quem |
 |---|---|
 | Ver a composição | Níveis 1 a 4 (o NIC só vê) |
-| Montar duplas e trios, mover guarnições entre equipes, trocar inspetor, publicar e "Montar pelo plantão" | Adm/Central, Coordenação, Diretoria e Supervisão |
+| Montar duplas e trios, mover guarnições entre equipes, trocar inspetor e publicar a escala | Diretor Administrativo e Adm (`GMI.podeCompor` = `GMI.dirAdm`) |
+| "Montar pelo plantão" (guarnições do dia) | Adm/Central, Coordenação, Diretoria e Supervisão (`GMI.podeMontarDia`) |
 | Definir a especializada da GU-3 de cada equipe e marcar uma guarnição como **inseparável** | Adm/Central, Coordenação e Diretoria |
 | Definir o perfil (guarda, supervisor, NIC) e o cargo de cada GM | Adm/Central, Coordenação e Diretoria (abas Cadastros e Guardas); a Supervisão só aprova cadastros pendentes |
 

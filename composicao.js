@@ -134,7 +134,7 @@ window.GMI_CP = (function () {
     K.db.collection("config").doc("escala").onSnapshot(d => { ESC = d.exists ? d.data() : null; if (visivel()) render(); }, () => {});
     /* botão na aba Guarnições */
     const nova = document.querySelector("#gNova");
-    if (nova && podeEd() && !document.querySelector("#gPlantao")) {
+    if (nova && GMI.podeMontarDia(K.ME) && !document.querySelector("#gPlantao")) {
       nova.insertAdjacentHTML("afterend", `<button class="ok" id="gPlantao" title="Cria as guarnições do dia a partir da composição da escala, sem os afastados">Montar pelo plantão</button>`);
       document.querySelector("#gPlantao").onclick = montarDia;
     }
@@ -185,7 +185,7 @@ window.GMI_CP = (function () {
     };
     const E = equipes(C);
     t.innerHTML = `<div class="card"><h3 style="margin-top:0">Composição da escala</h3>
-      <p class="mut">Monte as equipes com duplas ou trios. A equipe define a escala de cada guarda: <b>24x72</b> (ALPHA a JULIETT) ou <b>12x12x12x60</b> (ECHO e FOX). ${ed ? "Ao publicar, a tropa vê a nova escala em \"Minha escala\" e a aba Guarnições passa a montar o dia pelo plantão." : "Só Supervisão, Diretoria, Coordenação e Adm/Central alteram."}${podeFixa() ? "" : " A especializada de cada equipe e as guarnições inseparáveis são definidas pela Diretoria, Coordenação ou Adm."}</p>
+      <p class="mut">Monte as equipes com duplas ou trios. A equipe define a escala de cada guarda: <b>24x72</b> (ALPHA a JULIETT) ou <b>12x12x12x60</b> (ECHO e FOX). ${ed ? "Ao publicar, a tropa vê a nova escala em \"Minha escala\" e a aba Guarnições passa a montar o dia pelo plantão." : "Quem cadastra e publica a escala é o Diretor Administrativo (ou o Adm)."}${podeFixa() ? "" : " A especializada de cada equipe e as guarnições inseparáveis são definidas pela Diretoria, Coordenação ou Adm."}</p>
       <div class="g2"><div><label for="cpIni">Início do ciclo (dia 1 de ALPHA/GOLF)</label><input type="date" id="cpIni" value="${esc(C.inicio)}" ${ed ? "" : "disabled"}></div><div><label for="cpDesc">Descrição</label><input id="cpDesc" value="${esc(C.descricao || "")}" ${ed ? "" : "disabled"}></div></div>
       ${desatualizada ? `<p style="color:var(--no)">⚠ A escala de "Minha escala" foi trocada por arquivo depois da última publicação daqui. ${ed ? `<button class="sm" id="cpCarregar">Recarregar da escala publicada</button>` : ""}</p>` : ""}
       ${v.erros.length ? `<p style="color:var(--no);margin-bottom:0"><b>Para publicar, resolva:</b></p><ul style="color:var(--no);margin-top:4px">${v.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p style="color:var(--ok)">✓ Composição completa.</p>`}

@@ -72,7 +72,7 @@ window.GMI_GD = (function () {
   }
   function validarAfast(a, eu) {
     if (!AFAST[a.tipo]) return "Escolha o tipo.";
-    if (!GMI.podeAfastar(eu, a.tipo)) return "Seu perfil não pode registrar este tipo. A Supervisão registra só licença médica; os demais são da Diretoria, Coordenação ou Adm.";
+    if (!GMI.podeAfastar(eu, a.tipo)) return "Afastamentos são registrados pelo Diretor Administrativo (ou pelo Adm).";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.inicio || "")) return "Informe a data de início.";
     if (a.tipo === "exonerado" && a.fim) return "Exoneração não tem data de término.";
     if (a.fim && a.fim < a.inicio) return "O término é antes do início.";
@@ -90,7 +90,7 @@ window.GMI_GD = (function () {
   /* ---------- Central ---------- */
   let C = null, PUBS = {}, USERS = [], AFS = [], IDX = {}, aberto = null, modo = null, prev = null, dia = GMI.hoje(), filtro = "";
   const pode = a => C && GMI.pode(C.ME, a);
-  const podeAf = () => C && (pode("afastamentos") || C.ME.role === "supervisao");
+  const podeAf = () => C && GMI.podeAfastar(C.ME);
   const reIdx = () => { IDX = indiceNomes(PUBS, USERS); };
   const visivel = id => { const t = document.querySelector(id); return t && !t.hidden; };
   function aoMudar() {

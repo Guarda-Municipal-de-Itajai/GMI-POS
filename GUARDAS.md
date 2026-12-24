@@ -16,7 +16,7 @@ Cadastro funcional de todos os guardas, importado da planilha "Dados Guardas Mun
 | Nome, nome de guerra, matrícula, telefone funcional, tipo sanguíneo | `guardas_pub/{matricula}` | Níveis 1 a 4 (Adm, Central, Coordenação, Diretoria, Supervisão, NIC) |
 | Os de cima, mais categoria da CNH e ETSP | `guardas/{matricula}` | Níveis 1 a 3 (Adm, Central, Coordenação, Diretoria) e **o próprio guarda** |
 
-- **Importar:** só os níveis 1 e 2 (Adm, Central, Coordenação).
+- **Importar:** só o Diretor Administrativo (`users.funcao = "diretor_adm"`) e o Adm (`GMI.dirAdm`). Ele mantém o quadro de guardas atualizado.
 - **Por que duas coleções:** o Firestore não restringe a leitura campo a campo, então o que não é de serviço fica num documento separado.
 - **Dados pessoais não entram** (decisão do comando, 13/12/2026): filiação, endereço, telefone particular, data de nascimento, escolaridade e validade da CNH ficam fora do app, para todos os perfis. O conversor nem lê essas colunas.
 
@@ -51,7 +51,7 @@ Guardas que saíram da planilha **não são apagados**. Apagar uma ficha é feit
 
 - **O que é:** a função do guarda na Guarda. Não confundir com o perfil de acesso ao app (`HIERARQUIA.md`).
 - **Cargos:** Rádio Patrulha, Reforçada, Escola Guardada, Guardiã Delas, NIC, Drones, COI, Administrativo, Supervisor, Diretor, Coordenador, Corregedor e Ouvidor. A lista fica em `CARGOS`, no `guardas.js`.
-- **Quem define:** Adm, Central, Coordenação e Diretoria (níveis 1 a 3, `PERM.cargos`), na aba Guardas, pela coluna Cargo.
+- **Quem define:** o Diretor Administrativo e o Adm (`GMI.pode(u,"cargos")` usa `GMI.dirAdm`), na aba Guardas, pela coluna Cargo.
 - **Onde aparece:** na lista, no filtro "Cargo: …", na aba Cadastros e em Minha ficha.
 
 ## Situação: na escala ou afastado
@@ -68,8 +68,7 @@ Cada guarda está **Na escala** ou **afastado**. Os afastamentos ficam na coleç
 | `cancelado` | `true` quando alguém tocou em Excluir. Nada é apagado, para ficar o histórico |
 
 **Quem registra:**
-- **Adm, Central, Coordenação e Diretoria:** todos os tipos (`PERM.afastamentos`).
-- **Supervisão:** só a licença médica (atestado). Regra em `GMI.podeAfastar`, no `comum.js`.
+- **Diretor Administrativo e Adm:** todos os tipos, inclusive licença médica. Regra em `GMI.podeAfastar`, no `comum.js`.
 - **NIC:** vê, mas não registra.
 - **O guarda:** não vê os afastamentos (são dados de saúde e de pessoal).
 
@@ -96,7 +95,7 @@ Junte estas regras às atuais. As funções `aprovado()`, `gestor()`, `direcao()
 match /guardas/{mat} {
   allow read: if direcao() || (request.auth != null && resource.data.uid == request.auth.uid);
   allow write: if meuNivel() <= 2;
-  // níveis 1 a 3: ligar a conta (uid) e definir o cargo
+  // importar e definir o cargo: dirAdm(); níveis 1 a 3 ainda ligam a conta (uid)
   allow update: if direcao()
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'vinculadoEm', 'cargo', 'cargoPor', 'cargoEm']);
 }

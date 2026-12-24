@@ -56,6 +56,9 @@ window.GMI = (function () {
   const funcao = u => (u && FUNCOES[u.funcao]) ? u.funcao : "";
   /* Diretor Administrativo: aprova trocas de plantão e cadastra os cursos obrigatórios (o Adm também pode) */
   const dirAdm = u => !!u && (u.role === "comando" || (funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role)));
+  /* Diretor de Ensino (users.ensino = true, marcado pelo Adm nos Cadastros): administra as Instruções
+     (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central. */
+  const ensino = u => !!u && u.ensino === true && nivel(u.role) <= 5;
   /* nível máximo (número) que pode usar cada função */
   const PERM = {
     app: 5,            // app da viatura, escala, instruções, normas públicas
@@ -72,8 +75,8 @@ window.GMI = (function () {
     comandoArea: 3,    // grupo Comando no menu da Central: resumo semanal, sugestões, trocas, cursos, mensagem da semana (menos a Central)
     guardasLista: 4,   // aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo (GUARDAS.md)
     guardasFicha: 3,   // ficha completa dos guardas (dados pessoais)
-    guardasImportar: 2,// importar a lista de guardas
-    cargos: 3,         // definir o cargo de cada GM (Adm, Central, Coordenação, Diretoria)
+    guardasImportar: 0,// importar a lista de guardas: só o Diretor Administrativo e o Adm (PERM_FN)
+    cargos: 0,         // definir o cargo de cada GM: só o Diretor Administrativo e o Adm (PERM_FN)
     afastamentos: 3,   // registrar férias, licenças e exoneração (a Supervisão também registra licença médica: podeAfastar)
     composicaoVer: 4,  // ver a composição da escala (equipes, duplas e trios)
     guarnicaoFixa: 3   // marcar ou desmarcar uma guarnição como inseparável
@@ -81,14 +84,18 @@ window.GMI = (function () {
   /* perfis que não usam uma função mesmo tendo o nível (a Central fica com a operação: viaturas ao vivo e status J) */
   const EXCLUI = { estatisticas: ["central"], pessoal: ["central"], furtos: ["central"], comandoArea: ["central"] };
   const nivel = r => NIVEL[r] || 99;
-  const pode = (u, acao) => !!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u);
+  /* funções que dependem da função no Comando, e não só do nível */
+  const PERM_FN = { guardasImportar: u => dirAdm(u), cargos: u => dirAdm(u) };
+  const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
-  const podeAfastar = (u, tipo) => pode(u, "afastamentos") || (!!u && u.role === "supervisao" && tipo === "licenca_medica");
+  const podeAfastar = (u, tipo) => dirAdm(u);   // quadro de guardas: o Diretor Administrativo (e o Adm) registra todos os afastamentos
     /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
-  const podeCompor = u => pode(u, "afastamentos") || (!!u && u.role === "supervisao");
+  const podeCompor = u => dirAdm(u);   // cadastrar e publicar a escala (composição): Diretor Administrativo (e o Adm)
+  /* "Montar pelo plantão" (guarnições do dia a partir da escala publicada): níveis 1 a 3 e a Supervisão (não o NIC) */
+  const podeMontarDia = u => pode(u, "afastamentos") || (!!u && u.role === "supervisao");
   /* horas extras: cadastrar vagas, confirmar ou recusar reservas e baixar a planilha – Supervisão para cima (não o NIC), como a composição (HORASEXTRAS.md) */
-  const podeHE = u => podeCompor(u);
+  const podeHE = u => podeMontarDia(u);   // Supervisão e diretorias (níveis 1 a 3)
   /* a Supervisão continua aprovando cadastros: só pendentes, como Guarnição (ou recusa, como Inativo) */
   const supAprova = u => !!u && u.role === "supervisao";
   const podeAprovar = u => pode(u, "cadastros") || supAprova(u);
@@ -122,5 +129,5 @@ window.GMI = (function () {
   function membrosGu(g, data) { const r = []; for (const x of [g.comandante, g.motorista, ...(g.patrulheiros || [])]) { const k = chaveNome(x); if (k && !r.includes(data + "|" + k)) r.push(data + "|" + k); } return r; }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
   return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
+    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
 })();

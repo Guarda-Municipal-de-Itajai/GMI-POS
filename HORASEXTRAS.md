@@ -4,7 +4,7 @@ Cadastro de vagas de hora extra, reserva pelos guardas, confirmação pela Super
 
 ## Como funciona
 
-1. **Vagas (Central, aba "Horas extras", grupo Pessoal):** Supervisão, Diretoria, Coordenação e Adm/Central (`GMI.podeHE`, o mesmo grupo da composição; o NIC não) abrem a vaga com:
+1. **Vagas (Central, aba "Horas extras", grupo Pessoal):** Supervisão, Diretoria, Coordenação e Adm/Central (`GMI.podeHE`, o mesmo grupo do "Montar pelo plantão"; o NIC não) abrem a vaga com:
    - dia;
    - início e fim (fim menor que o início = termina no dia seguinte; no máximo 12h);
    - missão;

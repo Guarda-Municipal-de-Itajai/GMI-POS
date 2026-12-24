@@ -15,7 +15,7 @@ Página do GMI-POS onde cada guarda vê os próprios horários da escala híbrid
 | `atualizadoEm` | Data e hora da publicação, em milissegundos. |
 | `atualizadoPor` | Nome de quem publicou. |
 
-- **Publicar a escala:** o caminho normal agora é a aba **Composição** da Central (ver `COMPOSICAO.md`), que grava `config/escala` sem arquivo nenhum. O jeito antigo continua: em `escala.html`, área "Escala publicada (Central)", escolher o `.json` e tocar em "Publicar para a tropa".
+- **Publicar a escala:** o caminho normal agora é a aba **Composição** da Central (ver `COMPOSICAO.md`), que grava `config/escala` sem arquivo nenhum. O jeito antigo continua: em `escala.html`, área "Escala publicada (Central)", escolher o `.json` e tocar em "Publicar para a tropa". Quem publica é o Diretor Administrativo (ou o Adm): `GMI.dirAdm`.
 - **Baixar a escala:** o botão "Baixar a escala atual" salva a versão publicada.
 - **Arquivo de janeiro de 2027:** `escala-janeiro-2027.json`. Ele fica **fora** do repositório, e o `.gitignore` bloqueia `escala*.json`.
 

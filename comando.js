@@ -115,18 +115,13 @@ window.GMI_CMD = (function () {
   const PADRAO = "Regra nº 1: voltar vivo para casa.";
   function msgUI() {
     const el = $("#t-msg"); if (!el) return;
-    el.innerHTML = `<h2>Mensagem da semana</h2><p class="mut" style="margin-top:0">Aparece para o guarda ao abrir o aplicativo, junto com o botão de apoio psicológico. Deixe mensagens programadas para as próximas semanas; sem mensagem, vale a padrão.</p>
-    <label for="mgPad">Mensagem padrão</label><textarea id="mgPad" rows="2"></textarea>
-    <div id="mgSem"></div><div class="acts"><button class="pri" id="mgSalvar">Salvar mensagens</button></div><div class="err" id="mgErr"></div>
+    el.innerHTML = `<h2>Mensagem da semana</h2><p class="mut" style="margin-top:0">Escrita pela psicóloga, na página dela (psicologia.html). Aparece para o guarda ao abrir o aplicativo, junto com o botão de apoio psicológico. Aqui é só para acompanhar.</p><div id="mgVer" class="mut">Carregando…</div><div class="err" id="mgErr"></div>
     <p class="mut">O botão de apoio psicológico envia o pedido direto para o e-mail da psicóloga. Nada fica registrado no sistema.</p>`;
-    const ref = db.collection("config").doc("mensagemSemana");
-    ref.get().then(d => {
-      const x = d.exists ? d.data() : {}, sem = x.semanas || {}; $("#mgPad").value = x.padrao || PADRAO;
+    db.collection("config").doc("mensagemSemana").get().then(d => {
+      const x = d.exists ? d.data() : {}, sem = x.semanas || {};
       const segs = []; let s = hoje(); const dw = (new Date(s + "T12:00:00").getDay() + 6) % 7; s = addD(s, -dw); for (let i = 0; i < 6; i++)segs.push(addD(s, 7 * i));
-      $("#mgSem").innerHTML = segs.map((g, i) => `<label for="mg_${g}">${i === 0 ? "Esta semana" : "Semana"} de ${dBR(g)} a ${dBR(addD(g, 6))}</label><textarea id="mg_${g}" data-mg="${g}" rows="2" placeholder="(vale a padrão)">${esc(sem[g] || "")}</textarea>`).join("");
+      $("#mgVer").innerHTML = `<table><tbody><tr><td><b>Padrão</b></td><td>${esc(x.padrao || PADRAO)}</td></tr>${segs.map((g, i) => `<tr><td><b>${i === 0 ? "Esta semana" : "Semana de " + dBR(g)}</b></td><td>${sem[g] ? esc(sem[g]) : '<span class="mut">(vale a padrão)</span>'}</td></tr>`).join("")}</tbody></table>${x.em ? `<p class="mut">Última alteração: ${dBR(dl(x.em))}</p>` : ""}`;
     }).catch(e => msg("#mgErr", "Sem acesso: " + (e.code || e.message)));
-    $("#mgSalvar").onclick = async () => { const semanas = {}; el.querySelectorAll("[data-mg]").forEach(t => { if (t.value.trim()) semanas[t.dataset.mg] = t.value.trim().slice(0, 300) });
-      try { await ref.set({ padrao: ($("#mgPad").value.trim() || PADRAO).slice(0, 300), semanas, por: ME.nome, em: Date.now() }, { merge: false }); msg("#mgErr", "Mensagens salvas.", true) } catch (e) { msg("#mgErr", "Erro: " + (e.code || e.message)) } };
   }
 
   /* ---------------- Emergência do GM (Central e Supervisão) ---------------- */

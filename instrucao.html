@@ -79,7 +79,7 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
-<script src="comum.js?v=20261223b"></script>
+<script src="comum.js?v=20261224b"></script>
 <script>
 {
 const {$,esc,hoje,dataBR}=GMI;
@@ -94,7 +94,7 @@ const CFG0={ano:2027,horaIni:"08:00",horaFim:"12:00",local:"Base da Guarda Munic
  grupos:[{id:"G1",nome:"Turno A – 1ª metade"},{id:"G2",nome:"Turno A – 2ª metade"},{id:"G3",nome:"Turno B – 1ª metade"},{id:"G4",nome:"Turno B – 2ª metade"},{id:"G5",nome:"Turno C – 1ª metade"},{id:"G6",nome:"Turno C – 2ª metade"},{id:"G7",nome:"Turno D – 1ª metade"},{id:"G8",nome:"Turno D – 2ª metade"}],
  feriados:["2027-02-09 Carnaval","2027-06-15 Aniversário de Itajaí","2027-09-07 Independência","2027-10-12 N. Sra. Aparecida","2027-11-02 Finados","2027-12-28 Recesso de fim de ano"]};
 let ME=null,CFG=null,CAL=[],USERS=null,tab="minhas";
-const gestor=()=>GMI.pode(ME,"instrucaoCfg"), isInst=()=>ME&&(ME.instrutor===true||gestor());
+const gestor=()=>GMI.pode(ME,"instrucaoCfg")||GMI.ensino(ME), isInst=()=>ME&&(ME.instrutor===true||gestor());
 const gNome=id=>((CFG&&CFG.grupos||[]).find(g=>g.id===id)||{}).nome||(id||"—");
 const diaSem=iso=>{const [y,m,d]=iso.split("-").map(Number);return DIAS[new Date(y,m-1,d).getDay()]};
 const stOf=d=>d.feriado?"feriado":(d.status||(d.instrutorUid?"reservado":"livre"));
@@ -111,8 +111,8 @@ auth.onAuthStateChanged(async u=>{
  ME=r.perfil;
  if(!ME||!GMI.pode(ME,"app")){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;
- if(gestor())$("#lnkVoltar").href="central.html";
- $("#who").textContent=`${ME.nome} (${ME.matricula})${ME.instrutor?" • Instrutor":""}${GMI.nivel(ME.role)<5?" • "+GMI.rotulo(ME.role):""}`;
+ if(GMI.pode(ME,"central"))$("#lnkVoltar").href="central.html";
+ $("#who").textContent=`${ME.nome} (${ME.matricula})${GMI.ensino(ME)?" • Diretor de Ensino":""}${ME.instrutor?" • Instrutor":""}${GMI.nivel(ME.role)<5?" • "+GMI.rotulo(ME.role):""}`;
  document.querySelector('[data-t=inst]').hidden=!isInst();document.querySelector('[data-t=alunos]').hidden=!isInst();document.querySelector('[data-t=cfg]').hidden=!gestor();
  iniciar();
 });
@@ -315,7 +315,7 @@ async function ficha(){
 
 /* ---- configuração (supervisão / central) ---- */
 async function rCfg(){
- const t=$("#t-cfg");const us=await carregarUsers(true);const isC=GMI.pode(ME,"instrutores");
+ const t=$("#t-cfg");const us=await carregarUsers(true);const isC=GMI.pode(ME,"instrutores")||GMI.ensino(ME);
  t.innerHTML=`<div class="card"><h3>Parâmetros das instruções</h3>
   <div class="g3"><div><label for="k_ano">Ano</label><input id="k_ano" type="number" value="${esc(CFG.ano)}"></div><div><label for="k_hi">Início (manhã)</label><input id="k_hi" type="time" value="${esc(CFG.horaIni)}"></div><div><label for="k_hf">Término</label><input id="k_hf" type="time" value="${esc(CFG.horaFim)}"></div></div>
   <label for="k_loc">Local padrão</label><input id="k_loc" value="${esc(CFG.local)}">
@@ -325,7 +325,7 @@ async function rCfg(){
   <div class="err" id="kErr"></div>
   <div class="acts"><button class="ok" id="kSalvar">Salvar configuração</button><button class="pri" id="kGerar">${CAL.length?"Atualizar calendário":"Gerar calendário"} de ${esc(CFG.ano)}</button></div>
   <p class="mut">Gerar o calendário cria todas as terças-feiras do ano e distribui os grupos em rodízio, pulando as datas sem instrução. Ao atualizar, as datas já reservadas por instrutores são mantidas.</p></div>
- <div class="card"><h3>GMs: grupo de instrução e instrutores</h3>${isC?"":'<p class="mut">Somente Adm, Central, Coordenação e Diretoria alteram grupos e instrutores.</p>'}
+ <div class="card"><h3>GMs: grupo de instrução e instrutores</h3>${isC?"":'<p class="mut">Somente Adm, Central, Coordenação, Diretoria e o Diretor de Ensino alteram grupos e instrutores.</p>'}
   <table><thead><tr><th>GM</th><th>Grupo de instrução</th><th>Instrutor</th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)}</span></td>
   <td><select data-gr="${u.uid}" ${isC?"":"disabled"}><option value="">— sem grupo —</option>${CFG.grupos.map(g=>`<option value="${g.id}"${u.grupo===g.id?" selected":""}>${esc(g.nome)}</option>`).join("")}</select></td>
   <td><input type="checkbox" data-ins="${u.uid}" ${u.instrutor?"checked":""} ${isC?"":"disabled"} aria-label="Instrutor"></td></tr>`).join("")}</tbody></table>

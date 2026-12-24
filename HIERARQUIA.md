@@ -24,25 +24,29 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Central de Operações: planejamento, guarnições, POs, boletim, normas | 1 a 4 |
 | Documentos "somente supervisão / central" | 1 a 4 |
 | Cadastrar ordens de serviço | 1 a 4 |
-| Publicar a escala | 1 a 4 |
-| Configurar as Instruções | 1 a 4 |
+| Cadastrar a composição e publicar a escala | Diretor Administrativo e o Adm (`GMI.podeCompor`, `GMI.dirAdm`) |
+| "Montar pelo plantão" (guarnições do dia) | 1 a 3 e a Supervisão |
+| Horas extras (vagas, confirmação e planilha) | 1 a 3 e a Supervisão (`GMI.podeHE`) |
+| Configurar as Instruções | 1 a 4 e o Diretor de Ensino |
 | Aba Cadastros: definir perfis (quem é guarda, supervisor, NIC…) | 1 a 3 |
 | Aprovar cadastros pendentes (como Guarnição) ou recusá-los (Inativo) | 1 a 3 e a Supervisão |
-| Grupos de instrução e instrutores | 1 a 3 |
+| Grupos de instrução e instrutores | 1 a 3 e o Diretor de Ensino |
 | Estatísticas | 1 a 4, menos a Central (Adm, Coordenação, Diretoria, Supervisão e NIC) |
 | Grupo Pessoal no menu da Central (Guardas, Cadastros, Composição, Horas extras) | quem tem a função, menos a Central |
 | Furtos e roubos | Adm, Coordenação e Diretoria |
-| Grupo Comando na Central: Resumo semanal, Caixa de sugestões (leitura), Trocas de plantão (acompanhar), Cursos (ver), Mensagem da semana | Adm, Coordenação e Diretoria (`comandoArea`) |
+| Grupo Comando na Central: Resumo semanal, Caixa de sugestões (leitura), Trocas de plantão (acompanhar), Cursos (ver), Mensagem da semana (só leitura) | Adm, Coordenação e Diretoria (`comandoArea`) |
 | Aprovar trocas de plantão e cadastrar cursos obrigatórios | Diretor Administrativo (`users.funcao = "diretor_adm"`) e o Adm (`GMI.dirAdm`) |
 | Função dentro do Comando (Coordenador, Diretor Administrativo, Diretor Operacional) | só o Adm define, na aba Cadastros |
 | Alerta de emergência do GM (localização e áudio) | Central, Supervisão, NIC, Diretoria, Coordenação e Adm (níveis 1 a 4) |
-| Perfil Psicologia | não entra no app nem na Central; só configura o envio em `psicologia.html`. Os pedidos de apoio vão do celular do GM direto para o e-mail dela e não ficam no Firestore |
+| Diretor de Ensino (`users.ensino = true`, `GMI.ensino`) | só o Adm marca, na aba Cadastros, em qualquer perfil de 1 a 5. Administra as Instruções (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central |
+| Mensagem da semana (escrever) | só a Psicologia, em `psicologia.html` |
+| Perfil Psicologia | não entra no app nem na Central; configura o envio e escreve a mensagem da semana em `psicologia.html`. Os pedidos de apoio vão do celular do GM direto para o e-mail dela e não ficam no Firestore |
 | Boletins (semanal e extraordinário): criar, publicar e ver a ciência | Adm, Coordenação, Diretoria, Supervisão e NIC (a Central não) |
 | Aba Guardas: nome, matrícula, telefone funcional e tipo sanguíneo | 1 a 4 |
 | Ficha dos guardas (categoria da CNH, ETSP e conta ligada) | 1 a 3, e o próprio guarda |
-| Importar a lista de guardas | 1 e 2 |
-| Definir o cargo de cada GM | 1 a 3 |
-| Registrar férias, licenças e exoneração | 1 a 3 (a Supervisão registra só licença médica) |
+| Importar a lista de guardas | Diretor Administrativo e o Adm |
+| Definir o cargo de cada GM | Diretor Administrativo e o Adm |
+| Registrar férias, licenças e exoneração | Diretor Administrativo e o Adm |
 | Ver a composição da escala (aba Composição) | 1 a 4 |
 | Montar a composição (duplas e trios, equipe e regime de cada guarda), publicar em Minha escala e "Montar pelo plantão" | 1 a 3 e a Supervisão (o NIC só vê) |
 | Definir a especializada da GU-3 de cada equipe e marcar guarnições inseparáveis | 1 a 3 |

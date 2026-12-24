@@ -130,7 +130,7 @@ button.sec{background:var(--soft);color:var(--ink)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261223b"></script>
+<script src="comum.js?v=20261224b"></script>
 <script>
 {
 const FB=GMI.iniciarFirebase();
@@ -192,7 +192,7 @@ function aviso(h){const a=q("#aviso");a.innerHTML=h;a.classList.remove("hide")}
 
 /* ---- área da Central: publicar a escala a partir de um arquivo .json ---- */
 function adm(){
- if(!gestor())return;
+ if(!GMI.dirAdm(ME))return; // quem publica a escala é o Diretor Administrativo (e o Adm)
  const a=q("#adm");a.classList.remove("hide");
  const quando=META&&META.atualizadoEm?new Date(META.atualizadoEm).toLocaleString("pt-BR"):null;
  a.innerHTML=`<h2>Escala publicada (Central)</h2>

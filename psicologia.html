@@ -20,6 +20,7 @@ h2{font-size:19px;margin:0 0 8px}.mut{color:var(--muted)}.err{color:var(--no);fo
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px}
 textarea{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:300px}
+textarea.msg{font:15px/1.45 system-ui,sans-serif;height:auto}
 ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 </head>
@@ -33,6 +34,13 @@ ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8
   <div class="acts"><button class="pri" id="bLogin">Entrar</button></div><div class="err" id="lErr"></div>
  </div>
  <div id="cPsi" class="hide">
+  <div class="card" id="cMsg">
+   <h2>Mensagem da semana</h2>
+   <p class="mut" style="margin-top:0">O guarda vê esta mensagem ao abrir o aplicativo, junto com o botão para conversar com você. Deixe as das próximas semanas programadas; semana sem mensagem mostra a padrão.</p>
+   <label for="mgPad">Mensagem padrão</label><textarea id="mgPad" class="msg" rows="2" maxlength="300"></textarea>
+   <div id="mgSem"></div>
+   <div class="acts"><button class="pri" id="mgSalvar">Salvar mensagens</button></div><div class="err" id="mgErr"></div>
+  </div>
   <div class="card">
    <h2>Como funciona</h2>
    <p style="margin-top:0">No aplicativo, o guarda toca em <b>“Preciso conversar com a psicóloga”</b> e confirma. O pedido (nome, matrícula, telefone e urgência) sai do celular dele <b>direto para o seu e-mail</b>, por um script que fica <b>na sua conta Google</b>.</p>
@@ -61,7 +69,7 @@ ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261223b"></script>
+<script src="comum.js?v=20261224b"></script>
 <script>
 {
 const FB=GMI.iniciarFirebase();const {auth,db}=FB;const q=s=>document.querySelector(s);
@@ -94,11 +102,25 @@ q("#bLogin").onclick=async()=>{q("#lErr").textContent="Entrando…";try{await au
 q("#lSenha").onkeydown=e=>{if(e.key==="Enter")q("#bLogin").click()};
 q("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
 const REF=db.collection("config").doc("psicologia");
+/* mensagem da semana: só a psicóloga escreve (config/mensagemSemana) */
+const PADRAO="Regra nº 1: voltar vivo para casa.",MREF=db.collection("config").doc("mensagemSemana");
+const isoL=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addD=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return isoL(d)},dBR=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
+const escH=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function mensagens(me){
+ const hoje=isoL(new Date()),dw=(new Date(hoje+"T12:00:00").getDay()+6)%7,seg0=addD(hoje,-dw),segs=[];for(let i=0;i<6;i++)segs.push(addD(seg0,7*i));
+ let x={};try{const d=await MREF.get();x=d.exists?d.data():{}}catch(e){q("#mgErr").textContent="Não foi possível ler as mensagens ("+(e.code||e.message)+")."}
+ const sem=x.semanas||{};q("#mgPad").value=x.padrao||PADRAO;
+ q("#mgSem").innerHTML=segs.map((g,i)=>`<label for="mg_${g}">${i===0?"Esta semana":"Semana"} de ${dBR(g)} a ${dBR(addD(g,6))}</label><textarea id="mg_${g}" class="msg" data-mg="${g}" rows="2" maxlength="300" placeholder="(vale a padrão)">${escH(sem[g]||"")}</textarea>`).join("");
+ q("#mgSalvar").onclick=async()=>{const semanas={};document.querySelectorAll("[data-mg]").forEach(t=>{if(t.value.trim())semanas[t.dataset.mg]=t.value.trim().slice(0,300)});
+  try{await MREF.set({padrao:(q("#mgPad").value.trim()||PADRAO).slice(0,300),semanas,por:me.nome,em:Date.now()});q("#mgErr").innerHTML='<span class="ok">Mensagens salvas. O guarda vê na próxima vez que abrir o aplicativo.</span>'}catch(e){q("#mgErr").textContent="Erro ao salvar: "+(e.code||e.message)}};
+}
 auth.onAuthStateChanged(async u=>{
  if(!u){q("#cLogin").classList.remove("hide");q("#cPsi").classList.add("hide");return}
  const r=await GMI.lerPerfil(db,u.uid);const me=r.ok?r.perfil:null;
  if(!me||me.role!=="psicologia"){q("#lErr").textContent="Esta página é só do perfil Psicologia.";await auth.signOut();return}
  q("#cLogin").classList.add("hide");q("#cPsi").classList.remove("hide");q("#bOut").classList.remove("hide");q("#who").textContent=me.nome;
+ mensagens(me);
  try{const d=await REF.get();const url=d.exists?d.data().url||"":"";q("#url").value=url;q("#stConf").innerHTML=url?'<span class="ok">Configurado: os pedidos estão indo para o seu e-mail.</span>':"Ainda não configurado: siga os passos abaixo."}catch(e){q("#stConf").textContent="Não foi possível ler a configuração ("+(e.code||e.message)+")."}
 });
 q("#bSalvar").onclick=async()=>{const url=q("#url").value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){q("#cErr").textContent="Cole o URL do app da Web (termina em /exec).";return}
