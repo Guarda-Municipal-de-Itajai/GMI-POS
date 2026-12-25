@@ -610,7 +610,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-25b";
+const VERSAO_APP="2026-12-25c";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1540,7 +1540,9 @@ $("#nearBtn").onclick=()=>nearCode&&openPo(nearCode);
 
 /* ---------- GPS, intervalos e envio ---------- */
 function registraGap(de,ate){if(S&&S.inicio&&de<S.inicio)de=S.inicio;   // nunca antes do início do turno (posição antiga guardada no celular)
- if(!de||ate-de<GAP)return;S.gaps=S.gaps||[];S.gaps.push([de,ate]);save();evento("gps_gap",{de,ate,minutos:Math.round((ate-de)/60000)})}
+ if(!de||ate-de<GAP)return;S.gaps=S.gaps||[];
+ if(S.gaps.some(g=>de<g[1]&&ate>g[0]))return;   // o mesmo intervalo já foi registrado (vinha em dobro de duas checagens)
+ S.gaps.push([de,ate]);save();evento("gps_gap",{de,ate,minutos:Math.round((ate-de)/60000)})}
 /* ---------- GPS: navegador ou aplicativo Android (GPS em segundo plano) ---------- */
 const NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 let BG=null,lastFlushT=0,gpsOn=false;

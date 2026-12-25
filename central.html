@@ -548,10 +548,10 @@ function ago(t){if(!t)return"—";const m=Math.floor((Date.now()-t)/60000);retur
 /* diagnóstico de quedas por viatura (eventos gps_gap do app + dados do aparelho enviados pelo app/serviço nativo) */
 function renderSinal(){const tb=$("#sinalTab");if(!tb)return;const L=Object.entries(T).map(([id,t])=>({id,d:t.d})).filter(x=>x.d&&!x.d.fim);
  if(!L.length){tb.innerHTML='<tr><td colspan="10" class="mut">Nenhuma viatura em serviço.</td></tr>';return}
- tb.innerHTML=L.sort((a,b)=>String(a.d.viatura).localeCompare(String(b.d.viatura))).map(({id,d})=>{const g=d.diag||{},n=d.nativo||{},gM=e=>{const a=Math.max(+e.de||0,d.inicio||0),b=Math.min(+e.ate||0,Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)},ev=EV.filter(e=>e.tipo==="gps_gap"&&e.turnoId===id&&gM(e)>0),
+ tb.innerHTML=L.sort((a,b)=>String(a.d.viatura).localeCompare(String(b.d.viatura))).map(({id,d})=>{const g=d.diag||{},n=d.nativo||{},gM=e=>{const a=Math.max(+e.de||0,d.inicio||0),b=Math.min(+e.ate||0,Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)},ev=(()=>{const vs=new Set();return EV.filter(e=>{if(e.tipo!=="gps_gap"||e.turnoId!==id||gM(e)<=0||vs.has(e.de))return false;vs.add(e.de);return true})})(),
   min=ev.reduce((a,e)=>a+gM(e),0),mx=ev.reduce((a,e)=>Math.max(a,gM(e)),0),ult=d.lastSeen||0,ag=Math.floor((Date.now()-ult)/60000),
   envio=!d.diag?"—":g.gnAtivo||n.t?'<b style="color:#7ee2a8">nativo</b>':g.gn?"app (nativo não iniciou)":g.nativo?'<span style="color:#ff8a8d">APK antigo</span>':"navegador",
-  bat=n.bateriaLiberada!=null?n.bateriaLiberada:g.bateria,batT=bat==null?"—":bat?'<span style="color:#7ee2a8">liberada</span>':'<b style="color:#ff8a8d">NÃO liberada</b>';
+  bat=n.bateriaLiberada!=null?n.bateriaLiberada:g.bateria,batT=(bat==null?"—":bat?'<span style="color:#7ee2a8">liberada</span>':'<b style="color:#ff8a8d">NÃO liberada</b>')+(n.locSempre===false?'<br><b style="color:#ff8a8d">local só durante o uso</b>':n.locSempre?'<br><span style="color:#7ee2a8">local o tempo todo</span>':"")+(n.economia?'<br><b style="color:#fcd34d">economia de energia</b>':"")+(n.reinicios?`<br><span class="mut">GPS religado ${n.reinicios}×</span>`:"");
   return`<tr><td><b>${esc(d.viatura||"?")}</b></td><td>${esc(n.aparelho||g.aparelho||"—")}</td><td>${esc(n.android||g.android||"—")}</td><td>${esc(g.v||"antiga")}${g.apk?" · APK "+esc(g.apk):""}</td><td>${envio}${n.erro?`<br><small class="err">${esc(n.erro)}</small>`:""}</td><td>${batT}</td><td>${ev.length}</td><td>${min} min</td><td>${mx} min</td><td>${ult?hhmm(ult):"—"}${ult&&ag>=3?` <b style="color:#ff8a8d">(há ${ag} min)</b>`:""}</td></tr>`}).join("")}
 function desParadas(id){const t=T[id];if(!t)return;if(!t.parL)t.parL=L.layerGroup();t.parL.clearLayers();t.par=prepParadas(t.pts,t.d,(STB[id]||{}).stHist);marcaParadas(t.parL,t.par,corVtr(t.d.viatura),t.d.viatura);
  if(verPar()&&parVer&&!trjEsc[id])t.parL.addTo(liveLayer);else liveLayer.removeLayer(t.parL)}
@@ -771,7 +771,7 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const by=(a,f)=>a.reduce((o,x)=>{const k=f(x);(o[k]=o[k]||[]).push(x);return o},{});
  /* "sem GPS" só conta dentro do horário do turno (o app chegou a registrar intervalo começando antes do início, com posição antiga guardada no celular) */
  const TI={};T.forEach(t=>TI[t.id]=t);const gM=e=>{const t=TI[e.turnoId]||{},a=Math.max(+e.de||0,t.inicio||0),b=Math.min(+e.ate||0,t.fim||Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)};
- const fim=E.filter(e=>e.tipo==="po_fim"),nao=E.filter(e=>e.tipo==="po_nao"),gaps=E.filter(e=>e.tipo==="gps_gap"&&gM(e)>0);
+ const fim=E.filter(e=>e.tipo==="po_fim"),nao=E.filter(e=>e.tipo==="po_nao"),gaps=(()=>{const vs=new Set();return E.filter(e=>{if(e.tipo!=="gps_gap"||gM(e)<=0)return false;const k=e.turnoId+"|"+e.de;if(vs.has(k))return false;vs.add(k);return true})})();   // sem os registrados em dobro
  const fSet=fim.filter(e=>!e.missao&&!e.avulso),fMis=fim.filter(e=>e.missao),fAv=fim.filter(e=>e.avulso);
  const km=T.reduce((a,t)=>a+(+t.km||0),0),abord=fim.reduce((a,e)=>a+(+e.abord||0),0);
  const durPO=fim.filter(e=>e.ini).map(e=>(e.t-e.ini)/60000);
@@ -801,7 +801,7 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const gapVtr=Object.entries(by(gaps,e=>e.viatura)).map(([k,v])=>({vtr:k,n:v.length,min:v.reduce((a,e)=>a+gM(e),0)})).sort((a,b)=>b.min-a.min);
  // por turno
  const linhas=T.slice().sort((a,b)=>a.inicio-b.inicio).map(t=>{const ev=E.filter(e=>e.turnoId===t.id),f=ev.filter(e=>e.tipo==="po_fim");const g=G.find(x=>x.turnoId===t.id)||{};
-  return{t,g,s:f.filter(e=>!e.missao&&!e.avulso).length,mi:f.filter(e=>e.missao).length,av:f.filter(e=>e.avulso).length,nao:ev.filter(e=>e.tipo==="po_nao").length,ab:f.reduce((a,e)=>a+(+e.abord||0),0),gap:ev.filter(e=>e.tipo==="gps_gap").reduce((a,e)=>a+gM(e),0)}});
+  return{t,g,s:f.filter(e=>!e.missao&&!e.avulso).length,mi:f.filter(e=>e.missao).length,av:f.filter(e=>e.avulso).length,nao:ev.filter(e=>e.tipo==="po_nao").length,ab:f.reduce((a,e)=>a+(+e.abord||0),0),gap:ev.filter(e=>e.tipo==="gps_gap"&&gaps.includes(e)).reduce((a,e)=>a+gM(e),0)}});
  const heat=calorPatrulha(trilhas),topCel=Object.entries(heat).sort((a,b)=>b[1]-a[1]).slice(0,12);
  return{parad,j2,base,heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+gM(e),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
 }
