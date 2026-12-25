@@ -74,12 +74,13 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
   <div class="acts"><button class="pri" id="bLogin" style="flex:1">Entrar</button></div>
 </div></div>
 
+<script src="erros.js?v=20261225a" charset="utf-8"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
-<script src="comum.js?v=20261224c"></script>
+<script src="comum.js?v=20261225a"></script>
 <script>
 {
 const {$,esc,hoje,dataBR}=GMI;
@@ -125,7 +126,7 @@ function iniciar(){
   render(true)},()=>{CFG={...CFG0};render()});
 }
 async function carregarUsers(force){if(USERS&&!force)return USERS;if(!isInst())return[];try{const s=await db.collection("users").get();USERS=s.docs.map(x=>({uid:x.id,...x.data()})).filter(u=>GMI.pode(u,"app")).sort((a,b)=>String(a.nome).localeCompare(b.nome))}catch(e){USERS=[]}return USERS}
-function toast(t,erro){const e=$("#toast");e.textContent=t;e.style.background=erro?"var(--no)":"var(--ok)";e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",4000)}
+function toast(t,erro){try{erro&&window.GMI_ERR&&GMI_ERR.registra(t,"aviso")}catch(_){}const e=$("#toast");e.textContent=t;e.style.background=erro?"var(--no)":"var(--ok)";e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",4000)}
 function render(snap){if(!CFG)return;if(snap&&(tab==="cfg"||(tab==="inst"&&(editDia||chamDia))))return;({minhas:rMinhas,cal:rCal,inst:rInst,alunos:rAlunos,cfg:rCfg})[tab]()}
 function planoHTML(d,full){const p=d.plano||{};if(!p.tema)return'<p class="mut">Plano de instrução ainda não preenchido pelo instrutor.</p>';
  return`<p style="margin:4px 0"><b>Tema:</b> ${esc(p.tema)}</p><p style="margin:4px 0;white-space:pre-wrap"><b>Objetivos:</b> ${esc(p.objetivos)}</p>

@@ -87,7 +87,9 @@ window.GMI = (function () {
   /* funções que dependem da função no Comando, e não só do nível */
   const PERM_FN = { guardasImportar: u => dirAdm(u), cargos: u => dirAdm(u),
     /* termos da OS 139 (dados da pessoa abordada): Supervisão, Coordenação, Diretoria e Adm; nem a Central nem o NIC */
-    termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role) };
+    termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    /* erros do sistema (erros.js): só o Adm */
+    erros: u => u.role === "comando" };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */

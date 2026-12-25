@@ -270,13 +270,14 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 
 <div class="modal" id="mConf"><div class="box"><p id="confTxt" style="white-space:pre-line;font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
 
+<script src="erros.js?v=20261225a" charset="utf-8"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261224c"></script>
+<script src="comum.js?v=20261225a"></script>
 <script src="guardas.js?v=20261217c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
   <h2 style="margin:0">Acompanhar o dia</h2><p class="mut" style="margin:2px 0 8px" id="eqSub"></p>
@@ -817,7 +818,7 @@ function ouvirMissoes(){
   misIni=true;refresh();
  },()=>{}));
 }
-function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",9000);e.onclick=()=>{e.style.display="none";abrirTab("mis")}}
+function toast(t){try{window.GMI_ERR&&GMI_ERR.aviso(t)}catch(_){}const e=$("#toast");e.textContent=t;e.style.display="block";try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",9000);e.onclick=()=>{e.style.display="none";abrirTab("mis")}}
 function agoraNaJanela(m){const n=new Date(),x=n.getHours()*60+n.getMinutes(),a=minutos(m.ini),b=minutos(m.fim);return b>=a?(x>=a&&x<=b):(x>=a||x<=b)}
 function renderMis(){
  const L=minhasMissoes();
