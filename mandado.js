@@ -231,6 +231,16 @@
   const b64 = buf => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
   const blobDeB64 = (b, tipo) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: tipo || "application/pdf" }); };
 
+  /* ---------------- LGPD: registro de acessos, CPF mascarado e prazo de guarda ---------------- */
+  /* Todo acesso aos dados de uma pessoa abordada (lista, PDF, mandado) fica em termos139Acessos, que ninguém altera nem apaga. */
+  function acesso(db, quem, acao, ids) {
+    try { ids = [].concat(ids || []).filter(Boolean).slice(0, 300); if (!ids.length || !quem || !quem.uid) return;
+      db.collection("termos139Acessos").add({ acao, ids, termoId: ids.length === 1 ? ids[0] : "", uid: quem.uid, nome: quem.nome || "", role: quem.role || "", t: Date.now(), em: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => { }); } catch (e) { }
+  }
+  const mascCPF = c => { const d = String(c || "").replace(/\D/g, ""); return d.length === 11 ? "***." + d.slice(3, 6) + "." + d.slice(6, 9) + "-**" : (c ? "***" : ""); };
+  const PRIV = "Proteção de dados (LGPD, Lei 13.709/2018): os dados desta pessoa são tratados só para cumprir o mandado e a OS 139/2026 (art. 7º, II e III, e art. 23 da LGPD). Ficam no sistema da Guarda, com acesso restrito à Supervisão e ao Comando, e cada acesso fica registrado. Não copie, fotografe a tela nem repasse por WhatsApp ou outros meios.";
+  const ACESSO = { lista: "viu na lista", pdf: "baixou o PDF", mandado: "baixou o mandado", compartilhar: "compartilhou o PDF", criou: "preencheu o termo" };
+
   /* ---------------- formulário no app ---------------- */
   const CAMPOS = [
     ["sec", "Abordagem"], ["ocorr", "Relatório/ocorrência nº"], ["data", "Data", "date"], ["hora", "Hora", "time"], ["vtr", "Viatura"], ["local", "Local da abordagem"],
@@ -253,6 +263,7 @@
     m.innerHTML = `<div class="box" style="max-width:720px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Mandado em regime aberto</h2><button class="sec" id="t9X" style="width:auto">Fechar</button></div>
       <p class="mut" style="margin:4px 0 10px;font-size:13.5px">OS 139/2026 – DO. Antes de tudo: confirme a identidade da pessoa e o mandado (regime, juízo e se há ordem expressa de recolhimento) e avise a Supervisão.</p>
+      <p style="font-size:12.5px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#EEF1F7;color:#3b4660">${esc(PRIV)}</p>
       <div class="card" style="padding:12px;margin:8px 0;background:#F4F7FD">
         <b>1. Anexe o mandado (PDF)</b><input type="file" id="t9Arq" accept="application/pdf,.pdf" style="margin-top:6px">
         <div id="t9ArqMsg" class="mut" style="font-size:13px;margin-top:4px"></div>
@@ -375,7 +386,8 @@
         m.querySelector(".box").innerHTML = `<h2 style="margin:0 0 6px">Termo salvo</h2><p>${rec ? "Recusa registrada. Encaminhe a pessoa ao Complexo Penitenciário do Vale do Itajaí (art. 5º)." : "Termo de compromisso salvo. Libere a pessoa no local e avise a Supervisão."} ${t.offline ? '<b style="color:#b91c1c">Sem internet agora:</b> o termo ficou guardado neste celular e vai para a Central sozinho quando houver sinal. Não desinstale o app nem saia da conta até o aviso “Aguardando internet” sumir.' : "A Supervisão e o Diretor Operacional já conseguem ver o termo na Central."}</p>
           <p class="mut" style="font-size:13.5px">Registre no relatório: nº do mandado, juízo, horário da abordagem e a providência adotada (art. 8º).</p>
           <div class="row"><button class="sec" id="t9Bx">Baixar o PDF</button><button class="pri" id="t9Sh">Compartilhar o PDF</button></div><div class="row" style="margin-top:8px"><button class="sec" id="t9Fe">Fechar</button></div>`;
-        m.querySelector("#t9Bx").onclick = () => baixar(blob, nomeArq(t)); m.querySelector("#t9Sh").onclick = () => compartilhar(blob, nomeArq(t)); m.querySelector("#t9Fe").onclick = () => { m.classList.remove("on"); F = null; };
+        acesso(db, U, "criou", t.id);
+        m.querySelector("#t9Bx").onclick = () => { acesso(db, U, "pdf", t.id); baixar(blob, nomeArq(t)); }; m.querySelector("#t9Sh").onclick = () => { acesso(db, U, "compartilhar", t.id); compartilhar(blob, nomeArq(t)); }; m.querySelector("#t9Fe").onclick = () => { m.classList.remove("on"); F = null; };
         toast && toast("Termo da OS 139 salvo.");
       } catch (e2) { b.disabled = false; err.textContent = "Não foi possível salvar: " + (e2.code || e2.message || e2); }
     };
@@ -391,30 +403,45 @@
 
   /* ---------------- Central: lista dos termos (Supervisão e Comando) ---------------- */
   function central(cx) {
-    const { db, ME, el } = cx; if (!el) return; let L = [], dias = 30;
+    const { db, ME, el } = cx; if (!el) return; let L = [], dias = 30, PRAZO = 0;
+    const verAc = ["comando", "coordenacao", "diretoria"].includes(ME.role);   // quem vê o registro de acessos: Adm, Coordenação e Diretoria
+    const venceu = t => PRAZO && t.criadoEm && Date.now() - t.criadoEm > PRAZO * 365.25 * 864e5;
+    const prazoV = t => venceu(t) ? ' • <span style="color:#fcd34d">prazo de guarda vencido</span>' : "";
+    db.collection("config").doc("lgpd").get().then(d => { PRAZO = d.exists ? +(d.data().termos139Anos || 0) : 0; render(); }).catch(() => { });
     const enc = !!(window.GMI && (GMI.dirAdm(ME) || GMI.funcao(ME) === "diretor_op" || ME.role === "comando"));
     const render = () => {
       el.innerHTML = `<h2>Termos de compromisso – OS 139 (mandado em regime aberto)</h2>
         <p class="mut" style="margin-top:0">Preenchidos pelas guarnições no aplicativo. A Supervisão encaminha o relatório e o termo ao Diretor Operacional, que remete ao juízo (art. 6º). Só a Supervisão, a Coordenação, a Diretoria e o Adm veem esta lista.</p>
         <div class="row" style="gap:8px;align-items:center"><label style="margin:0">Período</label><select id="t9Dias" style="width:auto">${[7, 30, 90, 365].map(n => `<option value="${n}" ${n === dias ? "selected" : ""}>últimos ${n} dias</option>`).join("")}</select></div>
+        <p class="mut" style="font-size:12.5px;margin:8px 0 0">${esc(PRIV)} O CPF aparece mascarado aqui e completo só no PDF.</p>
+        <div class="mut" style="font-size:12.5px;margin-top:6px">Prazo de guarda dos termos: <b>${PRAZO ? PRAZO + " ano(s)" : "a definir pelo Comando"}</b>${ME.role === "comando" ? ` <button class="sec" id="t9Prazo" style="width:auto;padding:3px 10px">definir</button>` : ""}${PRAZO && L.some(t => venceu(t)) ? ` • <b style="color:#fcd34d">${L.filter(venceu).length} termo(s) com o prazo vencido</b> (decisão do Comando: arquivar ou eliminar)` : ""}</div>
         <div id="t9Lista" style="margin-top:10px">${L.length ? "" : '<p class="mut">Nenhum termo no período.</p>'}</div>`;
+      const bp = el.querySelector("#t9Prazo"); if (bp) bp.onclick = async () => { const v = prompt("Prazo de guarda dos termos da OS 139, em anos (0 = a definir):", PRAZO || ""); if (v === null) return; const n = Math.max(0, Math.min(50, parseInt(v, 10) || 0)); try { await db.collection("config").doc("lgpd").set({ termos139Anos: n, por: ME.nome || "", em: Date.now() }, { merge: true }); PRAZO = n; render(); } catch (er) { alert("Não foi possível salvar: " + (er.code || er.message)); } };
       el.querySelector("#t9Dias").onchange = e => { dias = +e.target.value; carregar(); };
       if (!L.length) return;
       el.querySelector("#t9Lista").innerHTML = L.map(t => { const d = t.dados || {}; return `<div class="card" style="padding:12px 14px;margin:8px 0">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(d.nome || "")}</b><div class="mut" style="font-size:12.5px">${esc(d.cpf || "")}${d.nasc ? " • nasc. " + esc(d.nasc) : ""}</div></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">${esc(d.nome || "")}</b><div class="mut" style="font-size:12.5px">CPF ${esc(mascCPF(d.cpf))}${prazoV(t)}</div></div>
         ${t.recusa ? '<span class="badge" style="background:#C62828">Recusa</span>' : '<span class="badge" style="background:#1f6f4a">Compromisso</span>'}</div>
         <div style="font-size:13px;margin-top:6px">${esc(dBR(d.data))} às ${esc(d.hora || "")} • VTR ${esc(d.vtr || "-")} • ${esc(d.local || "")}</div>
         <div class="mut" style="font-size:12.5px;margin-top:2px">Mandado ${esc(d.mandado || "")} – ${esc(d.juizo || "")} (${esc(d.comarca || "")})</div>
         <div class="mut" style="font-size:12.5px;margin-top:2px">${t.recusa ? "Encaminhada ao Complexo Penitenciário" : "Fórum em " + esc(dBR(d.compData)) + " • " + esc(HIP[d.hip] || "")} • ${esc((t.gms || []).map(g => g.nome).join(", ") || t.gmNome || "")}</div>
         ${t.encaminhadoEm ? `<div style="font-size:12.5px;margin-top:4px;color:#a9ecc6">Enviado ao juízo em ${esc(new Date(t.encaminhadoEm).toLocaleDateString("pt-BR"))}${t.encaminhadoPor ? " por " + esc(t.encaminhadoPor) : ""}</div>` : ""}
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sec" data-pdf="${t.id}" style="width:auto">Termo em PDF</button>${t.temMandado ? `<button class="sec" data-man="${t.id}" style="width:auto">Mandado</button>` : ""}${enc && !t.encaminhadoEm ? `<button class="sec" data-enc="${t.id}" style="width:auto">Marcar enviado ao juízo</button>` : ""}</div></div>`; }).join("");
+        <div id="t9Ac_${t.id}"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sec" data-pdf="${t.id}" style="width:auto">Termo em PDF</button>${verAc ? `<button class="sec" data-acs="${t.id}" style="width:auto">Quem acessou</button>` : ""}${t.temMandado ? `<button class="sec" data-man="${t.id}" style="width:auto">Mandado</button>` : ""}${enc && !t.encaminhadoEm ? `<button class="sec" data-enc="${t.id}" style="width:auto">Marcar enviado ao juízo</button>` : ""}</div></div>`; }).join("");
     };
     const carregar = () => {
       const de = isoL(new Date(Date.now() - dias * 864e5));
-      db.collection("termos139").where("data", ">=", de).get().then(q => { L = q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0)); render(); }).catch(e => { el.innerHTML = `<h2>Termos – OS 139</h2><p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`; });
+      db.collection("termos139").where("data", ">=", de).get().then(q => { L = q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0)); render(); acesso(db, ME, "lista", L.map(t => t.id)); }).catch(e => { el.innerHTML = `<h2>Termos – OS 139</h2><p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`; });
     };
     el.addEventListener("click", async e => {
       const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.acs) { const id = b.dataset.acs, box = el.querySelector("#t9Ac_" + id); if (box.innerHTML) { box.innerHTML = ""; return; } box.innerHTML = '<p class="mut" style="font-size:12.5px">Carregando…</p>';
+        try { const [a1, a2] = await Promise.all([db.collection("termos139Acessos").where("termoId", "==", id).get(), db.collection("termos139Acessos").where("ids", "array-contains", id).get()]);
+          const M = {}; [...a1.docs, ...a2.docs].forEach(d => M[d.id] = d.data()); const A = Object.values(M).sort((x, y) => (y.t || 0) - (x.t || 0));
+          box.innerHTML = `<div style="font-size:12.5px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)"><b>Quem acessou (${A.length})</b>${A.map(a => `<div>${esc(new Date(a.t).toLocaleString("pt-BR"))} – ${esc(a.nome || a.uid)}${a.role ? " (" + esc(a.role) + ")" : ""}: ${esc(ACESSO[a.acao] || a.acao)}</div>`).join("")}</div>`;
+        } catch (er) { box.innerHTML = `<p class="err">Sem acesso: ${esc(er.code || er.message)}</p>`; } return; }
+      if (b.dataset.pdf) acesso(db, ME, "pdf", b.dataset.pdf);
+      if (b.dataset.man) acesso(db, ME, "mandado", b.dataset.man);
       if (b.dataset.pdf) { const t = L.find(x => x.id === b.dataset.pdf); if (t) { b.disabled = true; try { baixar(await pdfTermo(t), nomeArq(t)); } finally { b.disabled = false; } } }
       if (b.dataset.man) { b.disabled = true; try { const x = await db.collection("termos139").doc(b.dataset.man).collection("anexos").doc("mandado").get(); if (x.exists) baixar(blobDeB64(x.data().b64, x.data().tipo), x.data().nome || "mandado.pdf"); } catch (er) { alert("Não foi possível baixar: " + (er.code || er.message)); } b.disabled = false; }
       if (b.dataset.enc) { if (!confirm("Marcar como encaminhado ao juízo hoje?")) return; try { await db.collection("termos139").doc(b.dataset.enc).update({ encaminhadoEm: Date.now(), encaminhadoPor: ME.nome || "" }); carregar(); } catch (er) { alert("Não foi possível salvar: " + (er.code || er.message)); } }
