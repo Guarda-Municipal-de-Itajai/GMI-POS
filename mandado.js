@@ -364,11 +364,15 @@
           temMandado: !!(F.mandadoBuf && F.mandadoBuf.byteLength <= MAX_ANEXO), mandadoNome: F.mandadoNome || "", status: rec ? "recusa" : "compromisso"
         };
         const ref = db.collection("termos139").doc(); t.id = ref.id;
-        await ref.set(t);
-        if (t.temMandado) await ref.collection("anexos").doc("mandado").set({ uid: U.uid, nome: F.mandadoNome, tipo: "application/pdf", b64: b64(F.mandadoBuf), em: Date.now() }).catch(() => { t.temMandado = false; return ref.update({ temMandado: false }); });
+        /* sem internet: fica guardado no celular e vai sozinho quando o sinal voltar (não espera o servidor) */
+        let falha = null; const envio = ref.set(t).catch(e => { falha = e; });
+        if (t.temMandado) ref.collection("anexos").doc("mandado").set({ uid: U.uid, nome: F.mandadoNome, tipo: "application/pdf", b64: b64(F.mandadoBuf), em: Date.now() }).catch(() => ref.update({ temMandado: false }).catch(() => { }));
+        const chegou = await Promise.race([envio.then(() => !falha), new Promise(r => setTimeout(() => r(null), 6000))]);
+        if (falha) throw falha;
+        t.offline = chegou === null;
         const blob = await pdfTermo(t);
         err.innerHTML = "";
-        m.querySelector(".box").innerHTML = `<h2 style="margin:0 0 6px">Termo salvo</h2><p>${rec ? "Recusa registrada. Encaminhe a pessoa ao Complexo Penitenciário do Vale do Itajaí (art. 5º)." : "Termo de compromisso salvo. Libere a pessoa no local e avise a Supervisão."} A Supervisão e o Diretor Operacional já conseguem ver o termo na Central.</p>
+        m.querySelector(".box").innerHTML = `<h2 style="margin:0 0 6px">Termo salvo</h2><p>${rec ? "Recusa registrada. Encaminhe a pessoa ao Complexo Penitenciário do Vale do Itajaí (art. 5º)." : "Termo de compromisso salvo. Libere a pessoa no local e avise a Supervisão."} ${t.offline ? '<b style="color:#b91c1c">Sem internet agora:</b> o termo ficou guardado neste celular e vai para a Central sozinho quando houver sinal. Não desinstale o app nem saia da conta até o aviso “Aguardando internet” sumir.' : "A Supervisão e o Diretor Operacional já conseguem ver o termo na Central."}</p>
           <p class="mut" style="font-size:13.5px">Registre no relatório: nº do mandado, juízo, horário da abordagem e a providência adotada (art. 8º).</p>
           <div class="row"><button class="sec" id="t9Bx">Baixar o PDF</button><button class="pri" id="t9Sh">Compartilhar o PDF</button></div><div class="row" style="margin-top:8px"><button class="sec" id="t9Fe">Fechar</button></div>`;
         m.querySelector("#t9Bx").onclick = () => baixar(blob, nomeArq(t)); m.querySelector("#t9Sh").onclick = () => compartilhar(blob, nomeArq(t)); m.querySelector("#t9Fe").onclick = () => { m.classList.remove("on"); F = null; };

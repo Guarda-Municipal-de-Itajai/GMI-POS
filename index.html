@@ -302,7 +302,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 </div></div>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261222b" charset="utf-8"></script>
-<script src="mandado.js?v=20261224a" charset="utf-8"></script>
+<script src="mandado.js?v=20261225a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -416,10 +416,15 @@ async function dispararSOS(){if(sosId)return;try{navigator.vibrate&&navigator.vi
  const eq=S&&S.gu?[S.gu.comandante,S.gu.motorista,...(S.gu.patrulheiros||[])].filter(Boolean).join(", "):"";
  const doc={uid:U.uid,nome:U.nome||"",matricula:U.matricula||"",nomeGuerra:meuNomeGuerra(),viatura:S?String(S.viatura||""):"",setor:S?String(S.setor||""):"",equipe:eq,turnoId:S?S.turnoId||"":"",
   lat:p?p.lat:null,lon:p?p.lon:null,acc:p?Math.round(p.acc||0):null,posT:p?p.t:null,t:Date.now(),data:hoje(),status:"aberta"};
- try{const r=await db.collection("emergencias").add(doc);sosId=r.id}catch(e){$("#sosTx").innerHTML=`<b>Não foi possível enviar pelo aplicativo.</b> Chame a Central pelo rádio ou ligue <a href="tel:190">190</a>.`;return}
+ /* sem internet a gravação fica no celular e sai sozinha quando o sinal voltar; não espera a confirmação do servidor para seguir */
+ const sosRef=db.collection("emergencias").doc();let sosOk=false,sosErr=null;const envio=sosRef.set(doc).then(()=>{sosOk=true;const w=$("#sosNet");if(w)w.innerHTML='<b style="color:#15803d">Alerta entregue à Central.</b>'},e=>{sosErr=e});
+ await Promise.race([envio,new Promise(r=>setTimeout(r,5000))]);
+ if(sosErr){$("#sosTx").innerHTML=`<b>Não foi possível enviar pelo aplicativo.</b> Chame a Central pelo rádio ou ligue <a href="tel:190">190</a>.`;return}
+ sosId=sosRef.id;
  sosSub=db.collection("emergencias").doc(sosId).onSnapshot(d=>{const x=d.data()||{};if(x.status==="atendida"){const t=$("#sosAt");if(t)t.innerHTML=`<b style="color:#15803d">${esc(x.atendidaPor||"A Central")} recebeu o seu pedido: apoio a caminho.</b>`}},()=>{});
  const atual=setInterval(async()=>{if(!sosId)return clearInterval(atual);const q=await posAgora();if(q)db.collection("emergencias").doc(sosId).update({lat:q.lat,lon:q.lon,acc:Math.round(q.acc||0),posT:q.t}).catch(()=>{})},15000);setTimeout(()=>clearInterval(atual),600000);
- m.innerHTML=`<div class="box" style="border-top:6px solid #dc2626"><h2 style="margin:0 0 6px;color:#b91c1c">Pedido de ajuda enviado</h2><p style="margin:0 0 10px">A Central e a Supervisão receberam o alerta com a sua localização${p?"":" (sem GPS no momento)"}.</p>
+ m.innerHTML=`<div class="box" style="border-top:6px solid #dc2626"><h2 style="margin:0 0 6px;color:#b91c1c">Pedido de ajuda enviado</h2><p style="margin:0 0 10px">${sosOk?"A Central e a Supervisão receberam o alerta":"Alerta registrado"} com a sua localização${p?"":" (sem GPS no momento)"}.</p>
+ <p id="sosNet" style="margin:0 0 10px">${sosOk?"":'<b style="color:#b91c1c">Sem internet agora: o alerta sai sozinho assim que houver sinal. Chame a Central pelo rádio já.</b>'}</p>
  <div id="sosAud"><p style="margin:0 0 8px"><b>Fale em 10 segundos o que está acontecendo.</b></p><div style="display:flex;align-items:center;gap:10px"><div id="sosSeg" style="font-size:28px;font-weight:900;color:#b91c1c;min-width:56px">10</div><div class="mut" id="sosRecTx">Iniciando a gravação…</div></div>
  <div class="row" style="margin-top:10px"><button class="sec" id="sosNao">Não gravar</button><button class="pri" id="sosPara">Parar e enviar</button></div></div>
  <p id="sosAt" class="mut" style="margin:10px 0 0">Aguardando a Central…</p><div class="row" style="margin-top:10px"><button class="sec" id="sosFecha">Fechar esta janela</button></div></div>`;
@@ -604,7 +609,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-24e";
+const VERSAO_APP="2026-12-25a";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1384,7 +1389,7 @@ async function encerrarTurno(quando){vigiaDesarma();
 /* ---------- fila sem internet: registros e trajeto guardados no celular aguardando envio ---------- */
 const T0FILA=Date.now();const FILA={n:0,ini:new Map(),ant:true,traj:0,tinha:false,seq:0};
 (function(){try{const fs=firebase.firestore,emb=(proto,nome)=>{const o=proto[nome];if(!o||o.__fila)return;const f=function(...a){const p=o.apply(this,a),id=++FILA.seq;FILA.ini.set(id,Date.now());const fim=()=>FILA.ini.delete(id);p.then(fim,fim);return p};f.__fila=1;proto[nome]=f};
- emb(fs.DocumentReference.prototype,"set");emb(fs.DocumentReference.prototype,"update");emb(fs.DocumentReference.prototype,"delete");emb(fs.CollectionReference.prototype,"add")}catch(_){}
+ emb(fs.DocumentReference.prototype,"set");emb(fs.DocumentReference.prototype,"update");emb(fs.DocumentReference.prototype,"delete");emb(fs.CollectionReference.prototype,"add");if(fs.WriteBatch)emb(fs.WriteBatch.prototype,"commit")}catch(_){}
  try{db.waitForPendingWrites().then(()=>{FILA.ant=false;filaAtualiza()}).catch(()=>{FILA.ant=false})}catch(_){FILA.ant=false}})();
 function filaConta(){const ag=Date.now();let n=0;for(const t of FILA.ini.values())if(ag-t>4000||!navigator.onLine)n++;return n}
 async function filaAtualiza(){
