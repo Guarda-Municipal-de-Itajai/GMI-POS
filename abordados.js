@@ -1,0 +1,279 @@
+/* GMI – ROMU › Abordados (ver ABORDADOS.md)
+   App da viatura: o GM cola os dados da pessoa copiados do sistema, tira as fotos (frente, perfil e tatuagens), o GPS marca o
+   local, a descrição automática (função abordadoDescrever, Gemini na região de São Paulo) sugere o texto das tatuagens e do rosto
+   para retrato falado, o GM confere, corrige e dá o OK. Só então o cadastro é gravado.
+   Central (aba ROMU): lista, busca por nome, alcunha, CPF ou tatuagem, ficha com fotos e abordagens, correção das descrições.
+   Quem usa: Adm, Coordenação, Diretoria, Supervisão e os GMs marcados como ROMU (GMI.pode(u, "abordados")).
+   Os dados ficam só no Firestore (abordados, abordados/{id}/fotos, abordados/{id}/abordagens, abordadosAcessos), atrás do
+   login e das regras. Nada disso vai para o repositório: nem nomes, nem fotos, nem exemplos reais. */
+(function () {
+  "use strict";
+  const REGIAO = "southamerica-east1";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const semAc = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const busca = s => semAc(s).toUpperCase().replace(/\s+/g, " ").trim();
+  const vazio = v => !v || /^n[ãa]o\s+informad[oa]s?$/i.test(String(v).trim());
+  const limpa = v => vazio(v) ? "" : String(v).replace(/\s+/g, " ").trim();
+  const so = v => String(v || "").replace(/\D/g, "");
+  const fmtCPF = v => { const d = so(v); return d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : limpa(v); };
+  const p2 = n => String(n).padStart(2, "0");
+  const dh = t => { if (!t) return ""; const d = t.toDate ? t.toDate() : new Date(t); return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); };
+  const idade = nasc => { const m = String(nasc || "").match(/(\d{2})\/(\d{2})\/(\d{4})/); if (!m) return ""; const h = new Date(), n = new Date(+m[3], +m[2] - 1, +m[1]); let a = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) a--; return a >= 0 && a < 120 ? a + " anos" : ""; };
+  const FV = () => firebase.firestore.FieldValue;
+
+  /* ---------------- leitura dos dados colados do sistema ---------------- */
+  const ROT = { "nome": "nome", "nome completo": "nome", "sexo": "sexo", "data de nascimento": "nasc", "nascimento": "nasc", "local de nascimento": "localNasc", "naturalidade": "localNasc",
+    "filiacoes": "filiacao", "filiacao": "filiacao", "nome da mae": "mae", "mae": "mae", "nome do pai": "pai", "pai": "pai", "rg": "rg", "cpf": "cpf",
+    "alcunha / nome falso": "alcunha", "alcunha/nome falso": "alcunha", "alcunha": "alcunha", "nome falso": "alcunha", "apelido": "alcunha" };
+  function ler(txt) {
+    const L = String(txt || "").replace(/\u00a0/g, " ").split(/\r?\n/).map(x => x.trim()).filter(Boolean), V = {}; let cur = null;
+    for (const l of L) {
+      const k = semAc(l).toLowerCase().replace(/:$/, "").replace(/\s+/g, " ").trim();
+      if (ROT[k]) { cur = ROT[k]; V[cur] = V[cur] || []; continue; }
+      const m = l.match(/^([^:]{2,30}):\s*(.+)$/); if (m) { const k2 = semAc(m[1]).toLowerCase().replace(/\s+/g, " ").trim(); if (ROT[k2]) { cur = ROT[k2]; V[cur] = [m[2].trim()]; continue; } }
+      if (cur) V[cur].push(l);
+    }
+    const um = k => limpa((V[k] || []).join(" ")), d = {};
+    if (um("nome")) d.nome = um("nome").toUpperCase();
+    if (um("sexo")) d.sexo = um("sexo");
+    const n = um("nasc").match(/\d{2}\/\d{2}\/\d{4}/); if (n) d.nasc = n[0];
+    if (um("localNasc")) d.localNasc = um("localNasc");
+    const fil = (V.filiacao || []).map(limpa).filter(Boolean); if (um("mae")) fil.unshift(um("mae")); if (um("pai")) fil.push(um("pai")); if (fil.length) d.filiacao = fil;
+    if (um("rg")) d.rg = um("rg");
+    if (so(um("cpf")).length >= 11) d.cpf = so(um("cpf")).slice(0, 11);
+    if (um("alcunha")) d.alcunha = um("alcunha");
+    return d;
+  }
+
+  /* ---------------- fotos ---------------- */
+  function reduz(file, max, q) {
+    return new Promise(res => { const u = URL.createObjectURL(file), i = new Image();
+      i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k);
+        c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); let s = c.toDataURL("image/jpeg", q); if (s.length > 900000) s = c.toDataURL("image/jpeg", .6); res(s); };
+      i.onerror = () => { URL.revokeObjectURL(u); res(""); }; i.src = u; });
+  }
+  async function chamar(nome, data) {
+    const u = firebase.auth().currentUser; if (!u) throw new Error("Entre de novo no aplicativo.");
+    const pid = (window.GMI_FIREBASE || (firebase.app().options || {})).projectId;
+    const r = await fetch(`https://${REGIAO}-${pid}.cloudfunctions.net/${nome}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await u.getIdToken() }, body: JSON.stringify({ data }) });
+    let j = {}; try { j = await r.json(); } catch (e) { }
+    if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ("sem resposta (" + r.status + ")"));
+    return j.result || {};
+  }
+  function registra(db, acao, id) { try { db.collection("abordadosAcessos").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), acao, id: id || "" }).catch(() => { }); } catch (e) { } }
+
+  /* ---------------- visual próprio (serve no app e na Central) ---------------- */
+  function estilo() {
+    if (document.getElementById("abCss")) return;
+    const s = document.createElement("style"); s.id = "abCss";
+    s.textContent = `.abM[hidden]{display:none!important}.abM{position:fixed;inset:0;background:rgba(0,10,40,.72);z-index:9000;overflow:auto;padding:14px;display:flex;justify-content:center;align-items:flex-start}
+.abM .bx{background:#fff;color:#0b1b3f;border-radius:16px;max-width:760px;width:100%;padding:16px 16px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35);font:15px/1.45 system-ui,sans-serif}
+.abM h2{margin:0;font-size:20px;color:#001A67}.abM h3{margin:14px 0 6px;font-size:15.5px;color:#001A67}
+.abM .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.abM .cd{background:#F4F7FD;border:1px solid #dfe5f2;border-radius:12px;padding:12px;margin:8px 0}
+.abM label{display:block;font-size:12.5px;color:#5b6884;margin:8px 0 2px;font-weight:600}
+.abM input[type=text],.abM textarea,.abM select{width:100%;box-sizing:border-box;font:15px system-ui,sans-serif;padding:9px 10px;border:1.5px solid #c9d2e6;border-radius:10px;background:#fff;color:#0b1b3f}
+.abM textarea{min-height:70px;resize:vertical}
+.abM .b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:11px;border:0;font-weight:700;font-size:14.5px;cursor:pointer;background:#e8edf7;color:#001A67}
+.abM .b.pri{background:#001A67;color:#fff}.abM .b.ok{background:#15803d;color:#fff}.abM .b:disabled{opacity:.55}
+.abM .mut{color:#5b6884;font-size:13px}.abM .err{color:#b91c1c;font-size:14px;min-height:18px}
+.abM .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media(max-width:560px){.abM .g2{grid-template-columns:1fr}}
+.abM .fts{display:flex;gap:10px;flex-wrap:wrap}.abM .ft{width:108px}.abM .ft .im{width:108px;height:132px;border:1.5px dashed #98A2B8;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#778}
+.abM .ft img{width:100%;height:100%;object-fit:cover}.abM .tat{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #dfe5f2;padding-top:10px;margin-top:10px}
+.abM .tat .im{width:96px;height:96px;flex:none;border-radius:10px;overflow:hidden;background:#fff;border:1px solid #c9d2e6}.abM .tat .im img{width:100%;height:100%;object-fit:cover}
+.abM .priv{font-size:12.5px;padding:8px 10px;border-radius:10px;background:#EEF1F7;color:#3b4660;margin:6px 0 4px}
+.abM .ia{font-size:12px;color:#7c3aed;font-weight:700}
+.abL{font:14px/1.4 system-ui,sans-serif}.abL .row{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:10px;cursor:pointer;border-bottom:1px solid rgba(127,141,179,.25)}
+.abL .row:hover{background:rgba(127,141,179,.14)}.abL .av{width:46px;height:56px;border-radius:8px;background:#c9d2e6;flex:none;overflow:hidden}.abL .av img{width:100%;height:100%;object-fit:cover}
+.abL .nm{font-weight:700}.abL .mt{opacity:.75;font-size:12.5px}.abL input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1.5px solid #c9d2e6;font-size:14.5px;margin:6px 0 8px}`;
+    document.head.appendChild(s);
+  }
+  function modal(id) { estilo(); let m = document.getElementById(id); if (!m) { m = document.createElement("div"); m.id = id; m.className = "abM"; document.body.appendChild(m); } m.hidden = false; return m; }
+  const PRIV = "Dados pessoais e fotos da pessoa abordada ficam só no sistema, atrás do login. Não fotografe a tela, não envie por WhatsApp e não use fora do serviço.";
+
+  /* ---------------- App: novo cadastro ---------------- */
+  function novo(ctx) {
+    const { db, U, S, toast, posAgora, ruaBairro } = ctx;
+    const F = { d: {}, frente: "", perfil: "", tats: [], pos: null, local: "", ia: null };
+    const m = modal("abNovo");
+    m.innerHTML = `<div class="bx">
+      <div class="top"><h2>Novo abordado</h2><button class="b" id="abX">Fechar</button></div>
+      <div class="priv">${esc(PRIV)}</div>
+      <div class="cd"><b>1. Cole os dados da pessoa copiados do sistema</b>
+        <textarea id="abCol" rows="5" placeholder="Nome&#10;FULANO DE TAL&#10;Sexo&#10;…&#10;Data de Nascimento&#10;…&#10;Filiações&#10;…&#10;RG&#10;…&#10;CPF&#10;…&#10;Alcunha / Nome Falso&#10;…"></textarea>
+        <button class="b" id="abLer" style="margin-top:6px">Ler os dados colados</button> <span class="mut" id="abLerMsg"></span>
+        <div class="g2">
+          <div><label>Nome</label><input type="text" id="abNome"></div><div><label>Alcunha / nome falso</label><input type="text" id="abAlc"></div>
+          <div><label>Sexo</label><input type="text" id="abSexo"></div><div><label>Data de nascimento</label><input type="text" id="abNasc" placeholder="dd/mm/aaaa" inputmode="numeric"></div>
+          <div><label>Local de nascimento</label><input type="text" id="abLoc"></div><div><label>RG</label><input type="text" id="abRg"></div>
+          <div><label>CPF</label><input type="text" id="abCpf" inputmode="numeric"></div><div><label>Filiação (uma por linha)</label><textarea id="abFil" rows="2"></textarea></div>
+        </div>
+        <div id="abJa" class="mut" style="margin-top:6px"></div>
+      </div>
+      <div class="cd"><b>2. Fotos do rosto</b>
+        <div class="fts" style="margin-top:8px">
+          <div class="ft"><div class="im" id="abFrV">frente</div><label class="b" style="margin-top:6px;width:100%;box-sizing:border-box">Frente<input type="file" id="abFr" accept="image/*" capture="user" hidden></label></div>
+          <div class="ft"><div class="im" id="abPeV">perfil</div><label class="b" style="margin-top:6px;width:100%;box-sizing:border-box">Perfil<input type="file" id="abPe" accept="image/*" capture="environment" hidden></label></div>
+        </div>
+        <h3>Tatuagens</h3><div id="abTats" class="mut">Nenhuma foto de tatuagem.</div>
+        <label class="b" style="margin-top:8px">+ Foto de tatuagem<input type="file" id="abTat" accept="image/*" capture="environment" hidden></label>
+      </div>
+      <div class="cd"><b>3. Local da abordagem</b><div id="abGps" class="mut" style="margin-top:4px">Pegando a localização…</div><button class="b" id="abGpsN" style="margin-top:6px">Pegar de novo</button></div>
+      <div class="cd"><b>4. Descrição</b>
+        <p class="mut" style="margin:4px 0">A descrição automática sugere o texto das tatuagens e do rosto. <b>Confira e corrija</b> antes de salvar.</p>
+        <button class="b pri" id="abIa">Gerar descrição</button> <span class="mut" id="abIaMsg"></span>
+        <label>Rosto (para retrato falado) <span class="ia" id="abRoIa" hidden>sugerido pela IA · confira</span></label><textarea id="abRo" rows="5"></textarea>
+        <div id="abTatsD"></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#0b1b3f;font-weight:500"><input type="checkbox" id="abConf" style="width:22px;height:22px;flex:none;margin-top:1px"> Conferi os dados, as fotos e as descrições.</label>
+      <div class="err" id="abErr"></div>
+      <button class="b ok" id="abSalvar" style="width:100%;min-height:50px;font-size:16px">Salvar cadastro</button>
+    </div>`;
+    const $ = s => m.querySelector(s);
+    $("#abX").onclick = () => { if ((F.frente || F.tats.length || $("#abNome").value) && !confirm("Sair sem salvar o cadastro?")) return; m.hidden = true; m.innerHTML = ""; };
+    const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
+    $("#abLer").onclick = () => { const d = ler($("#abCol").value), n = Object.keys(d).length; $("#abLerMsg").textContent = n ? n + " campo(s) lido(s). Confira abaixo." : "Não reconheci os dados. Copie com os rótulos (Nome, Sexo, Data de Nascimento…)."; if (n) { preenche(d); procuraCPF(); } };
+    let jaId = null;
+    async function procuraCPF() {
+      const c = so($("#abCpf").value); jaId = null; $("#abJa").textContent = ""; if (c.length !== 11) return;
+      try { const q = await db.collection("abordados").where("cpf", "==", c).limit(1).get(); if (!q.empty) { jaId = q.docs[0].id; const x = q.docs[0].data(); $("#abJa").innerHTML = `<b style="color:#b45309">Já cadastrado</b> (${esc(x.nAbordagens || 1)} abordagem(ns), última em ${esc(dh(x.ultima && x.ultima.em))}). Ao salvar, esta abordagem, as fotos novas e as tatuagens novas entram na mesma ficha.`; } } catch (e) { }
+    }
+    $("#abCpf").addEventListener("change", procuraCPF);
+    const foto = (inp, campo, vis) => { $(inp).onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; F[campo] = await reduz(f, 1100, .8); $(vis).innerHTML = F[campo] ? `<img src="${F[campo]}" alt="">` : "não abriu"; e.target.value = ""; }; };
+    foto("#abFr", "frente", "#abFrV"); foto("#abPe", "perfil", "#abPeV");
+    function desenhaTats() {
+      $("#abTats").innerHTML = F.tats.length ? F.tats.map((t, i) => `<div class="tat"><div class="im"><img src="${t.img}" alt=""></div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-tl="${i}" value="${esc(t.local)}" placeholder="ex.: antebraço direito"><button class="b" data-tx="${i}" style="margin-top:6px;min-height:34px;font-size:13px">Remover</button></div></div>`).join("") : "Nenhuma foto de tatuagem.";
+      $("#abTatsD").innerHTML = F.tats.map((t, i) => `<label>Tatuagem ${i + 1}${t.local ? " – " + esc(t.local) : ""} ${t.ia ? '<span class="ia">sugerido pela IA · confira</span>' : ""}</label><textarea data-td="${i}" rows="3">${esc(t.descricao)}</textarea>`).join("");
+    }
+    $("#abTat").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; const img = await reduz(f, 1100, .8); if (img) { F.tats.push({ img, local: "", descricao: "", ia: "" }); desenhaTats(); } e.target.value = ""; };
+    m.addEventListener("input", e => { const l = e.target.closest("[data-tl]"), d = e.target.closest("[data-td]"); if (l) F.tats[+l.dataset.tl].local = l.value; if (d) F.tats[+d.dataset.td].descricao = d.value; });
+    m.addEventListener("click", e => { const x = e.target.closest("[data-tx]"); if (x && confirm("Remover esta foto de tatuagem?")) { F.tats.splice(+x.dataset.tx, 1); desenhaTats(); } });
+    async function gps() {
+      $("#abGps").textContent = "Pegando a localização…";
+      try { const p = posAgora ? await posAgora() : await new Promise((r, j) => navigator.geolocation.getCurrentPosition(x => r({ lat: x.coords.latitude, lon: x.coords.longitude, acc: x.coords.accuracy }), j, { enableHighAccuracy: true, timeout: 15000 }));
+        if (!p) throw new Error("sem GPS"); F.pos = { lat: p.lat, lon: p.lon, acc: Math.round(p.acc || 0) };
+        $("#abGps").innerHTML = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} (±${F.pos.acc || "?"} m)`;
+        if (ruaBairro) { try { const r = await ruaBairro(p.lat, p.lon); F.local = typeof r === "string" ? r : [r && r.rua, r && r.bairro].filter(Boolean).join(", "); if (F.local) $("#abGps").innerHTML = esc(F.local) + `<br><span style="font-size:12px">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} (±${F.pos.acc || "?"} m)</span>`; } catch (e) { } }
+      } catch (e) { F.pos = null; $("#abGps").innerHTML = '<span style="color:#b91c1c">Não consegui a localização. Ligue o GPS e toque em “Pegar de novo”.</span>'; }
+    }
+    $("#abGpsN").onclick = gps; gps();
+    $("#abIa").onclick = async () => {
+      const fotos = []; if (F.frente) fotos.push({ tipo: "frente", img: F.frente }); if (F.perfil) fotos.push({ tipo: "perfil", img: F.perfil }); F.tats.forEach(t => fotos.push({ tipo: "tatuagem", local: t.local, img: t.img }));
+      if (!fotos.length) { $("#abIaMsg").textContent = "Tire as fotos primeiro."; return; }
+      const b = $("#abIa"); b.disabled = true; $("#abIaMsg").textContent = "Gerando… (pode levar até 1 minuto)";
+      try { const r = await chamar("abordadoDescrever", { fotos }); F.ia = r;
+        if (r.rosto && (F.frente || F.perfil)) { $("#abRo").value = r.rosto; F.rostoIA = r.rosto; $("#abRoIa").hidden = false; }
+        (r.tatuagens || []).forEach((t, i) => { if (!F.tats[i]) return; F.tats[i].descricao = t.descricao; F.tats[i].ia = t.descricao; if (!F.tats[i].local && t.local) F.tats[i].local = t.local; });
+        desenhaTats(); $("#abIaMsg").textContent = "Pronto. Confira e corrija o que precisar.";
+      } catch (e) { $("#abIaMsg").textContent = "Não foi possível: " + e.message; }
+      b.disabled = false;
+    };
+    $("#abSalvar").onclick = async () => {
+      const err = $("#abErr"); err.textContent = "";
+      const nome = limpa($("#abNome").value).toUpperCase(), cpf = so($("#abCpf").value);
+      if (!nome) { err.textContent = "Falta o nome."; return; }
+      if (cpf && cpf.length !== 11) { err.textContent = "O CPF precisa ter 11 números."; return; }
+      if (!F.frente) { err.textContent = "Tire a foto de frente do rosto."; return; }
+      if (F.tats.some(t => !limpa(t.descricao))) { err.textContent = "Descreva todas as tatuagens (ou gere a descrição)."; return; }
+      if (!$("#abConf").checked) { err.textContent = "Marque que conferiu os dados."; return; }
+      if (!F.pos && !confirm("Salvar sem a localização da abordagem?")) return;
+      if (cpf && jaId === null) await procuraCPF();
+      const b = $("#abSalvar"); b.disabled = true; b.textContent = "Salvando…";
+      try {
+        const uid = firebase.auth().currentUser.uid, ts = FV().serverTimestamp(), ref = jaId ? db.collection("abordados").doc(jaId) : db.collection("abordados").doc(), bt = db.batch();
+        const fid = () => ref.collection("fotos").doc();
+        const fotos = {}, tats = [];
+        const gravaFoto = (tipo, img, extra) => { const r = fid(); bt.set(r, { uid, tipo, img, em: Date.now(), ...(extra || {}) }); return r.id; };
+        if (F.frente) fotos.frente = gravaFoto("frente", F.frente); if (F.perfil) fotos.perfil = gravaFoto("perfil", F.perfil);
+        F.tats.forEach(t => tats.push({ fid: gravaFoto("tatuagem", t.img, { local: limpa(t.local) }), local: limpa(t.local), descricao: limpa(t.descricao), descricaoIA: t.ia || "", em: Date.now(), por: uid }));
+        const ab = { em: ts, uid, gm: U.nome || "", vtr: (S && !S.fim && S.viatura) || "", turnoId: (S && !S.fim && S.turnoId) || "", lat: F.pos ? F.pos.lat : null, lon: F.pos ? F.pos.lon : null, acc: F.pos ? F.pos.acc : null, local: F.local || "" };
+        bt.set(ref.collection("abordagens").doc(), ab);
+        const dados = { nome, nomeBusca: busca(nome + " " + $("#abAlc").value), sexo: limpa($("#abSexo").value), nasc: limpa($("#abNasc").value), localNasc: limpa($("#abLoc").value), rg: limpa($("#abRg").value), cpf, alcunha: limpa($("#abAlc").value),
+          filiacao: $("#abFil").value.split(/\n/).map(limpa).filter(Boolean), rosto: limpa($("#abRo").value), rostoIA: F.rostoIA || "", iaModelo: (F.ia && F.ia.modelo) || "",
+          ultima: { em: Date.now(), local: F.local || "", lat: ab.lat, lon: ab.lon, vtr: ab.vtr, gm: ab.gm }, atualizadoPor: uid, atualizadoEm: ts };
+        if (jaId) {
+          const ant = (await ref.get()).data() || {}, upd = { ...dados, nAbordagens: FV().increment(1), tatuagens: (ant.tatuagens || []).concat(tats) };
+          for (const k of ["sexo", "nasc", "localNasc", "rg", "alcunha", "rosto"]) if (!upd[k]) delete upd[k];
+          if (!upd.filiacao.length) delete upd.filiacao;
+          upd.fotos = { ...(ant.fotos || {}), ...fotos }; if (ant.fotos && ant.fotos.frente && fotos.frente) upd.fotosAnteriores = FV().arrayUnion(...[ant.fotos.frente, ant.fotos.perfil].filter(Boolean));
+          bt.update(ref, upd);
+        } else bt.set(ref, { ...dados, fotos, tatuagens: tats, nAbordagens: 1, criadoPor: uid, criadoEm: ts, criadoNome: U.nome || "" });
+        await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
+        m.hidden = true; m.innerHTML = ""; (toast || alert)(jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.");
+      } catch (e) { err.textContent = "Não foi possível salvar: " + (e.code || e.message); b.disabled = false; b.textContent = "Salvar cadastro"; }
+    };
+  }
+
+  /* ---------------- lista e ficha (app e Central) ---------------- */
+  const AV = {};
+  async function avatar(db, id, fid, el) {
+    if (!fid) return; const k = id + "/" + fid;
+    try { if (!AV[k]) AV[k] = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data().img; if (el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }
+  }
+  function lista(ctx, el) {
+    const { db } = ctx; estilo(); let L = [], q = "";
+    el.innerHTML = `<div class="abL"><input type="search" placeholder="Buscar por nome, alcunha, CPF ou tatuagem" id="abQ"><div id="abLs" class="mt">Carregando…</div></div>`;
+    const ls = el.querySelector("#abLs");
+    function desenha() {
+      const t = busca(q), d = so(q);
+      const R = L.filter(x => !t || (x.nomeBusca || busca(x.nome)).includes(t) || (d.length >= 3 && String(x.cpf || "").includes(d)) || (x.tatuagens || []).some(z => busca(z.descricao + " " + z.local).includes(t)));
+      ls.innerHTML = R.length ? R.slice(0, 200).map(x => `<div class="row" data-ab="${esc(x.id)}"><div class="av" data-av="${esc(x.id)}"></div><div style="flex:1;min-width:0"><div class="nm">${esc(x.nome)}${x.alcunha ? ` <span class="mt">“${esc(x.alcunha)}”</span>` : ""}</div>
+        <div class="mt">${esc([x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "", x.cpf ? "CPF " + fmtCPF(x.cpf) : "", (x.tatuagens || []).length ? (x.tatuagens.length + " tatuagem(ns)") : ""].filter(Boolean).join(" · "))}</div>
+        <div class="mt">${esc((x.nAbordagens || 1) + " abordagem(ns) · última " + dh(x.ultima && x.ultima.em) + (x.ultima && x.ultima.local ? " · " + x.ultima.local : ""))}</div></div></div>`).join("") : `<div class="mt" style="padding:8px">${L.length ? "Nada encontrado." : "Nenhum abordado cadastrado ainda."}</div>`;
+      ls.querySelectorAll("[data-av]").forEach(a => { const x = L.find(y => y.id === a.dataset.av); if (x && x.fotos) avatar(db, x.id, x.fotos.frente, a); });
+    }
+    el.querySelector("#abQ").addEventListener("input", e => { q = e.target.value; desenha(); });
+    el.addEventListener("click", e => { const r = e.target.closest("[data-ab]"); if (r) ficha(ctx, r.dataset.ab); });
+    const off = db.collection("abordados").orderBy("atualizadoEm", "desc").limit(1000).onSnapshot(s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); desenha(); }, e => { ls.innerHTML = `<div class="err" style="color:#b91c1c">Sem acesso: ${esc(e.code || e.message)}</div>`; });
+    return off;
+  }
+  async function ficha(ctx, id) {
+    const { db } = ctx; const m = modal("abFicha"); m.innerHTML = `<div class="bx"><div class="top"><h2>Carregando…</h2><button class="b" id="abFx">Fechar</button></div></div>`;
+    const fecha = () => { m.hidden = true; m.innerHTML = ""; }; m.querySelector("#abFx").onclick = fecha;
+    registra(db, "ficha", id);
+    try {
+      const ref = db.collection("abordados").doc(id), [d0, fs, as] = await Promise.all([ref.get(), ref.collection("fotos").get(), ref.collection("abordagens").orderBy("em", "desc").limit(100).get()]);
+      const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data());
+      const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : "sem foto";
+      const lin = (k, v) => v ? `<div><label>${k}</label><div>${esc(v)}</div></div>` : "";
+      m.innerHTML = `<div class="bx">
+        <div class="top"><h2>${esc(x.nome)}</h2><button class="b" id="abFx">Fechar</button></div>
+        <div class="priv">${esc(PRIV)}</div>
+        <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">frente</div></div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div></div></div>
+        <div class="g2">${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
+        <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
+        <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div class="im">${im(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
+        <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
+        <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(dh(b.em))}</b>${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
+        <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
+      </div>`;
+      m.querySelector("#abFx").onclick = fecha;
+      m.querySelector("#abFSalva").onclick = async () => {
+        const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));
+        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; }
+        catch (e) { m.querySelector("#abFErr").textContent = "Não foi possível salvar: " + (e.code || e.message); }
+      };
+    } catch (e) { m.querySelector(".bx").insertAdjacentHTML("beforeend", `<p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`); }
+  }
+
+  /* ---------------- App: tela inicial dos Abordados (novo + consultar) ---------------- */
+  let offApp = null;
+  function abrir(ctx) {
+    const m = modal("abApp");
+    m.innerHTML = `<div class="bx"><div class="top"><h2>ROMU · Abordados</h2><button class="b" id="abAx">Fechar</button></div>
+      <button class="b ok" id="abAn" style="width:100%;min-height:52px;font-size:16px;margin:4px 0 8px">+ Novo abordado</button><div id="abAl"></div></div>`;
+    m.querySelector("#abAx").onclick = () => { if (offApp) offApp(); offApp = null; m.hidden = true; m.innerHTML = ""; };
+    m.querySelector("#abAn").onclick = () => novo(ctx);
+    if (offApp) offApp(); offApp = lista(ctx, m.querySelector("#abAl"));
+  }
+
+  /* ---------------- Central: dentro da aba ROMU ---------------- */
+  let offCen = null;
+  function central(ctx, el) {
+    if (!el) return; if (offCen) offCen();
+    el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura. Clique para ver a ficha, as fotos e as abordagens.</p><div id="abCl"></div>`;
+    offCen = lista(ctx, el.querySelector("#abCl"));
+  }
+
+  window.GMI_ABORD = { abrir, novo, central, ficha, ler };
+})();

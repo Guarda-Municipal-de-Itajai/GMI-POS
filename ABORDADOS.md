@@ -1,0 +1,41 @@
+# ROMU › Abordados
+
+Cadastro de pessoas abordadas pela ROMU: dados copiados do sistema, fotos do rosto (frente e perfil) e das tatuagens, local da abordagem pelo GPS, descrição das tatuagens e do rosto (para retrato falado).
+
+## Quem usa
+
+- **Cadastram e consultam:** Adm, Coordenação, Diretoria, Supervisão e os GMs marcados como **ROMU**. O Adm faz a marcação na Central › Cadastros › "ROMU (Abordados)".
+- **Não veem:** Central, NIC e os GMs sem a marcação.
+- Nas páginas, use `GMI.pode(u, "abordados")` e `GMI.pode(u, "romu")` (aba ROMU), definidos em `comum.js`. Nas regras, a função é `abordVer()`.
+
+## Onde aparece
+
+- **App da viatura:** botão "Abordados · ROMU" no início, com ou sem turno. Ele abre a lista com busca e o botão "+ Novo abordado".
+- **Central:** aba ROMU › Abordados, com lista, busca por nome, alcunha, CPF ou texto da tatuagem, e ficha com fotos, abordagens e correção das descrições.
+
+## Como funciona o cadastro
+
+1. O GM cola os dados copiados do sistema e toca em "Ler". Os rótulos reconhecidos são: Nome, Sexo, Data de Nascimento, Local de Nascimento, Filiações, RG, CPF e Alcunha / Nome Falso. Ele confere os campos e corrige o que precisar.
+2. Tira as fotos: frente (obrigatória), perfil e uma foto por tatuagem, com a parte do corpo. As fotos são reduzidas no aparelho (até 1100 px).
+3. O GPS marca o local, com o endereço pelo OpenStreetMap.
+4. "Gerar descrição" chama a função `abordadoDescrever`, que usa o Gemini da Vertex AI na região de São Paulo. A função devolve um texto sugerido para cada tatuagem e para o rosto. As fotos não ficam guardadas na função. Limite: 80 pedidos por dia por pessoa (`iaUso`).
+5. O GM confere, corrige, marca "Conferi" e salva. Sem a IA, ele escreve a descrição à mão.
+6. Se o CPF já estiver cadastrado, a abordagem nova, as fotos novas e as tatuagens novas entram na mesma ficha (`nAbordagens` sobe).
+
+## Dados (só no Firestore, nunca no repositório)
+
+| Coleção | O que guarda | Quem altera |
+|---|---|---|
+| `abordados/{id}` | dados pessoais, `nomeBusca`, `rosto` (e `rostoIA`, o texto sugerido), `tatuagens[]` (foto, local, descrição e `descricaoIA`), `fotos.frente` e `fotos.perfil`, `ultima`, `nAbordagens` | criação e correção por quem usa; ninguém apaga; `criadoPor` e `criadoEm` são travados |
+| `abordados/{id}/fotos/{f}` | foto em JPEG (dataURL) e tipo (frente, perfil ou tatuagem) | só criação |
+| `abordados/{id}/abordagens/{a}` | quando (hora do servidor), GM, VTR, turno, latitude e longitude, endereço | só criação |
+| `abordadosAcessos/{x}` | quem abriu a ficha, cadastrou ou corrigiu | só criação; leitura pelo grupo Comando |
+| `iaUso/{uid}` | contador diário da descrição automática | só as funções |
+
+**Prazo de guarda (LGPD):** ainda não definido pelo Comando.
+
+**Repositório público:** este arquivo e `abordados.js` têm só o código. Nomes, fotos, descrições e locais ficam no Firestore. Nos testes, use apenas pessoas fictícias.
+
+## Para ligar a descrição automática
+
+No console do Google Cloud do projeto `gmi-pos`, ative a "Vertex AI API" (`aiplatform.googleapis.com`). A função já está publicada (GMI-APP, `firebase/functions/index.js`). O diagnóstico "IA (Vertex AI) ligada?" do GMI-APP confere se está ativa.
