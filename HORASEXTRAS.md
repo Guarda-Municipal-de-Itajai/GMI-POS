@@ -61,6 +61,30 @@ E também:
 
 Se o nome não estiver em nenhuma escala (administrativo, por exemplo), o app avisa que o descanso não pôde ser conferido e não barra. As regras ficam em `GMI_HE.REGRAS` (`antes`, `depois`, `maxSeguidas`, `limiteMes`).
 
+## Regras da NGA nº 002/2026 (arts. 27 a 43)
+
+- **Arts. 27, 29 e 30, escolha por fases** (por mês de serviço; a abertura é a primeira vaga não contingencial criada para aquele mês):
+  - nas primeiras 24h, cada GM escolhe até **2** vagas;
+  - nas 24h seguintes, mais **4** (total 6);
+  - depois, livre, por ordem de pedido.
+- **Art. 28:** desarmados no máximo **50%** das vagas do mesmo horário (mesmo dia, início e fim). A ficha do guarda tem "Desarmado" (aba Guardas, marcado pelo Diretor Administrativo), e a reserva grava `res.{uid}.desarmado`.
+- **Art. 32:** quem não cumprir o período inteiro fica **15 dias** sem hora extra, inclusive contingencial. A Supervisão marca em "Horas extras realizadas" (`res.{uid}.ocorr = {tipo: "parcial"}`).
+- **Art. 34:** desistência com menos de **48h**, ou falta, deixa o GM **30 dias** sem hora extra.
+  - O app avisa antes de desistir e grava `tardia`. A falta é marcada pela Supervisão (`ocorr.tipo = "falta"`).
+  - Convocação para serviço público: "Retirar impedimento", com motivo (`ocorr.retirado` ou `impRetirado`).
+- **Arts. 35 a 41, pontuação:** horas confirmadas do mês anterior, a cada 15 min.
+  - Fatores: seg a qui **×1**; sexta a partir das 19h **×3**; sábado, domingo, feriado e ponto facultativo **×3**.
+  - Falta e período incompleto não pontuam.
+  - A classificação ordena a confirmação das **contingenciais**.
+  - Desempate pela antiguidade: **pendente** (lista a ser enviada pelo Diretor Operacional).
+- **Feriados e pontos facultativos:** feriados nacionais, Sexta-feira Santa, Corpus Christi e os pontos facultativos do **Decreto nº 13.964/2026** (Carnaval, Quarta de Cinzas até 13h, véspera de Tiradentes, após Corpus Christi, Dia do Servidor, vésperas de Natal e Ano Novo).
+  - Para outros anos: `config/heFeriados` = `{ datas: { "AAAA-MM-DD": "nome" }, ate: { "AAAA-MM-DD": "13:00" } }`.
+- **Art. 42, contingenciais** (feriados e pontos facultativos):
+  - tipo automático pela data, ou marcado;
+  - vagas para a **Supervisão** (só o perfil Supervisão reserva) ou para a **rádio patrulha**.
+- **Art. 33:** vaga com um só voluntário mostra que ele pode ser dispensado.
+- **Art. 43** (COI subordinado à Supervisão): é organizacional; a Supervisão já gerencia todas as horas extras.
+
 ## Dados
 
 - Coleção nova **`horasextras`**, um documento por vaga:

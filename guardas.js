@@ -165,7 +165,8 @@ window.GMI_GD = (function () {
      <p class="mut">${dBR(dia)}: <b>${tot - af}</b> na escala, <b>${af}</b> afastado(s). ${lig} com conta no app.${pode("guardasFicha") ? "" : " A ficha completa é dos níveis 1 a 3."}</p>
      ${tot ? `<table><thead><tr><th>Nome de guerra</th><th class="hide-m">Nome</th><th>Matrícula</th><th>Cargo</th><th>Escala</th><th>Situação</th><th class="hide-m">Tel. funcional</th><th class="hide-m">Sangue</th>${cols > 8 ? "<th></th>" : ""}</tr></thead><tbody>
      ${L.map(p => `<tr><td><b>${esc(p.nomeGuerra || "—")}</b>${p.uid ? ` <span class="mut" title="Tem conta no app">●</span>` : ""}</td><td class="hide-m">${esc(p.nome || "")}</td><td>${esc(p.matricula)}</td>
-       <td>${pode("cargos") ? `<select data-gdc="${esc(p.matricula)}" aria-label="Cargo"><option value="">—</option>${Object.entries(CARGOS).map(([k, v]) => `<option value="${k}"${p.cargo === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>` : esc(CARGOS[p.cargo] || "—")}</td>
+       <td>${pode("cargos") ? `<select data-gdc="${esc(p.matricula)}" aria-label="Cargo"><option value="">—</option>${Object.entries(CARGOS).map(([k, v]) => `<option value="${k}"${p.cargo === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
+         <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:4px" title="NGA 002/2026, art. 28: no máximo 50% de desarmados por horário de hora extra"><input type="checkbox" data-gdd="${esc(p.matricula)}" ${p.desarmado === true ? "checked" : ""} style="width:auto;min-height:0;margin:0"> Desarmado</label>` : esc(CARGOS[p.cargo] || "—") + (p.desarmado === true ? ` <span class="mut">· desarmado</span>` : "")}</td>
        <td>${(o => o ? `${esc(o.equipe)} <span class="mut">${esc(o.funcao)} · ${o.regime === "24x72" ? "24x72" : "12x12x12x60"}</span>` : `<span class="mut">—</span>`)(onde(p.matricula))}</td>
        <td>${badge(sit(p))}</td><td class="hide-m">${esc(p.telFuncional || "—")}</td><td class="hide-m">${esc(p.tipoSanguineo || "—")}</td>
        ${cols > 8 ? `<td style="white-space:nowrap">${podeAf() ? `<button class="sm" data-gda="${esc(p.matricula)}">${aberto === p.matricula && modo === "af" ? "Fechar" : "Afastamentos"}</button> ` : ""}${pode("guardasFicha") ? `<button class="sm" data-gdf="${esc(p.matricula)}">${aberto === p.matricula && modo === "ficha" ? "Fechar" : "Ficha"}</button>` : ""}</td>` : ""}</tr>
@@ -282,6 +283,13 @@ window.GMI_GD = (function () {
     } catch (e) { box.innerHTML = `<span class="err">${esc(e.code || e.message)}</span>`; }
   }
   async function mudanca(e) {
+    const dd = e.target.closest("[data-gdd]");
+    if (dd && pode("cargos")) { /* desarmado (NGA 002/2026, art. 28): vai nas duas fichas, para a hora extra conferir */
+      dd.disabled = true; const id = dd.dataset.gdd, x = { desarmado: dd.checked, desarmadoPor: C.ME.nome, desarmadoEm: Date.now() };
+      try { const b = C.db.batch(); b.set(C.db.collection("guardas_pub").doc(id), x, { merge: true }); b.set(C.db.collection("guardas").doc(id), x, { merge: true }); await b.commit(); }
+      catch (err) { dd.checked = !dd.checked; alert("Não foi possível salvar: " + (err.code || err.message)); }
+      dd.disabled = false; return;
+    }
     const s = e.target.closest("[data-gdc]"); if (!s || !pode("cargos")) return;
     s.disabled = true; const id = s.dataset.gdc, x = { cargo: s.value, cargoPor: C.ME.nome, cargoEm: Date.now() };
     try { const b = C.db.batch(); b.set(C.db.collection("guardas_pub").doc(id), x, { merge: true }); b.set(C.db.collection("guardas").doc(id), x, { merge: true }); await b.commit(); }
