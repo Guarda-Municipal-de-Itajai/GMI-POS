@@ -135,7 +135,10 @@ window.GMI_SEG = (function () {
     const mexeu = () => { const a = Date.now(); if (a - ult > 5000) { ult = a; marca(); } if (avisando) { avisando = false; fecha(); } };
     ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "wheel"].forEach(ev => document.addEventListener(ev, mexeu, { passive: true, capture: true }));
     marca();
+    /* Ao vivo na tela (Central, aba Ao vivo aberta e janela visível) é acompanhamento: não conta como parado */
+    const aoVivo = () => { try { const v = document.getElementById("t-vivo"); return document.visibilityState === "visible" && !!v && v.getClientRects().length > 0 && !v.closest("[hidden]"); } catch (e) { return false; } };
     setInterval(() => {
+      if (aoVivo()) { if (Date.now() - ult > 30000) { ult = Date.now(); marca(); } if (avisando) { avisando = false; fecha(); } return; }
       const parado = Date.now() - ultima();   // vale para todas as abas abertas deste computador
       if (parado >= lim) { sair(auth); return; }
       if (parado >= lim - AV && !avisando) {
