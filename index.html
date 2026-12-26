@@ -418,7 +418,7 @@ function bemHtml(){return`<div class="card" id="bemCard" style="margin-bottom:12
  <div style="font-size:18px;font-weight:800;color:var(--navy,#001A67);margin:4px 0 10px;white-space:pre-line">${esc(msgSemana())}</div>
  <button class="sec" style="width:100%" data-psi="1">Preciso conversar com a psicóloga</button>
  <div class="mut" style="font-size:12.5px;margin-top:8px">Só a psicóloga recebe o seu pedido. Em crise, a qualquer hora: <b>CVV 188</b> • <b>SAMU 192</b>.</div></div>`}
-function bemNaHome(){const h=$("#v-home");if(!h||!U)return;let c=$("#bemHome");if(!c){c=document.createElement("div");c.id="bemHome";c.onclick=bemClique}c.innerHTML=bemHtml()+cursosAvisoHtml();if(h.firstChild!==c)h.insertBefore(c,h.firstChild)}
+function bemNaHome(){const h=$("#v-home");if(!h||!U)return;let c=$("#bemHome");if(!c){c=document.createElement("div");c.id="bemHome";c.onclick=bemClique}c.innerHTML=bemHtml()+cursosAvisoHtml();const je=$("#jaEqCard");if(je){if(je.nextSibling!==c)je.after(c)}else if(h.firstChild!==c)h.insertBefore(c,h.firstChild)}
 function bemNoSetup(){const s=$("#st1");if(!s||!U)return;let c=$("#bemSetup");if(!c){c=document.createElement("div");c.id="bemSetup";c.onclick=bemClique;s.insertBefore(c,s.firstChild)}c.innerHTML=bemHtml()}
 function bemClique(e){if(e.target.closest("[data-psi]"))pedirPsicologa();const c=e.target.closest("[data-cur]");if(c)nav("eu","cur")}
 function pedirPsicologa(){let m=$("#mPsi");if(!m){m=document.createElement("div");m.className="modal";m.id="mPsi";document.body.appendChild(m)}
@@ -743,7 +743,7 @@ function opcoesGM(sel,val){const v=val!==undefined?val:sel.value,vazio=sel.datas
 function desenhaSelGM(){const cmd=meuNomeGuerra();for(const id of ["fCmd","aCmd"]){const c=$("#"+id);if(c)c.innerHTML=`<option value="${esc(cmd)}">${esc(cmd)}${U?" – "+esc(U.nome):""}</option>`}document.querySelectorAll("select.selGM").forEach(s=>opcoesGM(s))}
 function desenhaNomesGM(){desenhaSelGM();const vistos=new Set(),op=[];for(const x of NOMESGM){vistos.add(x.g);op.push(`<option value="${esc(x.g)}" label="${esc(x.n)}">${esc(x.n)}</option>`)}
  for(const n of nomesRecentes())if(!vistos.has(n))op.push(`<option value="${esc(n)}">`);$("#gmList").innerHTML=op.join("")}
-function listaNomesGM(){desenhaNomesGM();db.collection("config").doc("nomesGM").get().then(x=>{if(!x.exists)return;NOMESGM=x.data().lista||[];try{localStorage.setItem("gmi_nomesgm",JSON.stringify(NOMESGM))}catch(_){}desenhaNomesGM();
+function listaNomesGM(){desenhaNomesGM();db.collection("config").doc("nomesGM").get().then(x=>{if(!x.exists)return;NOMESGM=x.data().lista||[];try{localStorage.setItem("gmi_nomesgm",JSON.stringify(NOMESGM))}catch(_){}desenhaNomesGM();ouvirEquipe();
   desenhaSelGM()}).catch(()=>{})}
 function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
 function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
@@ -928,14 +928,18 @@ $("#rdGo").onclick=()=>{
 /* ---------- guarnição interligada: cada integrante vê a própria guarnição; o motorista faz o Diário de Bordo ---------- */
 const dataLocal=ts=>{const d=new Date(ts||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 let EQ=[],eqSub=null,eqKeys="",eqMapa=null,eqCam=null,acompT=0;
-function minhasChaves(){const ks=[...new Set([GMI.chaveNome(meuNomeGuerra()),GMI.chaveNome(U&&U.nome)].filter(Boolean))],r=[];for(const d of [GMI.ontem(),hoje()])for(const k of ks)r.push(d+"|"+k);return r}
+/* chaves do meu nome nas guarnições: nome de guerra (lista oficial e ficha da lista de guardas), nome completo e o sobrenome, quando nenhum outro GM da lista usa o mesmo */
+let MEU_NG="";
+function sobrenomeUnico(){const p=String((U&&U.nome)||"").trim().split(/\s+/),sb=GMI.chaveNome(p[p.length-1]||"");if(p.length<2||sb.length<4||!NOMESGM.length)return"";const outros=NOMESGM.filter(x=>GMI.chaveNome(x.g)===sb&&!(U.matricula&&String(x.m)===String(U.matricula)));return outros.length?"":sb}
+function minhasChaves(){const ks=[...new Set([GMI.chaveNome(meuNomeGuerra()),GMI.chaveNome(U&&U.nome),GMI.chaveNome(MEU_NG),sobrenomeUnico()].filter(Boolean))].slice(0,5),r=[];for(const d of [GMI.ontem(),hoje()])for(const k of ks)r.push(d+"|"+k);return r}
 function meuPapel(g){const me=new Set(minhasChaves().map(k=>k.split("|")[1])),r=[];if(me.has(GMI.chaveNome(g.comandante)))r.push("Comandante");if(me.has(GMI.chaveNome(g.motorista)))r.push("Motorista");if((g.patrulheiros||[]).some(p=>me.has(GMI.chaveNome(p))))r.push("Patrulheiro");return r}
 function ouvirEquipe(){
  if(!U||!db)return;ouvirCautelas();const ks=minhasChaves();if(!ks.length)return;const kk=ks.join(",");if(eqSub&&eqKeys===kk)return;
  if(eqSub)eqSub();eqKeys=kk;
  eqSub=db.collection("guarnicoes").where("membros","array-contains-any",ks).onSnapshot(sn=>{
   EQ=sn.docs.map(d=>({id:d.id,...d.data()})).filter(g=>meuPapel(g).length).sort((a,b)=>(b.t||0)-(a.t||0));
-  renderEquipe();checaDiario();armAtualiza()},()=>{});
+  renderEquipe();checaDiario();armAtualiza();if(!S&&SEMT){renderHome();const pc=$("#plCard");if(pc&&eqAtivas().length)pc.remove();const ml=$("#mPlLemb");if(ml&&eqAtivas().length)ml.classList.remove("on")}if(eqAtivas().length&&window.GMI_FIMPL&&GMI_FIMPL.turnoIniciado)GMI_FIMPL.turnoIniciado()},()=>{});
+ if(!MEU_NG&&!ouvirEquipe.ng){ouvirEquipe.ng=1;db.collection("guardas").where("uid","==",U.uid).limit(1).get().then(q=>{if(!q.empty){MEU_NG=q.docs[0].data().nomeGuerra||"";if(MEU_NG)ouvirEquipe()}}).catch(()=>{})}
 }
 const eqAtivas=()=>EQ.filter(g=>!g.encerrada&&!g.fim&&!(S&&!S.fim&&S.turnoId===g.id));
 function renderEquipe(){
@@ -1036,8 +1040,13 @@ function semTurnoHtml(){
   ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["fic","Minha ficha","dados de serviço"]]],
   ["Apoio","g4",[["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"]]]];
  const eq=eqAtivas();
- return`<div class="card hero"><h2 style="margin:0;font-size:20px">Sem turno iniciado</h2><p class="mut" style="margin:4px 0 12px">Você está usando o aplicativo sem registrar guarnição. O GPS não está gravando trajeto.</p><button class="pri" style="width:100%" data-act="iniT">Iniciar turno</button></div>
- ${eq.length?`<div class="card" style="margin-top:12px"><div style="font-size:12px;font-weight:800;color:var(--mut)">SUA GUARNIÇÃO</div>${eq.map(g=>`<div style="margin:4px 0"><b>VTR ${esc(g.vtr||"—")}</b> · ${esc(meuPapel(g).join(" e "))} · Cmt ${esc(g.comandante||"—")}</div><button class="sec" style="width:100%" data-eqv2="${esc(g.id)}">Acompanhar o dia</button>`).join("")}</div>`:""}
+ const jaEq=eq.length?`<div class="card hero" id="jaEqCard" style="border:2px solid #15803d"><div style="font-size:12px;font-weight:800;color:#15803d;letter-spacing:.04em">VOCÊ JÁ ESTÁ EM SERVIÇO</div>${eq.map(g=>`<h2 style="margin:4px 0 2px;font-size:20px">VTR ${esc(g.vtr||"—")} · ${esc(meuPapel(g).join(" e "))}</h2>
+  <div style="margin:2px 0 4px;font-size:14.5px">Comandante: <b>${esc(g.comandante||"—")}</b>${g.motorista?` · Motorista: <b>${esc(g.motorista)}</b>`:""}${(g.patrulheiros||[]).length?` · Patrulheiro(s): <b>${g.patrulheiros.map(esc).join(", ")}</b>`:""}</div>
+  <div class="mut" style="font-size:13px">${esc(g.setor||"")}${g.t?" · desde "+hhmm(g.t):""}</div>
+  <p class="mut" style="margin:6px 0 10px;font-size:13px">O serviço é registrado no celular do comandante. Você <b>não precisa iniciar turno</b>: acompanhe por aqui o roteiro, os POs e o trajeto.</p>
+  <div class="row" style="gap:6px"><button class="ok" data-eqv2="${esc(g.id)}">Acompanhar o dia</button>${meuPapel(g).includes("Motorista")?`<button class="sec" data-act="dbo">Diário de bordo</button>`:""}</div>`).join('<hr style="border:0;border-top:1px solid #e3e7ef;margin:12px 0">')}</div>`:"";
+ return`${jaEq||`<div class="card hero"><h2 style="margin:0;font-size:20px">Sem turno iniciado</h2><p class="mut" style="margin:4px 0 12px">Você está usando o aplicativo sem registrar guarnição. O GPS não está gravando trajeto.</p><button class="pri" style="width:100%" data-act="iniT">Iniciar turno</button></div>`}
+ 
  <div class="menuG">${G.map(([t,c,L])=>`<div class="mgT">${t}</div><div class="tiles ${c}">${L.filter(Boolean).map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`).join("")}</div>`}
 /* avisos dentro dos botões do menu: boletim não lido, diário pendente, troca esperando resposta, próximo plantão, horas extras */
 let tilesT=0;
@@ -1055,11 +1064,11 @@ function atualizaTiles(){clearTimeout(tilesT);tilesT=setTimeout(async()=>{if(S||
 },300)}
 /* lembrete de plantão sem turno (fimplantao.js): cartão na tela inicial, janela uma vez por plantão e notificações agendadas */
 function lembretePlantao(){if(!window.GMI_FIMPL||!GMI_FIMPL.lembrete||!U)return;GMI_FIMPL.lembrete({db,U:()=>({...U,uid:(firebase.auth().currentUser||{}).uid||U.uid}),esc,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,
- temTurno:()=>!!(S&&!S.fim),iniciarTurno:()=>{if(!S||S.fim)sairSemTurno()},render:()=>{if(!S&&SEMT)GMI_FIMPL.cartaoLembrete($("#v-home"))}})}
+ temTurno:()=>!!(S&&!S.fim)||eqAtivas().length>0,iniciarTurno:()=>{if(!S||S.fim)sairSemTurno()},render:()=>{if(!S&&SEMT)GMI_FIMPL.cartaoLembrete($("#v-home"))}})}
 function entrarSemTurno(){setTimeout(bemNaHome,0);setTimeout(lembretePlantao,500);SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="GMI – sem turno";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
  document.querySelectorAll('#bnav [data-v="lista"],#bnav [data-v="mapa"],#euMenu [data-sub="alt"],#euMenu [data-sub="rel"],#euMenu [data-sub="cob"]').forEach(b=>{b.hidden=true;b.style.display="none"});
  nav("home");armNaHomeSem()}
-function sairSemTurno(){SEMT=false;document.querySelectorAll('#bnav button,#euMenu [data-sub]').forEach(b=>{b.hidden=false;b.style.display=""});$("#v-home").innerHTML="";preencheSetup();fillIni();$("#mSetup").classList.add("on")}
+function sairSemTurno(){const eq=eqAtivas();if(eq.length&&!confirm(`Você já está na guarnição da VTR ${eq[0].vtr||"—"} como ${meuPapel(eq[0]).join(" e ")} (comandante ${eq[0].comandante||"—"}).\n\nO serviço já é registrado no celular do comandante. Iniciar OUTRO turno mesmo assim?`))return;SEMT=false;document.querySelectorAll('#bnav button,#euMenu [data-sub]').forEach(b=>{b.hidden=false;b.style.display=""});$("#v-home").innerHTML="";preencheSetup();fillIni();$("#mSetup").classList.add("on")}
 /* cautela no nome do GM também aparece no início sem turno */
 function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome");if(old)old.remove();const html=Object.values(ARMC).map(armCardHtml).join("")+almHtml();if(!html)return;const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 $("#bSemTurno").onclick=entrarSemTurno;
