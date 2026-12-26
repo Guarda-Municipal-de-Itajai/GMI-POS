@@ -349,6 +349,21 @@ $("#bWaitRe").onclick=()=>auth.currentUser&&checkPerfil(auth.currentUser);
 $("#bWaitOut").onclick=$("#bSair").onclick=()=>sair();
 async function sair(){try{await auth.signOut()}catch(_){}try{localStorage.removeItem("gmi_login_dia")}catch(_){}location.reload()}
 
+/* notificações push (APK 1.0.25+): SOS, missão nova, cautelas, trocas de plantão e aviso para reabrir o app em serviço.
+   O token do celular fica em pushTokens/{uid} (só o próprio usuário grava; ninguém lê pelo app). Quem envia são as funções do Firebase (GMI-APP). */
+async function pushRegistra(){const PN=NATIVO?pluginNativo("PushNotifications"):null;if(!PN||!U||pushRegistra.ok)return;pushRegistra.ok=1;
+ try{
+  try{await PN.createChannel({id:"gmi_sos",name:"SOS e alertas urgentes",description:"SOS e aviso de que o GMI parou durante o serviço",importance:5,visibility:1,vibration:true,lights:true})}catch(_){}
+  try{await PN.createChannel({id:"gmi_avisos",name:"Avisos do GMI",description:"Missões, cautelas e trocas de plantão",importance:4,visibility:1,vibration:true})}catch(_){}
+  let p=await PN.checkPermissions();if(p.receive!=="granted")p=await PN.requestPermissions();if(p.receive!=="granted"){DIAG.push="sem permissão";return}
+  await PN.removeAllListeners().catch(()=>{});
+  PN.addListener("registration",t=>{DIAG.push="registrado";db.collection("pushTokens").doc(U.uid).set({tokens:{[t.value]:Date.now()},em:Date.now()},{merge:true}).catch(e=>{DIAG.push="erro ao gravar: "+(e.code||e.message)})});
+  PN.addListener("registrationError",e=>{DIAG.push="erro: "+(e&&e.error||"")});
+  PN.addListener("pushNotificationReceived",n=>{if(n&&(n.title||n.body))toast((n.title?n.title+": ":"")+(n.body||""))});
+  PN.addListener("pushNotificationActionPerformed",a=>{const d=((a||{}).notification||{}).data||{};
+   if(d.tipo==="missao"&&S&&!S.fim)nav("lista");else if(d.tipo==="sos"&&GMI.pode(U,"central"))location.href="central.html";else nav("home")});
+  await PN.register()}
+ catch(e){pushRegistra.ok=0;DIAG.push="erro: "+(e&&e.message||e)}}
 async function checkPerfil(user){
  try{const d=await db.collection("users").doc(user.uid).get();U=d.exists?{uid:user.uid,...d.data()}:null}catch(e){U=null}
  if(!U){completarCadastro();if(!$("#cErr").textContent)$("#cErr").textContent="Seu login existe, mas o cadastro não foi concluído. Informe nome e matrícula e toque no botão para enviar.";return}
@@ -358,7 +373,7 @@ async function checkPerfil(user){
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
  {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral"),$("#mSupEu")]){e.hidden=!g;e.style.display=g?"":"none"}}
  $("#mSupEu").onclick=abrirPainelSup;
- ouvirBoletim();ouvirDocs();apoioIniciar();
+ ouvirBoletim();ouvirDocs();apoioIniciar();setTimeout(pushRegistra,4000);
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
@@ -612,7 +627,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-25e";
+const VERSAO_APP="2026-12-25f";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
