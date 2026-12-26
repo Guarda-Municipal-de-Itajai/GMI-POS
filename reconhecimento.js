@@ -211,9 +211,10 @@
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
           <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Semelhança possível"} · ${pct(p.d)}%</div>
           <div class="mut" style="font-size:12px">distância ${p.d.toFixed(3)}${p.n > 1 ? " · média das 2 melhores " + p.d2.toFixed(3) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
-          <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button></div></div>`; }).join("");
+          <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button> <button class="b ok" data-rfn="${esc(p.id)}" style="margin-top:6px;min-height:34px">+ Nova abordagem</button></div></div>`; }).join("");
       $("#rfRes").innerHTML = html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
+      m.querySelectorAll("[data-rfn]").forEach(b => b.onclick = () => { if (!confirm("Registrar nova abordagem nesta ficha? Confirme a identidade pelo documento.")) return; GMI_ABORD.novo(ctx, b.dataset.rfn); });
       m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); el.innerHTML = `<img src="${d.img}" alt="">`; } catch (e) { el.textContent = ""; } });
       try { db.collection("reconhecimentoLog").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), fotos: boas.length, resultado: top.map(p => ({ id: p.id, d: Math.round(p.d * 1000) / 1000 })), modelo: MODELO }); } catch (e) { }
     };

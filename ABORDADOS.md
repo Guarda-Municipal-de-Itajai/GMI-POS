@@ -89,3 +89,9 @@ No console do Google Cloud do projeto `gmi-pos`, ative a "Vertex AI API" (`aipla
 ## Importação: melhor foto e prints de tela
 
 Depois de ler o arquivo, a importação escolhe em segundo plano a melhor foto de cada cadastro com mais de uma foto (nota do rosto; `GMI_ABORD.pareceTela` detecta print de tela — fundo liso/branco e texto — e manda para o fim). A escolha automática é respeitada ao gravar; tocar em outra foto continua trocando à mão.
+
+## Nova abordagem numa ficha que já existe
+
+- Na ficha (app e Central) e em cada resultado do reconhecimento facial há o botão **+ Nova abordagem**: abre o cadastro já com os dados da pessoa, para acrescentar local (GPS ou digitado), observações, descrição e fotos novas. A foto de frente não é obrigatória nesse caso.
+- Fotos repetidas são descartadas (`fotoHashes` na ficha: dHash 8x8 de cada foto; diferença ≤ 4 bits = mesma foto) — no cadastro, na ficha ("Tirar/Anexar foto") e na importação do WhatsApp.
+- A Cloud Function `abordadosPodar` (GMI-APP) roda quando a biometria da ficha é recalculada: ficam as 5 melhores fotos do rosto (nota do rosto), mais a principal, o perfil e as fotos de tatuagem; o resto vai para `lixeiraAbordados` (restaurável) e é apagado.

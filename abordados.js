@@ -99,6 +99,20 @@
       res((liso / n > 0.45) || (branco / n > 0.35));
     } catch (e) { res(false); } }; i.onerror = () => res(false); i.src = src; });
   }
+  /* "impressão digital" da imagem (dHash 8x8): a mesma foto recomprimida ou reenviada dá quase o mesmo valor */
+  function hashFoto(src) {
+    return new Promise(res => { const i = new Image(); i.onload = () => { try { const c = document.createElement("canvas"); c.width = 9; c.height = 8; const x = c.getContext("2d", { willReadFrequently: true });
+      x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, 9, 8); const D = x.getImageData(0, 0, 9, 8).data; let bits = "";
+      for (let y = 0; y < 8; y++) for (let xx = 0; xx < 8; xx++) { const p = (y * 9 + xx) * 4, q = p + 4; bits += (D[p] * .299 + D[p + 1] * .587 + D[p + 2] * .114) > (D[q] * .299 + D[q + 1] * .587 + D[q + 2] * .114) ? "1" : "0"; }
+      let h = ""; for (let k = 0; k < 64; k += 4) h += parseInt(bits.slice(k, k + 4), 2).toString(16); res(h); } catch (e) { res(""); } }; i.onerror = () => res(""); i.src = src; });
+  }
+  const hamming = (a, b) => { if (!a || !b || a.length !== b.length) return 99; let n = 0; for (let k = 0; k < a.length; k++) { let v = parseInt(a[k], 16) ^ parseInt(b[k], 16); while (v) { n += v & 1; v >>= 1; } } return n; };
+  /* tira da lista as imagens que a ficha já tem (ou repetidas entre si). Devolve [{img, hash, ...}] só com as novas */
+  async function semRepetidas(existentes, lista) {
+    const ja = Object.values(existentes || {}).filter(Boolean), out = [];
+    for (const it of lista) { if (!it || !it.img) continue; const h = await hashFoto(it.img); if (h && (ja.some(z => hamming(z, h) <= 4) || out.some(z => hamming(z.hash, h) <= 4))) continue; out.push({ ...it, hash: h }); }
+    return out;
+  }
   /* nota guardada de uma foto (ou calculada na hora) */
   async function notaDe(db, id, fid) { if (!fid) return -1; try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); if (!d) return -1; if (d.qRosto != null) return 100 + d.qRosto; if (d.nota != null) return d.nota; return await notaFoto(d.img); } catch (e) { return -1; } }
   async function chamar(nome, data) {
@@ -165,12 +179,12 @@
   }
 
   /* ---------------- App: novo cadastro ---------------- */
-  function novo(ctx) {
+  function novo(ctx, pessoaId) {
     const { db, S, toast, posAgora, ruaBairro } = ctx, U = ctx.U || ctx.ME || {}, CEN = !!ctx.central;   // CEN: cadastro pela Central (local e data digitados, sem GPS)
     const F = { d: {}, frente: "", perfil: "", tats: [], pos: null, local: "", ia: null };
     const m = modal("abNovo");
     m.innerHTML = `<div class="bx">
-      <div class="top"><h2>Novo abordado</h2><button class="b" id="abX">Fechar</button></div>
+      <div class="top"><h2>${pessoaId ? "Nova abordagem" : "Novo abordado"}</h2><button class="b" id="abX">Fechar</button></div>
       <div class="priv">${esc(PRIV)}</div>
       <div class="cd"><b>1. Cole os dados da pessoa copiados do sistema</b>
         <textarea id="abCol" rows="5" placeholder="Nome&#10;FULANO DE TAL&#10;Sexo&#10;…&#10;Data de Nascimento&#10;…&#10;Filiações&#10;…&#10;RG&#10;…&#10;CPF&#10;…&#10;Alcunha / Nome Falso&#10;…"></textarea>
@@ -210,8 +224,13 @@
     $("#abX").onclick = () => { if ((F.frente || F.tats.length || $("#abNome").value) && !confirm("Sair sem salvar o cadastro?")) return; m.hidden = true; m.innerHTML = ""; };
     const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
     $("#abLer").onclick = () => { const d = ler($("#abCol").value), n = Object.keys(d).length; $("#abLerMsg").textContent = n ? n + " campo(s) lido(s). Confira abaixo." : "Não reconheci os dados. Copie com os rótulos (Nome, Sexo, Data de Nascimento…)."; if (n) { preenche(d); procuraCPF(); } };
-    let jaId = null;
+    let jaId = pessoaId || null;
+    if (pessoaId) (async () => { try { const x = (await db.collection("abordados").doc(pessoaId).get()).data() || {};
+      preenche({ nome: x.nome, alcunha: x.alcunha, sexo: x.sexo, nasc: x.nasc, localNasc: x.localNasc, rg: x.rg, cpf: x.cpf, filiacao: x.filiacao });
+      if (x.rosto) $("#abRo").value = x.rosto; $("#abJa").innerHTML = `<b style="color:#15803d">Nova abordagem na ficha de ${esc(x.nome || "")}</b> (${esc(x.nAbordagens || 1)} abordagem(ns)). Acrescente o local, o que mudou e fotos novas; fotos repetidas são descartadas e o sistema escolhe as melhores.`;
+      const c1 = m.querySelector("#abCol"); if (c1) { const cd = c1.closest(".cd"); if (cd) cd.hidden = true; } } catch (e) { } })();
     async function procuraCPF() {
+      if (pessoaId) return;
       const c = so($("#abCpf").value); jaId = null; $("#abJa").textContent = ""; if (c.length !== 11) return;
       try { const q = await db.collection("abordados").where("cpf", "==", c).limit(1).get(); if (!q.empty) { jaId = q.docs[0].id; const x = q.docs[0].data(); $("#abJa").innerHTML = `<b style="color:#b45309">Já cadastrado</b> (${esc(x.nAbordagens || 1)} abordagem(ns), última em ${esc(dh(x.ultima && x.ultima.em))}). Ao salvar, esta abordagem, as fotos novas e as tatuagens novas entram na mesma ficha.`; } } catch (e) { }
     }
@@ -258,8 +277,8 @@
       const nome = limpa($("#abNome").value).toUpperCase(), cpf = so($("#abCpf").value);
       if (!nome) { err.textContent = "Falta o nome."; return; }
       if (cpf && cpf.length !== 11) { err.textContent = "O CPF precisa ter 11 números."; return; }
-      if (!F.frente && !CEN) { err.textContent = "Tire a foto de frente do rosto."; return; }
-      if (!F.frente && CEN && !confirm("Salvar sem foto de frente? (sem ela a pessoa não entra no reconhecimento facial)")) return;
+      if (!F.frente && !CEN && !pessoaId) { err.textContent = "Tire a foto de frente do rosto."; return; }
+      if (!F.frente && CEN && !pessoaId && !confirm("Salvar sem foto de frente? (sem ela a pessoa não entra no reconhecimento facial)")) return;
       if (CEN) { F.local = $("#abEnd").value.trim() || F.local || ""; const dm = $("#abDia").value.match(/(\d{2})\/(\d{2})\/(\d{4})/), hm = $("#abHora").value.match(/(\d{1,2}):(\d{2})/);
         if ($("#abDia").value.trim() && !dm) { err.textContent = "Data no formato dd/mm/aaaa."; return; }
         F.quando = dm ? new Date(+dm[3], +dm[2] - 1, +dm[1], hm ? +hm[1] : 12, hm ? +hm[2] : 0).getTime() : null; }
@@ -273,9 +292,13 @@
         const fid = () => ref.collection("fotos").doc();
         const fotos = {}, tats = [];
         const gravaFoto = (tipo, img, extra) => { const r = fid(); bt.set(r, { uid, tipo, img, em: Date.now(), ...(extra || {}) }); return r.id; };
+        const hsAnt = jaId ? (((await ref.get()).data() || {}).fotoHashes || {}) : {}, hs = {};
+        { const ok = await semRepetidas(hsAnt, [F.frente ? { img: F.frente, k: "frente" } : null, F.perfil ? { img: F.perfil, k: "perfil" } : null, ...F.tats.map((t, i) => ({ img: t.img, k: "t" + i }))]);
+          const fica = new Set(ok.map(o => o.k)); if (!fica.has("frente")) F.frente = ""; if (!fica.has("perfil")) F.perfil = ""; F.tats = F.tats.filter((t, i) => fica.has("t" + i)); F._h = Object.fromEntries(ok.map(o => [o.k, o.hash])); }
+        const gravaFotoH = (k, tipo, img, extra) => { const id = gravaFoto(tipo, img, extra); if (F._h[k]) hs[id] = F._h[k]; return id; };
         const notaNova = F.frente ? await notaFoto(F.frente) : -1;
-        if (F.frente) fotos.frente = gravaFoto("frente", F.frente, { nota: notaNova }); if (F.perfil) fotos.perfil = gravaFoto("perfil", F.perfil, { nota: await notaFoto(F.perfil) });
-        F.tats.forEach(t => tats.push({ fid: gravaFoto("tatuagem", t.img, { local: limpa(t.local) }), local: limpa(t.local), descricao: limpa(t.descricao), descricaoIA: t.ia || "", em: Date.now(), por: uid }));
+        if (F.frente) fotos.frente = gravaFotoH("frente", "frente", F.frente, { nota: notaNova }); if (F.perfil) fotos.perfil = gravaFotoH("perfil", "perfil", F.perfil, { nota: await notaFoto(F.perfil) });
+        F.tats.forEach((t, i) => tats.push({ fid: gravaFotoH("t" + i, "tatuagem", t.img, { local: limpa(t.local) }), local: limpa(t.local), descricao: limpa(t.descricao), descricaoIA: t.ia || "", em: Date.now(), por: uid }));
         const ab = { em: ts, uid, gm: U.nome || "", vtr: (S && !S.fim && S.viatura) || "", turnoId: (S && !S.fim && S.turnoId) || "", lat: F.pos ? F.pos.lat : null, lon: F.pos ? F.pos.lon : null, acc: F.pos ? F.pos.acc : null, local: F.local || "", ...(CEN ? { origem: "central", quando: F.quando || null } : {}) };
         bt.set(ref.collection("abordagens").doc(), ab);
         const dados = { nome, nomeBusca: busca(nome + " " + $("#abAlc").value), sexo: limpa($("#abSexo").value), nasc: limpa($("#abNasc").value), localNasc: limpa($("#abLoc").value), rg: limpa($("#abRg").value), cpf, alcunha: limpa($("#abAlc").value),
@@ -292,8 +315,9 @@
           if (fotos.frente && notaNova > notaAnt + 3) nova.frente = fotos.frente; if (fotos.perfil) nova.perfil = fotos.perfil;
           upd.fotos = nova; const sai = [fotos.frente !== nova.frente ? fotos.frente : af.frente !== nova.frente ? af.frente : "", fotos.perfil && af.perfil ? af.perfil : ""].filter(x => x && x !== nova.frente);
           if (sai.length) upd.fotosAnteriores = FV().arrayUnion(...sai);
+          for (const [k, v] of Object.entries(hs)) upd["fotoHashes." + k] = v;
           bt.update(ref, upd);
-        } else bt.set(ref, { ...dados, fotos, tatuagens: tats, nAbordagens: 1, criadoPor: uid, criadoEm: ts, criadoNome: U.nome || "" });
+        } else bt.set(ref, { ...dados, fotos, tatuagens: tats, nAbordagens: 1, criadoPor: uid, criadoEm: ts, criadoNome: U.nome || "", fotoHashes: hs });
         await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
         const nj = await vinculaJuntos(db, ref.id, nome, dados.ultima);
         m.hidden = true; m.innerHTML = ""; (toast || alert)((jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.") + (nj ? ` Ligado a ${nj} pessoa(s) abordada(s) junto.` : ""));
@@ -340,7 +364,7 @@
         <div class="priv">${esc(PRIV)}</div>
         <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">principal</div></div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div></div></div>
         ${(() => { const out = Object.entries(FT).filter(([k, f]) => f.tipo === "frente" && k !== (x.fotos || {}).frente); return out.length ? `<details style="margin:6px 0"><summary class="mut" style="cursor:pointer">Outras fotos do rosto (${out.length}) – escolher a principal</summary><div class="fts" style="margin-top:6px">${out.map(([k, f]) => `<div class="ft"><div class="im">${im(k)}</div><div class="mut" style="text-align:center;font-size:11.5px">${f.qRosto != null ? "rosto " + Math.round(f.qRosto) : f.nota != null ? "nota " + f.nota : ""}</div><button class="b" data-fprin="${esc(k)}" style="min-height:30px;font-size:12px;width:100%;margin-top:2px">Tornar principal</button></div>`).join("")}</div></details>` : ""; })()}
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px"><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">📷 Tirar foto do rosto<input type="file" accept="image/*" capture="environment" data-addft hidden></label><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">🖼 Anexar foto(s)<input type="file" accept="image/*" multiple data-addft hidden></label><span class="mut" id="abAddSt" style="align-self:center;font-size:12.5px"></span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px"><button class="b ok" data-novaab style="min-height:34px;font-size:13px">+ Nova abordagem</button><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">📷 Tirar foto do rosto<input type="file" accept="image/*" capture="environment" data-addft hidden></label><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">🖼 Anexar foto(s)<input type="file" accept="image/*" multiple data-addft hidden></label><span class="mut" id="abAddSt" style="align-self:center;font-size:12.5px"></span></div>
         <div class="g2">${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
         <div id="abFDup"></div>
         <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
@@ -364,16 +388,19 @@
         el.querySelectorAll("[data-jf2]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.jf2); }); }).catch(() => { });
       m.querySelectorAll("[data-jf]").forEach(b => b.onclick = e => { if (e.target.closest("a")) return; ficha(ctx, b.dataset.jf); });
       /* nova foto do rosto na ficha (sem criar abordagem): fica guardada; vira a principal se for melhor e a principal não foi escolhida à mão */
+      m.querySelectorAll("[data-novaab]").forEach(b => b.onclick = () => { m.hidden = true; m.innerHTML = ""; novo(ctx, id); });
       m.querySelectorAll("[data-addft]").forEach(inp => inp.onchange = async () => {
         const L = Array.from(inp.files || []).slice(0, 4); inp.value = ""; if (!L.length) return; const stt = m.querySelector("#abAddSt"), uid = firebase.auth().currentUser.uid;
         try {
           stt.textContent = "Salvando…"; const bt = db.batch(), af = x.fotos || {}; let melhor = null, notaAnt = af.frente ? await notaDe(db, id, af.frente) : -1; const novas = [];
-          for (const fl of L) { const img = await reduz(fl, 1100, .8); if (!img) continue; const tela = await pareceTela(img), nota = (await notaFoto(img)) - (tela ? 80 : 0);
-            const r = ref.collection("fotos").doc(); bt.set(r, { uid, tipo: "frente", img, nota, em: Date.now(), origem: "ficha" }); novas.push(r.id); if (!melhor || nota > melhor.nota) melhor = { id: r.id, nota }; }
-          if (!novas.length) { stt.textContent = "Não consegui ler a foto."; return; }
+          const lidas = []; for (const fl of L) { const img = await reduz(fl, 1100, .8); if (img) lidas.push({ img }); }
+          const ok = await semRepetidas(x.fotoHashes, lidas), hs = {};
+          for (const { img, hash } of ok) { const tela = await pareceTela(img), nota = (await notaFoto(img)) - (tela ? 80 : 0);
+            const r = ref.collection("fotos").doc(); bt.set(r, { uid, tipo: "frente", img, nota, em: Date.now(), origem: "ficha" }); novas.push(r.id); if (hash) hs["fotoHashes." + r.id] = hash; if (!melhor || nota > melhor.nota) melhor = { id: r.id, nota }; }
+          if (!novas.length) { stt.textContent = lidas.length ? "Essa foto já está na ficha (repetida): descartada." : "Não consegui ler a foto."; return; }
           const troca = melhor && !x.fotosPrincipalManual && (!af.frente || melhor.nota > notaAnt + 3);
           const ant = novas.filter(k => !troca || k !== melhor.id).concat(troca && af.frente ? [af.frente] : []);
-          bt.update(ref, { ...(troca ? { "fotos.frente": melhor.id } : {}), ...(ant.length ? { fotosAnteriores: FV().arrayUnion(...ant) } : {}), atualizadoPor: uid, atualizadoEm: FV().serverTimestamp() });
+          bt.update(ref, { ...hs, ...(troca ? { "fotos.frente": melhor.id } : {}), ...(ant.length ? { fotosAnteriores: FV().arrayUnion(...ant) } : {}), atualizadoPor: uid, atualizadoEm: FV().serverTimestamp() });
           await bt.commit(); registra(db, "edicao", id); ficha(ctx, id);
         } catch (e) { stt.textContent = "Não foi possível: " + (e.code || e.message); }
       });
@@ -438,5 +465,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, pareceNome, nomeSolto, limpaNome };
+  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
 })();

@@ -244,7 +244,9 @@
           }
           /* principal: a que o Diretor escolheu na conferência; senão, a de melhor nota */
           imgs.sort((a, b) => (b.escolhida - a.escolhida) || (b.nota - a.nota));
-          imgs.forEach((x, i) => { const fr = ref.collection("fotos").doc(); bt.set(fr, { uid, tipo: "frente", img: x.img, nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
+          /* foto que a ficha já tem (mesma imagem reenviada) é descartada */
+          const novas = GMI_ABORD.semRepetidas ? await GMI_ABORD.semRepetidas(ant && ant.fotoHashes, imgs) : imgs, hs = {};
+          novas.forEach((x, i) => { const fr = ref.collection("fotos").doc(); if (x.hash) hs[fr.id] = x.hash; bt.set(fr, { uid, tipo: "frente", img: x.img, nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
             if (i === 0) { fotos.frente = fr.id; fotos.nota = x.nota; } else (fotos.outras = fotos.outras || []).push(fr.id); });
           bt.set(ref.collection("abordagens").doc(), { em: ts, uid, gm: c.autor, vtr: "", lat: null, lon: null, local: c.d.local || "", origem: "whatsapp", quando: c.t, relato: c.texto.slice(0, 1000) });
           const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
@@ -254,8 +256,8 @@
             const f = { ...(ant.fotos || {}) }; const notaAnt = f.frente && GMI_ABORD.notaDe ? await GMI_ABORD.notaDe(db, ref.id, f.frente) : -1;
             if (fotos.frente && (!f.frente || (!ant.fotosPrincipalManual && fotos.nota > notaAnt + 3))) { if (f.frente) (fotos.outras = fotos.outras || []).push(f.frente); f.frente = fotos.frente; }
             const anteriores = [fotos.frente, ...(fotos.outras || [])].filter(x => x && x !== f.frente);
-            bt.update(ref, { ...base, importWA: FV().arrayUnion(kw), fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
-          } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", importWA: [kw], criadoPor: uid, criadoEm: ts, criadoNome: quem });
+            bt.update(ref, { ...base, ...Object.fromEntries(Object.entries(hs).map(([k, v]) => ["fotoHashes." + k, v])), importWA: FV().arrayUnion(kw), fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
+          } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", importWA: [kw], fotoHashes: hs, criadoPor: uid, criadoEm: ts, criadoNome: quem });
           await bt.commit(); c.gravado = true; c.existe = ref.id; n++; feitos[kp] = ref.id; feitos[kn] = feitos[kn] || ref.id;
         } catch (e) { erros++; console.warn("importar", e); }
         pr().textContent = `Gravando… ${n} de ${L.length}${erros ? ` (${erros} com erro)` : ""}`;
