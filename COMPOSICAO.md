@@ -53,3 +53,11 @@ match /config/escala {
 ```
 
 `guarnicoes` continua com a regra atual (gestores criam). A trava de "inseparável" e da especializada é feita pela página; o rascunho inteiro é um texto JSON, então as regras não conseguem conferir campo a campo.
+
+## Modelo de dezembro (enquanto a híbrida não for confirmada)
+
+Com `GMI.ESCALA_HIBRIDA = false` (comum.js), a aba Composição mostra o modelo de dezembro (`composicaodez.js`): ALPHA, BRAVO, CHARLIE e DELTA (24x72, 08h; inspetores e COI 07h), ECHO e FOX (12h, 07h às 19h, 2 dias sim e 2 não) e Reforçada. A fonte é `config/escalaDez`, a mesma de "Minha escala".
+- Escolha o mês: os publicados e os seguintes "em continuação" (mesmas equipes do último publicado).
+- O Diretor Administrativo e o Adm mudam a função de cada GM (Inspetor, COI, NIC, Especializada, Assessoria), movem entre equipes, tiram e põem guardas, e publicam o mês (`meses.AAAA-MM`).
+- "Montar pelo plantão" (aba Guarnições) usa o plantão do dia: inspetores da equipe 24h = Supervisão; demais em duplas na ordem da lista (sobra um, vira trio); ECHO/FOX do dia e Reforçada nos dias dela. COI, NIC e Assessoria não entram nas guarnições. Afastados ficam de fora.
+- O editor da escala híbrida continua no código; volta quando `ESCALA_HIBRIDA = true`.

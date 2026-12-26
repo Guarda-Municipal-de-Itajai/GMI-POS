@@ -126,6 +126,7 @@ window.GMI_CP = (function () {
 
   function iniciar(k) {
     K = k; if (!podeVer()) return;
+    if (window.GMI_CPDEZ) GMI_CPDEZ.iniciar(k);   // modelo de dezembro (enquanto a híbrida não for confirmada)
     K.db.collection("config").doc("composicao").onSnapshot(d => {
       DOC = d.exists ? d.data() : null;
       if (!sujo) { try { C = DOC && DOC.json ? JSON.parse(DOC.json) : null; } catch (e) { C = null; msg = "A composição salva está com problema; recarregue da escala publicada."; } }
@@ -160,6 +161,7 @@ window.GMI_CP = (function () {
   function render() {
     const t = document.querySelector("#t-cp"); if (!t || !K) return;
     if (!podeVer()) { t.innerHTML = `<p class="mut">Sem acesso.</p>`; return; }
+    if (window.GMI_CPDEZ && GMI_CPDEZ.ativo()) return GMI_CPDEZ.render();
     if (!Object.keys(PUBS()).length) { t.innerHTML = `<div class="card"><p class="mut">Importe primeiro a lista de guardas (aba Guardas). A composição é montada a partir dela.</p></div>`; return; }
     if (!C) {
       t.innerHTML = `<div class="card"><h3 style="margin-top:0">Composição da escala</h3><p class="mut">Ainda não há composição salva.</p>
@@ -247,9 +249,11 @@ window.GMI_CP = (function () {
   async function montarDia() {
     const b = document.querySelector("#gPlantao"), data = document.querySelector("#gData").value || GMI.hoje(), err = document.querySelector("#gErr");
     const out = t => { let p = document.querySelector("#gPlMsg"); if (!p) { document.querySelector("#gList").insertAdjacentHTML("beforebegin", `<p class="mut" id="gPlMsg"></p>`); p = document.querySelector("#gPlMsg"); } p.innerHTML = t; };
-    if (!C) { out("Ainda não há composição da escala. Monte-a na aba Composição."); return; }
-    const r = guarnicoesDoDia(C, data, ctx());
-    if (!r.lista.length) { out(`Nenhum plantão em ${GMI.dataBR(data)} (a escala começa em ${GMI.dataBR(C.inicio)}).`); return; }
+    const dez = window.GMI_CPDEZ && GMI_CPDEZ.ativo();
+    if (!dez && !C) { out("Ainda não há composição da escala. Monte-a na aba Composição."); return; }
+    const afN = (n, d) => { const m = window.GMI_GD ? GMI_GD.matDoNome(n) : null; return m && m !== "?" ? afastado(m, d) : null; };
+    const r = dez ? GMI_CPDEZ.guarnicoes(data, { afastado: afN }) : guarnicoesDoDia(C, data, ctx());
+    if (!r.lista.length) { out(dez ? `Nenhum plantão encontrado em ${GMI.dataBR(data)} (sem escala do mês).` : `Nenhum plantão em ${GMI.dataBR(data)} (a escala começa em ${GMI.dataBR(C.inicio)}).`); return; }
     b.disabled = true;
     try {
       const col = K.db.collection("guarnicoes"); let novas = 0, ja = 0;
