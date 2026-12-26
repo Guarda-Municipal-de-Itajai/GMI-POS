@@ -17,7 +17,7 @@ window.GMI_GD = (function () {
     cnhCategoria: "CNH – categoria", etsp: "ETSP", cargo: "Cargo" };
   /* cargo (função) de cada GM – não confundir com o perfil de acesso ao app (HIERARQUIA.md) */
   const CARGOS = { radio_patrulha: "Rádio Patrulha", reforcada: "Reforçada", escola_guardada: "Escola Guardada", guardia_delas: "Guardiã Delas", guarda_ambiental: "Guarda Ambiental",
-    nic: "NIC", drones: "Drones", coi: "COI", administrativo: "Administrativo", secretario: "Secretário", supervisor: "Supervisor", diretor: "Diretor",
+    nic: "NIC", drones: "Drones", coi: "COI", administrativo: "Administrativo", secretario: "Secretário", psicologa: "Psicóloga", supervisor: "Supervisor", diretor: "Diretor",
     coordenador: "Comandante", corregedor: "Corregedor", ouvidor: "Ouvidor" };
   /* afastamentos: sem "fim" = tempo indeterminado. Sem afastamento vigente = "Na escala" */
   const AFAST = { ferias: "Férias", licenca_premio: "Licença prêmio", licenca_medica: "Licença médica / atestado",
