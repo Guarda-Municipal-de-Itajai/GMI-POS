@@ -91,6 +91,30 @@
   function modal(id) { estilo(); let m = document.getElementById(id); if (!m) { m = document.createElement("div"); m.id = id; m.className = "abM"; } document.body.appendChild(m); m.hidden = false; return m; }
   const PRIV = "Dados pessoais e fotos da pessoa abordada ficam só no sistema, atrás do login. Não fotografe a tela, não envie por WhatsApp e não use fora do serviço.";
 
+  /* ---------------- abordados juntos: mesmo local e horário próximo ----------------
+     Ao salvar uma abordagem, procura outras pessoas com abordagem até JUNTO_MIN minutos antes/depois e a até JUNTO_M metros
+     (sem GPS: mesmo endereço digitado). O vínculo fica nas duas fichas (campo junto[]: id, nome, em, local, lat, lon, vtr). */
+  const JUNTO_MIN = 60, JUNTO_M = 300;
+  const metros = (a, b, c, d) => { const R = 6371000, r = x => x * Math.PI / 180, dl = r(c - a), dg = r(d - b), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  async function vinculaJuntos(db, id, nome, u) {
+    if (!u || !u.em) return 0;
+    try {
+      const q = await db.collection("abordados").where("ultima.em", ">=", u.em - JUNTO_MIN * 60e3).where("ultima.em", "<=", u.em + JUNTO_MIN * 60e3).limit(50).get();
+      const uid = firebase.auth().currentUser.uid; let n = 0;
+      for (const d of q.docs) {
+        if (d.id === id) continue; const x = d.data(), o = x.ultima || {};
+        const perto = (u.lat != null && o.lat != null) ? metros(u.lat, u.lon, o.lat, o.lon) <= JUNTO_M : (u.local && o.local && busca(u.local) === busca(o.local));
+        if (!perto) continue;
+        if ((x.junto || []).some(j => j.id === id && Math.abs((j.em || 0) - u.em) < JUNTO_MIN * 60e3)) continue;
+        const ts = FV().serverTimestamp();
+        await db.collection("abordados").doc(id).update({ junto: FV().arrayUnion({ id: d.id, nome: x.nome || "", em: o.em, local: o.local || u.local || "", lat: o.lat == null ? null : o.lat, lon: o.lon == null ? null : o.lon, vtr: o.vtr || "" }), atualizadoPor: uid, atualizadoEm: ts });
+        await db.collection("abordados").doc(d.id).update({ junto: FV().arrayUnion({ id, nome, em: u.em, local: u.local || o.local || "", lat: u.lat == null ? null : u.lat, lon: u.lon == null ? null : u.lon, vtr: u.vtr || "" }), atualizadoPor: uid, atualizadoEm: ts });
+        n++;
+      }
+      return n;
+    } catch (e) { console.warn("abordados juntos", e); return 0; }
+  }
+
   /* ---------------- App: novo cadastro ---------------- */
   function novo(ctx) {
     const { db, S, toast, posAgora, ruaBairro } = ctx, U = ctx.U || ctx.ME || {}, CEN = !!ctx.central;   // CEN: cadastro pela Central (local e data digitados, sem GPS)
@@ -214,7 +238,8 @@
           bt.update(ref, upd);
         } else bt.set(ref, { ...dados, fotos, tatuagens: tats, nAbordagens: 1, criadoPor: uid, criadoEm: ts, criadoNome: U.nome || "" });
         await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
-        m.hidden = true; m.innerHTML = ""; (toast || alert)(jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.");
+        const nj = await vinculaJuntos(db, ref.id, nome, dados.ultima);
+        m.hidden = true; m.innerHTML = ""; (toast || alert)((jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.") + (nj ? ` Ligado a ${nj} pessoa(s) abordada(s) junto.` : ""));
       } catch (e) { err.textContent = "Não foi possível salvar: " + (e.code || e.message); b.disabled = false; b.textContent = "Salvar cadastro"; }
     };
   }
@@ -262,10 +287,16 @@
         <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div class="im">${im(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
         <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(b.origem === "central" ? (b.quando ? dh(b.quando) + " (informada)" : "data não informada") : dh(b.em))}</b>${b.origem === "central" ? " · cadastro pela Central" : ""}${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
+        ${(() => { const J = {};
+          (x.junto || []).forEach(j => { const k = j.id + "|" + Math.round((j.em || 0) / 36e5); if (!J[k]) J[k] = { id: j.id, nome: j.nome, quando: dh(j.em), onde: j.local || "", lat: j.lat, lon: j.lon, vtr: j.vtr, por: "abordagem" }; });
+          ocs.forEach(o => (o.envolvidos || []).forEach(e => { if (!e.abordadoId || e.abordadoId === id) return; const k = e.abordadoId + "|oc" + o.id; J[k] = { id: e.abordadoId, nome: e.nome, quando: String(o.data || "").split("-").reverse().join("/") + (o.hora ? " " + o.hora : ""), onde: ((o.locais || [])[0] || {}).endereco || "", lat: ((o.locais || [])[0] || {}).lat, lon: ((o.locais || [])[0] || {}).lon, vtr: o.vtr, por: "ocorrência: " + (o.natureza || "") + (e.papel ? " (" + e.papel + ")" : "") }; }));
+          const L = Object.values(J);
+          return `<h3>Abordado junto com (${L.length})</h3>` + (L.map(j => `<div class="cd" style="padding:8px 10px;cursor:pointer" data-jf="${esc(j.id)}"><b>${esc(j.nome)}</b><div class="mut">${esc(j.quando)}${j.onde ? " · " + esc(j.onde) : ""}${j.vtr ? " · VTR " + esc(j.vtr) : ""} · ${esc(j.por)}${j.lat != null ? ` · <a href="https://www.google.com/maps?q=${j.lat},${j.lon}" target="_blank" rel="noopener">mapa</a>` : ""}</div></div>`).join("") || '<div class="mut">Ninguém.</div>'); })()}
         <h3>Ocorrências (${ocs.length})</h3>${ocs.map(o => { const e = (o.envolvidos || []).find(z => z.abordadoId === id) || {}; return `<div class="cd" style="padding:8px 10px;cursor:pointer" data-ocf="${esc(o.id)}"><b>${esc(o.natureza)}</b> · ${esc(String(o.data || "").split("-").reverse().join("/"))}${o.vtr ? " · VTR " + esc(o.vtr) : ""}<div class="mut">${esc(e.papel || "")}${(o.locais || [])[0] ? " · " + esc(o.locais[0].endereco) : ""}</div></div>`; }).join("") || '<div class="mut">Nenhuma.</div>'}
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      m.querySelectorAll("[data-jf]").forEach(b => b.onclick = e => { if (e.target.closest("a")) return; ficha(ctx, b.dataset.jf); });
       m.querySelectorAll("[data-ocf]").forEach(b => b.onclick = () => window.GMI_OCROMU && GMI_OCROMU.detalhe(ctx, b.dataset.ocf));
       m.querySelector("#abFSalva").onclick = async () => {
         const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));

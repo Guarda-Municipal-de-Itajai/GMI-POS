@@ -102,7 +102,8 @@
       <div class="mut" id="rfSt">Preparando…</div>
       <div class="cd"><b>Fotos do rosto da pessoa</b> <span class="mut">(1 a 3, de frente, perto e com boa luz; mais fotos = mais precisão)</span>
         <div class="fts" id="rfFts" style="margin-top:8px"></div>
-        <label class="b" style="margin-top:8px">+ Tirar foto<input type="file" id="rfIn" accept="image/*" capture="environment" hidden></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><label class="b">Tirar foto<input type="file" id="rfIn" accept="image/*" capture="environment" hidden></label>
+        <label class="b">Anexar foto<input type="file" id="rfAnx" accept="image/*" multiple hidden></label></div>
         <button class="b pri" id="rfGo" style="margin-top:8px" disabled>Procurar nos Abordados</button></div>
       <div id="rfRes"></div>${GMI.pode(ME, "reconhecimentoAutorizar") ? '<button class="b" id="rfLog" style="margin-top:10px">Registro das buscas</button><div id="rfLogL"></div>' : ""}</div>`;
     const $ = s => m.querySelector(s), st = t => { $("#rfSt").innerHTML = t; };
@@ -131,13 +132,15 @@
     })();
     function desenha() { $("#rfFts").innerHTML = fotos.map((f, i) => `<div class="ft"><div class="im"><img src="${f.src}" alt=""></div><div class="mut" style="font-size:12px;min-height:30px">${f.q ? (f.q.erro ? '<span style="color:#b91c1c">' + esc(f.q.erro) + "</span>" : '<span style="color:#15803d">boa</span>') : "conferindo…"}</div><button class="b" data-rx="${i}" style="min-height:30px;font-size:12px;width:100%">Remover</button></div>`).join(""); $("#rfGo").disabled = !F || !IDX || !fotos.some(f => f.q && f.q.v); }
     m.addEventListener("click", e => { const x = e.target.closest("[data-rx]"); if (x) { fotos.splice(+x.dataset.rx, 1); desenha(); } });
-    $("#rfIn").onchange = async e => {
-      const fl = e.target.files && e.target.files[0]; e.target.value = ""; if (!fl || fotos.length >= 3) return;
+    async function adiciona(fl) {
+      if (!fl || fotos.length >= 3) return;
       const src = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(fl); });
       const f = { src, q: null }; fotos.push(f); desenha();
       try { const F2 = F || await carregar(() => { }); f.q = await assinatura(F2, await img(src), true); } catch (x) { f.q = { erro: "não deu para analisar" }; }
       desenha();
-    };
+    }
+    const recebe = async e => { const L = Array.from(e.target.files || []); e.target.value = ""; if (fotos.length + L.length > 3) alert("No máximo 3 fotos por busca: só as primeiras entram."); for (const fl of L) await adiciona(fl); };
+    $("#rfIn").onchange = recebe; $("#rfAnx").onchange = recebe;
     $("#rfGo").onclick = async () => {
       const boas = fotos.filter(f => f.q && f.q.v).map(f => f.q.v); if (!boas.length || !IDX) return;
       // fotos da busca precisam concordar entre si (evita misturar pessoas ou foto ruim)

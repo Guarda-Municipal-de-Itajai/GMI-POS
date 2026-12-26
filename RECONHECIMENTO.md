@@ -11,7 +11,7 @@ O botão "Reconhecimento facial" fica em Abordados, no app e na Central (aba ROM
 
 - Roda **no próprio aparelho**, com o face-api (`@vladmandic/face-api` 1.7.14, licença MIT), carregado do jsDelivr só quando a tela é aberta, cerca de 12 MB na primeira vez. Modelos: SSD MobileNet v1 (detecção), 68 pontos do rosto e a rede de reconhecimento, que gera 128 números por rosto. **As fotos não vão para nenhum serviço de fora.**
 - **Índice:** ao abrir a tela, o aparelho calcula a assinatura de cada foto de rosto dos Abordados (frente, perfil e as fotos de frente das abordagens anteriores) e guarda em `biometria/{abordadoId}`. As fotos sem rosto utilizável ficam de fora (`sem`). Só as fotos novas são calculadas.
-- **Busca:** de 1 a 3 fotos do rosto da pessoa. Cada foto passa pelo controle de qualidade:
+- **Busca:** de 1 a 3 fotos do rosto da pessoa, tiradas na hora ("Tirar foto") ou já guardadas no aparelho ("Anexar foto", que aceita várias de uma vez). Cada foto passa pelo controle de qualidade:
   - um rosto só;
   - detecção com confiança de pelo menos 0,85;
   - rosto com pelo menos 110 px;

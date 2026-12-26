@@ -22,6 +22,13 @@ Cadastro de pessoas abordadas pela ROMU: dados copiados do sistema, fotos do ros
 5. O GM confere, corrige, marca "Conferi" e salva. Sem a IA, ele escreve a descrição à mão.
 6. Se o CPF já estiver cadastrado, a abordagem nova, as fotos novas e as tatuagens novas entram na mesma ficha (`nAbordagens` sobe).
 
+## Abordados juntos
+
+Ao salvar uma abordagem, o sistema procura outras pessoas com abordagem até 60 minutos antes ou depois e a até 300 metros (`JUNTO_MIN` e `JUNTO_M` em `abordados.js`). Sem GPS, compara o endereço digitado.
+- O vínculo fica gravado nas duas fichas (`junto[]`: id, nome, quando, local, latitude e longitude, VTR).
+- Na ficha, a seção "Abordado junto com" mostra essas pessoas e também os outros envolvidos das mesmas Ocorrências ROMU.
+- Tocar no nome abre a ficha da outra pessoa.
+
 ## Dados (só no Firestore, nunca no repositório)
 
 | Coleção | O que guarda | Quem altera |
