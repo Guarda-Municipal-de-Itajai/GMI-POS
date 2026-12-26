@@ -95,3 +95,10 @@ Depois de ler o arquivo, a importação escolhe em segundo plano a melhor foto d
 - Na ficha (app e Central) e em cada resultado do reconhecimento facial há o botão **+ Nova abordagem**: abre o cadastro já com os dados da pessoa, para acrescentar local (GPS ou digitado), observações, descrição e fotos novas. A foto de frente não é obrigatória nesse caso.
 - Fotos repetidas são descartadas (`fotoHashes` na ficha: dHash 8x8 de cada foto; diferença ≤ 4 bits = mesma foto) — no cadastro, na ficha ("Tirar/Anexar foto") e na importação do WhatsApp.
 - A Cloud Function `abordadosPodar` (GMI-APP) roda quando a biometria da ficha é recalculada: ficam as 5 melhores fotos do rosto (nota do rosto), mais a principal, o perfil e as fotos de tatuagem; o resto vai para `lixeiraAbordados` (restaurável) e é apagado.
+
+## Autorização dos Abordados separada da ROMU (26/12/2026)
+
+- Em Cadastros, o Adm marca **"Abordados (sem ser ROMU)"** (`users.abordados = true`) para quem pode cadastrar e consultar Abordados sem ser da ROMU. O GM recebe o aviso de nova permissão.
+- Quem tem só essa autorização vê o botão Abordados no app e, na Central, a aba com os Abordados — **sem** as Ocorrências da ROMU e sem o reconhecimento facial.
+- Regras: `abordVer()` aceita `abordados == true`; as Ocorrências usam `romuVer()` (gestores, NIC e ROMU). A função da descrição automática aceita a autorização.
+- "ROMU (Abordados e Ocorrências)" continua dando tudo da ROMU.

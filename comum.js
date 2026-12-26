@@ -91,7 +91,7 @@ window.GMI = (function () {
     /* erros do sistema (erros.js): só o Adm */
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão, NIC (inteligência) e os GMs marcados como ROMU (o Adm marca em Cadastros) */
-    abordados: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5),
+    abordados: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || ((u.romu === true || u.abordados === true) && nivel(u.role) <= 5),   // ROMU ou autorizado pelo Adm (campo "abordados")
     /* reconhecimento facial (reconhecimento.js): o Adm que é Diretor Operacional e os integrantes da ROMU que ele autorizar */
     reconhecimento: u => (u.role === "comando" && funcao(u) === "diretor_op") || (u.romu === true && u.reconhecimento === true && nivel(u.role) <= 5),
     /* autorizar o reconhecimento facial (Cadastros) e ver o registro das buscas: só o Diretor Operacional */
@@ -173,6 +173,7 @@ window.GMI = (function () {
     if (u.role && u.role !== "pendente" && u.role !== "inativo") L.push("perfil:" + u.role);
     if (u.funcao && FUNCOES[u.funcao]) L.push("funcao:" + u.funcao);
     if (u.romu === true) L.push("romu");
+    if (u.abordados === true) L.push("abordados");
     if (pode(u, "reconhecimento")) L.push("reconhecimento");
     if (u.ensino === true) L.push("ensino");
     if (u.instrutor === true) L.push("instrutor");
@@ -180,7 +181,7 @@ window.GMI = (function () {
   }
   function nomePermissao(k) {
     const [t, v] = k.split(":");
-    return { perfil: () => "Perfil " + rotulo(v), funcao: () => FUNCOES[v] || v, romu: () => "ROMU › Abordados e Ocorrências", reconhecimento: () => "ROMU › Reconhecimento facial", ensino: () => "Diretor de Ensino (Instruções)", instrutor: () => "Instrutor (Instruções)" }[t]();
+    return { perfil: () => "Perfil " + rotulo(v), funcao: () => FUNCOES[v] || v, romu: () => "ROMU › Abordados e Ocorrências", abordados: () => "Abordados (cadastro e consulta)", reconhecimento: () => "ROMU › Reconhecimento facial", ensino: () => "Diretor de Ensino (Instruções)", instrutor: () => "Instrutor (Instruções)" }[t]();
   }
   function avisoPermissoes(u) {
     try {

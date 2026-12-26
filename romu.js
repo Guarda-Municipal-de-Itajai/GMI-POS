@@ -7,7 +7,7 @@
   let ini = false, cx = null;
   function iniciar(o) {
     const b = $("#tabRomu"); if (!b) return;
-    cx = o; b.hidden = !GMI.pode(o.ME, "romu"); if (b.hidden || ini) return; ini = true;
+    cx = o; b.hidden = !GMI.pode(o.ME, "romu") && !GMI.pode(o.ME, "abordados"); if (b.hidden || ini) return; ini = true;
     render();
   }
   let sub = "abd";
@@ -18,9 +18,10 @@
       el.innerHTML = '<p class="mut" style="margin:2px 0 2px;font-size:13px">ROMU</p><h2 style="margin:0 0 6px">ROMU</h2>' +
         '<div id="romuSub" style="display:flex;gap:6px;margin:0 0 4px"><button type="button" data-rs="abd">Abordados</button><button type="button" data-rs="oco">Ocorrências</button></div>' +
         '<div id="romuAb"></div><div id="romuOc" hidden></div>';
+      if (!GMI.pode(cx.ME, "romu")) { const bo = el.querySelector('[data-rs="oco"]'); if (bo) bo.remove(); el.querySelector("h2").textContent = "Abordados"; }   // autorizado só nos Abordados: sem Ocorrências
       el.querySelector("#romuSub").onclick = e => { const b = e.target.closest("[data-rs]"); if (b) { sub = b.dataset.rs; mostra(); } };
       if (window.GMI_ABORD && cx) GMI_ABORD.central(cx, $("#romuAb")); else $("#romuAb").innerHTML = '<p class="mut">Atualize a página para carregar os Abordados.</p>';
-      if (window.GMI_OCROMU && cx) GMI_OCROMU.central(cx, $("#romuOc")); else $("#romuOc").innerHTML = '<p class="mut">Atualize a página para carregar as Ocorrências.</p>';
+      if (window.GMI_OCROMU && cx && GMI.pode(cx.ME, "romu")) GMI_OCROMU.central(cx, $("#romuOc")); else $("#romuOc").innerHTML = '<p class="mut">Atualize a página para carregar as Ocorrências.</p>';
     }
     mostra();
   }
