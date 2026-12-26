@@ -25,6 +25,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `erros.js` | Registro de erros de todas as páginas (erros de programa, falhas, arquivos que não carregaram, mensagens de erro na tela). Grava em `erros` (sem login ou sem internet, guarda no aparelho). Carregue em toda página nova |
 | `errospainel.js` | Central › Comando › "Erros do sistema" (só o Adm): agrupa os erros iguais e marca como resolvido (`errosResolvidos`) |
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |
+| `setores.js` | Limites dos 5 setores da GMI (SMSP, 15/12/2026; bairros do OpenStreetMap): `GMI_SETORES.doPonto(lat, lon)` e a camada colorida do mapa da Central, com alerta de VTR fora do setor (refazer pelo Actions do GMI-APP › "Montar limites dos setores") |
 | `dados.js` | Pontos de Observação por setor |
 | `config.js` | Identificação do projeto Firebase (pública; a proteção vem do login e das regras) |
 

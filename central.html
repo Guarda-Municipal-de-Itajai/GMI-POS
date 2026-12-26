@@ -395,6 +395,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
+<script src="setores.js?v=20261225a"></script>
 <script src="comum.js?v=20261225b"></script>
 <script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -450,6 +451,20 @@ function addDia(iso,n){const [y,m,d]=iso.split("-").map(Number);return hoje(new 
 
 const map=L.map("map").setView([-26.900,-48.680],14);window.GMI_MAP=map;
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+/* setores da GMI (setores.js): pintados de leve por baixo das viaturas; botão no mapa liga e desliga (lembrado neste computador) */
+const setLayer=window.GMI_SETORES?GMI_SETORES.camada(map):null;
+if(setLayer){let on=true;try{on=localStorage.gmiSetoresMapa!=="0"}catch(_){}if(on)setLayer.addTo(map);
+ const Ct=L.Control.extend({options:{position:"topleft"},onAdd(){const b=L.DomUtil.create("button","");b.type="button";b.title="Mostrar ou esconder os setores";
+  b.style.cssText="background:#fff;color:#001A67;border:2px solid rgba(0,0,0,.25);border-radius:6px;padding:4px 9px;font:700 12.5px system-ui,sans-serif;cursor:pointer";
+  const txt=()=>b.textContent=map.hasLayer(setLayer)?"Setores ✓":"Setores";txt();L.DomEvent.disableClickPropagation(b);
+  b.onclick=()=>{if(map.hasLayer(setLayer))map.removeLayer(setLayer);else setLayer.addTo(map);try{localStorage.gmiSetoresMapa=map.hasLayer(setLayer)?"1":"0"}catch(_){}txt()};return b}});
+ map.addControl(new Ct())}
+/* viatura fora do setor da guarnição (Setor 1 a 5): contorno vermelho no mapa; alerta depois de 10 min fora */
+const FORA_MIN=10;
+function foraSetor(id){const t=T[id];if(!t||!window.GMI_SETORES)return null;const d=t.d||{},g=d.guarnicao||{},meus=[g.setor,g.setor2].filter(x=>GMI_SETORES.num(x));
+ const p=t.mk?t.mk.getLatLng():d.last?{lat:d.last.lat,lng:d.last.lon}:null;if(!meus.length||!p){t.foraDesde=0;return null}
+ const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)){t.foraDesde=0;return{meus,aqui,fora:false}}
+ if(!t.foraDesde)t.foraDesde=Date.now();return{meus,aqui,fora:true,desde:t.foraDesde}}
 const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map),ronLayer=L.layerGroup();
 
 /* ---- login ---- */
@@ -485,7 +500,7 @@ document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");i
  if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
-const T={};let EV=[];
+const T={};window.GMI_T=T;let EV=[];
 /* Patrulhamento por bairro (VTR fora dos Setores 1 a 5): o bairro de cada trecho vem do OpenStreetMap (Nominatim),
    consultado pelo navegador da Central no máximo 1 vez por segundo e guardado neste navegador (células de ~280 m). */
 const GEO_PASSO=0.0025;let GEO={};try{GEO=JSON.parse(localStorage.getItem("gmi_geo_bairro")||"{}")}catch(_){}
@@ -632,10 +647,11 @@ document.querySelector(".tabs").addEventListener("click",()=>setTimeout(arrumaMe
 setInterval(arrumaMenu,1500);setTimeout(arrumaMenu,50);
 function irPara(t){const b=document.querySelector(`#menu [data-t="${t}"]`);if(b&&!b.hidden)b.click()}
 /* rótulos das viaturas: as que estão no mesmo ponto do mapa ficam empilhadas, cada uma clicável */
-function iconeVtr(id,i){const d=(T[id]||{}).d||{};return L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}</span>`,iconAnchor:[30,10-i*24]})}
+function iconeVtr(id,i){const d=(T[id]||{}).d||{},fs=foraSetor(id),cs=fs&&window.GMI_SETORES?GMI_SETORES.cor(fs.meus[0]):"",bd=fs&&fs.fora?"3px solid #dc2626":cs?"3px solid "+cs:"";
+ return L.divIcon({className:"",html:`<span class="vlab" style="background:${COR[d.setor]||"#fff"};color:#111${bd?";border:"+bd:""}" title="${fs?esc("Guarnição do "+fs.meus.join(" e ")+(fs.fora?" – agora no "+fs.aqui:"")):""}">VTR ${esc(d.viatura)}${STB[id]?" · "+(STB[id].status||"J1"):""}${fs&&fs.fora?" · fora do setor":""}</span>`,iconAnchor:[30,10-i*24]})}
 function arrumaVtrs(){const ms=Object.keys(T).filter(id=>T[id].mk&&liveLayer.hasLayer(T[id].mk)).sort((a,b)=>String(T[a].d.viatura).localeCompare(String(T[b].d.viatura))).map(id=>({id,p:map.latLngToLayerPoint(T[id].mk.getLatLng())})),gr=[];
  for(const m of ms){const g=gr.find(g=>Math.abs(g[0].p.x-m.p.x)<70&&Math.abs(g[0].p.y-m.p.y)<22);if(g)g.push(m);else gr.push([m])}
- for(const g of gr)g.forEach((m,i)=>{const t=T[m.id],k=i+"|"+((t.d||{}).viatura)+"|"+(t.d||{}).setor+"|"+((STB[m.id]||{}).status||"");if(t.mkKey!==k){t.mkKey=k;t.mk.setIcon(iconeVtr(m.id,i))}t.mk.setZIndexOffset(1000-i*10)})}
+ for(const g of gr)g.forEach((m,i)=>{const t=T[m.id],fs=foraSetor(m.id),k=i+"|"+((t.d||{}).viatura)+"|"+(t.d||{}).setor+"|"+((STB[m.id]||{}).status||"")+"|"+(fs?fs.meus.join()+(fs.fora?"!"+fs.aqui:""):"");if(t.mkKey!==k){t.mkKey=k;t.mk.setIcon(iconeVtr(m.id,i))}t.mk.setZIndexOffset(1000-i*10)})}
 function focaCartao(id){const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(!c)return;c.scrollIntoView({behavior:"smooth",block:"center"});c.classList.add("pisca");setTimeout(()=>c.classList.remove("pisca"),2500)}
 map.on("zoomend",arrumaVtrs);
 function verVtr(id){if(EMBED){const t=T[id];if(t&&t.d.last){map.setView([t.d.last.lat,t.d.last.lon],16);window.scrollTo({top:0,behavior:"smooth"});$("#map").scrollIntoView({behavior:"smooth"})}return}irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
@@ -651,6 +667,7 @@ function renderAlertas(){
  const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
  sem.forEach(id=>a.push(T[id].d.pausaFimPlantao?`<button class="w" data-vtr="${id}" title="O plantão terminou e ninguém respondeu ao aviso no app">VTR ${esc(T[id].d.viatura)}: localização pausada (fim do plantão)</button>`:`<button class="no" data-vtr="${id}" title="Ver no mapa">VTR ${esc(T[id].d.viatura)} sem sinal ${ago(T[id].d.lastSeen)}</button>`));
  ids.filter(id=>{const d=T[id].d;return d.fimPrevisto&&agora>d.fimPrevisto+15*60000&&!d.pausaFimPlantao&&!okAtr("fp|"+id+"|"+d.fimPrevisto)}).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="${esc(d.fimFonte||"")}">VTR ${esc(d.viatura)}: plantão terminou às ${hhmm(d.fimPrevisto)} e o serviço continua aberto</button>`)});
+ ids.filter(id=>{const f=foraSetor(id);return f&&f.fora&&agora-f.desde>=FORA_MIN*60000&&!okAtr("fs|"+id+"|"+f.desde)}).forEach(id=>{const f=foraSetor(id);a.push(`<button class="w" data-vtr="${id}" title="A guarnição é do ${esc(f.meus.join(" e "))}">VTR ${esc(T[id].d.viatura)} fora do setor há ${Math.floor((agora-f.desde)/60000)} min (no ${esc(f.aqui)})</button>`)});
  ids.filter(id=>T[id].d.naBase&&T[id].d.naBase.semResposta&&!okAtr("nb|"+id+"|"+T[id].d.naBase.ent)).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="Não respondeu aos 3 avisos do app">VTR ${esc(d.viatura)} na base sem motivo há ${Math.floor((agora-d.naBase.ent)/60000)} min</button>`)});
  ids.filter(id=>T[id].d.paradaSemPo&&!okAtr("ps|"+id+"|"+T[id].d.paradaSemPo.desde)).forEach(id=>{const d=T[id].d;a.push(`<button class="w" data-vtr="${id}" title="Parada mais de 30 min em local que não é PO cadastrado">VTR ${esc(d.viatura)} parada há ${Math.floor((agora-d.paradaSemPo.desde)/60000)} min fora de PO</button>`)});
  pausas.forEach(({g,i})=>a.push(`<button class="w" data-ir="st">${i.cod} ${esc(i.j[0])} há ${i.min} min · VTR ${esc(g.vtr||"")}</button>`));
@@ -1714,6 +1731,7 @@ function supInfo(id){
  const prox=meta.filter(p=>!P[p.c]?.status).sort((a,b)=>(a.ini?minutos(a.ini):9999)-(b.ini?minutos(b.ini):9999))[0];
  if(d.paradaSemPo)atr.unshift({t:`Parada há ${Math.floor((Date.now()-d.paradaSemPo.desde)/60000)} min fora de PO (desde ${hhmm(d.paradaSemPo.desde)})`,h:"",k:"ps|"+id+"|"+d.paradaSemPo.desde});
  if(d.naBase&&d.naBase.semResposta)atr.unshift({t:`Na base sem informar o motivo (desde ${hhmm(d.naBase.ent)})`,h:"",k:"nb|"+id+"|"+d.naBase.ent});
+ {const f=foraSetor(id);if(f&&f.fora&&Date.now()-f.desde>=FORA_MIN*60000)atr.unshift({t:`Fora do setor: guarnição do ${f.meus.join(" e ")}, está no ${f.aqui} desde ${hhmm(f.desde)}`,h:"",k:"fs|"+id+"|"+f.desde})}
  if(d.fimPrevisto&&Date.now()>d.fimPrevisto+15*60000)atr.unshift({t:d.pausaFimPlantao?`Plantão terminou às ${hhmm(d.fimPrevisto)}, sem resposta ao aviso: localização pausada às ${hhmm(d.pausaFimPlantao)}`:`Plantão terminou às ${hhmm(d.fimPrevisto)} e o serviço continua aberto (${esc(d.fimFonte||"escala")})`,h:"",k:"fp|"+id+"|"+d.fimPrevisto});
  atr=atr.filter(a=>!okAtr(a.k));   // a Supervisão deu OK: some da tela
  const tot=meta.length+mE,feito=ok.length+mF;
