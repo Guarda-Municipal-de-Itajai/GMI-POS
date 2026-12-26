@@ -75,9 +75,9 @@ window.GMI_CMD = (function () {
       <button id="rsTema">${GMI_EST.claro() ? "Tema escuro" : "Tema claro"}</button><button class="pri" id="rsPdf">Relatório PDF</button></div>`;
   }
   function dl2(a, b, pontos) {
-    if (b == null || a == null) return `<i class="eq">sem comparação</i>`;
-    if (!b) return a ? `<i class="up">▲ novo na semana</i>` : `<i class="eq">= semana anterior</i>`;
-    const p = Math.round((a - b) / b * 100); return p === 0 ? `<i class="eq">= semana anterior</i>` : `<i class="${p > 0 ? "up" : "dn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% sobre a semana anterior</i>`;
+    if (b == null || a == null) return `<i class="eeq">sem comparação</i>`;
+    if (!b) return a ? `<i class="eup">▲ novo na semana</i>` : `<i class="eeq">= semana anterior</i>`;
+    const p = Math.round((a - b) / b * 100); return p === 0 ? `<i class="eeq">= semana anterior</i>` : `<i class="${p > 0 ? "eup" : "edn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% sobre a semana anterior</i>`;
   }
   const nf = v => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   function barras(rows, cor) { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([l, v, t]) => `<div class="br"><span>${l}</span><div class="bt"><i style="width:${v / mx * 100}%;background:${cor || "var(--e-acc)"}"></i></div><span>${t != null ? t : v}</span></div>`).join("") }

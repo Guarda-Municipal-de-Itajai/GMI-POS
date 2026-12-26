@@ -31,8 +31,8 @@ window.GMI_EST = (function () {
 .estv .evt button.on{color:var(--e-ink);background:var(--e-card);box-shadow:inset 0 -3px 0 var(--e-acc)}
 .estv .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0}
 .estv .kp>div{background:var(--e-card);border:1px solid var(--e-line);border-radius:12px;padding:12px 14px}.estv .kp small{display:block;color:var(--e-mut);font-size:12.5px}
-.estv .kp b{display:block;font-size:28px;line-height:1.15;margin:2px 0}.estv .kp i{font-style:normal;font-size:12.5px}.estv .up{color:#22c55e}.estv .dn{color:#ef4444}.estv .eq{color:var(--e-mut)}
-.estv.claro .up{color:#15803d}.estv.claro .dn{color:#b91c1c}
+.estv .kp b{display:block;font-size:28px;line-height:1.15;margin:2px 0}.estv .kp i{font-style:normal;font-size:12.5px}.estv .eup{color:#22c55e}.estv .edn{color:#ef4444}.estv .eeq{color:var(--e-mut)}
+.estv.claro .eup{color:#15803d}.estv.claro .edn{color:#b91c1c}
 .estv .ch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.estv .ch span{background:var(--e-card2);border-radius:20px;padding:4px 10px;font-size:12.5px;color:var(--e-mut)}.estv .ch b{color:var(--e-ink)}
 .estv .g2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}.estv .cd{background:var(--e-card);border:1px solid var(--e-line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
 .estv .cd h4{margin:0 0 8px;font-size:14.5px}.estv .cd .mut,.estv .mut{color:var(--e-mut)}.estv .rs{font-size:14px;line-height:1.55;margin:0}
@@ -130,10 +130,10 @@ window.GMI_EST = (function () {
 
   /* ---------- pedaços de tela ---------- */
   function delta(atual, ant, unid, pontos) {
-    if (ant == null || atual == null) return `<i class="eq">sem comparação</i>`;
-    if (pontos) { const d = atual - ant; return d === 0 ? `<i class="eq">= período anterior</i>` : `<i class="${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)} ponto${Math.abs(d) === 1 ? "" : "s"} sobre o período anterior</i>`; }
-    if (!ant) return atual ? `<i class="up">▲ novo no período</i>` : `<i class="eq">= período anterior</i>`;
-    const p = Math.round((atual - ant) / ant * 100); return p === 0 ? `<i class="eq">= período anterior</i>` : `<i class="${p > 0 ? "up" : "dn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% sobre o período anterior</i>`;
+    if (ant == null || atual == null) return `<i class="eeq">sem comparação</i>`;
+    if (pontos) { const d = atual - ant; return d === 0 ? `<i class="eeq">= período anterior</i>` : `<i class="${d > 0 ? "eup" : "edn"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)} ponto${Math.abs(d) === 1 ? "" : "s"} sobre o período anterior</i>`; }
+    if (!ant) return atual ? `<i class="eup">▲ novo no período</i>` : `<i class="eeq">= período anterior</i>`;
+    const p = Math.round((atual - ant) / ant * 100); return p === 0 ? `<i class="eeq">= período anterior</i>` : `<i class="${p > 0 ? "eup" : "edn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% sobre o período anterior</i>`;
   }
   const kpi = (rot, val, dl, tip) => `<div title="${C.esc(tip || "")}"><small>${rot}</small><b>${val}</b>${dl}</div>`;
   function resumoTexto(S) {
