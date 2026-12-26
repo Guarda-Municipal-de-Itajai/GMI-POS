@@ -67,11 +67,19 @@
   if (al) window.alert = function (m) { try { if (AVISO.test(String(m))) registra("aviso", String(m), new Error().stack); } catch (e) { } return al(m); };
 
   /* avisos mostrados na tela (toast do app etc.): as páginas chamam GMI_ERR.aviso(texto) */
-  function aviso(t) { if (AVISO.test(String(t))) registra("aviso", String(t), new Error().stack); }
+  function aviso(t, extra) { if (AVISO.test(String(t))) registra("aviso", String(t), new Error().stack, extra); }
 
   /* mensagens de erro escritas na tela (elementos .err, como "Erro ao salvar: …") */
   const ultErr = new WeakMap();
-  function olhaErr(el) { if (!el || !el.classList || !el.classList.contains("err")) return; const t = (el.textContent || "").trim(); if (!t || ultErr.get(el) === t) return; ultErr.set(el, t); aviso(t); }
+  /* onde a mensagem apareceu: elemento (#id), seção da página e aba aberta – para saber qual tela deu erro */
+  function onde(el) {
+    try {
+      const id = el.id || ((el.closest("[id]") || {}).id) || "", sec = (el.closest("section[id],.modal[id],.abM[id]") || {}).id || "";
+      let aba = ""; try { aba = localStorage.gmiCentralAba || ""; } catch (e) { }
+      return corta(["#" + id, sec && sec !== id ? "em #" + sec : "", aba ? "aba " + aba : "", location.hash || ""].filter(Boolean).join(" "), 60);
+    } catch (e) { return ""; }
+  }
+  function olhaErr(el) { if (!el || !el.classList || !el.classList.contains("err")) return; const t = (el.textContent || "").trim(); if (!t || ultErr.get(el) === t) return; ultErr.set(el, t); aviso(t, { tela: onde(el) }); }
   try { new MutationObserver(ms => { for (const m of ms) { const el = m.target.nodeType === 3 ? m.target.parentElement : m.target; if (el && el.closest) olhaErr(el.closest(".err")); } }).observe(document.documentElement, { childList: true, characterData: true, subtree: true }); } catch (e) { }
   setInterval(enviar, 15000);
   window.addEventListener("online", () => setTimeout(enviar, 2000));
