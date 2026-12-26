@@ -92,8 +92,10 @@ window.GMI = (function () {
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão, NIC (inteligência) e os GMs marcados como ROMU (o Adm marca em Cadastros) */
     abordados: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5),
-    /* reconhecimento facial (reconhecimento.js): só o Adm que é Diretor Operacional */
-    reconhecimento: u => u.role === "comando" && funcao(u) === "diretor_op",
+    /* reconhecimento facial (reconhecimento.js): o Adm que é Diretor Operacional e os integrantes da ROMU que ele autorizar */
+    reconhecimento: u => (u.role === "comando" && funcao(u) === "diretor_op") || (u.romu === true && u.reconhecimento === true && nivel(u.role) <= 5),
+    /* autorizar o reconhecimento facial (Cadastros) e ver o registro das buscas: só o Diretor Operacional */
+    reconhecimentoAutorizar: u => u.role === "comando" && funcao(u) === "diretor_op",
     /* aba ROMU da Central: quem usa os Abordados */
     romu: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5) };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));

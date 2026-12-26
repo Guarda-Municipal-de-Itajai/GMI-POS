@@ -1,6 +1,9 @@
 # ROMU › Reconhecimento facial
 
-**Só o Adm que é Diretor Operacional** usa: `GMI.pode(u, "reconhecimento")` nas páginas e `reconhecer()` nas regras, que também exigem as duas etapas válidas.
+**Quem usa:** o Adm que é Diretor Operacional e os integrantes da ROMU que **ele** autorizar. A autorização fica em Central › Cadastros › "Reconhecimento facial", e a caixa só fica ativa para quem já está marcado como ROMU.
+- Só o Diretor Operacional marca e desmarca a autorização (`users.reconhecimento`) e lê o registro das buscas ("Registro das buscas", na própria tela).
+- Nas páginas: `GMI.pode(u, "reconhecimento")` e `GMI.pode(u, "reconhecimentoAutorizar")`.
+- Nas regras: `reconhecer()` e `dirOp()`. Para o Adm, as duas etapas valem pelo `perfil()`.
 
 O botão "Reconhecimento facial" fica em Abordados, no app e na Central (aba ROMU).
 
@@ -30,7 +33,7 @@ Na prática, o que mais pesa é a qualidade das fotos: luz, distância, rosto de
 
 | Coleção | O que guarda | Quem |
 |---|---|---|
-| `biometria/{abordadoId}` | `descs[]` (foto, tipo e os 128 números), `sem[]`, `modelo`, `em` | lê e grava só o Diretor Operacional; ninguém apaga |
-| `reconhecimentoLog/{x}` | `uid`, `em` (hora do servidor), `fotos`, `resultado[]` (id e distância), `modelo` | cria e lê só o Diretor Operacional; ninguém altera nem apaga |
+| `biometria/{abordadoId}` | `descs[]` (foto, tipo e os 128 números), `sem[]`, `modelo`, `em` | lê e grava quem usa o reconhecimento; ninguém apaga |
+| `reconhecimentoLog/{x}` | `uid`, `em` (hora do servidor), `fotos`, `resultado[]` (id e distância), `modelo` | cria quem usa o reconhecimento; só o Diretor Operacional lê; ninguém altera nem apaga |
 
 A biometria do rosto é dado pessoal sensível (LGPD). O uso fica restrito e registrado. Antes de ampliar o acesso, consulte a Procuradoria.

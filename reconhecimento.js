@@ -1,11 +1,13 @@
-/* GMI – ROMU › Reconhecimento facial (ver RECONHECIMENTO.md). Só o Adm que é Diretor Operacional (GMI.pode(u, "reconhecimento")).
+/* GMI – ROMU › Reconhecimento facial (ver RECONHECIMENTO.md). O Adm que é Diretor Operacional e os integrantes da ROMU que ele
+   autorizar em Cadastros (GMI.pode(u, "reconhecimento"); autorizar: GMI.pode(u, "reconhecimentoAutorizar")).
    Tudo roda no próprio aparelho, com o face-api (@vladmandic/face-api 1.7.14, MIT; modelos SSD MobileNet v1 + 68 pontos + rede de
    reconhecimento de 128 números). As fotos não vão para nenhum serviço de fora.
    - Índice: para cada foto de rosto dos Abordados (frente, perfil e as fotos anteriores) o aparelho calcula a "assinatura" do rosto
-     e guarda em biometria/{abordadoId} (só o Diretor Operacional lê e grava; as regras exigem).
+     e guarda em biometria/{abordadoId} (só quem usa o reconhecimento lê e grava; as regras exigem).
    - Busca: 1 a 3 fotos do rosto da pessoa; cada foto passa por controle de qualidade (rosto grande, nítido, de frente, um rosto só);
      as assinaturas boas viram uma média e são comparadas com todas as referências. Mostra até 3 candidatos com o grau de semelhança.
-   - O resultado é um indicativo: a identidade se confirma pelo documento. Cada busca fica registrada em reconhecimentoLog. */
+   - O resultado é um indicativo: a identidade se confirma pelo documento. Cada busca fica registrada em reconhecimentoLog
+     (só o Diretor Operacional lê). */
 (function () {
   "use strict";
   const VER = "1.7.14", CDN = `https://cdn.jsdelivr.net/npm/@vladmandic/face-api@${VER}`;
@@ -96,15 +98,29 @@
     const { db, ME } = ctx; if (!GMI.pode(ME, "reconhecimento")) return;
     const m = GMI_ABORD.modal("rfM"); const fotos = [];
     m.innerHTML = `<div class="bx"><div class="top"><h2>Reconhecimento facial</h2><button class="b" id="rfX">Fechar</button></div>
-      <div class="priv">Uso restrito ao Diretor Operacional. Roda neste aparelho; as fotos não saem dele. O resultado é um <b>indicativo</b>: confirme a identidade pelo documento antes de qualquer providência. Cada busca fica registrada.</div>
+      <div class="priv">Uso restrito: Diretor Operacional e integrantes da ROMU autorizados por ele. Roda neste aparelho; as fotos não saem dele. O resultado é um <b>indicativo</b>: confirme a identidade pelo documento antes de qualquer providência. Cada busca fica registrada.</div>
       <div class="mut" id="rfSt">Preparando…</div>
       <div class="cd"><b>Fotos do rosto da pessoa</b> <span class="mut">(1 a 3, de frente, perto e com boa luz; mais fotos = mais precisão)</span>
         <div class="fts" id="rfFts" style="margin-top:8px"></div>
         <label class="b" style="margin-top:8px">+ Tirar foto<input type="file" id="rfIn" accept="image/*" capture="environment" hidden></label>
         <button class="b pri" id="rfGo" style="margin-top:8px" disabled>Procurar nos Abordados</button></div>
-      <div id="rfRes"></div></div>`;
+      <div id="rfRes"></div>${GMI.pode(ME, "reconhecimentoAutorizar") ? '<button class="b" id="rfLog" style="margin-top:10px">Registro das buscas</button><div id="rfLogL"></div>' : ""}</div>`;
     const $ = s => m.querySelector(s), st = t => { $("#rfSt").innerHTML = t; };
     $("#rfX").onclick = () => { m.hidden = true; m.innerHTML = ""; };
+    if ($("#rfLog")) $("#rfLog").onclick = async () => {
+      const el = $("#rfLogL"); el.innerHTML = '<div class="mut">Carregando…</div>';
+      try {
+        const q = await db.collection("reconhecimentoLog").orderBy("em", "desc").limit(100).get(), us = {}, ab = {};
+        const nomeU = async uid => { if (!(uid in us)) { try { const d = (await db.collection("users").doc(uid).get()).data() || {}; us[uid] = d.nomeGuerra || d.nome || uid; } catch (e) { us[uid] = uid; } } return us[uid]; };
+        const nomeA = async id => { if (!(id in ab)) { try { ab[id] = ((await db.collection("abordados").doc(id).get()).data() || {}).nome || id; } catch (e) { ab[id] = id; } } return ab[id]; };
+        const L = [];
+        for (const d of q.docs) { const x = d.data(), r = [];
+          for (const c of (x.resultado || [])) r.push(esc(await nomeA(c.id)) + " (" + c.d + ")");
+          const t = x.em && x.em.toDate ? x.em.toDate() : null;
+          L.push(`<div style="padding:6px 0;border-top:1px solid #dfe5f2;font-size:13.5px"><b>${t ? esc(t.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) : ""}</b> · ${esc(await nomeU(x.uid))} · ${x.fotos || 0} foto(s)<br><span class="mut">${r.length ? r.join(" · ") : "nenhum candidato"}</span></div>`); }
+        el.innerHTML = L.join("") || '<div class="mut">Nenhuma busca registrada.</div>';
+      } catch (e) { el.innerHTML = '<div class="err">Sem acesso: ' + esc(e.code || e.message) + "</div>"; }
+    };
     let F = null;
     (async () => {
       try { F = await carregar(t => st(esc(t)));
