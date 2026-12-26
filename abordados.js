@@ -25,8 +25,31 @@
   const ROT = { "nome": "nome", "nome completo": "nome", "sexo": "sexo", "data de nascimento": "nasc", "nascimento": "nasc", "local de nascimento": "localNasc", "naturalidade": "localNasc",
     "filiacoes": "filiacao", "filiacao": "filiacao", "nome da mae": "mae", "mae": "mae", "nome do pai": "pai", "pai": "pai", "rg": "rg", "cpf": "cpf",
     "alcunha / nome falso": "alcunha", "alcunha/nome falso": "alcunha", "alcunha": "alcunha", "nome falso": "alcunha", "apelido": "alcunha" };
+  /* nome solto, sem o rótulo "Nome:" (ex.: a primeira linha da ficha copiada do sistema). Aceita MAIÚSCULAS ou Iniciais Maiúsculas,
+     2 a 8 palavras, sem números; conectivos (de, da, do, dos, das, e) podem ser minúsculos. */
+  const CONECT = new Set(["de", "da", "do", "dos", "das", "e", "d'"]);
+  function pareceNome(l, folga) {
+    const x = String(l || "").replace(/^[*_~\s]+|[*_~\s.]+$/g, "").replace(/\s+/g, " ").trim();
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ' -]{5,80}$/.test(x)) return "";
+    const p = x.split(" "); if (p.length < 2 || p.length > 8) return "";
+    if (ROT[semAc(x).toLowerCase()]) return "";
+    if (/^(abordad|sem registro|nome|cpf|rg|sexo|masculino|feminino|filia|data|local|natural|vulgo|alcunha|obs|preso|conduzid|foragid|mandado|procurad|ver |foto)/i.test(semAc(x))) return "";
+    const maius = x === x.toUpperCase(), titulo = p.every(w => CONECT.has(w.toLowerCase()) ? true : /^[A-ZÀ-ÖØ-Þ]/.test(w));
+    const minus = p.filter(w => !CONECT.has(w.toLowerCase()) && !/^[A-ZÀ-ÖØ-Þ]/.test(w)).length;
+    if (!maius && !titulo && !(folga && /^[A-ZÀ-ÖØ-Þ]/.test(p[0]) && minus === 1 && p.length >= 3)) return "";
+    if (p.filter(w => !CONECT.has(w.toLowerCase()) && w.length >= 2).length < 2) return "";
+    return x.toUpperCase();
+  }
+  /* tira do nome o que veio grudado na mesma linha (Sexo, Masculino, CPF, RG, data…) */
+  const limpaNome = n => String(n || "").toUpperCase().replace(/\s+/g, " ").replace(/\s*[,;:\-–(]*\s*\b(SEXO|MASCULINO|FEMININO|CPF|RG|DATA DE NASCIMENTO|NASCIMENTO|FILIA[ÇC][ÕO]ES|NATURAL)\b.*$/, "").replace(/[\d.\/\-–:,;(]+$/, "").trim();
+  function nomeSolto(txt) {
+    const L = String(txt || "").replace(/\u00a0/g, " ").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const iRot = L.findIndex(l => ROT[semAc(l).toLowerCase().replace(/:$/, "").replace(/\s+/g, " ").trim()] || /^([^:]{2,30}):/.test(l) && ROT[semAc(l.split(":")[0]).toLowerCase().trim()]);
+    for (const l of (iRot > 0 ? L.slice(0, iRot) : L.slice(0, 3))) { const n = pareceNome(l, true); if (n) return n; }
+    return "";
+  }
   function ler(txt) {
-    const L = String(txt || "").replace(/\u00a0/g, " ").split(/\r?\n/).map(x => x.trim()).filter(Boolean), V = {}; let cur = null;
+    const L = String(txt || "").replace(/\u00a0/g, " ").split(/\r?\n/).map(x => x.trim().replace(/^[*•\-–]+\s*/, "").replace(/^\*([^*]+)\*/, "$1").trim()).filter(Boolean), V = {}; let cur = null;
     for (const l of L) {
       const k = semAc(l).toLowerCase().replace(/:$/, "").replace(/\s+/g, " ").trim();
       if (ROT[k]) { cur = ROT[k]; V[cur] = V[cur] || []; continue; }
@@ -34,7 +57,7 @@
       if (cur) V[cur].push(l);
     }
     const um = k => limpa((V[k] || []).join(" ")), d = {};
-    if (um("nome")) d.nome = um("nome").toUpperCase();
+    if (um("nome")) d.nome = limpaNome(um("nome")); else { const n = nomeSolto(txt); if (n) d.nome = n; }
     if (um("sexo")) d.sexo = um("sexo");
     const n = um("nasc").match(/\d{2}\/\d{2}\/\d{4}/); if (n) d.nasc = n[0];
     if (um("localNasc")) d.localNasc = um("localNasc");
@@ -389,5 +412,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe };
+  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceNome, nomeSolto, limpaNome };
 })();

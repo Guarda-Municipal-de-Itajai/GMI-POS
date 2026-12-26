@@ -79,3 +79,9 @@ No console do Google Cloud do projeto `gmi-pos`, ative a "Vertex AI API" (`aipla
 - No cadastro novo de quem já tem ficha e na importação do WhatsApp, a foto nova só vira a principal se for melhor; a outra vai para `fotosAnteriores`.
 - Ao preparar o índice, o reconhecimento troca a principal pela foto de melhor rosto (quando a diferença é clara).
 - Na ficha, "Outras fotos do rosto" mostra todas e o botão **Tornar principal**. A escolha à mão (`fotosPrincipalManual`) não é desfeita pela troca automática.
+
+## Nome sem o rótulo "Nome:"
+
+- A ficha copiada do sistema muitas vezes começa com o nome direto, sem "Nome:". O leitor (`GMI_ABORD.ler`, usado no colar do app/Central e na importação) pega a primeira linha antes dos rótulos (Sexo, CPF, Filiações…) que pareça um nome: 2 a 8 palavras, sem números, em MAIÚSCULAS ou Iniciais Maiúsculas (conectivos de/da/do/dos/das/e minúsculos; antes dos rótulos aceita uma palavra minúscula).
+- Linhas com marcador ("* Nome:", "- CPF:") também são lidas. O que vier grudado no nome (Sexo, Masculino, CPF, RG…) é retirado (`limpaNome`).
+- Importação repetida: cada mensagem importada fica marcada na ficha (`importWA`); importar o mesmo arquivo de novo não duplica a abordagem.

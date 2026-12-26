@@ -80,8 +80,10 @@
     const sistema = /^\s*(CPF|RG|Filia[çc][õo]es|Data de Nascimento|Local de Nascimento|Sexo)\s*$/im.test(t);
     if (sistema && window.GMI_ABORD && GMI_ABORD.ler) Object.assign(d, GMI_ABORD.ler(t));
     const um = (re) => { const m = t.match(re); return m ? m[1].replace(/\s+/g, " ").trim() : ""; };
-    if (!d.nome) { const n = um(/^\s*(?:nome(?: completo)?\s*[:\-]\s*)([^\n]+)/im); if (n) d.nome = n.toUpperCase(); }
-    if (!d.nome) { const l = t.split("\n").map(x => x.trim()).find(x => /^[A-ZÁÉÍÓÚÂÊÔÃÕÇÜ' ]{5,}$/.test(x) && x.split(/\s+/).length >= 2 && !/^(ABORDAD|SEM REGISTRO|NOME|CPF|RG)/.test(x)); if (l) d.nome = l.replace(/\s+/g, " ").trim(); }
+    if (!d.nome) { const n = um(/^[\s*•\-–]*(?:nome(?: completo)?\*?\s*[:\-]\s*\*?)([^\n*]+)/im); if (n) d.nome = n.toUpperCase(); }
+    if (!d.nome && GMI_ABORD.nomeSolto) { const n = GMI_ABORD.nomeSolto(t); if (n) d.nome = n; }
+    if (!d.nome && GMI_ABORD.pareceNome) { const l = t.split("\n").map(x => GMI_ABORD.pareceNome(x)).find(Boolean); if (l) d.nome = l; }
+    if (d.nome && GMI_ABORD.limpaNome) d.nome = GMI_ABORD.limpaNome(d.nome) || d.nome;
     const mae = um(/(?:nome da m[ãa]e|m[ãa]e)\s*[:\-]\s*([^\n]+)/i); if (mae && !(d.filiacao || []).length) d.filiacao = [mae.toUpperCase()];
     const pai = um(/(?:nome do pai|pai)\s*[:\-]\s*([^\n]+)/i); if (pai) d.filiacao = (d.filiacao || []).concat(pai.toUpperCase());
     if (!d.nasc) { const n = um(/(?:data (?:de )?nascimento|nascimento|nasc\.?|dn)\s*[:\-]?\s*(\d{2}\/\d{2}\/\d{2,4})/i); if (n) d.nasc = n; }
@@ -194,7 +196,7 @@
     async function gravar() {
       const L = C.filter(c => c.ok && !c.gravado), uid = firebase.auth().currentUser.uid, quem = ME.nome || "";
       if (!confirm(`Gravar ${L.length} cadastro(s) nos Abordados?`)) return;
-      let n = 0, erros = 0; const pr = () => $("#imProg") || { textContent: "", innerHTML: "" };
+      let n = 0, erros = 0, repet = 0; const pr = () => $("#imProg") || { textContent: "", innerHTML: "" };
       const feitos = {};   // pessoas criadas nesta importação: a próxima menção vira nova abordagem na mesma ficha
       const chaveP = (cpf, nome, nasc) => cpf ? "c:" + cpf : "n:" + busca(nome) + (nasc ? "|" + nasc : "");
       for (const c of L) {
@@ -206,6 +208,9 @@
           const kp = chaveP(cpf, nome, c.d.nasc), kn = chaveP("", nome, ""), ja = feitos[kp] || (!cpf ? feitos[kn] : "");
           if (!ref && (ja || c.existe)) { ref = db.collection("abordados").doc(ja || c.existe); ant = (await ref.get()).data() || null; if (!ant) ref = null; }
           if (!ref) ref = db.collection("abordados").doc();
+          /* mensagem já importada antes (rodar a importação de novo não duplica a abordagem) */
+          const kw = "w" + c.t + "_" + String(c.texto || "").slice(0, 80).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
+          if (ant && (ant.importWA || []).includes(kw)) { c.gravado = true; c.existe = ref.id; repet++; feitos[kp] = ref.id; feitos[kn] = feitos[kn] || ref.id; continue; }
           const bt = db.batch(), ts = FV().serverTimestamp(), fotos = {}, imgs = [];
           for (let i = 0; i < c.fotos.length && i < 4; i++) {
             const e = Z.entradas.find(x => x.base === c.fotos[i]); if (!e) continue;
@@ -224,14 +229,14 @@
             const f = { ...(ant.fotos || {}) }; const notaAnt = f.frente && GMI_ABORD.notaDe ? await GMI_ABORD.notaDe(db, ref.id, f.frente) : -1;
             if (fotos.frente && (!f.frente || (!ant.fotosPrincipalManual && fotos.nota > notaAnt + 3))) { if (f.frente) (fotos.outras = fotos.outras || []).push(f.frente); f.frente = fotos.frente; }
             const anteriores = [fotos.frente, ...(fotos.outras || [])].filter(x => x && x !== f.frente);
-            bt.update(ref, { ...base, fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
-          } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", criadoPor: uid, criadoEm: ts, criadoNome: quem });
+            bt.update(ref, { ...base, importWA: FV().arrayUnion(kw), fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
+          } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", importWA: [kw], criadoPor: uid, criadoEm: ts, criadoNome: quem });
           await bt.commit(); c.gravado = true; c.existe = ref.id; n++; feitos[kp] = ref.id; feitos[kn] = feitos[kn] || ref.id;
         } catch (e) { erros++; console.warn("importar", e); }
         pr().textContent = `Gravando… ${n} de ${L.length}${erros ? ` (${erros} com erro)` : ""}`;
       }
       try { db.collection("abordadosAcessos").add({ uid, em: FV().serverTimestamp(), acao: "cadastro", id: "importacao:" + n }); } catch (e) { }
-      desenha(); pr().innerHTML = `<b style="color:#15803d">${n} cadastro(s) gravado(s).</b>${erros ? ` ${erros} com erro (continuam marcados para tentar de novo).` : ""}`;
+      desenha(); pr().innerHTML = `<b style="color:#15803d">${n} cadastro(s) gravado(s).</b>${repet ? ` ${repet} já tinham sido importados antes (não duplicados).` : ""}${erros ? ` ${erros} com erro (continuam marcados para tentar de novo).` : ""}`;
     }
   }
   window.GMI_ABIMP = { abrir, abrirZip, lerChat, dados, candidatos };
