@@ -277,7 +277,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261225a"></script>
+<script src="comum.js?v=20261225b"></script>
 <script src="guardas.js?v=20261217c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
   <h2 style="margin:0">Acompanhar o dia</h2><p class="mut" style="margin:2px 0 8px" id="eqSub"></p>
@@ -612,7 +612,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-25d";
+const VERSAO_APP="2026-12-25e";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1620,6 +1620,8 @@ function fimParada(p,now,motivo){const min=Math.round((now-p.desde)/60000);S.psF
 function paradaCheck(la,lo,now){
  if(!S||S.fim)return;const p=S.parada;
  const rem=S.paradaRem;if(rem&&(dist(rem.lat,rem.lon,la,lo)>PARADA_R||Object.keys(S.po||{}).some(k=>S.po[k].status==="andamento"))){S.paradaRem=null;fimParada(rem,now,"registrada em outro aparelho; já saiu do local")}   // não fica "parada fora de PO" preso
+ /* na base, em J4/J12 ou no horário de J4/J12 previsto no roteiro: o tempo não conta como parada */
+ {const stc=stAtual().cod,pz=GMI.COD_PAUSA.includes(stc);if(S.base||pz||GMI.emPausa(now,GMI.janelasPausa({inicio:S.inicio,rot:S.rot},S.stHist||[]))){if(p&&p.alertou)fimParada(p,now,S.base?"chegou na base":pz?"pausa "+stc:"pausa prevista no roteiro");S.parada={lat:la,lon:lo,desde:now};return}}
  if(!p||dist(p.lat,p.lon,la,lo)>PARADA_R){if(p&&p.alertou)fimParada(p,now,"saiu do local");S.parada={lat:la,lon:lo,desde:now};save();return}
  const emPO=Object.keys(S.po||{}).some(k=>S.po[k].status==="andamento");
  if(p.alertou){if(emPO){fimParada(p,now,"iniciou PO");S.parada={lat:la,lon:lo,desde:now};save()}return}

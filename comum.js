@@ -131,7 +131,33 @@ window.GMI = (function () {
   /* chaves dos integrantes da guarnição (data|nome sem "GM"), para cada GM achar a própria guarnição no app */
   function chaveNome(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\s*gm\.?\s+/, "").replace(/\s+/g, " ").trim(); }
   function membrosGu(g, data) { const r = []; for (const x of [g.comandante, g.motorista, ...(g.patrulheiros || [])]) { const k = chaveNome(x); if (k && !r.includes(data + "|" + k)) r.push(data + "|" + k); } return r; }
+  /* tempo que não conta como parada nem como patrulha: pausas de J4 e J12 previstas no roteiro (15 min de tolerância
+     para os lados), status J4/J12 e visitas à base. Retorna [[inicio, fim], ...] em ms. Ver ESTATISTICAS no FIMPLANTAO.md. */
+  const COD_PAUSA = ["J4", "J12"];
+  function janelasPausa(t, stHist) {
+    const L = [], ini = +(t && t.inicio) || 0, fim = +(t && t.fim) || Date.now();
+    for (const p of ((t && t.rot && t.rot.pausas) || [])) if (COD_PAUSA.includes(p.cod) && p.ini) {
+      const [h, m] = String(p.ini).split(":").map(Number), d = new Date(ini || Date.now()); d.setHours(h, m || 0, 0, 0);
+      let a = d.getTime(); if (ini && a < ini - 3600e3) a += 864e5;
+      L.push([a - 15 * 6e4, a + ((+p.dur || 60) + 15) * 6e4]);
+    }
+    const H = (stHist || []).slice().sort((x, y) => x.t - y.t);
+    H.forEach((x, i) => { if (COD_PAUSA.includes(x.cod)) L.push([x.t, i < H.length - 1 ? H[i + 1].t : fim]); });
+    for (const v of ((t && t.baseVisitas) || [])) if (v.ent) L.push([v.ent, v.sai || v.ent + (+v.min || 0) * 6e4]);
+    if (t && t.naBase && t.naBase.ent) L.push([t.naBase.ent, fim]);
+    return L.filter(j => j[1] > j[0]);
+  }
+  /* minutos de [a, b] que caem dentro das janelas (sem contar duas vezes o que se sobrepõe) */
+  function minPausa(a, b, L) {
+    const J = (L || []).map(j => [Math.max(a, j[0]), Math.min(b, j[1])]).filter(j => j[1] > j[0]).sort((x, y) => x[0] - y[0]);
+    let tot = 0, ca = null, cb = null;
+    for (const [x, y] of J) { if (cb == null || x > cb) { if (cb != null) tot += cb - ca; ca = x; cb = y; } else cb = Math.max(cb, y); }
+    if (cb != null) tot += cb - ca; return tot / 6e4;
+  }
+  const emPausa = (t, L) => (L || []).some(j => t >= j[0] && t < j[1]);
+  /* perto da base: fica fora do mapa de calor e das ruas mais patrulhadas (ruas atrás da base apareciam como as mais patrulhadas) */
+  function pertoBase(la, lo, extra) { const B = window.GMI_BASE; return !!B && dist(B.lat, B.lon, la, lo) <= Math.max(B.raio || 0, 50) + (extra == null ? 200 : extra); }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
-  return { lerPerfil, marcaLoginDia, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  return { lerPerfil, marcaLoginDia, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
 })();

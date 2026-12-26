@@ -395,7 +395,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261225a"></script>
+<script src="comum.js?v=20261225b"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261222a"></script>
 <script src="armamento.js?v=20261224a" charset="utf-8"></script>
@@ -429,7 +429,8 @@ function ondeParada(p,t){const B=window.GMI_BASE;if(B&&GMI.dist(B.lat,B.lon,p.la
  const cand=[...((SET[t.setor]||SET.livre).pos||[]).map(([c,n,la,lo])=>[c+" – "+n,la,lo]),...Object.entries(t.extras||{}).map(([c,x])=>[c+" – "+(x.nome||""),x.lat,x.lon]),...Object.values(window.GMI_OS135_B||{}).flat().map(([c,n,la,lo])=>[c+" – "+n,la,lo])];
  for(const[tx,la,lo]of cand){if(la==null)continue;const d=GMI.dist(p.lat,p.lon,la,lo);if(d<=150&&(!b||d<b.d))b={d,tx}}return b?"PO "+b.tx:"fora de PO"}
 function stParada(p,H){const meio=(p.ini+p.fim)/2;let x=null;for(const h of (H||[]).slice().sort((a,b)=>a.t-b.t))if(h.t<=meio)x=h;return x?x.cod+" "+((JST[x.cod]||[])[0]||"")+(x.local?" – "+x.local:""):""}
-function prepParadas(pts,t,H){return paradasDe(pts).map(p=>({...p,onde:ondeParada(p,t),st:stParada(p,H)}))}
+/* não contam como parada: a base, as pausas de J4/J12 previstas no roteiro e o tempo em J4/J12 (GMI.janelasPausa) */
+function prepParadas(pts,t,H){const Lp=GMI.janelasPausa(t,H);return paradasDe(pts).map(p=>{const tira=GMI.minPausa(p.ini,p.fim,Lp);return{...p,min:Math.round(p.min-tira),tirado:Math.round(tira),onde:ondeParada(p,t),st:stParada(p,H)}}).filter(p=>p.onde!=="Base"&&p.min>=PAR_MIN)}
 function marcaParadas(layer,par,cor,vtr){par.forEach((p,i)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,15],html:`<div class="parMk" style="border-color:${cor}">${p.min}′</div>`})}).bindTooltip(`VTR ${esc(vtr)} • parada ${i+1}: ${hhmm(p.ini)}–${hhmm(p.fim)} (${p.min} min) • ${esc(p.onde)}${p.st?" • "+esc(p.st):""}`).addTo(layer))}
 function tabParadas(L2){return`<table><thead><tr><th>VTR</th><th>Horário</th><th>Tempo</th><th>Onde</th><th>Status J</th><th></th></tr></thead><tbody>${L2.map(p=>`<tr style="${p.onde==="fora de PO"?"background:rgba(245,158,11,.12)":""}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${corVtr(p.vtr)};margin-right:5px"></span><b>${esc(p.vtr)}</b></td><td>${hhmm(p.ini)}–${hhmm(p.fim)}</td><td><b>${p.min} min</b></td><td>${esc(p.onde)}</td><td>${esc(p.st||"—")}</td><td><button class="sm" data-parv="${p.lat},${p.lon}">Ver</button></td></tr>`).join("")}</tbody></table>`}
 const FB=GMI.iniciarFirebase();
@@ -734,7 +735,8 @@ function corCalor(t,pal){t=Math.max(0,Math.min(1,t));if(pal==="oco")return`hsl($
 function desenhaCalor(layer,G,pal,tip){const S=suaviza(G),vals=Object.values(S).sort((a,b)=>a-b);if(!vals.length)return;const mx=vals[Math.floor(vals.length*.97)]||vals[vals.length-1];
  for(const[k,v]of Object.entries(S)){if(v<mx*.04)continue;const t=Math.min(1,v/mx),[a,b]=celXY(k);
   const r=L.rectangle([[a*CEL,b*CEL],[(a+1)*CEL,(b+1)*CEL]],{renderer:REND,stroke:false,fillColor:corCalor(t,pal),fillOpacity:.18+.5*t,interactive:!!tip});if(tip&&G[k])r.bindTooltip(tip(G[k]));r.addTo(layer)}}
-function calorPatrulha(trilhas){const G={};for(const p of Object.values(trilhas))for(let i=0;i<p.length;i++){const dt=i<p.length-1?Math.min(3,Math.max(0,(p[i+1][2]-p[i][2])/60000)):.5;const k=celula(p[i][0],p[i][1]);G[k]=(G[k]||0)+Math.max(dt,.2)}return G}
+/* mapa de calor e ruas mais patrulhadas: sem os pontos perto da base nem os de pausa (J4/J12 previstas ou informadas, visitas à base) */
+function calorPatrulha(trilhas,T,GU){const LP={};(T||[]).forEach(t=>{const g=(GU||[]).find(x=>x.turnoId===t.id)||{};LP[t.id]=GMI.janelasPausa(t,g.stHist)});const G={};for(const[id,p]of Object.entries(trilhas))for(let i=0;i<p.length;i++){if(GMI.pertoBase(p[i][0],p[i][1])||GMI.emPausa(p[i][2],LP[id]))continue;const dt=i<p.length-1?Math.min(3,Math.max(0,(p[i+1][2]-p[i][2])/60000)):.5;const k=celula(p[i][0],p[i][1]);G[k]=(G[k]||0)+Math.max(dt,.2)}return G}
 const legenda=(pal,a,b)=>`<div class="leg"><span>${a}</span><i style="background:linear-gradient(90deg,${[0,.33,.66,1].map(t=>corCalor(t,pal)).join(",")})"></i><span>${b}</span></div>`;
 /* nomes das ruas (OpenStreetMap), guardados no navegador para não repetir a consulta */
 const RUA={};try{Object.assign(RUA,JSON.parse(localStorage.gmiRuas||"{}"))}catch(_){}
@@ -790,7 +792,9 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  let espT=0,okT=0;const misFal=[];for(const m of MA){const e=esperado(m),x=(exec[m.id]||[]).length;espT+=e;okT+=Math.min(e,x);if(x<e)misFal.push({m,x,e})}
  // status J
  const j2={},base={},parad={};
- for(const t of T){const L2=(t.paradas||[]).slice();if(t.paradaSemPo&&t.paradaSemPo.desde)L2.push({desde:t.paradaSemPo.desde,min:((t.fim||Date.now())-t.paradaSemPo.desde)/60000});for(const v of L2){const o=parad[t.viatura]=parad[t.viatura]||{n:0,min:0};o.n++;o.min+=+v.min||0}}
+ for(const t of T){const g0=G.find(x=>x.turnoId===t.id)||{},Lp=GMI.janelasPausa(t,g0.stHist),L2=(t.paradas||[]).slice();if(t.paradaSemPo&&t.paradaSemPo.desde)L2.push({desde:t.paradaSemPo.desde,lat:t.paradaSemPo.lat,lon:t.paradaSemPo.lon,min:((t.fim||Date.now())-t.paradaSemPo.desde)/60000});
+  for(const v of L2){const a=+v.desde||0,b=v.ate?+v.ate:a+(+v.min||0)*60000;let mi=(+v.min||0)-(a?GMI.minPausa(a,b,Lp):0);if(v.lat!=null&&GMI.pertoBase(+v.lat,+v.lon,50))mi=0;if(mi<1)continue;   // tira J4/J12 (previstas ou informadas) e base
+   const o=parad[t.viatura]=parad[t.viatura]||{n:0,min:0};o.n++;o.min+=mi}}
  for(const g of G){const h=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t),t=T.find(x=>x.id===g.turnoId),end=g.fim||(t&&t.fim)||Date.now();
   h.forEach((x,i)=>{if(x.cod!=="J2")return;const f=i<h.length-1?h[i+1].t:end,min=Math.max(0,(f-x.t)/60000),k=(x.local||x.obs||"sem local informado").trim();const o=j2[k]=j2[k]||{min:0,n:0,vtrs:new Set()};o.min+=min;o.n++;o.vtrs.add(g.vtr)})}
  for(const t of T){const L2=(t.baseVisitas||[]).slice();if(t.naBase&&t.naBase.ent)L2.push({ent:t.naBase.ent,min:((t.fim||Date.now())-t.naBase.ent)/60000,mot:t.naBase.mot||"sem resposta",txt:t.naBase.txt||""});
@@ -805,7 +809,7 @@ function calcEst(T,E,M,G,trilhas,de,ate,tf){
  // por turno
  const linhas=T.slice().sort((a,b)=>a.inicio-b.inicio).map(t=>{const ev=E.filter(e=>e.turnoId===t.id),f=ev.filter(e=>e.tipo==="po_fim");const g=G.find(x=>x.turnoId===t.id)||{};
   return{t,g,s:f.filter(e=>!e.missao&&!e.avulso).length,mi:f.filter(e=>e.missao).length,av:f.filter(e=>e.avulso).length,nao:ev.filter(e=>e.tipo==="po_nao").length,ab:f.reduce((a,e)=>a+(+e.abord||0),0),gap:ev.filter(e=>e.tipo==="gps_gap"&&gaps.includes(e)).reduce((a,e)=>a+gM(e),0)}});
- const heat=calorPatrulha(trilhas),topCel=Object.entries(heat).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ const heat=calorPatrulha(trilhas,T,G),topCel=Object.entries(heat).sort((a,b)=>b[1]-a[1]).slice(0,12);
  return{parad,j2,base,heat,topCel,ruas:null,dir:[],de,ate,tf,T,km,abord,fim,fSet,fMis,fAv,nao,durMed:durPO.length?durPO.reduce((a,b)=>a+b,0)/durPO.length:0,pontos,naoVis,menos,reg,espT,okT,misFal,jt,pausas,hora,motivos,avLoc,gapVtr,gapMin:gaps.reduce((a,e)=>a+gM(e),0),linhas,vtrs:new Set(T.map(t=>t.viatura)).size,nG:G.length};
 }
 /* onde direcionar: POs sem visita e locais de furto/roubo com pouca patrulha por perto */
@@ -836,7 +840,7 @@ function htmlEst(S){
  <div class="kpi"><div><b>${S.T.length}</b><span>turnos de viatura</span></div><div><b>${S.vtrs}</b><span>viaturas distintas</span></div><div><b>${S.km.toFixed(1)}</b><span>km patrulhados</span></div>
  <div><b>${S.fim.length}</b><span>POs realizados</span></div><div><b>${S.fSet.length}/${S.fMis.length}/${S.fAv.length}</b><span>setor / missão / outro local</span></div><div><b>${S.nao.length}</b><span>POs não realizados</span></div>
  <div><b>${S.abord}</b><span>abordagens</span></div><div><b>${fmtMin(S.durMed)}</b><span>duração média do PO</span></div><div><b>${pct==null?"—":pct+"%"}</b><span>missões cumpridas (${S.okT}/${S.espT} POs)</span></div><div><b>${fmtMin(S.gapMin)}</b><span>sem GPS</span></div></div>
- <h3>Mapa de calor do patrulhamento</h3>${S.temTrj?legenda("pat","pouco","muito patrulhado")+'<p class="mut" style="margin:0">Cada quadra de ~130 m é colorida pelo tempo que as viaturas passaram ali. Onde não há cor, não houve patrulha no período.</p>':`<p class="mut">${S.muitos?"Período com mais de 150 turnos: reduza o período para ver o mapa de calor.":"Marque “carregar trajetos” e gere de novo para ver o mapa de calor."}</p>`}
+ <h3>Mapa de calor do patrulhamento</h3>${S.temTrj?legenda("pat","pouco","muito patrulhado")+'<p class="mut" style="margin:0">Cada quadra de ~130 m é colorida pelo tempo que as viaturas passaram ali, sem contar os arredores da base e as pausas de J4 e J12. Onde não há cor, não houve patrulha no período.</p>':`<p class="mut">${S.muitos?"Período com mais de 150 turnos: reduza o período para ver o mapa de calor.":"Marque “carregar trajetos” e gere de novo para ver o mapa de calor."}</p>`}
  ${S.temTrj?`<h3>Ruas mais patrulhadas</h3><div id="eRuas">${ruasHTML(S)}</div>`:""}
  <h3>Onde direcionar o patrulhamento</h3>${S.dir.length?`<p class="mut" style="margin:0 0 4px">Pontos numerados em roxo no mapa: POs pouco visitados e locais de furto e roubo com pouca patrulha por perto${S.nOc?"":" (nenhum furto ou roubo registrado no período)"}.</p>`+S.dir.map((d,i)=>`<div class="dir"><b class="k">${i+1}</b><span>${d.txt}</span></div>`).join(""):'<p class="mut">Nada a direcionar: os POs foram visitados e não há furtos ou roubos registrados sem patrulha por perto.</p>'}
  ${Object.keys(S.j2||{}).length?`<h3>Empenho em J2 por local</h3><table><thead><tr><th>Local</th><th>Vezes</th><th>Tempo</th><th>Viaturas</th></tr></thead><tbody>${Object.entries(S.j2).sort((a,b)=>b[1].min-a[1].min).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n}</td><td>${fmtMin(o.min)}</td><td>${[...o.vtrs].map(v=>"VTR "+esc(v)).join(", ")}</td></tr>`).join("")}</tbody></table>`:""}
@@ -1793,7 +1797,7 @@ async function loadHist(){
    `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
   const trilhaH=async t=>{const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
   const stH=async t=>{try{const g=await db.collection("guarnicoes").doc(t.id).get();return g.exists?g.data().stHist||[]:[]}catch(e){return[]}};
-  const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO e fora da base. <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
+  const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO e fora da base. Não contam a base nem o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
    const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body><h2>Guarda Municipal de Itajaí – ${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}<script>print()<\/script></body></html>`);w.document.close()};
    $("#hParL").scrollIntoView({behavior:"smooth",block:"nearest"})};
   $("#hList").onclick=async e=>{const pv=e.target.closest("[data-parv]");if(pv){const[a,b2]=pv.dataset.parv.split(",").map(Number);map.setView([a,b2],17);return}
