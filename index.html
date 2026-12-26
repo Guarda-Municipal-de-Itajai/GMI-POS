@@ -281,7 +281,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261226f"></script>
+<script src="comum.js?v=20261226g"></script>
 <script src="seguranca.js?v=20261226a" charset="utf-8"></script>
 <script src="guardas.js?v=20261226a"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
@@ -388,7 +388,7 @@ async function checkPerfil(user){
  if(!U){completarCadastro();if(!$("#cErr").textContent)$("#cErr").textContent="Seu login existe, mas o cadastro não foi concluído. Informe nome e matrícula e toque no botão para enviar.";return}
  if(U.role==="pendente"){show("aWait");$("#waitTxt").textContent=`Olá, ${U.nome}. Seu cadastro foi enviado e aguarda aprovação da Central.`;return}
  if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
- if(!(await GMI_SEG.garantir(db,user,U)))return;   // Adm com duas etapas: pede o código (seguranca.js)
+ if(!(await GMI_SEG.garantir(db,user,U)))return;if(GMI.avisoPermissoes)GMI.avisoPermissoes({...U,uid:user.uid});   // Adm com duas etapas: pede o código (seguranca.js)
  $("#mAuth").classList.remove("on");
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
  {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral"),$("#mSupEu")]){e.hidden=!g;e.style.display=g?"":"none"}}

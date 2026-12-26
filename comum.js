@@ -165,7 +165,39 @@ window.GMI = (function () {
   const emPausa = (t, L) => (L || []).some(j => t >= j[0] && t < j[1]);
   /* perto da base: fica fora do mapa de calor e das ruas mais patrulhadas (ruas atrás da base apareciam como as mais patrulhadas) */
   function pertoBase(la, lo, extra) { const B = window.GMI_BASE; return !!B && dist(B.lat, B.lon, la, lo) <= Math.max(B.raio || 0, 50) + (extra == null ? 200 : extra); }
+  /* aviso de permissão nova: guarda no aparelho o que o usuário já podia; quando aparece algo novo, mostra uma janela.
+     (Na primeira vez num aparelho só guarda, sem avisar. A notificação no celular vem da função pushPermissao do Firebase.) */
+  function permissoesDe(u) {
+    if (!u) return [];
+    const L = [];
+    if (u.role && u.role !== "pendente" && u.role !== "inativo") L.push("perfil:" + u.role);
+    if (u.funcao && FUNCOES[u.funcao]) L.push("funcao:" + u.funcao);
+    if (u.romu === true) L.push("romu");
+    if (pode(u, "reconhecimento")) L.push("reconhecimento");
+    if (u.ensino === true) L.push("ensino");
+    if (u.instrutor === true) L.push("instrutor");
+    return L;
+  }
+  function nomePermissao(k) {
+    const [t, v] = k.split(":");
+    return { perfil: () => "Perfil " + rotulo(v), funcao: () => FUNCOES[v] || v, romu: () => "ROMU › Abordados e Ocorrências", reconhecimento: () => "ROMU › Reconhecimento facial", ensino: () => "Diretor de Ensino (Instruções)", instrutor: () => "Instrutor (Instruções)" }[t]();
+  }
+  function avisoPermissoes(u) {
+    try {
+      if (!u || !u.uid) return; const k = "gmiPerm_" + u.uid, agora = permissoesDe(u), antes = JSON.parse(localStorage.getItem(k) || "null");
+      localStorage.setItem(k, JSON.stringify(agora)); if (!antes) return;
+      const novas = agora.filter(x => !antes.includes(x)); if (!novas.length) return;
+      const m = document.createElement("div");
+      m.style.cssText = "position:fixed;inset:0;background:rgba(0,10,40,.7);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px";
+      m.innerHTML = `<div style="background:#fff;color:#0b1b3f;border-radius:14px;max-width:420px;width:100%;padding:20px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.35)">
+        <div style="font-size:30px">🔓</div><h2 style="margin:4px 0 8px;font-size:20px;color:#001A67">Você recebeu nova permissão</h2>
+        <ul style="margin:0 0 10px 18px;padding:0">${novas.map(x => "<li><b>" + esc(nomePermissao(x)) + "</b></li>").join("")}</ul>
+        <p style="margin:0 0 12px;color:#5b6884;font-size:13.5px">Os novos recursos já estão disponíveis. Use somente em serviço e siga as orientações do Comando.</p>
+        <button type="button" style="width:100%;min-height:46px;border:0;border-radius:10px;background:#001A67;color:#fff;font-weight:700;font-size:16px;cursor:pointer">Entendi</button></div>`;
+      m.querySelector("button").onclick = () => m.remove(); document.body.appendChild(m);
+    } catch (e) { }
+  }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
   return { lerPerfil, marcaLoginDia, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu };
+    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();
