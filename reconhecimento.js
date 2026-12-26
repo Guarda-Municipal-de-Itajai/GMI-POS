@@ -166,15 +166,16 @@
         el.innerHTML = L.join("") || '<div class="mut">Nenhuma busca registrada.</div>';
       } catch (e) { el.innerHTML = '<div class="err">Sem acesso: ' + esc(e.code || e.message) + "</div>"; }
     };
-    let F = null;
+    let F = null, pronto = false;   // a busca só libera com o índice completo (antes, buscava só nas fichas já preparadas)
     (async () => {
       try { F = await carregar(t => st(esc(t)));
-        const r = await indexar(db, F, t => st(esc(t)));
+        const r = await indexar(db, F, t => { st(esc(t)); const b = $("#rfGo"); if (b && !pronto) b.textContent = "Aguarde: " + t.replace(/^Preparando as fotos dos Abordados…\s*/, "preparando ") ; });
+        pronto = true;
         st(`Pronto. ${r.pessoas} pessoa(s) com rosto no índice (${r.refs} foto(s) de referência).` + (r.falhas ? ` ${r.falhas} foto(s) sem rosto utilizável ficaram de fora.` : "") + (r.dup ? ` <b style="color:#b45309">⚠ ${r.dup} aviso(s) novo(s) de rosto igual em cadastros diferentes (veja em Abordados).</b>` : "") + (r.trocas ? ` ${r.trocas} ficha(s) com a foto principal trocada por uma melhor.` : ""));
-        $("#rfGo").disabled = !fotos.length;
+        $("#rfGo").textContent = "Procurar nos Abordados"; $("#rfGo").disabled = !fotos.some(f => f.q && f.q.v);
       } catch (e) { st('<span style="color:#b91c1c">Não foi possível preparar o reconhecimento: ' + esc(e.message) + "</span>"); }
     })();
-    function desenha() { $("#rfFts").innerHTML = fotos.map((f, i) => `<div class="ft"><div class="im"><img src="${f.src}" alt=""></div><div class="mut" style="font-size:12px;min-height:30px">${f.q ? (f.q.erro ? '<span style="color:#b91c1c">' + esc(f.q.erro) + "</span>" : '<span style="color:#15803d">boa</span>') : "conferindo…"}</div><button class="b" data-rx="${i}" style="min-height:30px;font-size:12px;width:100%">Remover</button></div>`).join(""); $("#rfGo").disabled = !F || !IDX || !fotos.some(f => f.q && f.q.v); }
+    function desenha() { $("#rfFts").innerHTML = fotos.map((f, i) => `<div class="ft"><div class="im"><img src="${f.src}" alt=""></div><div class="mut" style="font-size:12px;min-height:30px">${f.q ? (f.q.erro ? '<span style="color:#b91c1c">' + esc(f.q.erro) + "</span>" : '<span style="color:#15803d">boa</span>') : "conferindo…"}</div><button class="b" data-rx="${i}" style="min-height:30px;font-size:12px;width:100%">Remover</button></div>`).join(""); $("#rfGo").disabled = !pronto || !fotos.some(f => f.q && f.q.v); $("#rfGo").textContent = pronto ? "Procurar nos Abordados" : "Aguarde: preparando as fotos dos Abordados…"; }
     m.addEventListener("click", e => { const x = e.target.closest("[data-rx]"); if (x) { fotos.splice(+x.dataset.rx, 1); desenha(); } });
     async function adiciona(fl) {
       if (!fl || fotos.length >= 3) return;
@@ -187,6 +188,7 @@
     $("#rfIn").onchange = recebe; $("#rfAnx").onchange = recebe;
     $("#rfGo").onclick = async () => {
       const boas = fotos.filter(f => f.q && f.q.v).map(f => f.q.v); if (!boas.length || !IDX) return;
+      if (!pronto) { $("#rfRes").innerHTML = '<div class="cd">Aguarde terminar a preparação das fotos dos Abordados para buscar em todos os cadastros.</div>'; return; }
       // fotos da busca precisam concordar entre si (evita misturar pessoas ou foto ruim)
       for (let i = 0; i < boas.length; i++) for (let j = i + 1; j < boas.length; j++) if (dist(boas[i], boas[j]) > 0.5) { $("#rfRes").innerHTML = '<div class="cd" style="color:#b91c1c">As fotos não parecem da mesma pessoa. Tire as fotos de novo.</div>'; return; }
       const q = media(boas), P = {};
@@ -196,7 +198,7 @@
       const L = Object.values(P).sort((a, b) => a.d - b.d), top = L.filter(p => p.d <= POSSIVEL).slice(0, 3);
       const margem = L.length > 1 ? L[1].d - L[0].d : 1;
       let html = "";
-      if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div></div>`;
+      if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div>${L.length ? `<div class="mut" style="margin-top:4px">Mais próximo: ${pct(L[0].d)}% (o corte é ${pct(POSSIVEL)}%). ${IDX.length} foto(s) de referência no índice.</div>` : ""}</div>`;
       else html = top.map((p, i) => { const forte = p.d <= FORTE && i === 0 && margem >= MARGEM; return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
           <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}

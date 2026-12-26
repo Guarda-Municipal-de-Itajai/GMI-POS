@@ -32,3 +32,7 @@ Cada login (o `auth_time` do token) tem a sua sessão no mapa `s` de `sessao2fa/
 - Os campos `authTime` e `ate` continuam com a última sessão, para compatibilidade.
 - As regras, a função `exigeAbordados` e o `seguranca.js` aceitam os dois formatos.
 
+
+## Ao vivo não conta como parado
+
+Na Central, com a aba Ao vivo aberta e a janela visível, a saída por inatividade não acontece (acompanhamento das viaturas). Nas outras abas e páginas, vale o tempo do perfil (Adm 15 min). A sessão das duas etapas continua vencendo em 12 h.

@@ -47,3 +47,8 @@ Quando o índice é preparado e há fotos novas, o reconhecimento compara as ref
 - **O que fazer:** marcar "Mesma pessoa", com anotação, ou "Pessoas diferentes". Aviso resolvido não volta.
 - **Verificação completa:** "Verificar todos agora" (`GMI_RECON.verificarTodos`).
 
+
+## Busca só com o índice completo
+
+- Enquanto as fotos dos Abordados são preparadas (primeira vez, ou depois de mudar o `MODELO`), o botão mostra "Aguarde: preparando X/Y" e não busca. Antes, a busca rodava só nas fichas já preparadas e podia não achar quem estava cadastrado.
+- Sem resultado, mostra a semelhança do mais próximo e o corte, para conferência.
