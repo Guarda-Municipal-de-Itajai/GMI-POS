@@ -8,7 +8,7 @@
   const PAG = (location.pathname.split("/").pop() || "index.html").replace(/\?.*$/, "");
   const FILA_K = "gmi_err_fila", MAX_SESSAO = 40, JANELA = 10 * 60 * 1000;
   const vistos = {}, PERFIL = {}; let enviados = 0, ocupado = false, dentro = false;
-  const IGNORA = /ResizeObserver loop|Non-Error promise rejection captured with value: undefined|^Script error\.?$|chrome-extension:|moz-extension:/i;
+  const IGNORA = /ResizeObserver loop|Non-Error promise rejection captured with value: undefined|^Script error\.?$|chrome-extension:|moz-extension:|Failed to obtain primary lease/i;   // "primary lease": aviso do Firestore com o app aberto em mais de uma aba (não é falha)
   const AVISO = /\berro\b|não foi possível|nao foi possivel|falh|recusad|sem acesso|permission|denied|not allowed|tente de novo/i;
   const corta = (s, n) => { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + "…" : s; };
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };

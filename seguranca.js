@@ -46,12 +46,30 @@ window.GMI_SEG = (function () {
   }
   /* quando a sessão de 12 h vence, recarrega a página para pedir o código de novo (as regras já deixam de aceitar) */
   let tRec = 0; const recarregarEm = ms => { clearTimeout(tRec); tRec = setTimeout(() => location.reload(), Math.max(5000, ms - 30000)); };
+  /* vigia do Adm: a cada minuto e ao voltar para a página (computador que dormiu, celular que ficou aberto), confere se a sessão
+     das duas etapas ainda vale; se venceu ou se as duas etapas foram ativadas em outro aparelho, pede o código e recarrega a página
+     (sem isso, as consultas passam a ser recusadas pelas regras com "permission-denied") */
+  let vigiando = false;
+  function vigiar(db, user) {
+    if (vigiando) return; vigiando = true; let pedindo = false;
+    const confere = async () => {
+      if (pedindo || document.getElementById("segM")) return;
+      let ativo = false; try { ativo = (await db.collection("mfa2").doc(user.uid).get({ source: "server" })).exists; } catch (e) { return; }
+      if (!ativo || await sessaoOk(db, user)) return;
+      pedindo = true; const ok = await pedeCodigo(user); pedindo = false; if (ok) location.reload();
+    };
+    setInterval(confere, 60000); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") confere(); });
+  }
   /* chamado depois de ler o perfil: para o Adm com duas etapas ativadas, só segue com o código conferido */
   async function garantir(db, user, ME) {
     if (!ME || ME.role !== "comando") return true;
+    vigiar(db, user);
     let ativo = false; try { ativo = (await db.collection("mfa2").doc(user.uid).get()).exists; } catch (e) { ativo = false; }
     if (!ativo) return true;
     if (await sessaoOk(db, user)) return true;
+    return pedeCodigo(user);
+  }
+  function pedeCodigo(user) {
     return new Promise(res => {
       const m = modal(`<h2>Login em duas etapas</h2><p>Digite o código de 6 dígitos do aplicativo autenticador do seu celular (GMI – Adm).</p>
         <input id="segCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><div class="err" id="segErr"></div>
