@@ -396,12 +396,13 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
 <script src="setores.js?v=20261226a"></script>
+<script src="estatisticas.js?v=20261226a"></script>
 <script src="comum.js?v=20261225b"></script>
 <script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261222a"></script>
 <script src="armamento.js?v=20261224a" charset="utf-8"></script>
-<script src="comando.js?v=20261224a" charset="utf-8"></script>
+<script src="comando.js?v=20261226a" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
 <script src="errospainel.js?v=20261225a" charset="utf-8"></script>
 <script src="almoxarifado.js?v=20261224a" charset="utf-8"></script>
@@ -797,18 +798,24 @@ $("#eGo").onclick=async()=>{
  const out=$("#eOut");out.innerHTML=`<p class="mut">Carregando ${dias.length} dia(s)…</p>`;$("#eGo").disabled=true;estLayer.clearLayers();
  try{
   const q=(col,d)=>db.collection(col).where("data","==",d).get().then(s=>s.docs.map(x=>({id:x.id,...x.data()})));
-  const R=await Promise.all(dias.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
-  let T=[],E=[],M=[],G=[];R.forEach(([t,e,m,g])=>{T.push(...t);E.push(...e);M.push(...m);G.push(...g)});T.forEach(regRot);
-  {const tst=new Set(T.filter(t=>t.teste).map(t=>t.id));T=T.filter(t=>!t.teste);E=E.filter(e=>!e.teste&&!tst.has(e.turnoId));G=G.filter(g=>!g.teste&&!tst.has(g.id)&&!tst.has(g.turnoId))}   // turnos encerrados como teste ficam fora das estatísticas
-  const tf=$("#eTurno").value,hIni=t=>new Date(t.inicio).getHours();
-  if(tf)T=T.filter(t=>tf==="d"?(hIni(t)>=6&&hIni(t)<18):(hIni(t)>=18||hIni(t)<6));
-  const ids=new Set(T.map(t=>t.id));if(tf){E=E.filter(e=>ids.has(e.turnoId));G=G.filter(g=>g.turnoId?ids.has(g.turnoId):true)}
+  /* período anterior do mesmo tamanho: comparação dos indicadores (sem trajetos) */
+  const pAte=addDia(de,-1),pDe=addDia(de,-dias.length),pDias=[];for(let d=pDe;d<=pAte;d=addDia(d,1))pDias.push(d);
+  const carrega=async L=>{const R=await Promise.all(L.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
+   let T=[],E=[],M=[],G=[];R.forEach(([t,e,m,g])=>{T.push(...t);E.push(...e);M.push(...m);G.push(...g)});
+   {const tst=new Set(T.filter(t=>t.teste).map(t=>t.id));T=T.filter(t=>!t.teste);E=E.filter(e=>!e.teste&&!tst.has(e.turnoId));G=G.filter(g=>!g.teste&&!tst.has(g.id)&&!tst.has(g.turnoId))}   // turnos encerrados como teste ficam fora das estatísticas
+   const tf=$("#eTurno").value,hIni=t=>new Date(t.inicio).getHours();
+   if(tf)T=T.filter(t=>tf==="d"?(hIni(t)>=6&&hIni(t)<18):(hIni(t)>=18||hIni(t)<6));
+   const ids=new Set(T.map(t=>t.id));if(tf){E=E.filter(e=>ids.has(e.turnoId));G=G.filter(g=>g.turnoId?ids.has(g.turnoId):true)}
+   return{T,E,M,G}};
+  const [A,PR]=await Promise.all([carrega(dias),window.GMI_EST?carrega(pDias).catch(()=>null):null]);
+  let {T,E,M,G}=A;T.forEach(regRot);if(PR)PR.T.forEach(regRot);const tf=$("#eTurno").value;
   // trajetos
   const trilhas={};
   if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
    await Promise.all(T.map(async t=>{const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
   const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
-  EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST);
+  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
+  else{EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST)}
  }catch(e){out.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
  $("#eGo").disabled=false;
 };
@@ -909,7 +916,7 @@ function dadosMapaImp(S){const G=suaviza(S.heat||{}),vals=Object.values(G).sort(
  if(vals.length){const mx=vals[Math.floor(vals.length*.97)]||vals[vals.length-1];
   for(const[k,v]of Object.entries(G)){if(v<mx*.04)continue;const t=Math.min(1,v/mx),[a,b]=celXY(k);cel.push([a*CEL,b*CEL,(a+1)*CEL,(b+1)*CEL,corCalor(t,"pat"),+(.25+.55*t).toFixed(2)])}}
  return{cel,po:(S.pontos||[]).map(p=>[p.la,p.lo,p.v?1:0]),dir:(S.dir||[]).map(d=>[d.la,d.lo]),lim:LIM_ITJ}}
-$("#ePrint").onclick=()=>{if(!EST)return;const w=window.open("","_blank");if(!w)return;
+$("#ePrint").onclick=()=>{if(!EST)return;if(window.GMI_EST&&GMI_EST._calc()){GMI_EST.imprimir();return}const w=window.open("","_blank");if(!w)return;
  let corpo=htmlEst(EST);const comMapa=EST.temTrj&&Object.keys(EST.heat||{}).length;
  if(comMapa)corpo=corpo.replace("<h3>Mapa de calor do patrulhamento</h3>",`<h3>Mapa de calor do patrulhamento</h3><div id="pm"></div><div class="pml"><span class="pt" style="background:#1fa463"></span>PO visitado <span class="pt" style="background:#e5484d"></span>PO sem visita <span class="pt" style="background:#a855f7"></span>onde direcionar (número da lista abaixo)</div>`);
  const MD=comMapa?JSON.stringify(dadosMapaImp(EST)):"null";
