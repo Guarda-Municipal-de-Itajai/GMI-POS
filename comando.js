@@ -125,15 +125,18 @@ window.GMI_CMD = (function () {
       <p class="mut" style="font-size:12px">Os pedidos de apoio psicológico não aparecem aqui: vão só para o e-mail da psicóloga. Para mapas, setores e equipes, use as Estatísticas.</p>`;
     return geral;
   }
-  function imprimeResumo() {
+  async function imprimeResumo() {
     const w = window.open("", "_blank"); if (!w) { alert("Libere as janelas (pop-ups) deste site para gerar o relatório."); return }
+    w.document.write('<p style="font-family:sans-serif;padding:20px">Montando o relatório…</p>');
+    let ASS = null; try { ASS = window.GMI_EST && GMI_EST.assinaturas ? await GMI_EST.assinaturas(db) : null } catch (e) { }
     const br = new URL("img/brasao_gm.png", location.href).href, A = RS.A;
+    w.document.open();
     w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Resumo semanal – GMI – ${esc(per(A))}</title><style>@page{size:A4 portrait;margin:12mm}body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:0;color:#0b1b3f;-webkit-print-color-adjust:exact;print-color-adjust:exact}${GMI_EST.css()}
       .estv{padding:0!important;background:#fff!important}.estv .cd,.estv .kp>div{break-inside:avoid}.estv .g2{grid-template-columns:1fr 1fr}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:1px solid #dbe1ee;padding:3px 5px;text-align:left}th{background:#eef2f9}
       .topo{display:flex;align-items:center;gap:12px;border-bottom:3px solid #F2C200;padding-bottom:8px;margin-bottom:10px}.topo img{width:16mm}.topo h1{font-size:16pt;color:#001A67;margin:0}.topo p{margin:2px 0 0;color:#55627d}
       .ass{margin-top:18mm;display:flex;justify-content:space-around;text-align:center}.ass div{border-top:1px solid #0b1b3f;width:65mm;padding-top:2mm;font-size:9.5pt}</style></head><body>
       <div class="topo"><img src="${br}" alt=""><div><h1>Guarda Municipal de Itajaí – Resumo semanal</h1><p>${esc(per(A))} • comparado com ${esc(per(RS.P))} • gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome || "")}</p></div></div>
-      <div class="estv claro">${corpoResumo(true)}<div class="ass"><div>Diretor Operacional</div><div>Comandante da Guarda Municipal</div></div></div>
+      <div class="estv claro">${corpoResumo(true)}${ASS ? GMI_EST.assHTML(ASS) : '<div class="ass"><div>Diretor Operacional</div><div>Comandante da Guarda Municipal</div></div>'}</div>
       <script>setTimeout(()=>print(),600)<\/script></body></html>`);
     w.document.close();
   }

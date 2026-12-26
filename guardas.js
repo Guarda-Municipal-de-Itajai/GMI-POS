@@ -18,7 +18,7 @@ window.GMI_GD = (function () {
   /* cargo (função) de cada GM – não confundir com o perfil de acesso ao app (HIERARQUIA.md) */
   const CARGOS = { radio_patrulha: "Rádio Patrulha", reforcada: "Reforçada", escola_guardada: "Escola Guardada", guardia_delas: "Guardiã Delas",
     nic: "NIC", drones: "Drones", coi: "COI", administrativo: "Administrativo", supervisor: "Supervisor", diretor: "Diretor",
-    coordenador: "Coordenador", corregedor: "Corregedor", ouvidor: "Ouvidor" };
+    coordenador: "Comandante", corregedor: "Corregedor", ouvidor: "Ouvidor" };
   /* afastamentos: sem "fim" = tempo indeterminado. Sem afastamento vigente = "Na escala" */
   const AFAST = { ferias: "Férias", licenca_premio: "Licença prêmio", licenca_medica: "Licença médica / atestado",
     licenca_nao_remunerada: "Licença não remunerada", exonerado: "Exonerado" };

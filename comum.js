@@ -51,8 +51,8 @@ window.GMI = (function () {
   const PERFIS = ["comando", "central", "coordenacao", "diretoria", "supervisao", "nic", "guarnicao", "psicologia", "pendente", "inativo"];
   /* psicologia: perfil da psicóloga – não entra no app nem na Central (nível 99); só configura o envio dos pedidos de apoio (psicologia.html) */
   ROTULO.psicologia = "Psicologia";
-  /* função dentro do Comando (users.funcao): quem é coordenador, diretor administrativo ou operacional. Definida pelo Adm na aba Cadastros. */
-  const FUNCOES = { coordenador: "Coordenador", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional" };
+  /* função dentro do Comando (users.funcao): Comandante (chave "coordenador", nome antigo), diretor administrativo ou operacional. Definida pelo Adm na aba Cadastros. */
+  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional" };
   const funcao = u => (u && FUNCOES[u.funcao]) ? u.funcao : "";
   /* Diretor Administrativo: aprova trocas de plantão e cadastra os cursos obrigatórios (o Adm também pode) */
   const dirAdm = u => !!u && (u.role === "comando" || (funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role)));
