@@ -11,7 +11,7 @@ Cadastro de pessoas abordadas pela ROMU: dados copiados do sistema, fotos do ros
 ## Onde aparece
 
 - **App da viatura:** botão "Abordados · ROMU" no início, com ou sem turno. Ele abre a lista com busca e o botão "+ Novo abordado".
-- **Central:** aba ROMU › Abordados, com lista, busca por nome, alcunha, CPF ou texto da tatuagem, e ficha com fotos, abordagens e correção das descrições.
+- **Central:** aba ROMU › Abordados. Tem "+ Novo abordado", para cadastros que já existem: o local e a data da abordagem são digitados, sem GPS, e o endereço pode ser procurado no mapa; a foto de frente é opcional (sem ela a pessoa não entra no reconhecimento facial). A abordagem fica marcada `origem: "central"`, com `quando` = data informada. A aba também tem lista, busca por nome, alcunha, CPF ou texto da tatuagem, e ficha com fotos, abordagens e correção das descrições.
 
 ## Como funciona o cadastro
 

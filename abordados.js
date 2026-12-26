@@ -93,7 +93,7 @@
 
   /* ---------------- App: novo cadastro ---------------- */
   function novo(ctx) {
-    const { db, U, S, toast, posAgora, ruaBairro } = ctx;
+    const { db, S, toast, posAgora, ruaBairro } = ctx, U = ctx.U || ctx.ME || {}, CEN = !!ctx.central;   // CEN: cadastro pela Central (local e data digitados, sem GPS)
     const F = { d: {}, frente: "", perfil: "", tats: [], pos: null, local: "", ia: null };
     const m = modal("abNovo");
     m.innerHTML = `<div class="bx">
@@ -118,7 +118,10 @@
         <h3>Tatuagens</h3><div id="abTats" class="mut">Nenhuma foto de tatuagem.</div>
         <label class="b" style="margin-top:8px">+ Foto de tatuagem<input type="file" id="abTat" accept="image/*" capture="environment" hidden></label>
       </div>
-      <div class="cd"><b>3. Local da abordagem</b><div id="abGps" class="mut" style="margin-top:4px">Pegando a localização…</div><button class="b" id="abGpsN" style="margin-top:6px">Pegar de novo</button></div>
+      ${CEN ? `<div class="cd"><b>3. Local e data da abordagem</b> <span class="mut">(cadastro pela Central: digite; deixe em branco se não souber)</span>
+        <div class="g2"><div><label>Endereço</label><input type="text" id="abEnd" placeholder="Rua, número, bairro"></div><div><label>Data e hora</label><div style="display:flex;gap:6px"><input type="text" id="abDia" placeholder="dd/mm/aaaa"><input type="text" id="abHora" placeholder="hh:mm" style="max-width:90px"></div></div></div>
+        <button class="b" id="abEndB" style="margin-top:6px">Procurar no mapa</button> <span class="mut" id="abGps"></span></div>`
+      : `<div class="cd"><b>3. Local da abordagem</b><div id="abGps" class="mut" style="margin-top:4px">Pegando a localização…</div><button class="b" id="abGpsN" style="margin-top:6px">Pegar de novo</button></div>`}
       <div class="cd"><b>4. Descrição</b>
         <p class="mut" style="margin:4px 0">A descrição automática sugere o texto das tatuagens e do rosto. <b>Confira e corrija</b> antes de salvar.</p>
         <button class="b pri" id="abIa">Gerar descrição</button> <span class="mut" id="abIaMsg"></span>
@@ -156,7 +159,15 @@
         if (ruaBairro) { try { const r = await ruaBairro(p.lat, p.lon); F.local = typeof r === "string" ? r : [r && r.rua, r && r.bairro].filter(Boolean).join(", "); if (F.local) $("#abGps").innerHTML = esc(F.local) + `<br><span style="font-size:12px">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} (±${F.pos.acc || "?"} m)</span>`; } catch (e) { } }
       } catch (e) { F.pos = null; $("#abGps").innerHTML = '<span style="color:#b91c1c">Não consegui a localização. Ligue o GPS e toque em “Pegar de novo”.</span>'; }
     }
-    $("#abGpsN").onclick = gps; gps();
+    if (!CEN) { $("#abGpsN").onclick = gps; gps(); }
+    else $("#abEndB").onclick = async () => {
+      const q = $("#abEnd").value.trim(); if (!q) return; $("#abGps").textContent = "Procurando…";
+      try { const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&countrycodes=br&accept-language=pt-BR&q=" + encodeURIComponent(q + ", Itajaí, SC")); const j = await r.json();
+        const x = (j || []).find(y => +y.lat > -26.99 && +y.lat < -26.83 && +y.lon > -48.80 && +y.lon < -48.58);
+        if (x) { F.pos = { lat: +x.lat, lon: +x.lon, acc: null }; F.local = q; $("#abGps").innerHTML = `achado: ${(+x.lat).toFixed(5)}, ${(+x.lon).toFixed(5)} · <a href="https://www.google.com/maps?q=${x.lat},${x.lon}" target="_blank" rel="noopener">conferir</a>`; }
+        else { F.pos = null; $("#abGps").textContent = "Não achei em Itajaí; o endereço fica salvo como texto."; }
+      } catch (e) { $("#abGps").textContent = "Sem resposta do mapa; o endereço fica salvo como texto."; }
+    };
     $("#abIa").onclick = async () => {
       const fotos = []; if (F.frente) fotos.push({ tipo: "frente", img: F.frente }); if (F.perfil) fotos.push({ tipo: "perfil", img: F.perfil }); F.tats.forEach(t => fotos.push({ tipo: "tatuagem", local: t.local, img: t.img }));
       if (!fotos.length) { $("#abIaMsg").textContent = "Tire as fotos primeiro."; return; }
@@ -173,10 +184,14 @@
       const nome = limpa($("#abNome").value).toUpperCase(), cpf = so($("#abCpf").value);
       if (!nome) { err.textContent = "Falta o nome."; return; }
       if (cpf && cpf.length !== 11) { err.textContent = "O CPF precisa ter 11 números."; return; }
-      if (!F.frente) { err.textContent = "Tire a foto de frente do rosto."; return; }
+      if (!F.frente && !CEN) { err.textContent = "Tire a foto de frente do rosto."; return; }
+      if (!F.frente && CEN && !confirm("Salvar sem foto de frente? (sem ela a pessoa não entra no reconhecimento facial)")) return;
+      if (CEN) { F.local = $("#abEnd").value.trim() || F.local || ""; const dm = $("#abDia").value.match(/(\d{2})\/(\d{2})\/(\d{4})/), hm = $("#abHora").value.match(/(\d{1,2}):(\d{2})/);
+        if ($("#abDia").value.trim() && !dm) { err.textContent = "Data no formato dd/mm/aaaa."; return; }
+        F.quando = dm ? new Date(+dm[3], +dm[2] - 1, +dm[1], hm ? +hm[1] : 12, hm ? +hm[2] : 0).getTime() : null; }
       if (F.tats.some(t => !limpa(t.descricao))) { err.textContent = "Descreva todas as tatuagens (ou gere a descrição)."; return; }
       if (!$("#abConf").checked) { err.textContent = "Marque que conferiu os dados."; return; }
-      if (!F.pos && !confirm("Salvar sem a localização da abordagem?")) return;
+      if (!CEN && !F.pos && !confirm("Salvar sem a localização da abordagem?")) return;
       if (cpf && jaId === null) await procuraCPF();
       const b = $("#abSalvar"); b.disabled = true; b.textContent = "Salvando…";
       try {
@@ -186,11 +201,11 @@
         const gravaFoto = (tipo, img, extra) => { const r = fid(); bt.set(r, { uid, tipo, img, em: Date.now(), ...(extra || {}) }); return r.id; };
         if (F.frente) fotos.frente = gravaFoto("frente", F.frente); if (F.perfil) fotos.perfil = gravaFoto("perfil", F.perfil);
         F.tats.forEach(t => tats.push({ fid: gravaFoto("tatuagem", t.img, { local: limpa(t.local) }), local: limpa(t.local), descricao: limpa(t.descricao), descricaoIA: t.ia || "", em: Date.now(), por: uid }));
-        const ab = { em: ts, uid, gm: U.nome || "", vtr: (S && !S.fim && S.viatura) || "", turnoId: (S && !S.fim && S.turnoId) || "", lat: F.pos ? F.pos.lat : null, lon: F.pos ? F.pos.lon : null, acc: F.pos ? F.pos.acc : null, local: F.local || "" };
+        const ab = { em: ts, uid, gm: U.nome || "", vtr: (S && !S.fim && S.viatura) || "", turnoId: (S && !S.fim && S.turnoId) || "", lat: F.pos ? F.pos.lat : null, lon: F.pos ? F.pos.lon : null, acc: F.pos ? F.pos.acc : null, local: F.local || "", ...(CEN ? { origem: "central", quando: F.quando || null } : {}) };
         bt.set(ref.collection("abordagens").doc(), ab);
         const dados = { nome, nomeBusca: busca(nome + " " + $("#abAlc").value), sexo: limpa($("#abSexo").value), nasc: limpa($("#abNasc").value), localNasc: limpa($("#abLoc").value), rg: limpa($("#abRg").value), cpf, alcunha: limpa($("#abAlc").value),
           filiacao: $("#abFil").value.split(/\n/).map(limpa).filter(Boolean), rosto: limpa($("#abRo").value), rostoIA: F.rostoIA || "", iaModelo: (F.ia && F.ia.modelo) || "",
-          ultima: { em: Date.now(), local: F.local || "", lat: ab.lat, lon: ab.lon, vtr: ab.vtr, gm: ab.gm }, atualizadoPor: uid, atualizadoEm: ts };
+          ultima: { em: (CEN && F.quando) || Date.now(), local: F.local || "", lat: ab.lat, lon: ab.lon, vtr: ab.vtr, gm: ab.gm }, atualizadoPor: uid, atualizadoEm: ts };
         if (jaId) {
           const ant = (await ref.get()).data() || {}, upd = { ...dados, nAbordagens: FV().increment(1), tatuagens: (ant.tatuagens || []).concat(tats) };
           for (const k of ["sexo", "nasc", "localNasc", "rg", "alcunha", "rosto"]) if (!upd[k]) delete upd[k];
@@ -246,7 +261,7 @@
         <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
         <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div class="im">${im(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
-        <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(dh(b.em))}</b>${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
+        <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(b.origem === "central" ? (b.quando ? dh(b.quando) + " (informada)" : "data não informada") : dh(b.em))}</b>${b.origem === "central" ? " · cadastro pela Central" : ""}${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
         <h3>Ocorrências (${ocs.length})</h3>${ocs.map(o => { const e = (o.envolvidos || []).find(z => z.abordadoId === id) || {}; return `<div class="cd" style="padding:8px 10px;cursor:pointer" data-ocf="${esc(o.id)}"><b>${esc(o.natureza)}</b> · ${esc(String(o.data || "").split("-").reverse().join("/"))}${o.vtr ? " · VTR " + esc(o.vtr) : ""}<div class="mut">${esc(e.papel || "")}${(o.locais || [])[0] ? " · " + esc(o.locais[0].endereco) : ""}</div></div>`; }).join("") || '<div class="mut">Nenhuma.</div>'}
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
@@ -281,7 +296,9 @@
   let offCen = null;
   function central(ctx, el) {
     if (!el) return; if (offCen) offCen();
-    estilo(); el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura. Clique para ver a ficha, as fotos e as abordagens.</p>${botaoRF(ctx)}<div id="abCl"></div>`;
+    estilo(); el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura ou aqui na Central. Clique para ver a ficha, as fotos e as abordagens.</p>
+      <button id="abCN" type="button" style="width:100%;min-height:46px;margin:0 0 8px;border:0;border-radius:11px;background:#15803d;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer">+ Novo abordado</button>${botaoRF(ctx)}<div id="abCl"></div>`;
+    el.querySelector("#abCN").onclick = () => novo({ ...ctx, U: ctx.ME, central: true });
     ligaRF(ctx, el);
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
