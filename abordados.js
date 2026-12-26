@@ -88,7 +88,7 @@
 .abL .nm{font-weight:700}.abL .mt{opacity:.75;font-size:12.5px}.abL input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1.5px solid #c9d2e6;font-size:14.5px;margin:6px 0 8px}`;
     document.head.appendChild(s);
   }
-  function modal(id) { estilo(); let m = document.getElementById(id); if (!m) { m = document.createElement("div"); m.id = id; m.className = "abM"; document.body.appendChild(m); } m.hidden = false; return m; }
+  function modal(id) { estilo(); let m = document.getElementById(id); if (!m) { m = document.createElement("div"); m.id = id; m.className = "abM"; } document.body.appendChild(m); m.hidden = false; return m; }
   const PRIV = "Dados pessoais e fotos da pessoa abordada ficam só no sistema, atrás do login. Não fotografe a tela, não envie por WhatsApp e não use fora do serviço.";
 
   /* ---------------- App: novo cadastro ---------------- */
@@ -232,7 +232,9 @@
     const fecha = () => { m.hidden = true; m.innerHTML = ""; }; m.querySelector("#abFx").onclick = fecha;
     registra(db, "ficha", id);
     try {
-      const ref = db.collection("abordados").doc(id), [d0, fs, as] = await Promise.all([ref.get(), ref.collection("fotos").get(), ref.collection("abordagens").orderBy("em", "desc").limit(100).get()]);
+      const ref = db.collection("abordados").doc(id), [d0, fs, as, oc] = await Promise.all([ref.get(), ref.collection("fotos").get(), ref.collection("abordagens").orderBy("em", "desc").limit(100).get(),
+        db.collection("ocorrenciasRomu").where("abordadoIds", "array-contains", id).limit(100).get().catch(() => null)]);
+      const ocs = oc ? oc.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
       const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data());
       const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : "sem foto";
       const lin = (k, v) => v ? `<div><label>${k}</label><div>${esc(v)}</div></div>` : "";
@@ -245,9 +247,11 @@
         <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div class="im">${im(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
         <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(dh(b.em))}</b>${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
+        <h3>Ocorrências (${ocs.length})</h3>${ocs.map(o => { const e = (o.envolvidos || []).find(z => z.abordadoId === id) || {}; return `<div class="cd" style="padding:8px 10px;cursor:pointer" data-ocf="${esc(o.id)}"><b>${esc(o.natureza)}</b> · ${esc(String(o.data || "").split("-").reverse().join("/"))}${o.vtr ? " · VTR " + esc(o.vtr) : ""}<div class="mut">${esc(e.papel || "")}${(o.locais || [])[0] ? " · " + esc(o.locais[0].endereco) : ""}</div></div>`; }).join("") || '<div class="mut">Nenhuma.</div>'}
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      m.querySelectorAll("[data-ocf]").forEach(b => b.onclick = () => window.GMI_OCROMU && GMI_OCROMU.detalhe(ctx, b.dataset.ocf));
       m.querySelector("#abFSalva").onclick = async () => {
         const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));
         try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; }
@@ -275,5 +279,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { abrir, novo, central, ficha, ler };
+  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal };
 })();
