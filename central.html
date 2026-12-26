@@ -783,13 +783,27 @@ const CEL_ITJ={};function emItajai(la,lo){if(!window.GMI_SETORES)return true;con
 function calorPatrulha(trilhas,T,GU){const LP={},TT={};(T||[]).forEach(t=>{TT[t.id]=t;const g=(GU||[]).find(x=>x.turnoId===t.id)||{};LP[t.id]=GMI.janelasPausa(t,g.stHist)});const G={};for(const[id,p]of Object.entries(trilhas))for(let i=0;i<p.length;i++){const tu=TT[id]||{};if(GMI.pertoBase(p[i][0],p[i][1])||GMI.emPausa(p[i][2],LP[id])||(tu.inicio&&p[i][2]<tu.inicio)||(tu.fim&&p[i][2]>tu.fim)||!emItajai(p[i][0],p[i][1]))continue;const dt=i<p.length-1?Math.min(3,Math.max(0,(p[i+1][2]-p[i][2])/60000)):.5;const k=celula(p[i][0],p[i][1]);G[k]=(G[k]||0)+Math.max(dt,.2)}return G}
 const legenda=(pal,a,b)=>`<div class="leg"><span>${a}</span><i style="background:linear-gradient(90deg,${[0,.33,.66,1].map(t=>corCalor(t,pal)).join(",")})"></i><span>${b}</span></div>`;
 /* nomes das ruas (OpenStreetMap), guardados no navegador para não repetir a consulta */
-const RUA={};try{Object.assign(RUA,JSON.parse(localStorage.gmiRuas2||"{}"))}catch(_){}
+const RUA={};try{Object.assign(RUA,JSON.parse(localStorage.gmiRuas3||"{}"))}catch(_){}
+/* nome de cada quadra: rua do OpenStreetMap; se o centro da quadra cair numa praça ou área sem rua, procura a rua mais perto
+   (4 pontos em volta) e junta o ponto de referência (PO cadastrado a até 150 m, ex.: "Igreja Matriz, Avenida Marcos Konder").
+   Nunca fica "sem nome": no último caso, "Quadra perto de …". */
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function osmRua(la,lo){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}`,{headers:{"Accept-Language":"pt-BR"}});const j=await r.json(),a=j.address||{};
+ return{rua:a.road||a.pedestrian||a.footway||"",lugar:a.square||a.leisure||a.amenity||a.place_of_worship||a.tourism||"",nome:j.name||"",bai:a.suburb||a.neighbourhood||a.quarter||""}}catch(_){return null}}
+function referencia(la,lo){let b=null;for(const st of Object.values(SET))for(const p of [...(st.pos||[]),...(st.comp||[])]){if(p[2]==null)continue;const d=GMI.dist(la,lo,p[2],p[3]);if(d<=150&&(!b||d<b.d))b={d,n:String(p[1]||"")}}
+ if(!b)return"";const m=/\(([^)]+)\)/.exec(b.n);return(m?m[1]:b.n).trim()}
+/* pontos de referência com nome fixo (indicados pelo Comando), usados antes de qualquer busca */
+const NOMES_FIXOS=[{la:-26.9070,lo:-48.6618,r:90,nome:"Igreja Matriz, Avenida Marcos Konder",bai:"Centro"}];
 async function nomeRua(k){if(RUA[k]!==undefined)return RUA[k];const[la,lo]=celCentro(k);
- try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}`,{headers:{"Accept-Language":"pt-BR"}});const j=await r.json();const a=j.address||{};
-  RUA[k]=[a.road||a.pedestrian||a.square||a.footway||a.leisure||a.amenity||(j.name?j.name:"")||"",a.suburb||a.neighbourhood||a.quarter||""].join("|")}catch(_){return"|"}   // praça ou calçadão sem rua: usa o nome do lugar
- try{localStorage.gmiRuas2=JSON.stringify(RUA)}catch(_){}await new Promise(r=>setTimeout(r,1100));return RUA[k]}
+ {const f=NOMES_FIXOS.find(x=>GMI.dist(la,lo,x.la,x.lo)<=x.r);if(f){RUA[k]=f.nome+"|"+f.bai;return RUA[k]}}
+ let x=await osmRua(la,lo);await espera(1100);if(!x)return"|";
+ let rua=x.rua,bai=x.bai;
+ if(!rua)for(const[dy,dx]of[[1,0],[-1,0],[0,1],[0,-1]]){const y=await osmRua(la+dy*CEL*.35,lo+dx*CEL*.35);await espera(1100);if(y&&y.rua){rua=y.rua;bai=bai||y.bai;break}}
+ const ref=x.rua?"":(x.lugar||x.nome||referencia(la,lo));   // nome do lugar no mapa; se não houver, o PO mais perto
+ const nm=ref&&rua?ref+", "+rua:ref||rua||("Quadra perto de "+la.toFixed(4)+", "+lo.toFixed(4));
+ RUA[k]=nm+"|"+bai;try{localStorage.gmiRuas3=JSON.stringify(RUA)}catch(_){}return RUA[k]}
 async function preencheRuas(S){const el=$("#eRuas");if(!el||!S.topCel.length)return;const ag={};let n=0;
- for(const[k,min]of S.topCel){if(EST!==S)return;const[rua,bai]=(await nomeRua(k)).split("|");n++;const nm=rua||"Trecho sem nome";const key=nm+"|"+bai;ag[key]=ag[key]||{rua:nm,bai,min:0,k};ag[key].min+=min;
+ for(const[k,min]of S.topCel){if(EST!==S)return;const[rua,bai]=(await nomeRua(k)).split("|");n++;const nm=rua||("Quadra perto de "+celCentro(k).map(v=>v.toFixed(4)).join(", "));const key=nm+"|"+bai;ag[key]=ag[key]||{rua:nm,bai,min:0,k};ag[key].min+=min;
   S.ruas=Object.values(ag).sort((a,b)=>b.min-a.min);if($("#eRuas"))$("#eRuas").innerHTML=ruasHTML(S)+(n<S.topCel.length?`<p class="mut">Buscando nomes das ruas… ${n}/${S.topCel.length}</p>`:"")}}
 function ruasHTML(S){return S.ruas&&S.ruas.length?`<table><tbody>${S.ruas.slice(0,10).map((r,i)=>`<tr data-ruak="${r.k}" style="cursor:pointer" title="Clique para ver no mapa"><td style="width:26px">${i+1}</td><td><b>${esc(r.rua)}</b>${r.bai?` <span class="mut">${esc(r.bai)}</span>`:""}</td><td style="width:80px">${fmtMin(r.min)}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Buscando nomes das ruas…</p>'}
 /* ruas mais patrulhadas: clicar na linha mostra o trecho no mapa */
