@@ -40,6 +40,12 @@ main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bott
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tile{min-height:100px;border-radius:20px;background:var(--card);box-shadow:0 2px 10px rgba(0,26,103,.07);text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
 .tile small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.menuG{margin-top:12px;padding-bottom:84px}.mgT{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin:16px 2px 8px}.mgT:first-child{margin-top:4px}
+.tile .ti{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#e8edf9;color:#001A67}
+.g1 .ti{background:#e6eeff;color:#1d4ed8}.g2 .ti{background:#fde8e8;color:#b91c1c}.g3 .ti{background:#e3f5ec;color:#15803d}.g4 .ti{background:#f1e9fd;color:#7c3aed}
+.tile .tb{display:none;font-style:normal;margin-top:6px;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#eef1f7;color:#334;width:max-content;max-width:100%}
+.tile .tb.on{display:block}.tile .tb.al{background:#fee2e2;color:#b91c1c}.tile .tb.ok{background:#dcfce7;color:#166534}
+@media(min-width:640px){.menuG .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1000px){.menuG .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tag{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px}
 #bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
 #bnav button{background:none;min-height:54px;padding:4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);position:relative}
@@ -495,7 +501,7 @@ function ouvirTrocasCursos(){if(trcSubs.length||!U||!db)return;
  if(U.matricula)trcSubs.push(db.collection("trocasPlantao").where("colegaMat","==",String(U.matricula)).onSnapshot(q=>{TRCM.pra=q.docs.map(d=>({id:d.id,...d.data()}));trcAtualiza()},()=>{}));
  if(U.matricula)curSub=db.collection("cursosGM").where("gmMat","==",String(U.matricula)).onSnapshot(q=>{CURM=q.docs.map(d=>({id:d.id,...d.data()}));if(tab==="cur")renderCursosApp();if(!S||view==="home")bemNaHome()},()=>{});
  db.collection("config").doc("mensagemSemana").get().then(d=>{MSGSEM=d.exists?d.data():null;bemNaHome();bemNoSetup()}).catch(()=>{})}
-function trcAtualiza(){const n=TRCM.pra.filter(t=>t.status==="pedida").length,b=$("#nTrcEu");if(b)b.textContent=n||"";if(tab==="trc")renderTrocasApp();if(n&&!trcAtualiza.av){trcAtualiza.av=1;toast(`${n} pedido(s) de troca de plantão aguardando a sua resposta (Eu › Troca de plantão).`)}}
+function trcAtualiza(){atualizaTiles();const n=TRCM.pra.filter(t=>t.status==="pedida").length,b=$("#nTrcEu");if(b)b.textContent=n||"";if(tab==="trc")renderTrocasApp();if(n&&!trcAtualiza.av){trcAtualiza.av=1;toast(`${n} pedido(s) de troca de plantão aguardando a sua resposta (Eu › Troca de plantão).`)}}
 const dBR2=s=>s?String(s).split("-").reverse().join("/"):"—";
 const diasAte2=s=>Math.round((new Date(s+"T12:00:00")-new Date(hoje()+"T12:00:00"))/864e5);
 function cursosAvisoHtml(){const v=CURM.filter(c=>c.validade&&diasAte2(c.validade)<=30);if(!v.length)return"";
@@ -1015,23 +1021,38 @@ $("#auOk").onclick=()=>{const c=auCaut;if(!c)return;const ids=[...document.query
 
 /* ---------- usar o app sem iniciar turno (boletim, normas, escala, ficha, avaria, diário, cautela, acompanhar a guarnição) ---------- */
 let SEMT=false;
-function semTurnoHtml(){const tile=(act,ic,t,sm)=>`<button class="tile" data-act="${act}">${ic}<span>${t}<small>${sm}</small></span></button>`;
- const svg=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true">${d}</svg>`;
+function semTurnoHtml(){
+ /* menu da tela inicial: grupos por assunto (mais usado no plantão primeiro), cor por grupo e avisos dentro de cada botão (atualizaTiles) */
+ const svg=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
+ const tile=(act,ic,t,sm)=>`<button class="tile" data-act="${act}"><span class="ti">${ic}</span><span>${t}<small>${sm}</small><em class="tb" id="tb_${act}"></em></span></button>`;
+ const I={bol:'<path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path>',dbo:'<path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path>',
+  doc2:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path>',avr:'<path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path>',
+  abd:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>',t139:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',
+  esc:'<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>',trc:'<path d="M7 7h11l-3-3M17 17H6l3 3"></path>',hex:'<circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path>',
+  fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
+  ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>'};
+ const G=[["Serviço","g1",[["bol","Boletim do dia","ler e dar ciente"],["dbo","Diário de bordo","checklist da viatura"],["doc2","Normas e ordens","NGA, OS e POPs"],["avr","Registrar avaria","ficha da locadora"]]],
+  ["Ocorrências","g2",[GMI.pode(U,"abordados")?["abd","Abordados","ROMU"]:null,["t139","Mandado regime aberto","termo da OS 139"]]],
+  ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["fic","Minha ficha","dados de serviço"]]],
+  ["Apoio","g4",[["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"]]]];
  const eq=eqAtivas();
  return`<div class="card hero"><h2 style="margin:0;font-size:20px">Sem turno iniciado</h2><p class="mut" style="margin:4px 0 12px">Você está usando o aplicativo sem registrar guarnição. O GPS não está gravando trajeto.</p><button class="pri" style="width:100%" data-act="iniT">Iniciar turno</button></div>
  ${eq.length?`<div class="card" style="margin-top:12px"><div style="font-size:12px;font-weight:800;color:var(--mut)">SUA GUARNIÇÃO</div>${eq.map(g=>`<div style="margin:4px 0"><b>VTR ${esc(g.vtr||"—")}</b> · ${esc(meuPapel(g).join(" e "))} · Cmt ${esc(g.comandante||"—")}</div><button class="sec" style="width:100%" data-eqv2="${esc(g.id)}">Acompanhar o dia</button>`).join("")}</div>`:""}
- <div class="tiles" style="margin-top:12px">
- ${tile("bol",svg('<path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path>'),"Boletim do dia","ler e dar ciente")}
- ${tile("doc2",svg('<path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path>'),"Normas e ordens","NGA, OS e POPs")}
- ${tile("avr",svg('<path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path>'),"Registrar avaria","ficha da locadora")}
- ${tile("dbo",svg('<path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path>'),"Diário de bordo","checklist da viatura")}
- ${tile("esc",svg('<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>'),"Minha escala","horários")}
- ${tile("fic",svg('<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>'),"Minha ficha","dados de serviço")}
- ${GMI.pode(U,"abordados")?tile("abd",svg('<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>'),"Abordados","ROMU"):""}
- ${tile("t139",svg('<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>'),"Mandado regime aberto","termo da OS 139")}
- ${tile("trc",svg('<path d="M7 7h11l-3-3M17 17H6l3 3"></path>'),"Troca de plantão","pedir ou responder")}
- ${tile("sug",svg('<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>'),"Sugestões","anônimas")}
- </div>`}
+ <div class="menuG">${G.map(([t,c,L])=>`<div class="mgT">${t}</div><div class="tiles ${c}">${L.filter(Boolean).map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`).join("")}</div>`}
+/* avisos dentro dos botões do menu: boletim não lido, diário pendente, troca esperando resposta, próximo plantão, horas extras */
+let tilesT=0;
+function atualizaTiles(){clearTimeout(tilesT);tilesT=setTimeout(async()=>{if(S||!SEMT||!U)return;const put=(k,t,cl)=>{const e=$("#tb_"+k);if(e){e.textContent=t||"";e.className="tb"+(t?" on":"")+(cl?" "+cl:"")}};
+ try{const n=BOLS.filter(naoLido).length;put("bol",n?n+(n>1?" não lidos":" não lido"):"",n?"al":"")}catch(_){}
+ try{const p=EQ.some(g=>{if(!meuPapel(g).includes("Motorista"))return false;const fim=g.encerrada||g.fim;if(fim&&Date.now()-(g.fim||g.t||0)>10*3600000)return false;const k=dbId(g,fim?"saida":"entrada");return !localStorage.getItem("gmi_db_"+k)});put("dbo",p?"pendente":"",p?"al":"")}catch(_){}
+ try{const n=TRCM.pra.filter(t=>t.status==="pedida").length;put("trc",n?n+(n>1?" pedidos esperando você":" pedido esperando você"):"",n?"al":"")}catch(_){}
+ try{if(window.GMI_FIMPL&&GMI_FIMPL.janelas){const ag=Math.floor(Date.now()/6e4)-180,J=await GMI_FIMPL.janelas(db,{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},ag-1440,ag+8*1440);
+  const j=J.find(x=>x[1]>ag);if(j){const d=new Date((j[0]+180)*6e4),hj=new Date(),am=new Date(Date.now()+864e5),mesmo=(a,b)=>a.toDateString()===b.toDateString(),agora=j[0]<=ag;
+   const dia=mesmo(d,hj)?"hoje":mesmo(d,am)?"amanhã":["dom","seg","ter","qua","qui","sex","sáb"][d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1);
+   put("esc",agora?"de serviço agora":"próximo: "+dia+" "+String(d.getHours()).padStart(2,"0")+"h"+(/extra/i.test(j[2]||"")?" (HE)":""),agora?"ok":"")}else put("esc","")}}catch(_){}
+ try{const hoje=GMI.hoje(),q=await db.collection("horasextras").where("data",">=",hoje).get();let liv=0,conf=0;q.docs.forEach(d=>{const v=d.data();if(v.cancelada)return;const r=(v.res||{})[U.uid];if(r&&r.status==="confirmada")conf++;
+   const oc=Object.values(v.res||{}).filter(x=>["pendente","confirmada"].includes(x.status)).length;if((+v.vagas||0)>oc&&!(r&&["pendente","confirmada"].includes(r.status)))liv++});
+  put("hex",conf?conf+(conf>1?" reservas confirmadas":" reserva confirmada"):liv?liv+(liv>1?" vagas abertas":" vaga aberta"):"",conf?"ok":"")}catch(_){}
+},300)}
 /* lembrete de plantão sem turno (fimplantao.js): cartão na tela inicial, janela uma vez por plantão e notificações agendadas */
 function lembretePlantao(){if(!window.GMI_FIMPL||!GMI_FIMPL.lembrete||!U)return;GMI_FIMPL.lembrete({db,U:()=>({...U,uid:(firebase.auth().currentUser||{}).uid||U.uid}),esc,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,
  temTurno:()=>!!(S&&!S.fim),iniciarTurno:()=>{if(!S||S.fim)sairSemTurno()},render:()=>{if(!S&&SEMT)GMI_FIMPL.cartaoLembrete($("#v-home"))}})}
@@ -1043,7 +1064,7 @@ function sairSemTurno(){SEMT=false;document.querySelectorAll('#bnav button,#euMe
 function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome");if(old)old.remove();const html=Object.values(ARMC).map(armCardHtml).join("")+almHtml();if(!html)return;const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 $("#bSemTurno").onclick=entrarSemTurno;
 $("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;
- if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados()});
+ if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados();else if(k==="hex")location.href="horasextras.html";else if(k==="ins")location.href="instrucao.html";else if(k==="psi")pedirPsicologa()});
 
 /* ---------- aviso quando o GPS para de enviar ----------
    1) "alarme reserva": enquanto o app está vivo, deixa agendada no Android uma notificação com som para daqui a 10 min e adia a cada posição.
@@ -1177,7 +1198,7 @@ async function carregaCientes(){
  for(const b of BOLS){if(b.id in CIENTE||!U)continue;CIENTE[b.id]=0;
   try{const c=await db.collection("boletins").doc(b.id).collection("ciente").doc(U.uid).get();if(c.exists){CIENTE[b.id]=c.data().versao||1;mud=true}}catch(_){}}
  if(mud){marcarBol();if(tab==="bol")renderBol()}}
-function marcarBol(){const n=BOLS.filter(naoLido).length,h=n?`<span class="dot">${n}</span>`:"";$("#nBol").innerHTML=h;$("#nBol2").innerHTML=h;$("#nBolNav").innerHTML=n?`<span class="dot">${n}</span>`:""}
+function marcarBol(){atualizaTiles();const n=BOLS.filter(naoLido).length,h=n?`<span class="dot">${n}</span>`:"";$("#nBol").innerHTML=h;$("#nBol2").innerHTML=h;$("#nBolNav").innerHTML=n?`<span class="dot">${n}</span>`:""}
 const dm=iso=>iso?dataBR(iso).slice(0,5):"";
 function bolTitulo(b){return b.tipo==="extra"?`Boletim Extraordinário nº ${esc(b.numero||"-")}${b.titulo?" – "+esc(b.titulo):""}`:`Boletim Semanal nº ${esc(b.numero||"-")}`}
 function bolPeriodo(b){return b.tipo==="extra"?`válido de ${dm(b.inicio)} até ${dm(b.validade)}`:`semana de ${dm(b.inicio)} a ${dm(b.validade)}`}
@@ -1509,7 +1530,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
 setInterval(avisoPausas,60000);
 function renderHome(){renderHome0();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
- const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";return}
+ const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";if(SEMT)atualizaTiles();return}
  const s=setor(),g=S.gu||{};
  $("#hTit").textContent=`VTR ${S.viatura}${g.tipo?" · "+g.tipo:""}`;
  $("#sub").textContent=`${g.setor?setorTxt(g)+" · ":""}${s.pos.length?"POs do "+s.nome.split(" (")[0]:"serviço geral"} · ${S.fim?"encerrado "+hhmm(S.fim):"desde "+hhmm(S.inicio)}`;
