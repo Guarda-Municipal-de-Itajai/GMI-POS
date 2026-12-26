@@ -50,7 +50,7 @@ Guardas que saíram da planilha **não são apagados**. Apagar uma ficha é feit
 ## Cargo de cada GM
 
 - **O que é:** a função do guarda na Guarda. Não confundir com o perfil de acesso ao app (`HIERARQUIA.md`).
-- **Cargos:** Rádio Patrulha, Reforçada, Escola Guardada, Guardiã Delas, NIC, Drones, COI, Administrativo, Supervisor, Diretor, Coordenador, Corregedor e Ouvidor. A lista fica em `CARGOS`, no `guardas.js`.
+- **Cargos:** Rádio Patrulha, Reforçada, Escola Guardada, Guardiã Delas, NIC, Drones, COI, Administrativo, Supervisor, Diretor, Comandante (chave `coordenador`), Corregedor e Ouvidor. A lista fica em `CARGOS`, no `guardas.js`.
 - **Quem define:** o Diretor Administrativo e o Adm (`GMI.pode(u,"cargos")` usa `GMI.dirAdm`), na aba Guardas, pela coluna Cargo.
 - **Onde aparece:** na lista, no filtro "Cargo: …", na aba Cadastros e em Minha ficha.
 

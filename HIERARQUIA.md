@@ -36,7 +36,7 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Furtos e roubos | Adm, Coordenação e Diretoria |
 | Grupo Comando na Central: Resumo semanal, Caixa de sugestões (leitura), Trocas de plantão (acompanhar), Cursos (ver), Mensagem da semana (só leitura) | Adm, Coordenação e Diretoria (`comandoArea`) |
 | Aprovar trocas de plantão e cadastrar cursos obrigatórios | Diretor Administrativo (`users.funcao = "diretor_adm"`) e o Adm (`GMI.dirAdm`) |
-| Função dentro do Comando (Coordenador, Diretor Administrativo, Diretor Operacional) | só o Adm define, na aba Cadastros |
+| Função dentro do Comando (Comandante — chave `coordenador`, nome antigo —, Diretor Administrativo, Diretor Operacional; quem tem Comandante e Diretor Operacional assina os relatórios) | só o Adm define, na aba Cadastros |
 | Alerta de emergência do GM (localização e áudio) | Central, Supervisão, NIC, Diretoria, Coordenação e Adm (níveis 1 a 4) |
 | Diretor de Ensino (`users.ensino = true`, `GMI.ensino`) | só o Adm marca, na aba Cadastros, em qualquer perfil de 1 a 5. Administra as Instruções (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central |
 | Termos da OS 139 (mandado em regime aberto) | preencher: qualquer GM no app; ver e baixar: Supervisão, Coordenação, Diretoria e Adm (`GMI.pode(u,"termos139")`); nem a Central nem o NIC |
