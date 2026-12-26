@@ -6,8 +6,8 @@
 
 Ao iniciar ou retomar o serviço, o app calcula a hora em que o plantão do GM termina:
 
-1. **Escala de dezembro de 2026** (`config/escalaDez`), com as mesmas regras de `escaladez.js`: 24x72 das 08h às 08h (inspetores e COI das 07h às 07h), ECHO e FOX das 07h às 19h e Reforçada das 13h à 01h.
-2. **Escala publicada** (`config/escala`, a partir de 01/01/2027), com as mesmas regras de `escala.html` e `horasextras.js`.
+1. **Escala mensal no modelo antigo** (`config/escalaDez`: dezembro de 2026 no campo `json` e os meses seguintes em `meses.AAAA-MM`), com as mesmas regras de `escaladez.js`: 24x72 das 08h às 08h (inspetores e COI das 07h às 07h), ECHO e FOX das 07h às 19h e Reforçada das 13h à 01h.
+2. **Escala nova publicada** (`config/escala`, híbrida), com as mesmas regras de `escala.html` e `horasextras.js`. Só vale nos dias que nenhum mês do modelo antigo cobre.
 3. **Hora extra confirmada** (`horasextras`, reserva do próprio GM). Se começar até 1 h depois do fim do plantão, o fim passa a ser o da hora extra. Se o serviço for só a hora extra, vale o horário dela.
 4. **Sem nada disso**, o GM escolhe a hora de término numa lista ou informa outro horário.
 

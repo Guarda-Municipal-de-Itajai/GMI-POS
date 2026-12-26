@@ -1,6 +1,8 @@
-/* GMI – Escala de dezembro de 2026 (modelo antigo, vale até 31/12), em "Minha escala".
-   Os nomes ficam só no Firestore: config/escalaDez, campo json (texto). Publicado pelo Diretor Administrativo (ou Adm)
-   na área da Central de escala.html, a partir de um .json guardado fora do repositório (o .gitignore bloqueia escala*.json).
+/* GMI – Escala mensal no modelo antigo (dezembro de 2026, janeiro de 2027…), em "Minha escala".
+   Os nomes ficam só no Firestore: config/escalaDez — campo json (dezembro de 2026) e meses.AAAA-MM (os meses seguintes).
+   Publicada pelo Diretor Administrativo (ou Adm) na área da Central de escala.html, a partir de um .json guardado fora
+   do repositório (o .gitignore bloqueia escala*.json). Enquanto um mês neste modelo estiver valendo, a escala nova
+   (híbrida, escala.html) fica recolhida, com um botão para ver.
    Modelo: 24x72 (08h às 08h; inspetores e COI 07h às 07h) em ciclo de 4 dias; ECHO e FOX 12x12x12x60 diurno (07h às 19h,
    1º e 2º plantão em dias seguidos); Reforçada 13h à 01h nos dias de ALPHA e BRAVO. A partir de 01/01/2027 vale a escala nova. */
 (function () {
@@ -11,7 +13,19 @@
   const WD = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const F = { insp: "Inspetor", coi: "COI", nic: "NIC", esp: "Especializada", adm: "Assessoria" };
   const KEY = "gmi_escdez_nome";
-  let D = null, META = null, ctx = null;
+  const MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  let D = null, META = null, ctx = null, MESES = [];
+  const nomeMes = () => D ? MES[+D.inicio.slice(5, 7) - 1] : "";
+  const mm = () => D ? D.inicio.slice(5, 7) : "";
+  /* todos os meses publicados (dezembro no campo json; os seguintes em meses.AAAA-MM), em ordem */
+  function meses(meta) {
+    const L = []; if (!meta) return L;
+    try { if (meta.json) L.push(validar(JSON.parse(meta.json))); } catch (e) { }
+    for (const v of Object.values(meta.meses || {})) try { L.push(validar(JSON.parse(v))); } catch (e) { }
+    return L.sort((a, b) => a.inicio.localeCompare(b.inicio));
+  }
+  /* mês que vale hoje; se nenhum, o próximo já publicado */
+  const escolhe = hoje => MESES.find(x => x.inicio <= hoje && hoje <= x.fim) || MESES.find(x => x.inicio > hoje) || null;
 
   function validar(x) {
     if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.inicio || "") || !/^\d{4}-\d{2}-\d{2}$/.test(x.fim || "")) throw new Error("faltam inicio e fim (AAAA-MM-DD)");
@@ -43,50 +57,52 @@
 
   async function iniciar(c) {
     ctx = c; const { db } = c;
-    try { const d = await db.collection("config").doc("escalaDez").get(); if (!d.exists) { adm(); return; } META = d.data(); D = validar(JSON.parse(META.json)); }
+    try { const d = await db.collection("config").doc("escalaDez").get(); if (!d.exists) { adm(); return; } META = d.data(); MESES = meses(META); D = escolhe(isoD(new Date())); }
     catch (e) { adm(); return; }
     adm();
-    if (isoD(new Date()) > D.fim) return;   // dezembro acabou: some sozinho
+    if (!D) return;   // nenhum mês deste modelo valendo nem por vir: some sozinho
     /* nome: escalaNome, ficha da lista de guardas, ou escolha guardada no celular */
     let p = null, nomes = [ctx.ME.escalaNome];
     try { const f = await db.collection("guardas").where("uid", "==", ctx.ME.uid).limit(1).get(); if (!f.empty) { const g = f.docs[0].data(); nomes.push(g.nomeGuerra, g.nome); } } catch (e) { }
     for (const n of nomes) { p = acha(n); if (p) break; }
     if (!p) { try { p = acha(localStorage.getItem(KEY)); } catch (e) { } }
     render(p);
+    hibrida(D.inicio <= isoD(new Date()));
   }
   function caixa() { let el = document.getElementById("dez"); if (!el) { el = document.createElement("div"); el.id = "dez"; el.className = "card"; el.style.borderColor = "#b45309"; const ref = document.getElementById("aviso"); ref.parentNode.insertBefore(el, ref); } return el; }
   function render(p) {
     const el = caixa(), hoje = isoD(new Date()), gest = ctx.gestor && ctx.gestor();
-    let h = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0">Escala de dezembro</h2><span class="pill" style="background:#b45309">vale até ${esc(D.fim.slice(8, 10) + "/" + D.fim.slice(5, 7))}</span></div>`;
-    if (!p && gest) h += `<p class="small muted">Escolha um nome abaixo para ver a escala de dezembro dele.</p>`;
+    let h = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0">Escala de ${esc(nomeMes())}</h2><span class="pill" style="background:#b45309">${D.inicio > hoje ? "vale a partir de " + esc(D.inicio.slice(8, 10) + "/" + D.inicio.slice(5, 7)) : "vale até " + esc(D.fim.slice(8, 10) + "/" + D.fim.slice(5, 7))}</span></div>`;
+    if (!p && gest) h += `<p class="small muted">Escolha um nome abaixo para ver a escala de ${esc(nomeMes())} dele.</p>`;
     else if (!p) {
-      h += `<p class="small muted">Não achei o seu nome na escala de dezembro. Escolha abaixo (fica guardado neste celular).</p>
+      h += `<p class="small muted">Não achei o seu nome na escala de ${esc(nomeMes())}. Escolha abaixo (fica guardado neste celular).</p>
         <select id="dzSel" class="search" style="margin-top:6px"><option value="">Selecione o seu nome…</option>${todos().sort((a, b) => a.m.n.localeCompare(b.m.n)).map(x => `<option value="${esc(x.m.n)}">${esc(x.m.n)} – ${esc(nomeEq(x.eq))}</option>`).join("")}</select>`;
     } else {
       const { eq, m } = p, af = m.afast || ((D.afastados || []).find(a => fold(a.n) === fold(m.n)) || {}).motivo;
       h += `<p style="margin:8px 0 4px"><b>${esc(m.n)}</b> <span class="pill">${esc(nomeEq(eq))}</span>${m.f ? ` <span class="pill">${esc(F[m.f] || m.f)}</span>` : ""}</p><p class="small muted" style="margin:0">${esc(regime(eq, m))}</p>`;
-      if (af) h += `<p style="margin:10px 0 0;color:#fcd34d"><b>${esc(af)} em dezembro.</b> Sem plantões no mês.</p>`;
+      if (af) h += `<p style="margin:10px 0 0;color:#fcd34d"><b>${esc(af)} em ${esc(nomeMes())}.</b> Sem plantões no mês.</p>`;
       else {
         const pl = plantao(eq, m, hoje), ont = isoD(new Date(Date.now() - 864e5)), plo = plantao(eq, m, ont), hr = new Date().getHours();
         let agora = pl ? `<b style="color:#86efac">Plantão hoje</b>: ${pl[0]} às ${pl[1]}${pl[4] ? " (" + esc(pl[4]) + ")" : ""}` : "Folga hoje";
         if (plo && plo[3] > 24 && hr < plo[3] - 24) agora = `<b style="color:#86efac">De serviço agora</b>: plantão de ontem até ${plo[1].replace(" do dia seguinte", "")}` + (pl ? ` • hoje de novo às ${pl[0]}` : "");
         const prox = []; for (let d = dia(hoje); isoD(d) <= D.fim; d.setDate(d.getDate() + 1)) { const s = isoD(d); if (s === hoje) continue; const x = plantao(eq, m, s); if (x) prox.push([s, x]); }
         h += `<p style="margin:10px 0 4px">${agora}</p>`;
-        h += prox.length ? `<p class="small" style="margin:8px 0 2px"><b>Próximos plantões até ${esc(D.fim.slice(8, 10))}/12</b></p><div class="small">${prox.map(([s, x]) => `<div>${WD[dia(s).getDay()]}, ${+s.slice(8, 10)}/12 – ${x[0]} às ${x[1]}${x[4] ? " (" + esc(x[4]) + ")" : ""}</div>`).join("")}</div>` : `<p class="small muted">Sem mais plantões em dezembro.</p>`;
+        h += prox.length ? `<p class="small" style="margin:8px 0 2px"><b>Próximos plantões até ${esc(D.fim.slice(8, 10))}/${mm()}</b></p><div class="small">${prox.map(([s, x]) => `<div>${WD[dia(s).getDay()]}, ${+s.slice(8, 10)}/${+s.slice(5, 7)} – ${x[0]} às ${x[1]}${x[4] ? " (" + esc(x[4]) + ")" : ""}</div>`).join("")}</div>` : `<p class="small muted">Sem mais plantões em ${esc(nomeMes())}.</p>`;
         /* mini calendário */
         const y = +D.inicio.slice(0, 4), mo = +D.inicio.slice(5, 7) - 1, n = new Date(y, mo + 1, 0).getDate(), off = new Date(y, mo, 1).getDay();
         let cal = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px;text-align:center;font-size:12.5px">${["D", "S", "T", "Q", "Q", "S", "S"].map(w => `<div class="muted">${w}</div>`).join("")}${"<div></div>".repeat(off)}`;
         for (let d = 1; d <= n; d++) { const s = y + "-" + p2(mo + 1) + "-" + p2(d), x = plantao(eq, m, s); cal += `<div style="padding:5px 0;border-radius:8px;${x ? "background:#1f6f4a;color:#fff;font-weight:700" : ""}${s === hoje ? ";outline:2px solid #fcd34d" : ""}${s < hoje ? ";opacity:.45" : ""}">${d}</div>`; }
         h += cal + `</div><p class="small muted" style="margin:6px 0 0">Verde: dia de plantão. Contorno amarelo: hoje.</p>`;
       }
-      h += `<p class="small muted" style="margin:10px 0 0">A partir de 01/01/2027 vale a escala nova, abaixo.${gest ? "" : ` <a href="#" id="dzTroca" style="color:#9ab">Não é você?</a>`}</p>`;
+      const prox2 = MESES.find(x => x.inicio > D.fim);
+      h += `<p class="small muted" style="margin:10px 0 0">${prox2 ? "A escala de " + esc(MES[+prox2.inicio.slice(5, 7) - 1]) + " já está publicada e aparece aqui a partir de " + esc(prox2.inicio.slice(8, 10) + "/" + prox2.inicio.slice(5, 7)) + "." : "A escala do mês seguinte aparece aqui quando o Diretor Administrativo publicar."}${gest ? "" : ` <a href="#" id="dzTroca" style="color:#9ab">Não é você?</a>`}</p>`;
     }
     if (gest) {
-      const x = doDia(hoje), L = (eq, filt) => (D.equipes[eq] || []).filter(m => !(m.afast || (D.afastados || []).some(a => fold(a.n) === fold(m.n)))).filter(filt || (() => true)).map(m => esc(m.n) + (m.f ? " (" + (F[m.f] || m.f) + ")" : "")).join(", ");
-      h += `<details style="margin-top:12px"><summary class="small"><b>Quem trabalha hoje (${+hoje.slice(8, 10)}/12)</b></summary><div class="small" style="margin-top:6px">
+      const x = doDia(D.inicio > hoje ? D.inicio : hoje), L = (eq, filt) => (D.equipes[eq] || []).filter(m => !(m.afast || (D.afastados || []).some(a => fold(a.n) === fold(m.n)))).filter(filt || (() => true)).map(m => esc(m.n) + (m.f ? " (" + (F[m.f] || m.f) + ")" : "")).join(", ");
+      h += `<details style="margin-top:12px"><summary class="small"><b>Quem trabalha hoje (${+hoje.slice(8, 10)}/${+hoje.slice(5, 7)})</b></summary><div class="small" style="margin-top:6px">
         <div><b>${esc(x.t24)}</b> (24x72): ${L(x.t24) || "—"}</div><div style="margin-top:4px"><b>${esc(x.t12)}</b> (07h–19h): ${L(x.eq12) || "—"}</div>${x.ref ? `<div style="margin-top:4px"><b>Reforçada</b> (13h–01h): ${L("REFORCADA") || "—"}</div>` : ""}
         ${(D.afastados || []).length ? `<div class="muted" style="margin-top:4px">Afastados no mês: ${(D.afastados || []).map(a => esc(a.n) + " – " + esc(a.motivo)).join("; ")}</div>` : ""}</div></details>
-        <div style="margin-top:8px"><select id="dzSel" class="search"><option value="">Ver a escala de dezembro de…</option>${todos().sort((a, b) => a.m.n.localeCompare(b.m.n)).map(z => `<option value="${esc(z.m.n)}" ${p && z.m.n === p.m.n ? "selected" : ""}>${esc(z.m.n)} – ${esc(nomeEq(z.eq))}</option>`).join("")}</select></div>`;
+        <div style="margin-top:8px"><select id="dzSel" class="search"><option value="">Ver a escala de ${esc(nomeMes())} de…</option>${todos().sort((a, b) => a.m.n.localeCompare(b.m.n)).map(z => `<option value="${esc(z.m.n)}" ${p && z.m.n === p.m.n ? "selected" : ""}>${esc(z.m.n)} – ${esc(nomeEq(z.eq))}</option>`).join("")}</select></div>`;
     }
     el.innerHTML = h;
     const s = el.querySelector("#dzSel"); if (s) s.onchange = () => { const v = s.value; if (!v) return; if (!gest) try { localStorage.setItem(KEY, v); } catch (e) { } render(acha(v)); };
@@ -98,19 +114,35 @@
     if (!ctx || !window.GMI || !GMI.dirAdm(ctx.ME)) return;
     const a = document.getElementById("adm"); if (!a) return;
     let box = document.getElementById("admDez"); if (!box) { box = document.createElement("div"); box.id = "admDez"; box.style.cssText = "margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"; a.appendChild(box); a.classList.remove("hide"); }
-    const n = D ? todos().length : 0;
-    box.innerHTML = `<h2>Escala de dezembro (até 31/12)</h2><p class="small muted" style="margin:0">${META ? `Publicada em ${esc(new Date(META.atualizadoEm).toLocaleString("pt-BR"))} por ${esc(META.atualizadoPor || "—")}: ${n} nomes, de ${esc(D ? D.inicio : "?")} a ${esc(D ? D.fim : "?")}.` : "Ainda não publicada."}</p>
-      <input type="file" id="fDez" accept=".json,application/json" style="margin-top:8px"><div class="row"><button type="button" id="bDez">Publicar a escala de dezembro</button></div><div class="err" id="dzErr"></div>`;
+    const tot = x => Object.values(x.equipes).reduce((s, L) => s + L.length, 0);
+    box.innerHTML = `<h2>Escala mensal no modelo antigo</h2><p class="small muted" style="margin:0">24x72, ECHO/FOX 12h e Reforçada, como a de dezembro. Um arquivo .json por mês; publicar um mês não apaga os outros.</p>
+      ${MESES.length ? `<div class="small" style="margin-top:6px">${MESES.map(x => `<div>• <b>${esc(MES[+x.inicio.slice(5, 7) - 1])} de ${esc(x.inicio.slice(0, 4))}</b>: ${tot(x)} nomes, de ${esc(x.inicio)} a ${esc(x.fim)}</div>`).join("")}</div>` : `<p class="small muted">Nenhum mês publicado.</p>`}
+      ${META && META.atualizadoEm ? `<p class="small muted" style="margin:4px 0 0">Última publicação em ${esc(new Date(META.atualizadoEm).toLocaleString("pt-BR"))} por ${esc(META.atualizadoPor || "—")}.</p>` : ""}
+      <input type="file" id="fDez" accept=".json,application/json" style="margin-top:8px"><div class="row"><button type="button" id="bDez">Publicar a escala do mês</button></div><div class="err" id="dzErr"></div>`;
     box.querySelector("#bDez").onclick = async () => {
       const e = box.querySelector("#dzErr"), f = box.querySelector("#fDez").files[0]; e.classList.remove("okmsg");
-      if (!f) { e.textContent = "Escolha o arquivo .json da escala de dezembro."; return; }
+      if (!f) { e.textContent = "Escolha o arquivo .json da escala do mês."; return; }
       let x; try { x = validar(JSON.parse(await f.text())); } catch (er) { e.textContent = "Arquivo inválido: " + er.message; return; }
-      const tot = Object.values(x.equipes).reduce((s, L) => s + L.length, 0);
-      if (!confirm(`Publicar a escala de dezembro com ${tot} nomes (${x.inicio} a ${x.fim})? A escala nova de janeiro não muda.`)) return;
+      if (x.inicio.slice(0, 7) !== x.fim.slice(0, 7)) { e.textContent = "O arquivo deve ter um mês só (início e fim no mesmo mês)."; return; }
+      const k = x.inicio.slice(0, 7), nm = MES[+k.slice(5, 7) - 1] + " de " + k.slice(0, 4), ja = MESES.some(y => y.inicio.slice(0, 7) === k);
+      if (!confirm(`Publicar a escala de ${nm} com ${tot(x)} nomes (${x.inicio} a ${x.fim})?${ja ? " Ela SUBSTITUI a de " + nm + " já publicada." : ""} Os outros meses não mudam.`)) return;
       e.textContent = "Publicando…";
-      try { await ctx.db.collection("config").doc("escalaDez").set({ json: JSON.stringify(x), atualizadoEm: Date.now(), atualizadoPor: ctx.ME.nome || "" }); e.classList.add("okmsg"); e.textContent = "Publicada. Recarregando…"; setTimeout(() => location.reload(), 800); }
+      const quem = { atualizadoEm: Date.now(), atualizadoPor: ctx.ME.nome || "" };
+      const dado = k === "2026-12" ? { json: JSON.stringify(x), ...quem } : { meses: { [k]: JSON.stringify(x) }, ...quem };   // dezembro de 2026 continua no campo json (compatível)
+      try { await ctx.db.collection("config").doc("escalaDez").set(dado, { merge: true }); e.classList.add("okmsg"); e.textContent = "Publicada. Recarregando…"; setTimeout(() => location.reload(), 800); }
       catch (er) { e.textContent = "Não foi possível publicar (" + (er.code || er.message) + ")."; }
     };
+  }
+  /* enquanto um mês neste modelo vale, a escala nova (híbrida) fica recolhida, com botão para ver */
+  function hibrida(recolher) {
+    const app = document.querySelector("main.app"); if (!app) return;
+    const outros = [...app.children].filter(x => !["dez", "adm"].includes(x.id) && x.id !== "verHib");
+    let b = document.getElementById("verHib");
+    if (!recolher) { outros.forEach(x => x.style.removeProperty("display")); if (b) b.remove(); return; }
+    outros.forEach(x => x.style.display = "none");
+    if (!b) { b = document.createElement("button"); b.id = "verHib"; b.type = "button"; b.className = "ghost"; b.style.cssText = "margin:10px 0;width:100%"; const ref = document.getElementById("dez"); ref && ref.after(b); }
+    b.textContent = "Ver a escala nova (híbrida) – ainda não está valendo";
+    b.onclick = () => { const ab = outros.some(x => x.style.display === "none"); outros.forEach(x => ab ? x.style.removeProperty("display") : x.style.display = "none"); b.textContent = ab ? "Recolher a escala nova (híbrida)" : "Ver a escala nova (híbrida) – ainda não está valendo"; };
   }
   window.GMI_ESCDEZ = { iniciar, validar, doDia: iso => doDia(iso), plantao: (eq, m, iso) => plantao(eq, m, iso) };
 })();

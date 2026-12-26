@@ -1,8 +1,8 @@
 /* GMI – fim do plantão pela escala (ver FIMPLANTAO.md)
    Problema: GMs foram para casa com o turno aberto e a localização ligada.
    Ao iniciar ou retomar o serviço, o app calcula a hora em que o plantão do GM termina:
-     1) escala de dezembro de 2026 (config/escalaDez, modelo antigo, até 31/12);
-     2) escala publicada (config/escala, escala híbrida 24x72 + 12x12x12x60, a partir de 01/01/2027);
+     1) escala mensal no modelo antigo (config/escalaDez: campo json = dezembro de 2026; meses.AAAA-MM = meses seguintes);
+     2) escala nova publicada (config/escala, híbrida 24x72 + 12x12x12x60), só nos dias que nenhum mês do modelo antigo cobre;
      3) hora extra confirmada (horasextras, reserva do próprio GM) logo em seguida ao plantão, ou a própria hora extra;
      4) sem nada disso: o GM informa a hora de término do serviço.
    Avisos: 30 min antes; no fim (tela cheia, som e vibração, e notificação do Android); repete a cada 15 min.
@@ -66,10 +66,14 @@ window.GMI_FIMPL = (function () {
     try { const f = await db.collection("guardas").where("uid", "==", ME.uid).limit(1).get(); if (!f.empty) { const g = f.docs[0].data(); nomes.push(g.nomeGuerra, g.nome); } } catch (e) { }
     try { nomes.push(localStorage.getItem("gmi_escdez_nome")); const s = JSON.parse(localStorage.getItem("minhaEscalaGM." + ME.uid) || "{}"); nomes.push(s.nm); } catch (e) { }
     const cands = [...new Set(nomes.filter(Boolean))];
-    const ler = async id => { try { const d = await db.collection("config").doc(id).get(); return d.exists && d.data().json ? JSON.parse(d.data().json) : null; } catch (e) { return null; } };
-    const [DZ, ES] = await Promise.all([ler("escalaDez"), ler("escala")]);
-    for (const n of cands) { const L = janelasDez(DZ, n, de, ate); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala de dezembro"])); break; } }
-    for (const n of cands) { const L = janelasEsc(ES, n, de, ate).filter(j => !DZ || isoDe(j[0]) > DZ.fim); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala"])); break; } }
+    const doc = async id => { try { const d = await db.collection("config").doc(id).get(); return d.exists ? d.data() : null; } catch (e) { return null; } };
+    const [MD, ED] = await Promise.all([doc("escalaDez"), doc("escala")]);
+    const MESES = []; if (MD) { try { if (MD.json) MESES.push(JSON.parse(MD.json)); } catch (e) { } for (const v of Object.values(MD.meses || {})) try { MESES.push(JSON.parse(v)); } catch (e) { } }
+    let ES = null; try { ES = ED && ED.json ? JSON.parse(ED.json) : null; } catch (e) { }
+    const NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    for (const D of MESES) for (const n of cands) { const L = janelasDez(D, n, de, ate); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala de " + NM[+String(D.inicio).slice(5, 7) - 1]])); break; } }
+    const cobre = iso => MESES.some(D => D.inicio <= iso && iso <= D.fim);   // dia com escala do modelo antigo: a híbrida não vale
+    for (const n of cands) { const L = janelasEsc(ES, n, de, ate).filter(j => !cobre(isoDe(j[0]))); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala"])); break; } }
     try {
       const q = await db.collection("horasextras").where("data", "in", [isoDe(m0 - 1440), isoDe(m0)]).get();
       q.docs.forEach(d => { const v = d.data(), r = v.res && v.res[ME.uid]; if (!v.cancelada && r && r.status === "confirmada") { const j = janelaHE(v); J.push([j[0], j[1], "hora extra"]); } });
