@@ -11,14 +11,21 @@
      horasextras/{id}   uma vaga; as reservas ficam no mapa res.{uid}
    Regras de descanso (OS da hora extra):
      - 11h entre o FIM da hora extra e o INÍCIO do plantão;
-     - 6h entre o FIM do plantão e o INÍCIO da hora extra;
+     - 6h entre o FIM do plantão de 24h e o INÍCIO da hora extra (OS 17/2026, art. 4º);
+     - plantão de 12h (12x12x12x60 / ECHO, FOX, Reforçada): depois do 1º dia não pode; depois do 2º dia pode emendar;
+     - cada hora extra no máximo 12h, contando as emendadas (art. 5º);
      - nunca coincidir com o plantão ordinário nem com outra hora extra;
      - até 60h de hora extra por mês (regra da escala híbrida).
-   O plantão de cada guarda vem da escala publicada (config/escala).
+   Exceção (art. 7º): só o Comandante ou os Diretores (funções no Comando) autorizam, com justificativa gravada.
+   Quem cadastra e confirma: a Supervisão e as diretorias (GMI.podeHE; a Central não).
+   O plantão de cada guarda vem da escala do mês no modelo antigo (config/escalaDez) e, nos dias que ela não cobre,
+   da escala publicada (config/escala), pela mesma leitura do fim do plantão (GMI_FIMPL.plantoesNomes).
    Nenhum nome fica neste repositório.
    ===================================================================== */
 window.GMI_HE = (function () {
-  const REGRAS = { antes: 11, depois: 6, limiteMes: 60 };
+  const REGRAS = { antes: 11, depois: 6, maxSeguidas: 12, limiteMes: 60 };
+  /* exceção do art. 7º da OS 17/2026: Comandante ou Diretores (função no Comando) */
+  const podeExcecao = u => !!u && ["coordenador", "diretor_op", "diretor_adm"].includes(GMI.funcao(u));
   const ATIVAS = ["pendente", "confirmada"];
   const SIT = { pendente: "Aguardando confirmação", confirmada: "Confirmada", recusada: "Recusada", desistiu: "Desistiu", cancelada: "Vaga cancelada" };
   const esc = s => GMI.esc(s);
@@ -61,26 +68,38 @@ window.GMI_HE = (function () {
     }
     return L;
   }
-  /* pode fazer esta hora extra? ctx: { D (escala), nome (na escala), minhas (outras vagas com reserva ativa da pessoa), agora } */
+  /* plantões da pessoa entre a e b: escala do mês (modelo antigo) + híbrida, pela leitura comum do fimplantao.js */
+  function plantoesDe(ctx, nome, a, b) {
+    if (window.GMI_FIMPL && GMI_FIMPL.plantoesNomes) return GMI_FIMPL.plantoesNomes(ctx.M || [], ctx.D, [nome], a - 4 * 1440, b + 4 * 1440).map(j => [j[0], j[1]]);
+    return plantoes(ctx.D, naEscala(ctx.D, nome), a, b);
+  }
+  function equipe(ctx, nome) { return window.GMI_FIMPL && GMI_FIMPL.equipeDe ? GMI_FIMPL.equipeDe(ctx.M || [], ctx.D, nome) : ((naEscala(ctx.D, nome) || {}).equipe || ""); }
+  /* pode fazer esta hora extra? ctx: { D (escala híbrida), M (meses do modelo antigo), nome (na escala), minhas (outras vagas com reserva ativa da pessoa), agora } */
   function checar(v, ctx) {
     const erros = [], avisos = [], [a, b] = intervalo(v);
     if (ctx.agora != null && a <= ctx.agora) erros.push("A hora extra já começou.");
-    const p = naEscala(ctx.D, ctx.nome);
-    if (!ctx.D) avisos.push("Escala ainda não publicada: o descanso entre plantão e hora extra não pôde ser conferido.");
-    else if (!p) avisos.push("Nome não encontrado na escala publicada: o descanso entre plantão e hora extra não pôde ser conferido.");
-    for (const [s, e] of plantoes(ctx.D, p, a, b)) {
+    const eq = equipe(ctx, ctx.nome);
+    if (!ctx.D && !(ctx.M || []).length) avisos.push("Escala ainda não publicada: o descanso entre plantão e hora extra não pôde ser conferido.");
+    else if (!eq) avisos.push("Nome não encontrado na escala: o descanso entre plantão e hora extra não pôde ser conferido.");
+    const P = eq ? plantoesDe(ctx, ctx.nome, a, b) : [];
+    P.forEach(([s, e], i) => {
+      const doze = e - s < 20 * 60, prox = P[i + 1];
       if (a < e && b > s) erros.push(`Coincide com o plantão de ${quando(s)}.`);
-      else if (b <= s && s - b < REGRAS.antes * 60) erros.push(`Termina ${((s - b) / 60).toLocaleString("pt-BR")}h antes do plantão de ${quando(s)}: a OS exige ${REGRAS.antes}h de descanso antes do plantão.`);
-      else if (a >= e && a - e < REGRAS.depois * 60) erros.push(`Começa ${((a - e) / 60).toLocaleString("pt-BR")}h depois do plantão que termina em ${quando(e)}: a OS exige ${REGRAS.depois}h de descanso depois do plantão.`);
-    }
-    const mes = v.data.slice(0, 7); let noMes = 0;
+      else if (b <= s && s - b < REGRAS.antes * 60) erros.push(`Termina ${((s - b) / 60).toLocaleString("pt-BR")}h antes do plantão de ${quando(s)}: a OS 17 exige ${REGRAS.antes}h de descanso antes do plantão (art. 2º).`);
+      else if (a >= e && !doze && a - e < REGRAS.depois * 60) erros.push(`Começa ${((a - e) / 60).toLocaleString("pt-BR")}h depois do plantão de 24h que termina em ${quando(e)}: a OS 17 exige ${REGRAS.depois}h de descanso (art. 4º).`);
+      else if (a >= e && doze && prox && prox[0] - e <= 14 * 60 && a < prox[0]) erros.push(`Fica entre o 1º e o 2º dia do plantão de 12h (${quando(s)}): depois do 1º dia não pode hora extra; depois do 2º dia pode emendar.`);
+    });
+    const mes = v.data.slice(0, 7); let noMes = 0; const outras = [];
     for (const o of ctx.minhas || []) {
-      if (o.id === v.id) continue; const [c, d] = intervalo(o);
+      if (o.id === v.id) continue; const [c, d] = intervalo(o); outras.push([c, d]);
       if (a < d && b > c) erros.push(`Coincide com outra hora extra (${GMI.dataBR(o.data)}, ${hhmm(o.inicio)} às ${fimTxt(o)}).`);
       if (o.data.slice(0, 7) === mes) noMes += horas(o);
     }
+    /* art. 5º: no máximo 12h seguidas, contando horas extras emendadas (intervalo de até 30 min) */
+    let ini = a, fim = b, mudou = true; while (mudou) { mudou = false; for (const [c, d] of outras) if (d >= ini - 30 && c <= fim + 30 && (c < ini || d > fim)) { ini = Math.min(ini, c); fim = Math.max(fim, d); mudou = true; } }
+    if (fim - ini > REGRAS.maxSeguidas * 60 + 1) erros.push(`Emendada com outra hora extra, passaria de ${REGRAS.maxSeguidas}h seguidas (${((fim - ini) / 60).toLocaleString("pt-BR")}h): a OS 17 limita cada hora extra a ${REGRAS.maxSeguidas}h (art. 5º).`);
     if (noMes + horas(v) > REGRAS.limiteMes) erros.push(`Passaria de ${REGRAS.limiteMes}h de hora extra no mês (já tem ${noMes.toLocaleString("pt-BR")}h).`);
-    return { erros, avisos, escala: p };
+    return { erros, avisos, escala: eq ? { equipe: eq } : null };
   }
   /* mensagem de confirmação para o WhatsApp do guarda */
   const titulo = s => String(s || "").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase());
@@ -130,7 +149,7 @@ window.GMI_HE = (function () {
   }
 
   /* ---------- tela (Central: aba "Horas extras"; app: horasextras.html) ---------- */
-  let K = null, VAGAS = [], ESC = null, MINHA = null, msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
+  let K = null, VAGAS = [], ESC = null, MESES = [], MINHA = null, msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
   const gestor = () => K && GMI.podeHE(K.ME);
   const el = () => document.querySelector(K.alvo);
   const nomeDe = r => r.nome || ("Matrícula " + (r.mat || "?"));
@@ -146,6 +165,7 @@ window.GMI_HE = (function () {
       if (visivel()) render();
     }, e => { msg = "Não foi possível ler as horas extras (" + (e.code || e.message) + "). Confira as regras do Firestore (HORASEXTRAS.md)."; if (visivel()) render(); });
     K.db.collection("config").doc("escala").onSnapshot(d => { try { ESC = d.exists && d.data().json ? JSON.parse(d.data().json) : null; } catch (e) { ESC = null; } if (visivel()) render(); }, () => {});
+    K.db.collection("config").doc("escalaDez").onSnapshot(d => { MESES = window.GMI_FIMPL && GMI_FIMPL.escalas ? GMI_FIMPL.escalas(d.exists ? d.data() : null, null).MESES : []; if (visivel()) render(); }, () => {});
     /* nome do próprio guarda na escala: o salvo em "Minha escala" ou o nome de guerra da ficha ligada */
     MINHA = K.ME.escalaNome || null;
     if (!MINHA) K.db.collection("guardas").where("uid", "==", K.ME.uid).limit(1).get().then(f => {
@@ -157,8 +177,12 @@ window.GMI_HE = (function () {
   /* nome usado na escala publicada para uma reserva (ou para mim) */
   function nomeEscala(cands) {
     if (!cands) return null; if (typeof cands === "string") return cands;
-    return (cands.cand || []).find(c => naEscala(ESC, c)) || (cands.cand || [])[0] || null;
+    return (cands.cand || []).find(c => equipe({ D: ESC, M: MESES }, c)) || (cands.cand || [])[0] || null;
   }
+  /* conferência de uma reserva na confirmação (escala + afastamentos); usada na tela e na exceção do art. 7º */
+  function confReserva(v, u, r) { const c = checar(v, { D: ESC, M: MESES, nome: r.nomeEscala || r.nome, minhas: minhas(u, v.id), agora: agoraMin() });
+    const af = window.GMI_GD && GMI_GD.afastadoEm && r.mat ? GMI_GD.afastadoEm(r.mat, v.data) : null;
+    if (af) c.erros.push(`Afastado nesta data: ${GMI_GD.textoAf(af)}.`); return c; }
   const minhas = (uid, excetoId) => VAGAS.filter(v => !v.cancelada && v.id !== excetoId && v.res && v.res[uid] && ATIVAS.includes(v.res[uid].status));
 
   function render() {
@@ -167,17 +191,21 @@ window.GMI_HE = (function () {
     const futuras = VAGAS.filter(v => !v.cancelada && intervalo(v)[1] > ag).sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
     const eu = nomeEscala(MINHA), minhasAtivas = minhas(uid);
     const minhasTodas = VAGAS.filter(v => v.res && v.res[uid]).sort((a, b) => (b.data + b.inicio).localeCompare(a.data + a.inicio));
+    /* art. 8º: confirmada que passou a conflitar com a escala (troca, escala publicada depois…), sem exceção autorizada */
+    const conflito = (v, u, r) => { if (!r || r.status !== "confirmada" || r.excecao || intervalo(v)[0] <= ag) return [];
+      const c = checar(v, { D: ESC, M: MESES, nome: r.nomeEscala || r.nome, minhas: minhas(u, v.id), agora: null }); return c.erros; };
+    const marcaConf = (v, u, r) => { const L = conflito(v, u, r); return L.length ? `<div class="he-err" style="margin-top:4px">⚠ Conflito com a escala: ${esc(L.join(" "))}</div>` : (r && r.excecao ? `<div class="mut" style="font-size:12px">Exceção (art. 7º) autorizada por ${esc(r.excecao.por)}: ${esc(r.excecao.motivo)}</div>` : ""); };
     const linhaVaga = (v, extra) => `<b>${esc(GMI.dataBR(v.data))}</b>, ${esc(hhmm(v.inicio))} às ${esc(fimTxt(v))} <span class="mut">(${horas(v).toLocaleString("pt-BR")}h)</span><br>${esc(v.missao || "—")}<br><span class="mut">Apresentação: ${esc(v.local || "—")}</span>${extra || ""}`;
 
     /* --- guarda: vagas abertas e as minhas --- */
     const disp = futuras.filter(v => !(v.res && v.res[uid] && ATIVAS.includes(v.res[uid].status)));
     const blocoGuarda = `<div class="card"><h3 style="margin-top:0">Minhas horas extras</h3>
       ${minhasTodas.length ? minhasTodas.slice(0, 12).map(v => { const r = v.res[uid], st = v.cancelada && ATIVAS.includes(r.status) ? "cancelada" : r.status, fut = intervalo(v)[0] > ag;
-        return `<div class="he-it"><span class="badge he-${st}">${esc(SIT[st] || st)}</span> ${linhaVaga(v, r.motivo ? `<br><span class="mut">Motivo: ${esc(r.motivo)}</span>` : "")}
+        return `<div class="he-it"><span class="badge he-${st}">${esc(SIT[st] || st)}</span> ${linhaVaga(v, r.motivo ? `<br><span class="mut">Motivo: ${esc(r.motivo)}</span>` : "")}${marcaConf(v, uid, r)}${conflito(v, uid, r).length ? `<div class="mut" style="font-size:12px">Avise a Supervisão (art. 8º da OS 17/2026).</div>` : ""}
         ${fut && ATIVAS.includes(st) ? `<div class="acts"><button class="sm no" data-hedes="${esc(v.id)}">Desistir</button></div>` : ""}</div>`; }).join("") : `<p class="mut">Você ainda não reservou nenhuma hora extra.</p>`}</div>
       <div class="card"><h3 style="margin-top:0">Vagas abertas</h3>
-      <p class="mut">Reserve uma vaga; ela fica guardada para você e a Supervisão confirma. A confirmação chega no seu WhatsApp (telefone funcional) com a data, a hora e onde se apresentar. O app não deixa reservar hora extra que coincida com o seu plantão nem que fique a menos de ${REGRAS.antes}h antes do plantão ou ${REGRAS.depois}h depois dele (OS), nem passar de ${REGRAS.limiteMes}h no mês.</p>
-      ${disp.length ? disp.map(v => { const c = checar(v, { D: ESC, nome: eu, minhas: minhasAtivas, agora: ag }), lv = livres(v), jaR = v.res && v.res[uid];
+      <p class="mut">Reserve uma vaga; ela fica guardada para você e a Supervisão confirma. A confirmação chega no seu WhatsApp (telefone funcional) com a data, a hora e onde se apresentar. O app não deixa reservar hora extra que coincida com o seu plantão, que fique a menos de ${REGRAS.antes}h antes do plantão ou ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h (depois do 2º dia pode emendar), com mais de ${REGRAS.maxSeguidas}h seguidas, nem passar de ${REGRAS.limiteMes}h no mês (OS 17/2026).</p>
+      ${disp.length ? disp.map(v => { const c = checar(v, { D: ESC, M: MESES, nome: eu, minhas: minhasAtivas, agora: ag }), lv = livres(v), jaR = v.res && v.res[uid];
         return `<div class="he-it">${linhaVaga(v, `<br><span class="${lv ? "" : "mut"}">${lv ? `${lv} de ${+v.vagas} vaga(s) livre(s)` : "Sem vagas"}</span>${jaR && !ATIVAS.includes(jaR.status) ? ` <span class="mut">(sua reserva: ${esc(SIT[jaR.status] || jaR.status)})</span>` : ""}`)}
           ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
           ${!c.erros.length && c.avisos.length ? `<p class="mut">${esc(c.avisos.join(" "))}</p>` : ""}
@@ -190,13 +218,11 @@ window.GMI_HE = (function () {
     futuras.forEach(v => Object.entries(v.res || {}).forEach(([u, r]) => { if (r.status === "pendente") pend.push([v, u, r]); }));
     const mesAtual = hoje.slice(0, 7);
     const meses = [...new Set(VAGAS.map(v => v.data.slice(0, 7)).concat(mesAtual))].sort().reverse();
-    const conf = (v, u, r) => { const c = checar(v, { D: ESC, nome: r.nomeEscala || r.nome, minhas: minhas(u, v.id), agora: agoraMin() });
-      const af = window.GMI_GD && GMI_GD.afastadoEm && r.mat ? GMI_GD.afastadoEm(r.mat, v.data) : null;
-      if (af) c.erros.push(`Afastado nesta data: ${GMI_GD.textoAf(af)}.`); return c; };
+    const conf = confReserva;
     const CAMPOS = ["#heData", "#heVagas", "#heIni", "#heFim", "#heMis", "#heLoc", "#heObs", "#heMes"], guarda = CAMPOS.map(s => [s, document.querySelector(s)]).filter(([, x]) => x).map(([s, x]) => [s, x.value]);
     const dd = document.querySelector("#heNovaD"); if (dd) aberto = dd.open;
     t.innerHTML = estilo() + `<div class="card"><h3 style="margin-top:0">Horas extras</h3>
-      <p class="mut">Cadastre as vagas; os guardas reservam pelo app (menu "Horas extras") e cada reserva ocupa uma vaga. Confirme ou recuse aqui: ao confirmar, abra a mensagem pronta no WhatsApp do guarda. O app já barra o que fere a OS: hora extra no plantão, menos de ${REGRAS.antes}h antes do plantão, menos de ${REGRAS.depois}h depois dele e mais de ${REGRAS.limiteMes}h no mês.</p>
+      <p class="mut">Cadastre as vagas; os guardas reservam pelo app (menu "Horas extras") e cada reserva ocupa uma vaga. Confirme ou recuse aqui: ao confirmar, abra a mensagem pronta no WhatsApp do guarda. O app já barra o que fere a OS 17/2026: hora extra no plantão, menos de ${REGRAS.antes}h antes do plantão, menos de ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h, mais de ${REGRAS.maxSeguidas}h seguidas e mais de ${REGRAS.limiteMes}h no mês. Exceção (art. 7º): só o Comandante ou um Diretor autoriza.</p>
       <p class="err">${esc(msg)}</p>
       ${ultimo ? `<div class="he-ok"><b>✓ Confirmada: ${esc(ultimo.nome)}</b> – ${esc(GMI.dataBR(ultimo.v.data))}, ${esc(hhmm(ultimo.v.inicio))}.
         ${ultimo.link ? `<button class="ok" data-hefora="${esc(ultimo.link)}">Enviar confirmação no WhatsApp</button>` : `<span class="mut">Sem telefone funcional na lista de guardas: avise o guarda por outro meio. Ele também vê a confirmação no app.</span>`}
@@ -215,11 +241,12 @@ window.GMI_HE = (function () {
       ${pend.length ? pend.sort((a, b) => (a[0].data + a[0].inicio).localeCompare(b[0].data + b[0].inicio)).map(([v, u, r]) => { const c = conf(v, u, r);
         return `<div class="he-it"><b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}</span><br>${linhaVaga(v)}
           ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="mut">${c.avisos.length ? esc(c.avisos.join(" ")) : `✓ Descanso conferido pela escala (${esc(c.escala ? c.escala.equipe : "")}).`}</p>`}
-          <div class="acts"><button class="ok" data-heconf="${esc(v.id)}|${esc(u)}" ${c.erros.length ? "disabled title=\"Fere a OS ou a pessoa está afastada\"" : ""}>Confirmar</button><button class="no" data-herec="${esc(v.id)}|${esc(u)}">Recusar</button></div></div>`; }).join("") : `<p class="mut">Nenhuma reserva pendente.</p>`}</div>
+          <div class="acts"><button class="ok" data-heconf="${esc(v.id)}|${esc(u)}" ${c.erros.length ? "disabled title=\"Fere a OS ou a pessoa está afastada\"" : ""}>Confirmar</button>${c.erros.length && podeExcecao(K.ME) ? `<button class="sm" data-heexc="${esc(v.id)}|${esc(u)}" title="Art. 7º da OS 17/2026: Comandante ou Diretor, com justificativa">Autorizar exceção (art. 7º)</button>` : ""}<button class="no" data-herec="${esc(v.id)}|${esc(u)}">Recusar</button></div>
+          ${c.erros.length && !podeExcecao(K.ME) ? `<p class="mut" style="font-size:12px">Exceção só com autorização do Comandante ou de um Diretor (art. 7º da OS 17/2026).</p>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma reserva pendente.</p>`}</div>
 
       <div class="card"><h3 style="margin-top:0">Vagas abertas (${futuras.length})</h3>
       ${futuras.length ? futuras.map(v => { const R = Object.entries(v.res || {}).filter(([, r]) => ATIVAS.includes(r.status));
-        return `<div class="he-it">${linhaVaga(v, `<br>${ocupadas(v)} de ${+v.vagas} vaga(s) ocupada(s)${R.length ? ": " + R.map(([u, r]) => `${esc(nomeDe(r))} <span class="badge he-${r.status}">${esc(SIT[r.status])}</span>${r.status === "confirmada" ? ` <button class="sm" data-hewa="${esc(v.id)}|${esc(u)}" title="Abrir a mensagem de confirmação no WhatsApp">WhatsApp</button>` : ""}`).join(" • ") : ""}<br><span class="mut">Aberta por ${esc(v.criadoPor || "—")}${v.obs ? " • " + esc(v.obs) : ""}</span>`)}
+        return `<div class="he-it">${linhaVaga(v, `<br>${ocupadas(v)} de ${+v.vagas} vaga(s) ocupada(s)${R.length ? ": " + R.map(([u, r]) => `${esc(nomeDe(r))} <span class="badge he-${r.status}">${esc(SIT[r.status])}</span>${r.status === "confirmada" ? ` <button class="sm" data-hewa="${esc(v.id)}|${esc(u)}" title="Abrir a mensagem de confirmação no WhatsApp">WhatsApp</button>` : ""}${marcaConf(v, u, r)}`).join(" • ") : ""}<br><span class="mut">Aberta por ${esc(v.criadoPor || "—")}${v.obs ? " • " + esc(v.obs) : ""}</span>`)}
           <div class="acts"><button class="sm" data-hemais="${esc(v.id)}">+1 vaga</button>${+v.vagas > Math.max(1, ocupadas(v)) ? `<button class="sm" data-hemenos="${esc(v.id)}">−1 vaga</button>` : ""}<button class="sm no" data-hecanc="${esc(v.id)}">Cancelar vaga</button></div></div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta.</p>`}</div>
 
       <div class="card"><h3 style="margin-top:0">Planilha de controle</h3>
@@ -258,7 +285,7 @@ window.GMI_HE = (function () {
           const v = { id: s.id, ...s.data() };
           if (v.cancelada) throw new Error("A vaga foi cancelada.");
           if (!livres(v)) throw new Error("As vagas acabaram.");
-          const c = checar(v, { D: ESC, nome: eu, minhas: minhas(ME.uid, v.id), agora: agoraMin() });
+          const c = checar(v, { D: ESC, M: MESES, nome: eu, minhas: minhas(ME.uid, v.id), agora: agoraMin() });
           if (c.erros.length) throw new Error(c.erros.join(" "));
           tx.update(ref, { ["res." + ME.uid]: { mat: ME.matricula || "", nome: ME.nome || "", nomeEscala: eu || "", status: "pendente", t: Date.now() } });
         });
@@ -272,7 +299,12 @@ window.GMI_HE = (function () {
         if (!(v.vagas >= 1)) { msg = "Informe o número de vagas."; return render(); }
         if (!v.missao || !v.local) { msg = "Informe a missão e onde se apresentar."; return render(); }
         if (intervalo(v)[0] <= agoraMin()) { msg = "O início precisa ser no futuro."; return render(); }
-        if (horas(v) > 12) { msg = "Uma vaga de hora extra tem no máximo 12h."; return render(); }
+        if (horas(v) > REGRAS.maxSeguidas) {
+          if (!podeExcecao(ME)) { msg = `Uma vaga de hora extra tem no máximo ${REGRAS.maxSeguidas}h (art. 5º da OS 17/2026). Exceção só com o Comandante ou um Diretor.`; return render(); }
+          const mot = prompt(`Vaga de ${horas(v).toLocaleString("pt-BR")}h passa de ${REGRAS.maxSeguidas}h (art. 5º). Exceção (art. 7º) – justificativa:`, ""); if (mot === null) return;
+          if (mot.trim().length < 10) { msg = "Escreva a justificativa da exceção (pelo menos 10 letras)."; return render(); }
+          v.excecao = { por: quem, uid: ME.uid, funcao: GMI.funcao(ME), motivo: mot.trim().slice(0, 300), regras: [`Vaga com mais de ${REGRAS.maxSeguidas}h`], em: Date.now() };
+        }
         await col.add({ ...v, res: {}, cancelada: false, criadoPor: quem, criadoPorUid: ME.uid, criadoEm: Date.now() });
         aberto = false; limpar = true; msg = "Vaga aberta: os guardas já veem no app.";
       }
@@ -284,6 +316,15 @@ window.GMI_HE = (function () {
           await col.doc(id).update({ ["res." + u + ".status"]: "confirmada", ["res." + u + ".por"]: quem, ["res." + u + ".em"]: Date.now() });
           ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r) };
         }
+      }
+      if (d.heexc) { /* art. 7º: exceção autorizada pelo Comandante ou por um Diretor, com justificativa */
+        if (!podeExcecao(ME)) return;
+        const [id, u] = d.heexc.split("|"), v = VAGAS.find(x => x.id === id), r = v && v.res[u]; if (!r) return;
+        const c = confReserva(v, u, r), motivo = prompt(`Exceção à OS 17/2026 (art. 7º) para ${nomeDe(r)}.\n\nRegras que ficam de lado:\n- ${c.erros.join("\n- ")}\n\nJustificativa (necessidade do serviço):`, "");
+        if (motivo === null) return; if (motivo.trim().length < 10) { msg = "Escreva a justificativa da exceção (pelo menos 10 letras)."; return render(); }
+        await col.doc(id).update({ ["res." + u + ".status"]: "confirmada", ["res." + u + ".por"]: quem, ["res." + u + ".em"]: Date.now(),
+          ["res." + u + ".excecao"]: { por: quem, uid: ME.uid, funcao: GMI.funcao(ME), motivo: motivo.trim().slice(0, 300), regras: c.erros.slice(0, 6), em: Date.now() } });
+        ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r) };
       }
       if (d.hewa) { const [id, u] = d.hewa.split("|"), v = VAGAS.find(x => x.id === id), r = v && v.res[u]; if (!r) return; ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r) }; }
       if (d.hefecha) ultimo = null;

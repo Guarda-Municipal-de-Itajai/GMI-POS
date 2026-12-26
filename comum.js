@@ -107,7 +107,7 @@ window.GMI = (function () {
   /* "Montar pelo plantão" (guarnições do dia a partir da escala publicada): níveis 1 a 3 e a Supervisão (não o NIC) */
   const podeMontarDia = u => pode(u, "afastamentos") || (!!u && u.role === "supervisao");
   /* horas extras: cadastrar vagas, confirmar ou recusar reservas e baixar a planilha – Supervisão para cima (não o NIC), como a composição (HORASEXTRAS.md) */
-  const podeHE = u => podeMontarDia(u);   // Supervisão e diretorias (níveis 1 a 3)
+  const podeHE = u => podeMontarDia(u) && !!u && u.role !== "central";   // horas extras: Supervisão, diretorias, Coordenação e Adm (a Central não)
   /* a Supervisão continua aprovando cadastros: só pendentes, como Guarnição (ou recusa, como Inativo) */
   const supAprova = u => !!u && u.role === "supervisao";
   const podeAprovar = u => pode(u, "cadastros") || supAprova(u);

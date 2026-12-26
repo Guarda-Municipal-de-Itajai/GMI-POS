@@ -37,23 +37,29 @@ Não é preciso gerar um APK novo.
 
 ## Regras (o app barra na reserva e na confirmação)
 
-Da OS da hora extra:
-- **Antes do plantão:** no mínimo **11h** entre o fim da hora extra e o início do plantão.
-- **Depois do plantão:** no mínimo **6h** entre o fim do plantão e o início da hora extra.
+Da **OS Administrativa nº 17/2026** (19/10/2026):
+- **Art. 2º, antes do plantão:** no mínimo **11h** entre o fim da hora extra e o início do plantão, para qualquer serviço (COI, diretorias, eventos…).
+- **Art. 4º, depois do plantão de 24h:** no mínimo **6h** entre o fim do plantão e o início da hora extra.
+- **Plantão de 12h** (12x12x12x60; no modelo antigo, ECHO, FOX e Reforçada): **depois do 1º dia não pode**; **depois do 2º dia pode emendar**. Decisão do Diretor Operacional, 26/12/2026.
+- **Art. 5º:** cada hora extra tem no máximo **12h**. Vale também para horas extras emendadas (intervalo de até 30 min).
+- **Art. 7º, exceção:** só o **Comandante ou um Diretor** (função no Comando: `coordenador`, `diretor_op` ou `diretor_adm`) autoriza, com justificativa.
+  - Na confirmação, botão "Autorizar exceção (art. 7º)". Fica gravado `res.{uid}.excecao` (por, função, motivo, regras deixadas de lado, quando).
+  - Para vaga com mais de 12h, fica gravado `excecao` na própria vaga.
+- **Art. 8º:** hora extra confirmada que passou a conflitar com a escala (troca de plantão, escala publicada depois) aparece com "⚠ Conflito com a escala", para a Supervisão e para o guarda, que deve avisar a Supervisão.
 
 E também:
 - não pode coincidir com o plantão ordinário nem com outra hora extra do mesmo guarda;
 - até **60h** de hora extra por mês (regra da escala híbrida), somando as pendentes e as confirmadas;
-- na confirmação, a Central também barra quem está afastado na data (férias, licença etc., de `guardas.js`).
+- na confirmação, a Supervisão também barra quem está afastado na data (férias, licença etc., de `guardas.js`).
 
-Os plantões vêm da escala publicada (`config/escala`), pelo nome do guarda na escala:
-- o nome salvo em "Minha escala", ou o nome de guerra da ficha ligada;
-- 24x72: das 06h ou 08h às 06h ou 08h do dia seguinte;
-- 12x12x12x60: das 13h à 01h.
+**Quem cadastra e confirma:** Supervisão, Diretoria, Coordenação e Adm (`GMI.podeHE`; a **Central não**).
 
-Se o nome não estiver na escala (administrativo, por exemplo), o app avisa que o descanso não pôde ser conferido e não barra.
+**De onde vêm os plantões:** a mesma leitura do fim do plantão (`GMI_FIMPL.plantoesNomes`, em `fimplantao.js`, que precisa estar carregado antes do `horasextras.js`):
+- a escala do mês no modelo antigo (`config/escalaDez`: dezembro, janeiro…), nos dias que ela cobre;
+- a escala publicada (`config/escala`, híbrida), nos demais dias;
+- pelo nome do guarda na escala (o nome salvo em "Minha escala" ou o nome de guerra da ficha).
 
-A OS fala do plantão de 24h; o app aplica as mesmas 11h e 6h ao plantão da 12x12x12x60. As regras ficam em `GMI_HE.REGRAS` (`antes`, `depois`, `limiteMes`).
+Se o nome não estiver em nenhuma escala (administrativo, por exemplo), o app avisa que o descanso não pôde ser conferido e não barra. As regras ficam em `GMI_HE.REGRAS` (`antes`, `depois`, `maxSeguidas`, `limiteMes`).
 
 ## Dados
 
@@ -66,23 +72,13 @@ A OS fala do plantão de 24h; o app aplica as mesmas 11h e 6h ao plantão da 12x
 
 ## Regras do Firestore
 
-Juntar às regras atuais (funções em `HIERARQUIA.md`). **Não substitua as regras inteiras.**
+Publicadas em 26/12/2026 (GMI-APP, `firebase/firestore.rules`, bloco `horasextras`, com testes em `firebase/testes/horasextras.test.mjs`):
+- leem: todos os perfis ativos;
+- abrem e alteram vagas: Supervisão, Diretoria, Coordenação e Adm;
+- o guarda só mexe na própria reserva, que entra como `pendente` ou vira `desistiu`;
+- ninguém apaga: a vaga é cancelada.
 
-```
-match /horasextras/{id} {
-  allow read: if aprovado();
-  // vagas: Supervisão para cima (não o NIC)
-  allow create, delete: if direcao() || perfil() == 'supervisao';
-  allow update: if direcao() || perfil() == 'supervisao'
-    // o guarda só mexe na própria reserva: entra como pendente ou desiste
-    || (aprovado()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['res'])
-        && request.resource.data.res.diff(resource.data.get('res', {})).affectedKeys().hasOnly([request.auth.uid])
-        && request.resource.data.res[request.auth.uid].status in ['pendente', 'desistiu']);
-}
-```
-
-A contagem de vagas e as regras de descanso são conferidas pela página (com transação). As regras do Firestore só garantem que cada guarda mexe apenas na própria reserva.
+A contagem de vagas e as regras de descanso são conferidas pela página, com transação.
 
 ## Testes
 

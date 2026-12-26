@@ -59,6 +59,30 @@ window.GMI_FIMPL = (function () {
   /* ---------- 3) horas extras confirmadas do próprio GM ---------- */
   function janelaHE(v) { const [h1, m1] = String(v.inicio || "0:0").split(":").map(Number), [h2, m2] = String(v.fim || "0:0").split(":").map(Number); const a = minDe(v.data, h1, m1); let b = minDe(v.data, h2, m2); if (b <= a) b += 1440; return [a, b]; }
 
+  /* escalas a partir dos documentos config/escalaDez (meses do modelo antigo) e config/escala (híbrida) */
+  function escalas(MD, ED) {
+    const MESES = []; if (MD) { try { if (MD.json) MESES.push(JSON.parse(MD.json)); } catch (e) { } for (const v of Object.values(MD.meses || {})) try { MESES.push(JSON.parse(v)); } catch (e) { } }
+    let ES = null; try { ES = ED && ED.json ? JSON.parse(ED.json) : (ED && ED.PAIRS ? ED : null); } catch (e) { }
+    return { MESES, ES };
+  }
+  const NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  /* plantões ordinários (sem horas extras) de quem tem um destes nomes, entre de e ate (minutos locais): [[início, fim, fonte]].
+     O mês do modelo antigo vale nos dias que cobre; a escala híbrida, nos demais. Usado também pelas horas extras (horasextras.js). */
+  function plantoesNomes(MESES, ES, nomes, de, ate) {
+    const J = [], cands = [...new Set((nomes || []).filter(Boolean))];
+    for (const D of MESES || []) for (const n of cands) { const L = janelasDez(D, n, de, ate); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala de " + NM[+String(D.inicio).slice(5, 7) - 1]])); break; } }
+    const cobre = iso => (MESES || []).some(D => D.inicio <= iso && iso <= D.fim);   // dia com escala do modelo antigo: a híbrida não vale
+    for (const n of cands) { const L = janelasEsc(ES, n, de, ate).filter(j => !cobre(isoDe(j[0]))); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala"])); break; } }
+    return J.sort((a, b) => a[0] - b[0]);
+  }
+  /* o nome aparece em alguma escala? (equipe, para mostrar) */
+  function equipeDe(MESES, ES, nome) {
+    const f = fold(nome); if (!f) return "";
+    for (const D of MESES || []) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
+    if (ES) { for (const par of ES.PAIRS || []) for (const l of ["a", "b"]) { const t = par[l]; if (t && (fold(t.i) === f || (t.g || []).flat().some(x => fold(x) === f))) return t.n || "escala"; }
+      for (const t of ES.XT || []) if ((t.g || []).flat().some(x => fold(x) === f)) return t.n || "escala"; }
+    return "";
+  }
   /* calcula { ini, fim (ms), fonte, txt } para um serviço iniciado em t (ms), ou null */
   async function calcular(db, ME, t) {
     const m0 = locMin(t), J = await janelas(db, ME, m0 - 1440, m0 + 1440);
@@ -77,12 +101,8 @@ window.GMI_FIMPL = (function () {
     const cands = [...new Set(nomes.filter(Boolean))];
     const doc = async id => { try { const d = await db.collection("config").doc(id).get(); return d.exists ? d.data() : null; } catch (e) { return null; } };
     const [MD, ED] = await Promise.all([doc("escalaDez"), doc("escala")]);
-    const MESES = []; if (MD) { try { if (MD.json) MESES.push(JSON.parse(MD.json)); } catch (e) { } for (const v of Object.values(MD.meses || {})) try { MESES.push(JSON.parse(v)); } catch (e) { } }
-    let ES = null; try { ES = ED && ED.json ? JSON.parse(ED.json) : null; } catch (e) { }
-    const NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-    for (const D of MESES) for (const n of cands) { const L = janelasDez(D, n, de, ate); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala de " + NM[+String(D.inicio).slice(5, 7) - 1]])); break; } }
-    const cobre = iso => MESES.some(D => D.inicio <= iso && iso <= D.fim);   // dia com escala do modelo antigo: a híbrida não vale
-    for (const n of cands) { const L = janelasEsc(ES, n, de, ate).filter(j => !cobre(isoDe(j[0]))); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala"])); break; } }
+    const { MESES, ES } = escalas(MD, ED);
+    plantoesNomes(MESES, ES, cands, de, ate).forEach(j => J.push(j));
     try {
       const dias = []; for (let d = Math.floor(de / 1440) * 1440 - 1440; d <= ate && dias.length < 10; d += 1440) dias.push(isoDe(d));
       const q = await db.collection("horasextras").where("data", "in", dias).get();
@@ -283,5 +303,5 @@ window.GMI_FIMPL = (function () {
     if (e.target.closest("[data-fpabre]")) abrir();
     if (e.target.closest("[data-fpalt]")) perguntar();
   });
-  return { iniciar, calcular, janelas, lembrete, cartaoLembrete, turnoIniciado, plantaoAgora, verificar, naHome, desagendar, hh, _k: () => K, _jan: { janelasDez, janelasEsc, janelaHE } };
+  return { iniciar, calcular, janelas, escalas, plantoesNomes, equipeDe, lembrete, cartaoLembrete, turnoIniciado, plantaoAgora, verificar, naHome, desagendar, hh, _k: () => K, _jan: { janelasDez, janelasEsc, janelaHE } };
 })();
