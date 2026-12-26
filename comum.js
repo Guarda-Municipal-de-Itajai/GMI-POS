@@ -92,8 +92,8 @@ window.GMI = (function () {
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão, NIC (inteligência) e os GMs marcados como ROMU (o Adm marca em Cadastros) */
     abordados: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || ((u.romu === true || u.abordados === true) && nivel(u.role) <= 5),   // ROMU ou autorizado pelo Adm (campo "abordados")
-    /* reconhecimento facial (reconhecimento.js): o Adm que é Diretor Operacional e os integrantes da ROMU que ele autorizar */
-    reconhecimento: u => (u.role === "comando" && funcao(u) === "diretor_op") || (u.romu === true && u.reconhecimento === true && nivel(u.role) <= 5),
+    /* reconhecimento facial (reconhecimento.js): o Adm que é Diretor Operacional e quem ele autorizar entre os que têm os Abordados (não precisa ser da ROMU) */
+    reconhecimento: u => (u.role === "comando" && funcao(u) === "diretor_op") || (u.reconhecimento === true && PERM_FN.abordados(u)),   // autorizado pelo Diretor Operacional, entre quem tem os Abordados
     /* autorizar o reconhecimento facial (Cadastros) e ver o registro das buscas: só o Diretor Operacional */
     reconhecimentoAutorizar: u => u.role === "comando" && funcao(u) === "diretor_op",
     /* aba ROMU da Central: quem usa os Abordados */

@@ -148,7 +148,7 @@
     const { db, ME } = ctx; if (!GMI.pode(ME, "reconhecimento")) return;
     const m = GMI_ABORD.modal("rfM"); const fotos = [];
     m.innerHTML = `<div class="bx"><div class="top"><h2>Reconhecimento facial</h2><button class="b" id="rfX">Fechar</button></div>
-      <div class="priv">Uso restrito: Diretor Operacional e integrantes da ROMU autorizados por ele. Roda neste aparelho; as fotos não saem dele. O resultado é um <b>indicativo</b>: confirme a identidade pelo documento antes de qualquer providência. Cada busca fica registrada.</div>
+      <div class="priv">Uso restrito: Diretor Operacional e quem ele autorizar. Roda neste aparelho; as fotos não saem dele. O resultado é um <b>indicativo</b>: confirme a identidade pelo documento antes de qualquer providência. Cada busca fica registrada.</div>
       <div class="mut" id="rfSt">Preparando…</div>
       <div class="cd"><b>Fotos do rosto da pessoa</b> <span class="mut">(1 a 3, de frente, perto e com boa luz; mais fotos = mais precisão)</span>
         <div class="fts" id="rfFts" style="margin-top:8px"></div>

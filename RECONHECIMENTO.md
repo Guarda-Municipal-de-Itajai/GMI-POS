@@ -58,3 +58,7 @@ Quando o índice é preparado e há fotos novas, o reconhecimento compara as ref
 - As assinaturas ficam guardadas em `biometria`. Ao abrir, o índice é montado com elas em instantes e a busca já fica liberada; só as fotos novas são preparadas depois, em segundo plano, e entram no índice conforme ficam prontas.
 - Assinaturas do cálculo anterior (`…-recorte-espelho`) são aceitas (`COMPAT`): mudar só a nota do rosto não obriga a refazer tudo.
 - `GMI_RECON.notaRosto(src)`: nota de uma foto para ser a principal (rosto grande, de frente e nítido; 0 sem rosto). Usada na importação.
+
+## Quem pode usar (26/12/2026)
+
+Diretor Operacional e quem ele autorizar em Cadastros ("Reconhecimento facial"), entre os que têm acesso aos Abordados — ROMU, "Abordados (sem ser ROMU)", NIC e gestores. **Não precisa ser da ROMU.** Regras: `reconhecer() = dirOp() || (abordVer() && reconhecimento == true)`.
