@@ -22,7 +22,8 @@
     const L = []; if (!meta) return L;
     try { if (meta.json) L.push(validar(JSON.parse(meta.json))); } catch (e) { }
     for (const v of Object.values(meta.meses || {})) try { L.push(validar(JSON.parse(v))); } catch (e) { }
-    return L.sort((a, b) => a.inicio.localeCompare(b.inicio));
+    L.sort((a, b) => a.inicio.localeCompare(b.inicio));
+    return window.GMI && GMI.projetarEscalas ? GMI.projetarEscalas(L) : L;   // meses ainda sem publicação: continua a escala de dezembro
   }
   /* mês que vale hoje; se nenhum, o próximo já publicado */
   const escolhe = hoje => MESES.find(x => x.inicio <= hoje && hoje <= x.fim) || MESES.find(x => x.inicio > hoje) || null;
@@ -60,19 +61,20 @@
     try { const d = await db.collection("config").doc("escalaDez").get(); if (!d.exists) { adm(); return; } META = d.data(); MESES = meses(META); D = escolhe(isoD(new Date())); }
     catch (e) { adm(); return; }
     adm();
-    if (!D) return;   // nenhum mês deste modelo valendo nem por vir: some sozinho
+    if (!D) { hibrida(true); return; }   // nenhum mês deste modelo: a híbrida (não confirmada) continua escondida
     /* nome: escalaNome, ficha da lista de guardas, ou escolha guardada no celular */
     let p = null, nomes = [ctx.ME.escalaNome];
     try { const f = await db.collection("guardas").where("uid", "==", ctx.ME.uid).limit(1).get(); if (!f.empty) { const g = f.docs[0].data(); nomes.push(g.nomeGuerra, g.nome); } } catch (e) { }
     for (const n of nomes) { p = acha(n); if (p) break; }
     if (!p) { try { p = acha(localStorage.getItem(KEY)); } catch (e) { } }
     render(p);
-    hibrida(D.inicio <= isoD(new Date()));
+    hibrida(true);   // escala híbrida não confirmada: fica escondida (só o Adm pode abrir para conferir)
   }
   function caixa() { let el = document.getElementById("dez"); if (!el) { el = document.createElement("div"); el.id = "dez"; el.className = "card"; el.style.borderColor = "#b45309"; const ref = document.getElementById("aviso"); ref.parentNode.insertBefore(el, ref); } return el; }
   function render(p) {
     const el = caixa(), hoje = isoD(new Date()), gest = ctx.gestor && ctx.gestor();
     let h = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0">Escala de ${esc(nomeMes())}</h2><span class="pill" style="background:#b45309">${D.inicio > hoje ? "vale a partir de " + esc(D.inicio.slice(8, 10) + "/" + D.inicio.slice(5, 7)) : "vale até " + esc(D.fim.slice(8, 10) + "/" + D.fim.slice(5, 7))}</span></div>`;
+    if (D.projetada) h += `<p class="small" style="margin:6px 0 0;color:#fcd34d">Escala atual mantida: mesmas equipes e horários de ${esc(MES[+String(D.base || "2026-12").slice(5, 7) - 1])} (ALPHA, BRAVO, CHARLIE e DELTA 24h das 08h; ECHO e FOX 12h, 2 dias sim e 2 não). Mudanças só quando o comando publicar.</p>`;
     if (!p && gest) h += `<p class="small muted">Escolha um nome abaixo para ver a escala de ${esc(nomeMes())} dele.</p>`;
     else if (!p) {
       h += `<p class="small muted">Não achei o seu nome na escala de ${esc(nomeMes())}. Escolha abaixo (fica guardado neste celular).</p>
@@ -140,9 +142,10 @@
     let b = document.getElementById("verHib");
     if (!recolher) { outros.forEach(x => x.style.removeProperty("display")); if (b) b.remove(); return; }
     outros.forEach(x => x.style.display = "none");
+    if (!(ctx && ctx.ME && ctx.ME.role === "comando")) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("button"); b.id = "verHib"; b.type = "button"; b.className = "ghost"; b.style.cssText = "margin:10px 0;width:100%"; const ref = document.getElementById("dez"); ref && ref.after(b); }
-    b.textContent = "Ver a escala nova (híbrida) – ainda não está valendo";
-    b.onclick = () => { const ab = outros.some(x => x.style.display === "none"); outros.forEach(x => ab ? x.style.removeProperty("display") : x.style.display = "none"); b.textContent = ab ? "Recolher a escala nova (híbrida)" : "Ver a escala nova (híbrida) – ainda não está valendo"; };
+    b.textContent = "Adm: ver a escala híbrida (não confirmada; os GMs não veem)";
+    b.onclick = () => { const ab = outros.some(x => x.style.display === "none"); outros.forEach(x => ab ? x.style.removeProperty("display") : x.style.display = "none"); b.textContent = ab ? "Recolher a escala híbrida" : "Adm: ver a escala híbrida (não confirmada; os GMs não veem)"; };
   }
   window.GMI_ESCDEZ = { iniciar, validar, doDia: iso => doDia(iso), plantao: (eq, m, iso) => plantao(eq, m, iso) };
 })();

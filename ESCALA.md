@@ -67,3 +67,10 @@ match /users/{uid} {
 O código depois de `function start(D, ME, db, gestor)` é o mesmo do simulador e do app "Minha Escala GM", em `../app-escala/`. Ele é gerado a partir de lá por `../gerar_escala_html.py`, na pasta do projeto da escala.
 
 **Se mudar uma regra da escala** (horários, pausas ou o rodízio da hora extra), mude também o simulador, o doc da proposta e o deck. A escala é uma decisão do comando: proponha antes de aplicar.
+
+## Escala híbrida suspensa (26/12/2026)
+
+Por decisão do Diretor Operacional, a escala híbrida (Índia, Golf…) não foi confirmada e **não aparece para os GMs**. Vale o modelo de dezembro: ALPHA, BRAVO, CHARLIE e DELTA 24h das 08h (24x72); ECHO e FOX 12h, 2 dias sim e 2 não (07h às 19h); Reforçada nos dias de ALPHA e BRAVO.
+- Meses sem escala publicada são projetados do último mês publicado (mesmas equipes, ciclo continuando): `GMI.projetarEscalas` (`comum.js`). Publicar um mês (`config/escalaDez`, `meses.AAAA-MM`) substitui a projeção daquele mês.
+- `GMI.ESCALA_HIBRIDA = false`: Minha escala esconde a híbrida (só o Adm tem o botão para conferir), e o fim do plantão, o lembrete e as horas extras não usam a híbrida.
+- Para voltar a usar a híbrida, quando o comando confirmar: `ESCALA_HIBRIDA = true` em `comum.js`.

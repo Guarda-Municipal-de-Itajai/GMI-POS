@@ -197,7 +197,25 @@ window.GMI = (function () {
       m.querySelector("button").onclick = () => m.remove(); document.body.appendChild(m);
     } catch (e) { }
   }
+  /* Escala: enquanto o comando não confirmar outra, vale o modelo de dezembro (24x72 ALPHA a DELTA às 08h; ECHO e FOX 12h, 2 dias
+     sim, 2 não). Meses sem escala publicada são projetados a partir do último publicado: mesmas equipes, ciclo continuando.
+     A escala híbrida (Índia, Golf…) NÃO é usada (ESCALA_HIBRIDA = false) até ser confirmada. */
+  const ESCALA_HIBRIDA = false;
+  function projetarEscalas(MESES, ateISO) {
+    const L = (MESES || []).filter(x => x && x.inicio && x.fim && x.ciclo24 && x.ciclo12).slice().sort((a, b) => String(a.inicio).localeCompare(b.inicio)); if (!L.length) return L;
+    const p2 = n => String(n).padStart(2, "0"), dia = iso => new Date(iso + "T12:00:00"), iso = d => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+    const ate = ateISO || iso(new Date(Date.now() + 90 * 864e5)), base = L[L.length - 1];
+    let d = dia(base.fim); d.setDate(d.getDate() + 1);
+    while (iso(d) <= ate) {
+      const ini = iso(new Date(d.getFullYear(), d.getMonth(), 1)), fim = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+      const k = ((Math.round((dia(ini) - dia(base.inicio)) / 864e5) % 4) + 4) % 4, rot = a => [0, 1, 2, 3].map(i => a[(i + k) % 4]);
+      const eq = {}; for (const [e, ms] of Object.entries(base.equipes || {})) eq[e] = ms.map(m => { const c = { ...m }; delete c.afast; return c; });
+      L.push({ ...base, inicio: ini, fim, ciclo24: rot(base.ciclo24), ciclo12: rot(base.ciclo12), equipes: eq, afastados: [], projetada: true, base: base.inicio.slice(0, 7) });
+      d = dia(fim); d.setDate(d.getDate() + 1);
+    }
+    return L;
+  }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
-  return { lerPerfil, marcaLoginDia, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  return { lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();

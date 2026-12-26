@@ -63,7 +63,8 @@ window.GMI_FIMPL = (function () {
   function escalas(MD, ED) {
     const MESES = []; if (MD) { try { if (MD.json) MESES.push(JSON.parse(MD.json)); } catch (e) { } for (const v of Object.values(MD.meses || {})) try { MESES.push(JSON.parse(v)); } catch (e) { } }
     let ES = null; try { ES = ED && ED.json ? JSON.parse(ED.json) : (ED && ED.PAIRS ? ED : null); } catch (e) { }
-    return { MESES, ES };
+    if (window.GMI && GMI.ESCALA_HIBRIDA === false) ES = null;   // híbrida não confirmada: não vale
+    return { MESES: window.GMI && GMI.projetarEscalas ? GMI.projetarEscalas(MESES) : MESES, ES };
   }
   const NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   /* plantões ordinários (sem horas extras) de quem tem um destes nomes, entre de e ate (minutos locais): [[início, fim, fonte]].

@@ -165,7 +165,7 @@ window.GMI_HE = (function () {
       if (visivel()) render();
     }, e => { msg = "Não foi possível ler as horas extras (" + (e.code || e.message) + "). Confira as regras do Firestore (HORASEXTRAS.md)."; if (visivel()) render(); });
     K.db.collection("hePontos").where("data", ">=", de).onSnapshot(s => { PONTOS = s.docs.map(d => ({ id: d.id, ...d.data() })); if (visivel()) render(); }, () => {});
-    K.db.collection("config").doc("escala").onSnapshot(d => { try { ESC = d.exists && d.data().json ? JSON.parse(d.data().json) : null; } catch (e) { ESC = null; } if (visivel()) render(); }, () => {});
+    K.db.collection("config").doc("escala").onSnapshot(d => { try { ESC = d.exists && d.data().json && !(window.GMI && GMI.ESCALA_HIBRIDA === false) ? JSON.parse(d.data().json) : null; } catch (e) { ESC = null; } if (visivel()) render(); }, () => {});
     K.db.collection("config").doc("escalaDez").onSnapshot(d => { MESES = window.GMI_FIMPL && GMI_FIMPL.escalas ? GMI_FIMPL.escalas(d.exists ? d.data() : null, null).MESES : []; if (visivel()) render(); }, () => {});
     /* nome do próprio guarda na escala: o salvo em "Minha escala" ou o nome de guerra da ficha ligada */
     MINHA = K.ME.escalaNome || null;
