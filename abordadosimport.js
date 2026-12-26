@@ -94,6 +94,8 @@
     const loc = um(/abordad[oa]s?\s+(?:(?:novamente|hoje|ontem|agora|aqui)\s+)?(?:no|na|nos|nas|em|ao|à|perto d[oa])\s+([^\n.]{3,80})/i); if (loc) d.local = loc;
     return d;
   }
+  /* identificação de cada mensagem importada (data/hora + começo do texto): guardada na ficha (importWA) */
+  const kwDe = c => "w" + c.t + "_" + String(c.texto || "").slice(0, 80).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
   const temDados = d => !!(d.nome && (d.cpf || d.nasc || (d.filiacao || []).length || d.rg || d.localNasc));
 
   /* ---------------- monta os candidatos ---------------- */
@@ -145,12 +147,18 @@
         C = candidatos(M, fotos); C.forEach(c => c.gravado = false);
         st(`${M.length} mensagens, ${fotos.size} fotos no arquivo, <b>${C.length} cadastros encontrados</b>${M.some(x => x.semMidia) && !fotos.size ? " – <span style='color:#b45309'>o arquivo veio sem as fotos (exporte com “Anexar mídia”)</span>" : ""}.`);
         await marcarExistentes(); desenha(); escolherFotos();
+        if (ULT) { const dt = new Date(ULT.t); $("#imSt").insertAdjacentHTML("beforeend", `<div style="margin-top:6px;color:#15803d"><b>${ULT.n} cadastro(s) deste arquivo já foram importados antes</b> e ficam fora da gravação. Última mensagem já importada: <b>${esc(dt.toLocaleDateString("pt-BR"))} ${esc(dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</b> – ${esc(ULT.nome)} (enviado por ${esc(ULT.autor)}). A lista mostra só os novos.</div>`); }
       } catch (er) { st('<span style="color:#b91c1c">' + esc(er.message) + "</span>"); }
     };
     async function marcarExistentes() {   // quem já está nos Abordados (pelo CPF ou pelo nome) entra como nova abordagem na mesma ficha
-      try { const s = await db.collection("abordados").get(), porCpf = {}, porNome = {};
-        s.docs.forEach(d => { const x = d.data(); if (x.cpf) porCpf[x.cpf] = d.id; if (x.nome) porNome[busca(x.nome)] = d.id; });
-        C.forEach(c => { c.existe = (c.d.cpf && porCpf[c.d.cpf]) || porNome[busca(c.d.nome)] || ""; }); } catch (e) { }
+      try { const s = await db.collection("abordados").get(), porCpf = {}, porNome = {}, WA = new Set();
+        s.docs.forEach(d => { const x = d.data(); if (x.cpf) porCpf[x.cpf] = d.id; if (x.nome) porNome[busca(x.nome)] = d.id; (x.importWA || []).forEach(k => WA.add(k)); });
+        /* mensagem já importada antes (de qualquer arquivo): fica desmarcada e não é gravada de novo */
+        C.forEach(c => { c.existe = (c.d.cpf && porCpf[c.d.cpf]) || porNome[busca(c.d.nome)] || ""; c.jaImportado = WA.has(kwDe(c)); if (c.jaImportado) c.ok = false; });
+        const ja = C.filter(c => c.jaImportado).sort((a, b) => b.t - a.t);
+        ULT = ja.length ? { t: ja[0].t, nome: ja[0].d.nome || "", autor: ja[0].autor || "", n: ja.length } : null;
+        if (ja.length && filtro === "todos") filtro = "novos";
+      } catch (e) { }
     }
     /* nota de cada foto: rosto (face-api, se disponível) ou nota da imagem; print de tela perde muito */
     const NOTA = {};
@@ -177,18 +185,19 @@
       const p = $("#imAuto"); if (p) p.textContent = L.length ? `Melhor foto escolhida em ${L.length} cadastro(s) com mais de uma foto (${mud} trocada(s)). Prints de tela ficam por último. Toque em outra foto para trocar.` : "";
       escolhendo = false;
     }
+    let ULT = null;
     async function thumb(nome) { if (T[nome]) return T[nome]; const e = Z.entradas.find(x => x.base === nome); if (!e) return ""; T[nome] = URL.createObjectURL(await Z.blob(e, "image/jpeg")); return T[nome]; }
-    function lista() { return C.filter(c => filtro === "todos" || (filtro === "foto" ? c.fotos.length : filtro === "semfoto" ? !c.fotos.length : filtro === "existe" ? c.existe : filtro === "marcados" ? c.ok && !c.gravado : true)); }
+    function lista() { return C.filter(c => filtro === "todos" || (filtro === "novos" ? !c.jaImportado : filtro === "jaimp" ? c.jaImportado : filtro === "foto" ? c.fotos.length : filtro === "semfoto" ? !c.fotos.length : filtro === "existe" ? c.existe : filtro === "marcados" ? c.ok && !c.gravado : true)); }
     function desenha() {
       const L = lista(), np = Math.max(1, Math.ceil(L.length / POR)); pag = Math.min(pag, np - 1);
       const marc = C.filter(c => c.ok && !c.gravado).length, grav = C.filter(c => c.gravado).length;
       $("#imRes").innerHTML = `<div class="cd" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <select id="imFil">${[["todos", "Todos"], ["foto", "Com foto"], ["semfoto", "Sem foto"], ["existe", "Já cadastrados"], ["marcados", "Marcados para gravar"]].map(([k, v]) => `<option value="${k}"${k === filtro ? " selected" : ""}>${v}</option>`).join("")}</select>
+          <select id="imFil">${[["todos", "Todos"], ["novos", "Só os novos (ainda não importados)"], ["jaimp", "Já importados antes"], ["foto", "Com foto"], ["semfoto", "Sem foto"], ["existe", "Já cadastrados"], ["marcados", "Marcados para gravar"]].map(([k, v]) => `<option value="${k}"${k === filtro ? " selected" : ""}>${v}</option>`).join("")}</select>
           <button class="b" id="imTodos">Marcar todos desta lista</button><button class="b" id="imNenhum">Desmarcar todos desta lista</button>
           <span class="mut">${marc} marcado(s) · ${grav} gravado(s)</span><button class="b ok" id="imGrav" ${marc ? "" : "disabled"}>Gravar os marcados (${marc})</button></div>
         <div id="imProg" class="mut"></div>
         ${L.slice(pag * POR, (pag + 1) * POR).map(c => `<div class="cd" style="display:flex;gap:10px;align-items:flex-start;${c.gravado ? "opacity:.55" : ""}">
-          <input type="checkbox" data-imok="${c.k}" ${c.ok ? "checked" : ""} ${c.gravado ? "disabled" : ""} style="width:22px;height:22px;flex:none;margin-top:4px">
+          <input type="checkbox" data-imok="${c.k}" ${c.ok ? "checked" : ""} ${c.gravado || c.jaImportado ? "disabled" : ""} style="width:22px;height:22px;flex:none;margin-top:4px">
           <div style="display:flex;gap:4px;flex-wrap:wrap;width:160px;flex:none">${c.fotos.length ? c.fotos.map((f, i) => `<div data-imfoto="${c.k}|${i}" title="${i === 0 ? "Foto de frente (toque em outra para trocar)" : "Toque para usar como foto de frente"}" style="width:${i === 0 ? 96 : 46}px;height:${i === 0 ? 118 : 56}px;border-radius:8px;overflow:hidden;background:#dfe5f2;cursor:pointer;${i === 0 ? "outline:3px solid #15803d" : ""}"><img data-imth="${esc(f)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`).join("") : `<div class="mut" style="font-size:12px">sem foto${c.semMidia ? " (o arquivo veio sem a mídia)" : ""}</div>`}</div>
           <div style="flex:1;min-width:0">
             <div class="g2">
@@ -201,7 +210,7 @@
               <div><label>RG</label><input type="text" data-imf="${c.k}|rg" value="${esc(c.d.rg || "")}"></div>
               <div><label>Local da abordagem</label><input type="text" data-imf="${c.k}|local" value="${esc(c.d.local || "")}"></div>
             </div>
-            <div class="mut" style="font-size:12px;margin-top:4px">${esc(dh(c.t))} · enviado por ${esc(c.autor)}${c.repetido ? ` · aparece ${c.repetido} vezes no arquivo (juntado)` : ""}${c.existe ? ` · <b style="color:#b45309">já está nos Abordados: entra como nova abordagem na mesma ficha</b>` : ""}${c.gravado ? " · <b style='color:#15803d'>gravado</b>" : ""}</div>
+            <div class="mut" style="font-size:12px;margin-top:4px">${esc(dh(c.t))} · enviado por ${esc(c.autor)}${c.repetido ? ` · aparece ${c.repetido} vezes no arquivo (juntado)` : ""}${c.jaImportado ? ` · <b style="color:#15803d">já importado antes (não grava de novo)</b>` : ""}${c.existe ? ` · <b style="color:#b45309">já está nos Abordados: entra como nova abordagem na mesma ficha</b>` : ""}${c.gravado ? " · <b style='color:#15803d'>gravado</b>" : ""}</div>
             <details><summary class="mut" style="cursor:pointer;font-size:12px">Ver a mensagem</summary><div style="white-space:pre-wrap;font-size:12.5px;background:#fff;border:1px solid #dfe5f2;border-radius:8px;padding:6px;margin-top:4px">${esc(c.texto)}</div></details>
           </div></div>`).join("")}
         <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px"><button class="b" id="imAnt" ${pag ? "" : "disabled"}>‹ Anterior</button><span class="mut">Página ${pag + 1} de ${np} · ${L.length} cadastro(s)</span><button class="b" id="imPro" ${pag < np - 1 ? "" : "disabled"}>Próxima ›</button></div>`;
@@ -234,7 +243,7 @@
           if (!ref && (ja || c.existe)) { ref = db.collection("abordados").doc(ja || c.existe); ant = (await ref.get()).data() || null; if (!ant) ref = null; }
           if (!ref) ref = db.collection("abordados").doc();
           /* mensagem já importada antes (rodar a importação de novo não duplica a abordagem) */
-          const kw = "w" + c.t + "_" + String(c.texto || "").slice(0, 80).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
+          const kw = kwDe(c);
           if (ant && (ant.importWA || []).includes(kw)) { c.gravado = true; c.existe = ref.id; repet++; feitos[kp] = ref.id; feitos[kn] = feitos[kn] || ref.id; continue; }
           const bt = db.batch(), ts = FV().serverTimestamp(), fotos = {}, imgs = [];
           for (let i = 0; i < c.fotos.length && i < 4; i++) {
