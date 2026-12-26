@@ -396,7 +396,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
 <script src="setores.js?v=20261226a"></script>
-<script src="estatisticas.js?v=20261226d"></script>
+<script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261226a"></script>
 <script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -777,18 +777,26 @@ function desenhaCalor(layer,G,pal,tip){const S=suaviza(G),vals=Object.values(S).
  for(const[k,v]of Object.entries(S)){if(v<mx*.04)continue;const t=Math.min(1,v/mx),[a,b]=celXY(k);
   const r=L.rectangle([[a*CEL,b*CEL],[(a+1)*CEL,(b+1)*CEL]],{renderer:REND,stroke:false,fillColor:corCalor(t,pal),fillOpacity:.18+.5*t,interactive:!!tip});if(tip&&G[k])r.bindTooltip(tip(G[k]));r.addTo(layer)}}
 /* mapa de calor e ruas mais patrulhadas: sem os pontos perto da base nem os de pausa (J4/J12 previstas ou informadas, visitas à base) */
-function calorPatrulha(trilhas,T,GU){const LP={};(T||[]).forEach(t=>{const g=(GU||[]).find(x=>x.turnoId===t.id)||{};LP[t.id]=GMI.janelasPausa(t,g.stHist)});const G={};for(const[id,p]of Object.entries(trilhas))for(let i=0;i<p.length;i++){if(GMI.pertoBase(p[i][0],p[i][1])||GMI.emPausa(p[i][2],LP[id]))continue;const dt=i<p.length-1?Math.min(3,Math.max(0,(p[i+1][2]-p[i][2])/60000)):.5;const k=celula(p[i][0],p[i][1]);G[k]=(G[k]||0)+Math.max(dt,.2)}return G}
+/* fora do mapa de calor e das ruas: pontos fora do município de Itajaí (fora dos 5 setores: ex. GM que foi para casa em outra cidade com o app ligado)
+   e pontos fora do horário do turno (antes do início ou depois do encerramento) */
+const CEL_ITJ={};function emItajai(la,lo){if(!window.GMI_SETORES)return true;const k=celula(la,lo);if(CEL_ITJ[k]===undefined)CEL_ITJ[k]=!!GMI_SETORES.doPonto(la,lo);return CEL_ITJ[k]}
+function calorPatrulha(trilhas,T,GU){const LP={},TT={};(T||[]).forEach(t=>{TT[t.id]=t;const g=(GU||[]).find(x=>x.turnoId===t.id)||{};LP[t.id]=GMI.janelasPausa(t,g.stHist)});const G={};for(const[id,p]of Object.entries(trilhas))for(let i=0;i<p.length;i++){const tu=TT[id]||{};if(GMI.pertoBase(p[i][0],p[i][1])||GMI.emPausa(p[i][2],LP[id])||(tu.inicio&&p[i][2]<tu.inicio)||(tu.fim&&p[i][2]>tu.fim)||!emItajai(p[i][0],p[i][1]))continue;const dt=i<p.length-1?Math.min(3,Math.max(0,(p[i+1][2]-p[i][2])/60000)):.5;const k=celula(p[i][0],p[i][1]);G[k]=(G[k]||0)+Math.max(dt,.2)}return G}
 const legenda=(pal,a,b)=>`<div class="leg"><span>${a}</span><i style="background:linear-gradient(90deg,${[0,.33,.66,1].map(t=>corCalor(t,pal)).join(",")})"></i><span>${b}</span></div>`;
 /* nomes das ruas (OpenStreetMap), guardados no navegador para não repetir a consulta */
-const RUA={};try{Object.assign(RUA,JSON.parse(localStorage.gmiRuas||"{}"))}catch(_){}
+const RUA={};try{Object.assign(RUA,JSON.parse(localStorage.gmiRuas2||"{}"))}catch(_){}
 async function nomeRua(k){if(RUA[k]!==undefined)return RUA[k];const[la,lo]=celCentro(k);
  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}`,{headers:{"Accept-Language":"pt-BR"}});const j=await r.json();const a=j.address||{};
-  RUA[k]=[a.road||a.pedestrian||a.square||"",a.suburb||a.neighbourhood||a.quarter||""].join("|")}catch(_){return"|"}
- try{localStorage.gmiRuas=JSON.stringify(RUA)}catch(_){}await new Promise(r=>setTimeout(r,1100));return RUA[k]}
+  RUA[k]=[a.road||a.pedestrian||a.square||a.footway||a.leisure||a.amenity||(j.name?j.name:"")||"",a.suburb||a.neighbourhood||a.quarter||""].join("|")}catch(_){return"|"}   // praça ou calçadão sem rua: usa o nome do lugar
+ try{localStorage.gmiRuas2=JSON.stringify(RUA)}catch(_){}await new Promise(r=>setTimeout(r,1100));return RUA[k]}
 async function preencheRuas(S){const el=$("#eRuas");if(!el||!S.topCel.length)return;const ag={};let n=0;
- for(const[k,min]of S.topCel){if(EST!==S)return;const[rua,bai]=(await nomeRua(k)).split("|");n++;const nm=rua||"Trecho sem nome";const key=nm+"|"+bai;ag[key]=ag[key]||{rua:nm,bai,min:0};ag[key].min+=min;
+ for(const[k,min]of S.topCel){if(EST!==S)return;const[rua,bai]=(await nomeRua(k)).split("|");n++;const nm=rua||"Trecho sem nome";const key=nm+"|"+bai;ag[key]=ag[key]||{rua:nm,bai,min:0,k};ag[key].min+=min;
   S.ruas=Object.values(ag).sort((a,b)=>b.min-a.min);if($("#eRuas"))$("#eRuas").innerHTML=ruasHTML(S)+(n<S.topCel.length?`<p class="mut">Buscando nomes das ruas… ${n}/${S.topCel.length}</p>`:"")}}
-function ruasHTML(S){return S.ruas&&S.ruas.length?`<table><tbody>${S.ruas.slice(0,10).map((r,i)=>`<tr><td style="width:26px">${i+1}</td><td><b>${esc(r.rua)}</b>${r.bai?` <span class="mut">${esc(r.bai)}</span>`:""}</td><td style="width:80px">${fmtMin(r.min)}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Buscando nomes das ruas…</p>'}
+function ruasHTML(S){return S.ruas&&S.ruas.length?`<table><tbody>${S.ruas.slice(0,10).map((r,i)=>`<tr data-ruak="${r.k}" style="cursor:pointer" title="Clique para ver no mapa"><td style="width:26px">${i+1}</td><td><b>${esc(r.rua)}</b>${r.bai?` <span class="mut">${esc(r.bai)}</span>`:""}</td><td style="width:80px">${fmtMin(r.min)}</td></tr>`).join("")}</tbody></table>`:'<p class="mut">Buscando nomes das ruas…</p>'}
+/* ruas mais patrulhadas: clicar na linha mostra o trecho no mapa */
+let ruaMk=null;document.querySelector("#t-est").addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-ruak]");if(!r)return;const c=celCentro(r.dataset.ruak),w=$("#wrap");
+ if(w&&w.classList.contains("full")){w.classList.remove("full");$("#eFull").textContent="Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}
+ if(ruaMk)map.removeLayer(ruaMk);ruaMk=L.rectangle([[c[0]-CEL/2,c[1]-CEL/2],[c[0]+CEL/2,c[1]+CEL/2]],{color:"#a855f7",weight:4,fillOpacity:.15}).bindTooltip(r.querySelector("b")?r.querySelector("b").textContent:"",{permanent:true,direction:"top"}).addTo(map);
+ setTimeout(()=>map.setView(c,17),250)});
 document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1))});
 $("#eFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#eFull").textContent=w.classList.contains("full")?"Mostrar mapa":"Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)};
 const fmtMin=m=>m>=60?`${Math.floor(m/60)}h${String(Math.round(m%60)).padStart(2,"0")}`:`${Math.round(m)} min`;
@@ -814,7 +822,7 @@ $("#eGo").onclick=async()=>{
   if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
    await Promise.all(T.map(async t=>{const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
   const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
-  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
+  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
   else{EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST)}
  }catch(e){out.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
  $("#eGo").disabled=false;

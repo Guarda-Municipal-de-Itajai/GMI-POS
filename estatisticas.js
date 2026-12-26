@@ -87,19 +87,30 @@ window.GMI_EST = (function () {
       const Lp = GMI.janelasPausa(t, (f.gPor[t.id] || {}).stHist);
       for (let i = 0; i < p.length - 1; i++) {
         const dt = Math.min(3, Math.max(0, (p[i + 1][2] - p[i][2]) / 60000)); if (!dt) continue;
-        if (GMI.pertoBase(p[i][0], p[i][1]) || GMI.emPausa(p[i][2], Lp)) continue;
+        if (GMI.pertoBase(p[i][0], p[i][1]) || GMI.emPausa(p[i][2], Lp) || (t.inicio && p[i][2] < t.inicio) || (t.fim && p[i][2] > t.fim)) continue;
         const k = C.celula(p[i][0], p[i][1]); let s = SETCEL[k]; if (s === undefined) s = SETCEL[k] = G().num(G().doPonto(p[i][0], p[i][1]));
         if (s) out[s] += dt;
       }
     }
     return out;
   }
+  /* tempo de cada turno fora do município (dentro do horário do turno e também depois do encerramento) */
+  function foraItajai(f) {
+    const L = []; if (!G() || !C.emItajai) return L;
+    for (const t of f.T) {
+      const p = f.trilhas[t.id]; if (!p || p.length < 2) continue;
+      let min = 0, dep = 0, ini = 0, fim = 0;
+      for (let i = 0; i < p.length - 1; i++) { if (C.emItajai(p[i][0], p[i][1])) continue; const dt = Math.min(30, Math.max(0, (p[i + 1][2] - p[i][2]) / 60000)); if (t.fim && p[i][2] > t.fim) dep += dt; else min += dt; if (!ini) ini = p[i][2]; fim = p[i][2]; }
+      if (min + dep >= 30) L.push({ vtr: t.viatura, data: t.data, min, dep, ini, fim });
+    }
+    return L.sort((a, b) => (b.min + b.dep) - (a.min + a.dep));
+  }
   function extras(S, f, R) {
     const tot = Object.values(S.jt || {}).reduce((a, b) => a + b, 0);
     S.j1pct = tot ? Math.round((S.jt.J1 || 0) / tot * 100) : null;
     S.poVisPct = S.pontos.length ? Math.round(S.pontos.filter(p => p.v).length / S.pontos.length * 100) : null;
     S.misPct = S.espT ? Math.round(S.okT / S.espT * 100) : null;
-    S.setMin = porSetor(f);
+    S.setMin = porSetor(f); S.fora = foraItajai(f);
     S.ocSet = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }; if (G()) for (const o of f.OC) if (o.lat != null) { const n = G().num(G().doPonto(o.lat, o.lon)); if (n) S.ocSet[n]++; }
     /* por dia */
     S.dias = []; for (let d = S.de; d <= S.ate; d = C.addDia(d, 1)) { const Td = f.T.filter(t => t.data === d); S.dias.push({ d, km: Td.reduce((a, t) => a + (+t.km || 0), 0), pos: S.fim.filter(e => e.data === d).length, turnos: Td.length }); if (S.dias.length > 62) break; }
@@ -151,6 +162,7 @@ window.GMI_EST = (function () {
   function alertas(S) {
     const a = [];
     if (G() && S.temTrj) { const tot = Object.values(S.setMin).reduce((x, y) => x + y, 0); if (tot) for (const n of [1, 2, 3, 4, 5]) { const p = Math.round(S.setMin[n] / tot * 100), r = G().REF[n].furtos; if (r - p >= 8) a.push(["", `<b>Setor ${n} – ${G().NOME[n]}</b>: ${r}% dos furtos da cidade e só ${p}% da patrulha no período.`]); } }
+    for (const x of (S.fora || []).slice(0, 5)) a.push(["", `<b>VTR ${C.esc(x.vtr)} fora de Itajaí</b>: ${x.min >= 1 ? C.fmtMin(x.min) + " durante o turno" : ""}${x.min >= 1 && x.dep >= 1 ? " e " : ""}${x.dep >= 1 ? C.fmtMin(x.dep) + " depois do encerramento" : ""} (de ${new Date(x.ini).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} a ${new Date(x.fim).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}). Esse tempo não entra no mapa de calor nem nas ruas mais patrulhadas.`]);
     if (S.naoVis.length) a.push(["", `<b>${S.naoVis.length} PO(s) sem nenhuma visita</b>: ${S.naoVis.slice(0, 8).map(p => `${p.c} ${C.esc(p.n)}`).join("; ")}${S.naoVis.length > 8 ? "…" : ""}.`]);
     if (S.misFal.length) a.push(["", `<b>${S.misFal.length} missão(ões) não cumprida(s) integralmente</b>: ${S.misFal.slice(0, 5).map(x => `${C.dataBR(x.m.data).slice(0, 5)} ${C.esc(x.m.titulo || "")} – ${C.esc(x.m.local || "")} (${x.x}/${x.e})`).join("; ")}${S.misFal.length > 5 ? "…" : ""}.`]);
     if (S.pausas.length) a.push(["w", `<b>${S.pausas.length} pausa(s) acima do limite</b>: ${S.pausas.slice(0, 5).map(p => `VTR ${C.esc(p.vtr)} ${p.cod} ${C.fmtMin(p.min)}`).join("; ")}${S.pausas.length > 5 ? "…" : ""}.`]);
