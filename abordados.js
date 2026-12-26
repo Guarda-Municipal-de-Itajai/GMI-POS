@@ -265,17 +265,24 @@
   function abrir(ctx) {
     const m = modal("abApp");
     m.innerHTML = `<div class="bx"><div class="top"><h2>ROMU · Abordados</h2><button class="b" id="abAx">Fechar</button></div>
-      <button class="b ok" id="abAn" style="width:100%;min-height:52px;font-size:16px;margin:4px 0 8px">+ Novo abordado</button><div id="abAl"></div></div>`;
+      <button class="b ok" id="abAn" style="width:100%;min-height:52px;font-size:16px;margin:4px 0 8px">+ Novo abordado</button>${botaoRF(ctx)}<div id="abAl"></div></div>`;
+    ligaRF(ctx, m);
     m.querySelector("#abAx").onclick = () => { if (offApp) offApp(); offApp = null; m.hidden = true; m.innerHTML = ""; };
     m.querySelector("#abAn").onclick = () => novo(ctx);
     if (offApp) offApp(); offApp = lista(ctx, m.querySelector("#abAl"));
   }
 
+  /* reconhecimento facial (reconhecimento.js): o botão só aparece para quem tem a permissão; as regras também exigem */
+  const quem = ctx => ctx.ME || ctx.U;
+  const botaoRF = ctx => window.GMI_RECON && GMI.pode(quem(ctx), "reconhecimento") ? '<button id="abRF" type="button" style="width:100%;min-height:46px;margin:0 0 8px;border:0;border-radius:11px;background:#001A67;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer">Reconhecimento facial</button>' : "";
+  function ligaRF(ctx, el) { const b = el.querySelector("#abRF"); if (b) b.onclick = () => GMI_RECON.abrir({ ...ctx, ME: quem(ctx) }); }
+
   /* ---------------- Central: dentro da aba ROMU ---------------- */
   let offCen = null;
   function central(ctx, el) {
     if (!el) return; if (offCen) offCen();
-    el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura. Clique para ver a ficha, as fotos e as abordagens.</p><div id="abCl"></div>`;
+    estilo(); el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura. Clique para ver a ficha, as fotos e as abordagens.</p>${botaoRF(ctx)}<div id="abCl"></div>`;
+    ligaRF(ctx, el);
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 

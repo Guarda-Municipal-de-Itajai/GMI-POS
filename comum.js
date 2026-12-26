@@ -92,6 +92,8 @@ window.GMI = (function () {
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão e os GMs marcados como ROMU (o Adm marca em Cadastros) */
     abordados: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5),
+    /* reconhecimento facial (reconhecimento.js): só o Adm que é Diretor Operacional */
+    reconhecimento: u => u.role === "comando" && funcao(u) === "diretor_op",
     /* aba ROMU da Central: quem usa os Abordados */
     romu: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5) };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));

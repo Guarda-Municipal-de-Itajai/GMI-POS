@@ -1,0 +1,150 @@
+/* GMI – ROMU › Reconhecimento facial (ver RECONHECIMENTO.md). Só o Adm que é Diretor Operacional (GMI.pode(u, "reconhecimento")).
+   Tudo roda no próprio aparelho, com o face-api (@vladmandic/face-api 1.7.14, MIT; modelos SSD MobileNet v1 + 68 pontos + rede de
+   reconhecimento de 128 números). As fotos não vão para nenhum serviço de fora.
+   - Índice: para cada foto de rosto dos Abordados (frente, perfil e as fotos anteriores) o aparelho calcula a "assinatura" do rosto
+     e guarda em biometria/{abordadoId} (só o Diretor Operacional lê e grava; as regras exigem).
+   - Busca: 1 a 3 fotos do rosto da pessoa; cada foto passa por controle de qualidade (rosto grande, nítido, de frente, um rosto só);
+     as assinaturas boas viram uma média e são comparadas com todas as referências. Mostra até 3 candidatos com o grau de semelhança.
+   - O resultado é um indicativo: a identidade se confirma pelo documento. Cada busca fica registrada em reconhecimentoLog. */
+(function () {
+  "use strict";
+  const VER = "1.7.14", CDN = `https://cdn.jsdelivr.net/npm/@vladmandic/face-api@${VER}`;
+  const MODELO = "faceapi-" + VER + "-ssd-r128";
+  const FORTE = 0.40, POSSIVEL = 0.48;          // distância euclidiana (quanto menor, mais parecido); corte rigoroso de propósito
+  const MIN_LADO = 110, MIN_SCORE = 0.85;        // controle de qualidade: rosto com pelo menos 110 px e detecção confiável
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const FV = () => firebase.firestore.FieldValue;
+  let carregando = null, IDX = null;
+
+  /* ---------------- biblioteca e modelos (carregados só quando o Diretor abre a tela) ---------------- */
+  function script(src) { return new Promise((ok, erro) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => erro(new Error("não carregou " + src)); document.head.appendChild(s); }); }
+  function carregar(msg) {
+    if (carregando) return carregando;
+    carregando = (async () => {
+      if (!window.faceapi) { msg("Baixando o reconhecimento (só na primeira vez, cerca de 12 MB)…"); await script(CDN + "/dist/face-api.js"); }
+      const f = window.faceapi; try { await f.tf.setBackend("webgl"); } catch (e) { } await f.tf.ready();
+      msg("Carregando os modelos…");
+      await Promise.all([f.nets.ssdMobilenetv1.loadFromUri(CDN + "/model"), f.nets.faceLandmark68Net.loadFromUri(CDN + "/model"), f.nets.faceRecognitionNet.loadFromUri(CDN + "/model")]);
+      return f;
+    })().catch(e => { carregando = null; throw e; });
+    return carregando;
+  }
+  const img = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("imagem")); i.src = src; });
+
+  /* ---------------- qualidade de um rosto ---------------- */
+  function qualidade(f, d, w, h) {
+    const b = d.detection.box, lm = d.landmarks, P = lm.positions;
+    if (d.detection.score < MIN_SCORE) return "detecção fraca (rosto pouco visível)";
+    if (Math.min(b.width, b.height) < MIN_LADO) return "rosto pequeno na foto (chegue mais perto)";
+    if (b.x < 2 || b.y < 2 || b.x + b.width > w - 2 || b.y + b.height > h - 2) return "rosto cortado na borda da foto";
+    // de frente: nariz no meio entre os olhos (perfil e rosto virado falham aqui)
+    const oe = lm.getLeftEye(), od = lm.getRightEye(), nz = lm.getNose();
+    const cx = a => a.reduce((s, p) => s + p.x, 0) / a.length, xe = cx(oe), xd = cx(od), xn = nz[3].x;
+    const r = (xn - xe) / Math.max(1, xd - xe); if (r < 0.3 || r > 0.7) return "rosto virado (precisa estar de frente)";
+    // inclinação da cabeça
+    const ye = oe.reduce((s, p) => s + p.y, 0) / oe.length, yd = od.reduce((s, p) => s + p.y, 0) / od.length;
+    if (Math.abs(Math.atan2(yd - ye, xd - xe)) > 0.35) return "cabeça muito inclinada";
+    return "";
+  }
+  /* nitidez: variação do laplaciano numa versão pequena do rosto (foto tremida dá número baixo) */
+  function nitidez(el, b) {
+    const c = document.createElement("canvas"), k = 96; c.width = k; c.height = k; const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(el, b.x, b.y, b.width, b.height, 0, 0, k, k); const D = x.getImageData(0, 0, k, k).data, g = new Float32Array(k * k);
+    for (let i = 0; i < k * k; i++) g[i] = D[i * 4] * .299 + D[i * 4 + 1] * .587 + D[i * 4 + 2] * .114;
+    let s = 0, s2 = 0, n = 0; for (let y = 1; y < k - 1; y++) for (let xx = 1; xx < k - 1; xx++) { const i = y * k + xx, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - k] - g[i + k]; s += l; s2 += l * l; n++; }
+    return s2 / n - (s / n) ** 2;
+  }
+  async function assinatura(f, el, rigor) {
+    const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
+    const ds = await f.detectAllFaces(el, new f.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+    if (!ds.length) return { erro: "nenhum rosto encontrado" };
+    if (rigor && ds.filter(d => d.detection.score > 0.7).length > 1) return { erro: "mais de um rosto na foto" };
+    const d = ds.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
+    if (rigor) { const q = qualidade(f, d, w, h); if (q) return { erro: q }; if (nitidez(el, d.detection.box) < 25) return { erro: "foto tremida ou desfocada" }; }
+    return { v: Array.from(d.descriptor), score: d.detection.score, box: d.detection.box };
+  }
+  const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); };
+  const media = L => { const m = new Array(128).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x / L.length)); return m; };
+  const pct = d => Math.max(0, Math.min(100, Math.round((1 - d / 0.9) * 100)));   // escala só para leitura; a decisão usa a distância
+
+  /* ---------------- índice: assinaturas das fotos dos Abordados ---------------- */
+  async function indexar(db, f, msg) {
+    const [as, bs] = await Promise.all([db.collection("abordados").get(), db.collection("biometria").get()]);
+    const B = {}; bs.docs.forEach(d => B[d.id] = d.data());
+    IDX = []; let novos = 0, falhas = 0, i = 0;
+    for (const a of as.docs) {
+      const x = a.data(), fotos = [...new Set([(x.fotos || {}).frente, (x.fotos || {}).perfil, ...(x.fotosAnteriores || [])].filter(Boolean))];
+      const b = B[a.id] && B[a.id].modelo === MODELO ? B[a.id] : { descs: [], sem: [] }, feitos = new Set([...(b.descs || []).map(z => z.fid), ...(b.sem || [])]);
+      const falta = fotos.filter(fid => !feitos.has(fid)); i++;
+      if (falta.length) {
+        msg(`Preparando as fotos dos Abordados… ${i}/${as.size}`);
+        for (const fid of falta) {
+          try { const fd = (await a.ref.collection("fotos").doc(fid).get()).data(); if (!fd || !fd.img) continue;
+            const r = await assinatura(f, await img(fd.img), false);
+            if (r.v && r.score >= 0.8 && Math.min(r.box.width, r.box.height) >= 70) { (b.descs = b.descs || []).push({ fid, tipo: fd.tipo, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
+          } catch (e) { falhas++; }
+        }
+        await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], modelo: MODELO, em: Date.now() });
+      }
+      (b.descs || []).forEach(z => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, v: z.v }));
+    }
+    return { pessoas: new Set(IDX.map(z => z.id)).size, refs: IDX.length, novos, falhas };
+  }
+
+  /* ---------------- tela ---------------- */
+  function abrir(ctx) {
+    const { db, ME } = ctx; if (!GMI.pode(ME, "reconhecimento")) return;
+    const m = GMI_ABORD.modal("rfM"); const fotos = [];
+    m.innerHTML = `<div class="bx"><div class="top"><h2>Reconhecimento facial</h2><button class="b" id="rfX">Fechar</button></div>
+      <div class="priv">Uso restrito ao Diretor Operacional. Roda neste aparelho; as fotos não saem dele. O resultado é um <b>indicativo</b>: confirme a identidade pelo documento antes de qualquer providência. Cada busca fica registrada.</div>
+      <div class="mut" id="rfSt">Preparando…</div>
+      <div class="cd"><b>Fotos do rosto da pessoa</b> <span class="mut">(1 a 3, de frente, perto e com boa luz; mais fotos = mais precisão)</span>
+        <div class="fts" id="rfFts" style="margin-top:8px"></div>
+        <label class="b" style="margin-top:8px">+ Tirar foto<input type="file" id="rfIn" accept="image/*" capture="environment" hidden></label>
+        <button class="b pri" id="rfGo" style="margin-top:8px" disabled>Procurar nos Abordados</button></div>
+      <div id="rfRes"></div></div>`;
+    const $ = s => m.querySelector(s), st = t => { $("#rfSt").innerHTML = t; };
+    $("#rfX").onclick = () => { m.hidden = true; m.innerHTML = ""; };
+    let F = null;
+    (async () => {
+      try { F = await carregar(t => st(esc(t)));
+        const r = await indexar(db, F, t => st(esc(t)));
+        st(`Pronto. ${r.pessoas} pessoa(s) com rosto no índice (${r.refs} foto(s) de referência).` + (r.falhas ? ` ${r.falhas} foto(s) sem rosto utilizável ficaram de fora.` : ""));
+        $("#rfGo").disabled = !fotos.length;
+      } catch (e) { st('<span style="color:#b91c1c">Não foi possível preparar o reconhecimento: ' + esc(e.message) + "</span>"); }
+    })();
+    function desenha() { $("#rfFts").innerHTML = fotos.map((f, i) => `<div class="ft"><div class="im"><img src="${f.src}" alt=""></div><div class="mut" style="font-size:12px;min-height:30px">${f.q ? (f.q.erro ? '<span style="color:#b91c1c">' + esc(f.q.erro) + "</span>" : '<span style="color:#15803d">boa</span>') : "conferindo…"}</div><button class="b" data-rx="${i}" style="min-height:30px;font-size:12px;width:100%">Remover</button></div>`).join(""); $("#rfGo").disabled = !F || !IDX || !fotos.some(f => f.q && f.q.v); }
+    m.addEventListener("click", e => { const x = e.target.closest("[data-rx]"); if (x) { fotos.splice(+x.dataset.rx, 1); desenha(); } });
+    $("#rfIn").onchange = async e => {
+      const fl = e.target.files && e.target.files[0]; e.target.value = ""; if (!fl || fotos.length >= 3) return;
+      const src = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(fl); });
+      const f = { src, q: null }; fotos.push(f); desenha();
+      try { const F2 = F || await carregar(() => { }); f.q = await assinatura(F2, await img(src), true); } catch (x) { f.q = { erro: "não deu para analisar" }; }
+      desenha();
+    };
+    $("#rfGo").onclick = async () => {
+      const boas = fotos.filter(f => f.q && f.q.v).map(f => f.q.v); if (!boas.length || !IDX) return;
+      // fotos da busca precisam concordar entre si (evita misturar pessoas ou foto ruim)
+      for (let i = 0; i < boas.length; i++) for (let j = i + 1; j < boas.length; j++) if (dist(boas[i], boas[j]) > 0.5) { $("#rfRes").innerHTML = '<div class="cd" style="color:#b91c1c">As fotos não parecem da mesma pessoa. Tire as fotos de novo.</div>'; return; }
+      const q = media(boas), P = {};
+      for (const r of IDX) { const d = dist(q, r.v); if (!P[r.id] || d < P[r.id].d) P[r.id] = { ...r, d }; }
+      // segunda checagem: média das 2 melhores referências da pessoa (quando houver), para não depender de uma foto só
+      for (const id in P) { const ds = IDX.filter(r => r.id === id).map(r => dist(q, r.v)).sort((a, b) => a - b); P[id].d2 = ds.length > 1 ? (ds[0] + ds[1]) / 2 : ds[0]; P[id].n = ds.length; }
+      const L = Object.values(P).sort((a, b) => a.d - b.d), top = L.filter(p => p.d <= POSSIVEL).slice(0, 3);
+      const margem = L.length > 1 ? L[1].d - L[0].d : 1;
+      let html = "";
+      if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div></div>`;
+      else html = top.map((p, i) => { const forte = p.d <= FORTE && (i > 0 || margem >= 0.06); return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
+          <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
+          <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
+          <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Semelhança possível"} · ${pct(p.d)}%</div>
+          <div class="mut" style="font-size:12px">distância ${p.d.toFixed(3)}${p.n > 1 ? " · média das 2 melhores " + p.d2.toFixed(3) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < 0.06 && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
+          <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button></div></div>`; }).join("");
+      $("#rfRes").innerHTML = html;
+      m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
+      m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); el.innerHTML = `<img src="${d.img}" alt="">`; } catch (e) { el.textContent = ""; } });
+      try { db.collection("reconhecimentoLog").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), fotos: boas.length, resultado: top.map(p => ({ id: p.id, d: Math.round(p.d * 1000) / 1000 })), modelo: MODELO }); } catch (e) { }
+    };
+  }
+  window.GMI_RECON = { abrir, _t: { dist, media, pct, FORTE, POSSIVEL, MODELO } };
+})();
