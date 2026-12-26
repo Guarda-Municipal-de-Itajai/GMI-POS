@@ -461,9 +461,15 @@ if(setLayer){let on=true;try{on=localStorage.gmiSetoresMapa!=="0"}catch(_){}if(o
  map.addControl(new Ct())}
 /* viatura fora do setor da guarnição (Setor 1 a 5): contorno vermelho no mapa; alerta depois de 10 min fora */
 const FORA_MIN=10;
+/* em PO do próprio roteiro (ou de outro local registrado no turno, ou com PO em andamento) não conta como fora do setor:
+   ex.: o roteiro do Centro tem POs na Fazenda, que é do Setor 1 */
+function noRoteiro(d,la,lo){const st=SET[d.setor]||{},P=d.pos||{},g=d.guarnicao||{},A=window.GMI_AREA_OS135||{};if(Object.values(P).some(x=>x&&x.status==="andamento"))return true;
+ const os=[g.setor,g.setor2].map(x=>SET[A[x]]).filter(Boolean).flatMap(x=>x.pos||[]);   // POs da OS 135 do setor da guarnição (o Centro tem POs na Fazenda)
+ const pts=[...(st.pos||[]),...(st.comp||[]),...os].map(x=>[x[2],x[3]]).concat(Object.values(d.extras||{}).map(x=>[x.lat,x.lon]));
+ return pts.some(([a,b])=>a!=null&&b!=null&&GMI.dist(+a,+b,la,lo)<=150)}
 function foraSetor(id){const t=T[id];if(!t||!window.GMI_SETORES)return null;const d=t.d||{},g=d.guarnicao||{},meus=[g.setor,g.setor2].filter(x=>GMI_SETORES.num(x));
  const p=t.mk?t.mk.getLatLng():d.last?{lat:d.last.lat,lng:d.last.lon}:null;if(!meus.length||!p){t.foraDesde=0;return null}
- const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)){t.foraDesde=0;return{meus,aqui,fora:false}}
+ const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)||noRoteiro(d,p.lat,p.lng)){t.foraDesde=0;return{meus,aqui,fora:false}}
  if(!t.foraDesde)t.foraDesde=Date.now();return{meus,aqui,fora:true,desde:t.foraDesde}}
 const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map),ronLayer=L.layerGroup();
 
