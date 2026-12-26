@@ -39,8 +39,9 @@ window.GMI_SEG = (function () {
     try {
       const s = await db.collection("sessao2fa").doc(user.uid).get({ source: "server" }); if (!s.exists) return false;
       const d = s.data(), at = +(await user.getIdTokenResult()).claims.auth_time;
-      const resta = d.ate && d.ate.toMillis() - Date.now();
-      if (+d.authTime !== at || !(resta > 0)) return false;
+      // uma sessão por login (mapa "s"): outra tela ou aparelho não derruba esta
+      const v = (d.s || {})[String(at)], resta = v && v.toMillis ? v.toMillis() - Date.now() : (+d.authTime === at && d.ate ? d.ate.toMillis() - Date.now() : 0);
+      if (!(resta > 0)) return false;
       recarregarEm(resta); return true;
     } catch (e) { return false; }
   }

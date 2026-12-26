@@ -25,3 +25,10 @@ Vale na Central e nas páginas de gestão (Escala, Horas extras e Instruções, 
 | Demais | 30 min |
 
 O aviso aparece 60 s antes, com o botão "Continuar conectado". A contagem vale para todas as abas abertas no mesmo computador.
+
+## Várias telas ao mesmo tempo (26/12/2026)
+
+Cada login (o `auth_time` do token) tem a sua sessão no mapa `s` de `sessao2fa/{uid}`, que guarda até 10 sessões ainda válidas. Assim, entrar em outro aparelho ou janela e conferir o código lá não derruba a Central que já estava aberta. Antes, a sessão nova substituía a anterior e a tela antiga passava a receber "Sem acesso: permission-denied".
+- Os campos `authTime` e `ate` continuam com a última sessão, para compatibilidade.
+- As regras, a função `exigeAbordados` e o `seguranca.js` aceitam os dois formatos.
+
