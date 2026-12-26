@@ -96,7 +96,7 @@
         for (let d = 1; d <= n; d++) { const s = y + "-" + p2(mo + 1) + "-" + p2(d), x = plantao(eq, m, s); cal += `<div style="padding:5px 0;border-radius:8px;${x ? "background:#1f6f4a;color:#fff;font-weight:700" : ""}${s === hoje ? ";outline:2px solid #fcd34d" : ""}${s < hoje ? ";opacity:.45" : ""}">${d}</div>`; }
         h += cal + `</div><p class="small muted" style="margin:6px 0 0">Verde: dia de plantão. Contorno amarelo: hoje.</p>`;
       }
-      const prox2 = MESES.find(x => x.inicio > D.fim);
+      const prox2 = MESES.find(x => x.inicio > D.fim && !x.projetada);
       h += `<p class="small muted" style="margin:10px 0 0">${prox2 ? "A escala de " + esc(MES[+prox2.inicio.slice(5, 7) - 1]) + " já está publicada e aparece aqui a partir de " + esc(prox2.inicio.slice(8, 10) + "/" + prox2.inicio.slice(5, 7)) + "." : "A escala do mês seguinte aparece aqui quando o Diretor Administrativo publicar."}${gest ? "" : ` <a href="#" id="dzTroca" style="color:#9ab">Não é você?</a>`}</p>`;
     }
     if (gest) {
@@ -118,7 +118,7 @@
     let box = document.getElementById("admDez"); if (!box) { box = document.createElement("div"); box.id = "admDez"; box.style.cssText = "margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"; a.appendChild(box); a.classList.remove("hide"); }
     const tot = x => Object.values(x.equipes).reduce((s, L) => s + L.length, 0);
     box.innerHTML = `<h2>Escala mensal no modelo antigo</h2><p class="small muted" style="margin:0">24x72, ECHO/FOX 12h e Reforçada, como a de dezembro. Um arquivo .json por mês; publicar um mês não apaga os outros.</p>
-      ${MESES.length ? `<div class="small" style="margin-top:6px">${MESES.map(x => `<div>• <b>${esc(MES[+x.inicio.slice(5, 7) - 1])} de ${esc(x.inicio.slice(0, 4))}</b>: ${tot(x)} nomes, de ${esc(x.inicio)} a ${esc(x.fim)}</div>`).join("")}</div>` : `<p class="small muted">Nenhum mês publicado.</p>`}
+      ${MESES.some(x => !x.projetada) ? `<div class="small" style="margin-top:6px">${MESES.filter(x => !x.projetada).map(x => `<div>• <b>${esc(MES[+x.inicio.slice(5, 7) - 1])} de ${esc(x.inicio.slice(0, 4))}</b>: ${tot(x)} nomes, de ${esc(x.inicio)} a ${esc(x.fim)}</div>`).join("")}</div>` : `<p class="small muted">Nenhum mês publicado.</p>`}
       ${META && META.atualizadoEm ? `<p class="small muted" style="margin:4px 0 0">Última publicação em ${esc(new Date(META.atualizadoEm).toLocaleString("pt-BR"))} por ${esc(META.atualizadoPor || "—")}.</p>` : ""}
       <input type="file" id="fDez" accept=".json,application/json" style="margin-top:8px"><div class="row"><button type="button" id="bDez">Publicar a escala do mês</button></div><div class="err" id="dzErr"></div>`;
     box.querySelector("#bDez").onclick = async () => {
@@ -126,7 +126,7 @@
       if (!f) { e.textContent = "Escolha o arquivo .json da escala do mês."; return; }
       let x; try { x = validar(JSON.parse(await f.text())); } catch (er) { e.textContent = "Arquivo inválido: " + er.message; return; }
       if (x.inicio.slice(0, 7) !== x.fim.slice(0, 7)) { e.textContent = "O arquivo deve ter um mês só (início e fim no mesmo mês)."; return; }
-      const k = x.inicio.slice(0, 7), nm = MES[+k.slice(5, 7) - 1] + " de " + k.slice(0, 4), ja = MESES.some(y => y.inicio.slice(0, 7) === k);
+      const k = x.inicio.slice(0, 7), nm = MES[+k.slice(5, 7) - 1] + " de " + k.slice(0, 4), ja = MESES.some(y => !y.projetada && y.inicio.slice(0, 7) === k);
       if (!confirm(`Publicar a escala de ${nm} com ${tot(x)} nomes (${x.inicio} a ${x.fim})?${ja ? " Ela SUBSTITUI a de " + nm + " já publicada." : ""} Os outros meses não mudam.`)) return;
       e.textContent = "Publicando…";
       const quem = { atualizadoEm: Date.now(), atualizadoPor: ctx.ME.nome || "" };
