@@ -132,21 +132,26 @@
   function mostrar() { if (st && st.map) setTimeout(() => { st.map.invalidateSize(); if (st.redesenha) st.redesenha(); }, 80); }
 
   /* ---------------- nova ocorrência ---------------- */
-  function nova(ctx) {
+  function nova(ctx, ed) {   // ed: { id, o } para editar uma ocorrência já salva
     const { db, ME } = ctx; const m = GMI_ABORD.modal("ocNovaM"); let O = null, mini = null;
-    m.innerHTML = `<div class="bx"><div class="top"><h2>Nova ocorrência (ROMU)</h2><button class="b" id="ocX">Fechar</button></div>
+    m.innerHTML = `<div class="bx"><div class="top"><h2>${ed ? "Editar ocorrência (ROMU)" : "Nova ocorrência (ROMU)"}</h2><button class="b" id="ocX">Fechar</button></div>
       <div class="priv">Relato com dados pessoais: fica só no sistema, atrás do login. A leitura é feita neste computador; nada vai para a IA.</div>
       <div class="cd"><b>1. Cole o relatório da ocorrência</b><textarea id="ocTxt" rows="10" placeholder="RELATÓRIO DE OCORRÊNCIA – GUARDA MUNICIPAL DE ITAJAÍ / ROMU&#10;Natureza: …&#10;Data/Hora: …&#10;Local: …&#10;Guarnição: VTR …&#10;&#10;ENVOLVIDOS&#10;* Conduzido: …, CPF …&#10;&#10;HISTÓRICO&#10;…"></textarea>
         <button class="b pri" id="ocLer" style="margin-top:6px">Ler relatório</button> <span class="mut" id="ocLerMsg"></span></div>
       <div id="ocPrev"></div><div class="err" id="ocErr"></div></div>`;
     const $ = s => m.querySelector(s);
-    $("#ocX").onclick = () => { if (O && !confirm("Sair sem salvar a ocorrência?")) return; m.hidden = true; m.innerHTML = ""; };
+    if (ed) { $("#ocTxt").value = ed.o.texto || ""; $("#ocLerMsg").textContent = "Corrija o relatório e toque em “Ler relatório”. A versão anterior fica guardada no histórico de edições."; }
+    $("#ocX").onclick = () => { if (O && !confirm(ed ? "Sair sem salvar as alterações?" : "Sair sem salvar a ocorrência?")) return; m.hidden = true; m.innerHTML = ""; };
     $("#ocLer").onclick = async () => {
       O = ler($("#ocTxt").value); O.texto = $("#ocTxt").value.trim();
+      if (ed && !O.texto) { $("#ocLerMsg").textContent = "Cole o relatório."; O = null; return; }
       if (!O.natureza && !O.historico) { $("#ocLerMsg").textContent = "Não reconheci o relatório. Confira se tem as linhas Natureza:, Data/Hora:, Local: e o HISTÓRICO."; O = null; return; }
       $("#ocLerMsg").textContent = "Procurando os envolvidos nos Abordados e os endereços no mapa…";
-      for (const e of O.envolvidos) { e.ab = await acha(db, e); e.cadastrar = !e.ab; }
-      for (const l of O.locais) { const p = await geocode(l); if (p) { l.lat = p.lat; l.lon = p.lon; l.fonte = "OpenStreetMap"; } }
+      const antL = ed ? (ed.o.locais || []) : [], antE = ed ? (ed.o.envolvidos || []) : [];
+      for (const e of O.envolvidos) { const a = antE.find(x => x.abordadoId && ((e.cpf && x.cpf === e.cpf) || x.nome === e.nome)); e.ab = a ? { id: a.abordadoId, nome: a.nome, por: "edição anterior" } : await acha(db, e); e.cadastrar = !e.ab; }
+      for (const l of O.locais) { const a = antL.find(x => busca(x.endereco) === busca(l.endereco) && busca(x.bairro) === busca(l.bairro) && x.lat != null);
+        if (a) { l.lat = a.lat; l.lon = a.lon; l.fonte = a.fonte || "anterior"; continue; }
+        const p = await geocode(l); if (p) { l.lat = p.lat; l.lon = p.lon; l.fonte = "OpenStreetMap"; } }
       $("#ocLerMsg").textContent = ""; prev();
     };
     function prev() {
@@ -162,7 +167,7 @@
         ${O.locais.map((l, i) => `<div style="font-size:14px"><b>${i + 1}.</b> ${esc(l.endereco)}${l.bairro ? ", " + esc(l.bairro) : ""}${l.rotulo ? " <span class='mut'>(" + esc(l.rotulo) + ")</span>" : ""} – <span id="ocLs${i}">${l.lat != null ? "no mapa" : "<b style='color:#b45309'>sem ponto</b>"}</span></div>`).join("") || '<div class="mut">Nenhum local reconhecido (linha Local:).</div>'}
         <div id="ocMini" style="height:280px;border-radius:10px;overflow:hidden;margin-top:6px;border:1px solid #c9d2e6"></div>
         <h3>Histórico</h3><div style="white-space:pre-wrap;font-size:14px;max-height:220px;overflow:auto;background:#fff;border:1px solid #dfe5f2;border-radius:10px;padding:8px">${esc(O.historico)}</div>
-      </div><button class="b ok" id="ocSalvar" style="width:100%;min-height:50px;font-size:16px">Salvar ocorrência</button>`;
+      </div><button class="b ok" id="ocSalvar" style="width:100%;min-height:50px;font-size:16px">${ed ? "Salvar alterações" : "Salvar ocorrência"}</button>`;
       m.querySelectorAll("[data-occ]").forEach(c => c.onchange = () => { O.envolvidos[+c.dataset.occ].cadastrar = c.checked; });
       try {
         mini = L.map($("#ocMini")).setView([-26.91, -48.67], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mini);
@@ -189,9 +194,13 @@
         const env = O.envolvidos.map(e => ({ papel: e.papel, nome: e.nome, cpf: e.cpf || "", rg: e.rg || "", abordadoId: e.ab ? e.ab.id : "" }));
         const doc = { natureza: nat, data: dm[3] + "-" + dm[2] + "-" + dm[1], hora: hm ? p2(hm[1]) + ":" + hm[2] : "", localTxt: O.localTxt, locais: O.locais.map(l => ({ rotulo: l.rotulo, endereco: l.endereco, bairro: l.bairro, lat: l.lat == null ? null : l.lat, lon: l.lon == null ? null : l.lon, fonte: l.fonte || "" })),
           guarnicao: O.guarnicao, vtr: O.vtr, equipe: O.equipe, envolvidos: env, cpfs: env.map(e => e.cpf).filter(Boolean), abordadoIds: env.map(e => e.abordadoId).filter(Boolean),
-          veiculo: O.veiculo, apreensoes: O.apreensoes, historico: O.historico, texto: O.texto, criadoPor: uid, criadoEm: ts, criadoNome: ME.nome || "", atualizadoPor: uid, atualizadoEm: ts };
-        const r = await db.collection("ocorrenciasRomu").add(doc);
-        try { db.collection("abordadosAcessos").add({ uid, em: ts, acao: "ocorrencia", id: r.id }); } catch (e) { }
+          veiculo: O.veiculo, apreensoes: O.apreensoes, historico: O.historico, texto: O.texto, atualizadoPor: uid, atualizadoEm: ts };
+        let r;
+        if (ed) {
+          r = db.collection("ocorrenciasRomu").doc(ed.id);
+          await r.update({ ...doc, atualizadoNome: ME.nome || "", edicoes: FV().arrayUnion({ em: Date.now(), por: ME.nome || uid, natureza: ed.o.natureza || "", data: ed.o.data || "", texto: ed.o.texto || "" }) });
+        } else r = await db.collection("ocorrenciasRomu").add({ ...doc, criadoPor: uid, criadoEm: ts, criadoNome: ME.nome || "" });
+        try { db.collection("abordadosAcessos").add({ uid, em: ts, acao: ed ? "edicao" : "ocorrencia", id: r.id }); } catch (e) { }
         m.hidden = true; m.innerHTML = ""; detalhe(ctx, r.id);
       } catch (e) { err.textContent = "Não foi possível salvar: " + (e.code || e.message); b.disabled = false; b.textContent = "Salvar ocorrência"; }
     }
@@ -204,7 +213,7 @@
     try { db.collection("abordadosAcessos").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), acao: "ocorrencia", id }); } catch (e) { }
     try {
       const o = (await db.collection("ocorrenciasRomu").doc(id).get()).data() || {};
-      m.innerHTML = `<div class="bx"><div class="top"><h2>${esc(o.natureza)}</h2><button class="b" id="ocDx">Fechar</button></div>
+      m.innerHTML = `<div class="bx"><div class="top"><h2>${esc(o.natureza)}</h2><div style="display:flex;gap:6px"><button class="b pri" id="ocEd">Editar</button><button class="b" id="ocDx">Fechar</button></div></div>
         <div class="mut">${esc(dBR(o.data))}${o.hora ? " · " + esc(o.hora) : ""}${o.guarnicao ? " · " + esc(o.guarnicao) : ""}</div>
         ${(o.equipe || []).length ? `<div style="margin-top:4px;font-size:14px">${esc(o.equipe.map(x => x.funcao + ": " + x.nome).join(" · "))}</div>` : ""}
         <h3>Locais</h3>${(o.locais || []).map(l => `<div style="font-size:14px">${esc(l.endereco)}${l.bairro ? ", " + esc(l.bairro) : ""}${l.rotulo ? " <span class='mut'>(" + esc(l.rotulo) + ")</span>" : ""}${l.lat != null ? ` · <a href="https://www.google.com/maps?q=${l.lat},${l.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem ponto"}</div>`).join("")}
@@ -212,8 +221,10 @@
         ${(o.veiculo || []).length ? `<h3>Veículo</h3><div style="font-size:14px">${esc(o.veiculo.map(x => (x.k ? x.k + ": " : "") + x.v).join(" · "))}</div>` : ""}
         ${(o.apreensoes || []).length ? `<h3>Apreendido</h3><ul style="margin:4px 0 0 18px;padding:0;font-size:14px">${o.apreensoes.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
         <h3>Histórico</h3><div style="white-space:pre-wrap;font-size:14px">${esc(o.historico)}</div>
-        <p class="mut">Registrada${o.criadoNome ? " por " + esc(o.criadoNome) : ""}.</p></div>`;
+        <p class="mut">Registrada${o.criadoNome ? " por " + esc(o.criadoNome) : ""}.${(o.edicoes || []).length ? ` Editada ${o.edicoes.length} vez(es); última por ${esc(o.edicoes[o.edicoes.length - 1].por)} em ${esc(new Date(o.edicoes[o.edicoes.length - 1].em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }))}.` : ""}</p>
+        ${(o.edicoes || []).length ? `<details><summary class="mut" style="cursor:pointer">Ver versões anteriores</summary>${o.edicoes.slice().reverse().map(v => `<div class="cd" style="padding:8px 10px"><b>Antes da edição de ${esc(new Date(v.em).toLocaleString("pt-BR"))}</b> <span class="mut">(por ${esc(v.por)})</span><div style="white-space:pre-wrap;font-size:13px;max-height:200px;overflow:auto;margin-top:4px">${esc(v.texto)}</div></div>`).join("")}</details>` : ""}</div>`;
       m.querySelector("#ocDx").onclick = fecha;
+      m.querySelector("#ocEd").onclick = () => { fecha(); nova(ctx, { id, o }); };
       m.querySelectorAll("[data-abf]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.abf));
     } catch (e) { m.querySelector(".bx").insertAdjacentHTML("beforeend", `<p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`); }
   }

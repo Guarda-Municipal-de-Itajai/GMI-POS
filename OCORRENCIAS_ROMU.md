@@ -23,6 +23,13 @@ As mesmas pessoas dos Abordados: Adm, Coordenação, Diretoria, Supervisão e os
    - na lista e no mapa da aba, com filtro por período, natureza e busca por nome, CPF, VTR, endereço ou texto do histórico;
    - na ficha de cada envolvido nos Abordados, em "Ocorrências".
 
+## Corrigir uma ocorrência
+
+Na ocorrência, toque em "Editar". O relatório original abre para correção. Depois, "Ler relatório", conferir e "Salvar alterações".
+- A mesma ocorrência é atualizada, sem criar outra.
+- Os locais que não mudaram mantêm o ponto já ajustado no mapa, e os envolvidos já ligados continuam ligados.
+- A versão anterior fica em `edicoes[]` (quando, quem, natureza, data e o texto), aparece em "Ver versões anteriores" e é registrada em `abordadosAcessos` (ação `edicao`).
+
 ## Dados (só no Firestore, nunca no repositório)
 
 `ocorrenciasRomu/{id}`:
