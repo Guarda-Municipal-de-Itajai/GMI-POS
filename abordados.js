@@ -152,6 +152,7 @@
         <label>Rosto (para retrato falado) <span class="ia" id="abRoIa" hidden>sugerido pela IA · confira</span></label><textarea id="abRo" rows="5"></textarea>
         <div id="abTatsD"></div>
       </div>
+      <div class="cd"><b>Observações</b> <span class="mut">(opcional: comportamento, veículo, com quem estava, informações de inteligência…)</span><textarea id="abObs" rows="3" maxlength="2000"></textarea></div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#0b1b3f;font-weight:500"><input type="checkbox" id="abConf" style="width:22px;height:22px;flex:none;margin-top:1px"> Conferi os dados, as fotos e as descrições.</label>
       <div class="err" id="abErr"></div>
       <button class="b ok" id="abSalvar" style="width:100%;min-height:50px;font-size:16px">Salvar cadastro</button>
@@ -228,11 +229,13 @@
         const ab = { em: ts, uid, gm: U.nome || "", vtr: (S && !S.fim && S.viatura) || "", turnoId: (S && !S.fim && S.turnoId) || "", lat: F.pos ? F.pos.lat : null, lon: F.pos ? F.pos.lon : null, acc: F.pos ? F.pos.acc : null, local: F.local || "", ...(CEN ? { origem: "central", quando: F.quando || null } : {}) };
         bt.set(ref.collection("abordagens").doc(), ab);
         const dados = { nome, nomeBusca: busca(nome + " " + $("#abAlc").value), sexo: limpa($("#abSexo").value), nasc: limpa($("#abNasc").value), localNasc: limpa($("#abLoc").value), rg: limpa($("#abRg").value), cpf, alcunha: limpa($("#abAlc").value),
-          filiacao: $("#abFil").value.split(/\n/).map(limpa).filter(Boolean), rosto: limpa($("#abRo").value), rostoIA: F.rostoIA || "", iaModelo: (F.ia && F.ia.modelo) || "",
+          filiacao: $("#abFil").value.split(/\n/).map(limpa).filter(Boolean), rosto: limpa($("#abRo").value),
+          ...(String($("#abObs").value || "").trim() ? { observacoes: String($("#abObs").value).trim().slice(0, 2000) } : {}), rostoIA: F.rostoIA || "", iaModelo: (F.ia && F.ia.modelo) || "",
           ultima: { em: (CEN && F.quando) || Date.now(), local: F.local || "", lat: ab.lat, lon: ab.lon, vtr: ab.vtr, gm: ab.gm }, atualizadoPor: uid, atualizadoEm: ts };
         if (jaId) {
           const ant = (await ref.get()).data() || {}, upd = { ...dados, nAbordagens: FV().increment(1), tatuagens: (ant.tatuagens || []).concat(tats) };
           for (const k of ["sexo", "nasc", "localNasc", "rg", "alcunha", "rosto"]) if (!upd[k]) delete upd[k];
+          if (upd.observacoes && ant.observacoes) upd.observacoes = (ant.observacoes + "\n\n" + new Date().toLocaleDateString("pt-BR") + ": " + upd.observacoes).slice(-4000);
           if (!upd.filiacao.length) delete upd.filiacao;
           upd.fotos = { ...(ant.fotos || {}), ...fotos }; if (ant.fotos && ant.fotos.frente && fotos.frente) upd.fotosAnteriores = FV().arrayUnion(...[ant.fotos.frente, ant.fotos.perfil].filter(Boolean));
           bt.update(ref, upd);
@@ -256,7 +259,7 @@
     const ls = el.querySelector("#abLs");
     function desenha() {
       const t = busca(q), d = so(q);
-      const R = L.filter(x => !t || (x.nomeBusca || busca(x.nome)).includes(t) || (d.length >= 3 && String(x.cpf || "").includes(d)) || (x.tatuagens || []).some(z => busca(z.descricao + " " + z.local).includes(t)));
+      const R = L.filter(x => !t || (x.nomeBusca || busca(x.nome)).includes(t) || (d.length >= 3 && String(x.cpf || "").includes(d)) || (x.tatuagens || []).some(z => busca(z.descricao + " " + z.local).includes(t)) || (t.length >= 4 && busca(x.observacoes || "").includes(t)));
       ls.innerHTML = R.length ? R.slice(0, 200).map(x => `<div class="row" data-ab="${esc(x.id)}"><div class="av" data-av="${esc(x.id)}"></div><div style="flex:1;min-width:0"><div class="nm">${esc(x.nome)}${x.alcunha ? ` <span class="mt">“${esc(x.alcunha)}”</span>` : ""}</div>
         <div class="mt">${esc([x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "", x.cpf ? "CPF " + fmtCPF(x.cpf) : "", (x.tatuagens || []).length ? (x.tatuagens.length + " tatuagem(ns)") : ""].filter(Boolean).join(" · "))}</div>
         <div class="mt">${esc((x.nAbordagens || 1) + " abordagem(ns) · última " + dh(x.ultima && x.ultima.em) + (x.ultima && x.ultima.local ? " · " + x.ultima.local : ""))}</div></div></div>`).join("") : `<div class="mt" style="padding:8px">${L.length ? "Nada encontrado." : "Nenhum abordado cadastrado ainda."}</div>`;
@@ -283,6 +286,8 @@
         <div class="priv">${esc(PRIV)}</div>
         <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">frente</div></div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div></div></div>
         <div class="g2">${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
+        <div id="abFDup"></div>
+        <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
         <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
         <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div class="im">${im(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
@@ -296,14 +301,37 @@
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      if (GMI.pode(quem(ctx), "reconhecimento")) Promise.all([db.collection("abordadosAlertas").where("a", "==", id).get(), db.collection("abordadosAlertas").where("b", "==", id).get()]).then(([q1, q2]) => {
+        const L = q1.docs.concat(q2.docs).map(d => ({ id: d.id, ...d.data() })).filter(a => a.status !== "diferentes"); const el = m.querySelector("#abFDup"); if (!el || !L.length) return;
+        el.innerHTML = L.map(a => { const o = a.a === id ? { id: a.b, nome: a.nomeB } : { id: a.a, nome: a.nomeA };
+          return `<div class="cd" style="border:2px solid #d97706;background:#FFF7E6"><b style="color:#b45309">⚠ ${a.status === "mesma" ? "Marcado como a mesma pessoa de" : "Rosto muito parecido com outro cadastro"}:</b> <a href="#" data-jf2="${esc(o.id)}">${esc(o.nome || o.id)}</a> <span class="mut">(distância ${esc(a.d)})</span></div>`; }).join("");
+        el.querySelectorAll("[data-jf2]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.jf2); }); }).catch(() => { });
       m.querySelectorAll("[data-jf]").forEach(b => b.onclick = e => { if (e.target.closest("a")) return; ficha(ctx, b.dataset.jf); });
       m.querySelectorAll("[data-ocf]").forEach(b => b.onclick = () => window.GMI_OCROMU && GMI_OCROMU.detalhe(ctx, b.dataset.ocf));
       m.querySelector("#abFSalva").onclick = async () => {
         const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));
-        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; }
+        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), observacoes: String(m.querySelector("#abFObs").value || "").trim().slice(0, 4000), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; }
         catch (e) { m.querySelector("#abFErr").textContent = "Não foi possível salvar: " + (e.code || e.message); }
       };
     } catch (e) { m.querySelector(".bx").insertAdjacentHTML("beforeend", `<p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`); }
+  }
+
+  /* avisos de rosto igual em cadastros diferentes (abordadosAlertas, gerados pelo reconhecimento facial) */
+  let offDup = null;
+  function avisosDup(ctx, box) {
+    const { db } = ctx; if (offDup) offDup();
+    offDup = db.collection("abordadosAlertas").where("status", "==", "aberto").onSnapshot(s => {
+      const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.d - b.d);
+      box.innerHTML = `<div style="border:2px solid #d97706;background:rgba(217,119,6,.08);border-radius:12px;padding:10px;margin:0 0 8px">
+        <b style="color:#b45309">⚠ Rosto igual em cadastros diferentes: ${L.length}</b> <button type="button" id="abDupV" style="margin-left:8px;border:0;border-radius:8px;padding:5px 10px;cursor:pointer">Verificar todos agora</button><span id="abDupMsg" class="mt" style="margin-left:6px"></span>
+        ${L.slice(0, 20).map(a => `<div class="row" style="cursor:default"><div style="flex:1"><a href="#" data-dpa="${esc(a.a)}">${esc(a.nomeA || a.a)}</a> × <a href="#" data-dpa="${esc(a.b)}">${esc(a.nomeB || a.b)}</a> <span class="mt">distância ${esc(a.d)}</span></div>
+          <button type="button" data-dpm="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Mesma pessoa</button> <button type="button" data-dpd="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Pessoas diferentes</button></div>`).join("") || '<div class="mt">Nenhum aviso aberto. Os avisos aparecem quando o reconhecimento facial prepara o índice das fotos.</div>'}</div>`;
+      box.querySelectorAll("[data-dpa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.dpa); });
+      box.querySelectorAll("[data-dpm],[data-dpd]").forEach(x => x.onclick = async () => { const id = x.dataset.dpm || x.dataset.dpd, obs = x.dataset.dpm ? prompt("Mesma pessoa: anote o que foi verificado (ex.: nome falso, documento de outro):", "") : "";
+        if (obs === null) return; try { await db.collection("abordadosAlertas").doc(id).update({ status: x.dataset.dpm ? "mesma" : "diferentes", por: (quem(ctx) || {}).nome || "", porUid: firebase.auth().currentUser.uid, em2: Date.now(), obs: String(obs || "").slice(0, 300) }); } catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
+      const v = box.querySelector("#abDupV"); if (v) v.onclick = async () => { if (!window.GMI_RECON || !GMI_RECON.verificarTodos) return; v.disabled = true; const msgEl = box.querySelector("#abDupMsg");
+        try { const n = await GMI_RECON.verificarTodos(db, t => { if (msgEl) msgEl.textContent = t; }); if (box.querySelector("#abDupMsg")) box.querySelector("#abDupMsg").textContent = n ? n + " aviso(s) novo(s)." : "Nenhum aviso novo."; } catch (e) { if (msgEl) msgEl.textContent = "Não foi possível: " + e.message; } v.disabled = false; };
+    }, () => { box.innerHTML = ""; });
   }
 
   /* ---------------- App: tela inicial dos Abordados (novo + consultar) ---------------- */
@@ -330,6 +358,7 @@
     estilo(); el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura ou aqui na Central. Clique para ver a ficha, as fotos e as abordagens.</p>
       <button id="abCN" type="button" style="width:100%;min-height:46px;margin:0 0 8px;border:0;border-radius:11px;background:#15803d;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer">+ Novo abordado</button>${botaoRF(ctx)}<div id="abCl"></div>`;
     el.querySelector("#abCN").onclick = () => novo({ ...ctx, U: ctx.ME, central: true });
+    if (GMI.pode(ctx.ME, "reconhecimento")) { const box = document.createElement("div"); box.id = "abDups"; el.querySelector("#abCl").before(box); avisosDup(ctx, box); }
     if (window.GMI_ABIMP && GMI.pode(ctx.ME, "reconhecimentoAutorizar")) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Importar do WhatsApp (grupo Abordados)";
       b.style.cssText = "width:100%;min-height:42px;margin:0 0 8px;border:1px dashed #9aa6c4;border-radius:11px;background:transparent;color:inherit;font-weight:700;cursor:pointer"; b.onclick = () => GMI_ABIMP.abrir(ctx); el.querySelector("#abCN").after(b); }
     ligaRF(ctx, el);

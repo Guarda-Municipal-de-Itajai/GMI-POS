@@ -110,7 +110,21 @@
       }
       (b.descs || []).forEach(z => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, v: z.v }));
     }
-    return { pessoas: new Set(IDX.map(z => z.id)).size, refs: IDX.length, novos, falhas };
+    const dup = await duplicados(db, novos > 0 ? null : 0);
+    return { pessoas: new Set(IDX.map(z => z.id)).size, refs: IDX.length, novos, falhas, dup };
+  }
+  /* rosto igual em cadastros diferentes: compara as referências de fichas diferentes; semelhança alta (≤ FORTE) vira aviso em
+     abordadosAlertas/{a_b} (só quem usa o reconhecimento vê). Não refaz aviso já resolvido. */
+  async function duplicados(db, pular) {
+    if (pular === 0 || !IDX || IDX.length < 2) return 0;
+    const P = {};
+    for (let i = 0; i < IDX.length; i++) for (let j = i + 1; j < IDX.length; j++) { const x = IDX[i], y = IDX[j]; if (x.id === y.id) continue;
+      const d = dist(x.v, y.v); if (d > FORTE) continue; const [a, b] = x.id < y.id ? [x, y] : [y, x], k = a.id + "_" + b.id;
+      if (!P[k] || d < P[k].d) P[k] = { a: a.id, b: b.id, nomeA: a.nome, nomeB: b.nome, d: Math.round(d * 1000) / 1000 }; }
+    let n = 0;
+    for (const [k, p] of Object.entries(P)) { try { const r = db.collection("abordadosAlertas").doc(k), s = await r.get(); if (s.exists) continue;
+      await r.set({ ...p, status: "aberto", em: Date.now(), modelo: MODELO }); n++; } catch (e) { } }
+    return n;
   }
 
   /* ---------------- tela ---------------- */
@@ -146,7 +160,7 @@
     (async () => {
       try { F = await carregar(t => st(esc(t)));
         const r = await indexar(db, F, t => st(esc(t)));
-        st(`Pronto. ${r.pessoas} pessoa(s) com rosto no índice (${r.refs} foto(s) de referência).` + (r.falhas ? ` ${r.falhas} foto(s) sem rosto utilizável ficaram de fora.` : ""));
+        st(`Pronto. ${r.pessoas} pessoa(s) com rosto no índice (${r.refs} foto(s) de referência).` + (r.falhas ? ` ${r.falhas} foto(s) sem rosto utilizável ficaram de fora.` : "") + (r.dup ? ` <b style="color:#b45309">⚠ ${r.dup} aviso(s) novo(s) de rosto igual em cadastros diferentes (veja em Abordados).</b>` : ""));
         $("#rfGo").disabled = !fotos.length;
       } catch (e) { st('<span style="color:#b91c1c">Não foi possível preparar o reconhecimento: ' + esc(e.message) + "</span>"); }
     })();
@@ -185,5 +199,7 @@
       try { db.collection("reconhecimentoLog").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), fotos: boas.length, resultado: top.map(p => ({ id: p.id, d: Math.round(p.d * 1000) / 1000 })), modelo: MODELO }); } catch (e) { }
     };
   }
-  window.GMI_RECON = { abrir, _t: { dist, media, pct, FORTE, POSSIVEL, MODELO } };
+  /* verificação completa sob demanda (botão nos avisos) */
+  async function verificarTodos(db, msg) { const F = await carregar(msg || (() => { })); await indexar(db, F, msg || (() => { })); return duplicados(db, null); }
+  window.GMI_RECON = { abrir, verificarTodos, _t: { dist, media, pct, FORTE, POSSIVEL, MODELO } };
 })();

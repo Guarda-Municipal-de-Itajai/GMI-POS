@@ -39,3 +39,11 @@ Na prática, o que mais pesa é a qualidade das fotos: luz, distância, rosto de
 | `reconhecimentoLog/{x}` | `uid`, `em` (hora do servidor), `fotos`, `resultado[]` (id e distância), `modelo` | cria quem usa o reconhecimento; só o Diretor Operacional lê; ninguém altera nem apaga |
 
 A biometria do rosto é dado pessoal sensível (LGPD). O uso fica restrito e registrado. Antes de ampliar o acesso, consulte a Procuradoria.
+
+## Rosto igual em cadastros diferentes
+
+Quando o índice é preparado e há fotos novas, o reconhecimento compara as referências de **fichas diferentes**. Se a distância ficar até 0,45 (semelhança alta), grava um aviso em `abordadosAlertas/{a_b}` com os nomes e a distância. Pode ser a mesma pessoa usando outro nome ou documento.
+- **Onde aparece:** no painel "⚠ Rosto igual em cadastros diferentes", no topo dos Abordados da Central, e na ficha de cada um. Só para quem usa o reconhecimento (regra `reconhecer()`).
+- **O que fazer:** marcar "Mesma pessoa", com anotação, ou "Pessoas diferentes". Aviso resolvido não volta.
+- **Verificação completa:** "Verificar todos agora" (`GMI_RECON.verificarTodos`).
+

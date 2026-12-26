@@ -43,6 +43,10 @@ Central › ROMU › Abordados › "Importar do WhatsApp" (`abordadosimport.js`)
    - na abordagem ficam `origem: "whatsapp"`, `quando` (hora da mensagem), quem enviou, local e o texto da mensagem;
    - até 4 fotos, reduzidas a 1100 px.
 
+## Observações
+
+Campo livre no cadastro (app e Central) e na ficha, para comportamento, veículos, com quem anda e locais (`observacoes`, até 4.000 caracteres). Num novo cadastro de quem já existe, o texto novo é somado ao anterior, com a data. A busca da lista também procura nas observações (a partir de 4 letras).
+
 ## Abordados juntos
 
 Ao salvar uma abordagem, o sistema procura outras pessoas com abordagem até 60 minutos antes ou depois e a até 300 metros (`JUNTO_MIN` e `JUNTO_M` em `abordados.js`). Sem GPS, compara o endereço digitado.
