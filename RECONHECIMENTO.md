@@ -19,10 +19,12 @@ O botão "Reconhecimento facial" fica em Abordados, no app e na Central (aba ROM
   - de frente (nariz entre os olhos) e com a cabeça pouco inclinada;
   - nitidez mínima.
 - As fotos boas precisam concordar entre si (distância de até 0,5). A busca usa a média delas.
+- **Cálculo da assinatura:** o rosto é recortado com margem e ampliado para cerca de 320 px. Assim, o rosto pequeno de uma foto de corpo inteiro é analisado no mesmo tamanho de um rosto de perto. A assinatura é a média da versão normal com a espelhada. Só fotos de rosto de frente servem de referência; perfil fica de fora. Quando o cálculo muda, `MODELO` muda e o índice é refeito sozinho.
 - **Resultado:** até 3 candidatos, pela menor distância às referências da pessoa:
-  - até **0,40**, "Semelhança alta" (verde), e só quando o 1º lugar fica pelo menos 0,06 à frente do 2º;
-  - até **0,48**, "Semelhança possível" (laranja);
-  - acima disso, não aparece. O corte padrão do face-api é 0,6; aqui é mais rigoroso, para evitar confundir pessoas.
+  - até **0,45**, "Semelhança alta" (verde), e só para o 1º lugar, quando ele fica pelo menos 0,05 à frente do 2º;
+  - até **0,55**, "Semelhança possível" (laranja);
+  - acima disso, não aparece. A referência do face-api para "mesma pessoa" é abaixo de 0,6.
+- O índice de semelhança em % é só para leitura: 0,35 → 98%, 0,45 → 88%, 0,55 → 50%.
 - O resultado é um **indicativo**: a identidade se confirma pelo documento. Cada busca fica em `reconhecimentoLog`, com quem buscou, quando, quantas fotos e os candidatos com a distância. Ninguém apaga.
 
 ## Precisão

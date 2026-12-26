@@ -11,8 +11,10 @@
 (function () {
   "use strict";
   const VER = "1.7.14", CDN = `https://cdn.jsdelivr.net/npm/@vladmandic/face-api@${VER}`;
-  const MODELO = "faceapi-" + VER + "-ssd-r128";
-  const FORTE = 0.40, POSSIVEL = 0.48;          // distância euclidiana (quanto menor, mais parecido); corte rigoroso de propósito
+  const MODELO = "faceapi-" + VER + "-ssd-r128-recorte-espelho";   // mudou o cálculo: o índice é refeito sozinho
+  /* distância euclidiana entre assinaturas (quanto menor, mais parecido). Referência do face-api: abaixo de 0,6 = mesma pessoa.
+     Aqui: até 0,45 "alta" (e bem à frente do 2º colocado), até 0,55 "possível"; acima não aparece. */
+  const FORTE = 0.45, POSSIVEL = 0.55, MARGEM = 0.05;
   const MIN_LADO = 110, MIN_SCORE = 0.85;        // controle de qualidade: rosto com pelo menos 110 px e detecção confiável
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FV = () => firebase.firestore.FieldValue;
@@ -34,10 +36,10 @@
   const img = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("imagem")); i.src = src; });
 
   /* ---------------- qualidade de um rosto ---------------- */
-  function qualidade(f, d, w, h) {
+  function qualidade(f, d, w, h, minLado) {
     const b = d.detection.box, lm = d.landmarks, P = lm.positions;
     if (d.detection.score < MIN_SCORE) return "detecção fraca (rosto pouco visível)";
-    if (Math.min(b.width, b.height) < MIN_LADO) return "rosto pequeno na foto (chegue mais perto)";
+    if (Math.min(b.width, b.height) < (minLado || MIN_LADO)) return "rosto pequeno na foto (chegue mais perto)";
     if (b.x < 2 || b.y < 2 || b.x + b.width > w - 2 || b.y + b.height > h - 2) return "rosto cortado na borda da foto";
     // de frente: nariz no meio entre os olhos (perfil e rosto virado falham aqui)
     const oe = lm.getLeftEye(), od = lm.getRightEye(), nz = lm.getNose();
@@ -56,18 +58,36 @@
     let s = 0, s2 = 0, n = 0; for (let y = 1; y < k - 1; y++) for (let xx = 1; xx < k - 1; xx++) { const i = y * k + xx, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - k] - g[i + k]; s += l; s2 += l * l; n++; }
     return s2 / n - (s / n) ** 2;
   }
+  /* recorte do rosto (com margem) ampliado para ~320 px, normal e espelhado: o rosto pequeno numa foto de corpo inteiro
+     passa a ser analisado no mesmo tamanho do rosto de perto, e a média das duas versões deixa a assinatura mais estável */
+  function recorte(el, b, espelho) {
+    const mg = 0.45, x0 = Math.max(0, b.x - b.width * mg), y0 = Math.max(0, b.y - b.height * mg);
+    const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height, cw = Math.min(w - x0, b.width * (1 + 2 * mg)), ch = Math.min(h - y0, b.height * (1 + 2 * mg));
+    const k = Math.min(4, 320 / Math.max(1, b.height)), c = document.createElement("canvas"); c.width = Math.round(cw * Math.max(1, k)); c.height = Math.round(ch * Math.max(1, k));
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; if (espelho) { x.translate(c.width, 0); x.scale(-1, 1); }
+    x.drawImage(el, x0, y0, cw, ch, 0, 0, c.width, c.height); return c;
+  }
+  const unit = v => { const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1; return v.map(x => x / n); };
   async function assinatura(f, el, rigor) {
     const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
-    const ds = await f.detectAllFaces(el, new f.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+    const ds = await f.detectAllFaces(el, new f.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks();
     if (!ds.length) return { erro: "nenhum rosto encontrado" };
     if (rigor && ds.filter(d => d.detection.score > 0.7).length > 1) return { erro: "mais de um rosto na foto" };
     const d = ds.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
-    if (rigor) { const q = qualidade(f, d, w, h); if (q) return { erro: q }; if (nitidez(el, d.detection.box) < 25) return { erro: "foto tremida ou desfocada" }; }
-    return { v: Array.from(d.descriptor), score: d.detection.score, box: d.detection.box };
+    const q = qualidade(f, d, w, h, rigor ? MIN_LADO : 50);
+    if (rigor) { if (q) return { erro: q }; if (nitidez(el, d.detection.box) < 25) return { erro: "foto tremida ou desfocada" }; }
+    else if (q) return { erro: q, score: d.detection.score };
+    const vs = [];
+    for (const esp of [false, true]) { const r = await f.detectSingleFace(recorte(el, d.detection.box, esp), new f.SsdMobilenetv1Options({ minConfidence: 0.4 })).withFaceLandmarks().withFaceDescriptor(); if (r) vs.push(Array.from(r.descriptor)); }
+    if (!vs.length) vs.push(Array.from((await f.computeFaceDescriptor(recorte(el, d.detection.box, false)))));
+    const m = new Array(128).fill(0); vs.forEach(v => v.forEach((x, i) => m[i] += x / vs.length));
+    // a rede do face-api devolve vetores de norma ~1; a média é renormalizada para manter a escala das distâncias
+    const n0 = Math.sqrt(vs[0].reduce((s, x) => s + x * x, 0)); return { v: unit(m).map(x => x * n0), score: d.detection.score, box: d.detection.box };
   }
   const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); };
   const media = L => { const m = new Array(128).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x / L.length)); return m; };
-  const pct = d => Math.max(0, Math.min(100, Math.round((1 - d / 0.9) * 100)));   // escala só para leitura; a decisão usa a distância
+  /* índice de semelhança só para leitura (a decisão usa a distância): 0,35 → 98%, 0,45 → 88%, 0,55 → 50% (limite do "possível") */
+  const pct = d => Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp((d - 0.55) / 0.05)))));
 
   /* ---------------- índice: assinaturas das fotos dos Abordados ---------------- */
   async function indexar(db, f, msg) {
@@ -82,8 +102,8 @@
         msg(`Preparando as fotos dos Abordados… ${i}/${as.size}`);
         for (const fid of falta) {
           try { const fd = (await a.ref.collection("fotos").doc(fid).get()).data(); if (!fd || !fd.img) continue;
-            const r = await assinatura(f, await img(fd.img), false);
-            if (r.v && r.score >= 0.8 && Math.min(r.box.width, r.box.height) >= 70) { (b.descs = b.descs || []).push({ fid, tipo: fd.tipo, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
+            const r = await assinatura(f, await img(fd.img), false);   // só rosto de frente, com pelo menos 50 px (perfil fica de fora)
+            if (r.v && r.score >= 0.75) { (b.descs = b.descs || []).push({ fid, tipo: fd.tipo, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
           } catch (e) { falhas++; }
         }
         await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], modelo: MODELO, em: Date.now() });
@@ -153,11 +173,11 @@
       const margem = L.length > 1 ? L[1].d - L[0].d : 1;
       let html = "";
       if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div></div>`;
-      else html = top.map((p, i) => { const forte = p.d <= FORTE && (i > 0 || margem >= 0.06); return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
+      else html = top.map((p, i) => { const forte = p.d <= FORTE && i === 0 && margem >= MARGEM; return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
           <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
           <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Semelhança possível"} · ${pct(p.d)}%</div>
-          <div class="mut" style="font-size:12px">distância ${p.d.toFixed(3)}${p.n > 1 ? " · média das 2 melhores " + p.d2.toFixed(3) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < 0.06 && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
+          <div class="mut" style="font-size:12px">distância ${p.d.toFixed(3)}${p.n > 1 ? " · média das 2 melhores " + p.d2.toFixed(3) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
           <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button></div></div>`; }).join("");
       $("#rfRes").innerHTML = html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
