@@ -37,3 +37,13 @@ As notificações ficam agendadas no Android e tocam mesmo com o app fechado. A 
 `fimPrevisto` (ms), `fimFonte`, `fimMotivo`, `pausaFimPlantao` (ms, ou `null` quando retomado).
 
 Se as regras de horário da escala mudarem em `escaladez.js` ou `escala.html`, mude também em `fimplantao.js`.
+
+## Lembrete de plantão sem turno (26/12/2026)
+
+A tela inicial do app (sem turno) confere a escala do mês, a escala publicada e as horas extras confirmadas do GM (`GMI_FIMPL.janelas`).
+- **Plantão agora:** de 30 min antes da entrada até 1 h antes do fim. Se o turno não foi iniciado, aparece o cartão "Você está de plantão" e, uma vez por plantão, a janela com "Iniciar turno agora".
+- **Notificações no APK:** ficam agendadas para os próximos 7 dias, na hora da entrada e 30 min depois, e tocam mesmo com o app fechado (canal `gmi_plantao`, ids 7301 a 7328).
+- **Ao iniciar o turno:** as notificações do plantão em curso são canceladas; as dos próximos plantões continuam.
+- **Hora extra emendada no plantão:** entra na mesma janela.
+- **Para reagendar:** as notificações são refeitas cada vez que o app abre na tela inicial. Por isso, as horas extras confirmadas depois dependem de o GM abrir o app de novo.
+

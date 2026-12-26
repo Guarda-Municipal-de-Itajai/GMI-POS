@@ -61,7 +61,16 @@ window.GMI_FIMPL = (function () {
 
   /* calcula { ini, fim (ms), fonte, txt } para um serviço iniciado em t (ms), ou null */
   async function calcular(db, ME, t) {
-    const m0 = locMin(t), de = m0 - 1440, ate = m0 + 1440, J = [];
+    const m0 = locMin(t), J = await janelas(db, ME, m0 - 1440, m0 + 1440);
+    /* janela em que o serviço começou (aceita iniciar até 3 h antes da hora de entrada) */
+    let w = J.find(j => m0 >= j[0] - 180 && m0 < j[1]); if (!w) return null;
+    w = w.slice(); let fonte = w[2];
+    for (const j of J) if (j[0] > w[0] && j[0] <= w[1] + 60 && j[1] > w[1]) { w[1] = j[1]; fonte += " + " + j[2]; }   // hora extra emendada
+    return { ini: msDe(w[0]), fim: msDe(w[1]), fonte };
+  }
+  /* todas as janelas de serviço do GM entre de e ate (minutos locais): escala do mês, escala publicada e horas extras confirmadas */
+  async function janelas(db, ME, de, ate) {
+    const J = [];
     const nomes = [ME.escalaNome];
     try { const f = await db.collection("guardas").where("uid", "==", ME.uid).limit(1).get(); if (!f.empty) { const g = f.docs[0].data(); nomes.push(g.nomeGuerra, g.nome); } } catch (e) { }
     try { nomes.push(localStorage.getItem("gmi_escdez_nome")); const s = JSON.parse(localStorage.getItem("minhaEscalaGM." + ME.uid) || "{}"); nomes.push(s.nm); } catch (e) { }
@@ -75,15 +84,63 @@ window.GMI_FIMPL = (function () {
     const cobre = iso => MESES.some(D => D.inicio <= iso && iso <= D.fim);   // dia com escala do modelo antigo: a híbrida não vale
     for (const n of cands) { const L = janelasEsc(ES, n, de, ate).filter(j => !cobre(isoDe(j[0]))); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala"])); break; } }
     try {
-      const q = await db.collection("horasextras").where("data", "in", [isoDe(m0 - 1440), isoDe(m0)]).get();
-      q.docs.forEach(d => { const v = d.data(), r = v.res && v.res[ME.uid]; if (!v.cancelada && r && r.status === "confirmada") { const j = janelaHE(v); J.push([j[0], j[1], "hora extra"]); } });
+      const dias = []; for (let d = Math.floor(de / 1440) * 1440 - 1440; d <= ate && dias.length < 10; d += 1440) dias.push(isoDe(d));
+      const q = await db.collection("horasextras").where("data", "in", dias).get();
+      q.docs.forEach(d => { const v = d.data(), r = v.res && v.res[ME.uid]; if (!v.cancelada && r && r.status === "confirmada") { const j = janelaHE(v); if (j[1] > de && j[0] < ate) J.push([j[0], j[1], "hora extra"]); } });
     } catch (e) { }
-    J.sort((a, b) => a[0] - b[0]);
-    /* janela em que o serviço começou (aceita iniciar até 3 h antes da hora de entrada) */
-    let w = J.find(j => m0 >= j[0] - 180 && m0 < j[1]); if (!w) return null;
-    w = w.slice(); let fonte = w[2];
-    for (const j of J) if (j[0] > w[0] && j[0] <= w[1] + 60 && j[1] > w[1]) { w[1] = j[1]; fonte += " + " + j[2]; }   // hora extra emendada
-    return { ini: msDe(w[0]), fim: msDe(w[1]), fonte };
+    return J.sort((a, b) => a[0] - b[0]);
+  }
+
+  /* ---------- lembrete de plantão sem turno iniciado (tela inicial do app) ----------
+     Pela escala do mês, pela escala publicada e pelas horas extras confirmadas: se o GM está de plantão agora (de 30 min antes
+     da entrada até 1 h antes do fim) e não iniciou o turno, mostra um cartão e, uma vez por plantão, uma janela com "Iniciar turno".
+     No APK, também agenda notificações para os próximos 7 dias (na hora da entrada e 30 min depois), que tocam com o app fechado;
+     ao iniciar o turno, as notificações do plantão em curso são canceladas. */
+  const IDS_PL = Array.from({ length: 28 }, (_, i) => 7301 + i);
+  let LC = null, LT = null, LJ = [];
+  function plantaoAgora(ag) { const m = locMin(ag || Date.now()); return LJ.find(j => m >= j[0] - 30 && m < j[1] - 60) || null; }
+  async function lembrete(ctx) {
+    LC = ctx; clearInterval(LT);
+    const U = ctx.U(), m0 = locMin(Date.now());
+    try { LJ = await janelas(ctx.db, { ...U, uid: U.uid }, m0 - 1440, m0 + 8 * 1440); } catch (e) { LJ = []; }
+    // junta hora extra emendada no plantão
+    const M = []; for (const j of LJ) { const u = M[M.length - 1]; if (u && j[0] <= u[1] + 60) { u[1] = Math.max(u[1], j[1]); u[2] += " + " + j[2]; } else M.push(j.slice()); } LJ = M;
+    await agendarLembretes();
+    const checa = () => { if (ctx.temTurno()) { clearInterval(LT); return; } const j = plantaoAgora(); ctx.render(); if (!j) return;
+      const k = "gmiPlAviso_" + U.uid + "_" + j[0]; let visto = false; try { visto = !!localStorage.getItem(k); localStorage.setItem(k, "1"); } catch (e) { }
+      if (!visto) janelaLembrete(j); };
+    checa(); LT = setInterval(checa, 5 * 6e4);
+  }
+  function txtPl(j) { const a = msDe(j[0]), b = msDe(j[1]); return `${j[2].charAt(0).toUpperCase() + j[2].slice(1)}: ${diaTxt(a)} ${hh(a)} às ${isoDe(j[1]) !== isoDe(j[0]) ? diaTxt(b) + " " : ""}${hh(b)}`; }
+  function janelaLembrete(j) {
+    estilo(); const m = document.createElement("div"); m.className = "modal on"; m.id = "mPlLemb";
+    m.innerHTML = `<div class="box" style="max-width:440px"><div style="font-size:30px">⏰</div><h2 style="margin:4px 0 6px">Você está de plantão</h2>
+      <p style="margin:0 0 4px;font-weight:700">${LC.esc(txtPl(j))}</p><p class="mut" style="margin:0 0 12px">O turno ainda não foi iniciado: sem ele o GPS não grava o trajeto e a viatura não aparece na Central.</p>
+      <button style="width:100%;min-height:50px" id="plIni">Iniciar turno agora</button><button class="sec" style="width:100%;margin-top:8px" id="plDep">Depois</button></div>`;
+    document.body.appendChild(m);
+    m.querySelector("#plIni").onclick = () => { m.remove(); LC.iniciarTurno(); };
+    m.querySelector("#plDep").onclick = () => m.remove();
+  }
+  function cartaoLembrete(el) {
+    if (!LC || LC.temTurno() || !el) return; const j = plantaoAgora(); if (!j) return;
+    const c = document.createElement("div"); c.className = "card"; c.id = "plCard"; c.style.cssText = "border:2px solid #d97706;background:#FFF7E6";
+    c.innerHTML = `<div style="font-size:12px;font-weight:800;color:#b45309">VOCÊ ESTÁ DE PLANTÃO</div><div style="font-size:16px;font-weight:800;margin:2px 0">${LC.esc(txtPl(j))}</div>
+      <div class="mut" style="font-size:13px;margin-bottom:8px">Inicie o turno para o GPS gravar o trajeto.</div><button style="width:100%" data-plini="1">Iniciar turno</button>`;
+    const old = el.querySelector("#plCard"); if (old) old.remove(); el.prepend(c);
+  }
+  document.addEventListener("click", e => { if (LC && e.target.closest("[data-plini]")) LC.iniciarTurno(); });
+  async function agendarLembretes() {
+    const LN = LC && LC.LN && LC.LN(); if (!LN) return;
+    try { await LN.cancel({ notifications: IDS_PL.map(id => ({ id })) }); } catch (e) { }
+    try { await LN.createChannel({ id: "gmi_plantao", name: "Plantão", description: "Lembra de iniciar o turno quando o plantão começa", importance: 5, visibility: 1, vibration: true }); } catch (e) { }
+    const ag = Date.now(), L = []; let i = 0;
+    for (const j of LJ) { const a = msDe(j[0]); for (const [d, t] of [[0, "Plantão começou: inicie o turno"], [30, "Turno ainda não iniciado"]]) { const at = a + d * 6e4; if (at > ag + 60e3 && at < msDe(j[1]) && i < IDS_PL.length) L.push({ id: IDS_PL[i++], title: t, body: txtPl(j) + ". Abra o GMI e toque em “Iniciar turno” para o GPS gravar o trajeto.", channelId: "gmi_plantao", schedule: { at: new Date(at), allowWhileIdle: true }, autoCancel: true, extra: { tipo: "plantao", ini: j[0] } }); } }
+    if (L.length) try { await LN.schedule({ notifications: L }); } catch (e) { }
+  }
+  /* turno iniciado: cancela os lembretes do plantão em curso (os dos próximos plantões ficam) */
+  async function turnoIniciado() {
+    const LN = LC && LC.LN && LC.LN(); clearInterval(LT); if (!LN) return; const m = locMin(Date.now());
+    try { const p = await LN.getPending(); const ids = (p.notifications || []).filter(n => IDS_PL.includes(+n.id) && n.extra && (+n.extra.ini) <= m + 240).map(n => ({ id: +n.id })); if (ids.length) await LN.cancel({ notifications: ids }); } catch (e) { }
   }
 
   /* ---------- no app ---------- */
@@ -225,5 +282,5 @@ window.GMI_FIMPL = (function () {
     if (e.target.closest("[data-fpabre]")) abrir();
     if (e.target.closest("[data-fpalt]")) perguntar();
   });
-  return { iniciar, calcular, verificar, naHome, desagendar, hh, _k: () => K, _jan: { janelasDez, janelasEsc, janelaHE } };
+  return { iniciar, calcular, janelas, lembrete, cartaoLembrete, turnoIniciado, plantaoAgora, verificar, naHome, desagendar, hh, _k: () => K, _jan: { janelasDez, janelasEsc, janelaHE } };
 })();

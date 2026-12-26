@@ -311,7 +311,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
 <script src="abordados.js?v=20261226d" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261226d" charset="utf-8"></script>
-<script src="fimplantao.js?v=20261225b" charset="utf-8"></script>
+<script src="fimplantao.js?v=20261226b" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -1032,7 +1032,10 @@ function semTurnoHtml(){const tile=(act,ic,t,sm)=>`<button class="tile" data-act
  ${tile("trc",svg('<path d="M7 7h11l-3-3M17 17H6l3 3"></path>'),"Troca de plantão","pedir ou responder")}
  ${tile("sug",svg('<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>'),"Sugestões","anônimas")}
  </div>`}
-function entrarSemTurno(){setTimeout(bemNaHome,0);SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="GMI – sem turno";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
+/* lembrete de plantão sem turno (fimplantao.js): cartão na tela inicial, janela uma vez por plantão e notificações agendadas */
+function lembretePlantao(){if(!window.GMI_FIMPL||!GMI_FIMPL.lembrete||!U)return;GMI_FIMPL.lembrete({db,U:()=>({...U,uid:(firebase.auth().currentUser||{}).uid||U.uid}),esc,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,
+ temTurno:()=>!!(S&&!S.fim),iniciarTurno:()=>{if(!S||S.fim)sairSemTurno()},render:()=>{if(!S&&SEMT)GMI_FIMPL.cartaoLembrete($("#v-home"))}})}
+function entrarSemTurno(){setTimeout(bemNaHome,0);setTimeout(lembretePlantao,500);SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="GMI – sem turno";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
  document.querySelectorAll('#bnav [data-v="lista"],#bnav [data-v="mapa"],#euMenu [data-sub="alt"],#euMenu [data-sub="rel"],#euMenu [data-sub="cob"]').forEach(b=>{b.hidden=true;b.style.display="none"});
  nav("home");armNaHomeSem()}
 function sairSemTurno(){SEMT=false;document.querySelectorAll('#bnav button,#euMenu [data-sub]').forEach(b=>{b.hidden=false;b.style.display=""});$("#v-home").innerHTML="";preencheSetup();fillIni();$("#mSetup").classList.add("on")}
@@ -1504,7 +1507,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
  for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
    const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
 setInterval(avisoPausas,60000);
-function renderHome(){renderHome0();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
+function renderHome(){renderHome0();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";return}
  const s=setor(),g=S.gu||{};
@@ -1853,7 +1856,7 @@ function net(){$("#net").textContent=navigator.onLine?"online":"offline";$("#net
 addEventListener("online",()=>{net();flush(true)});addEventListener("offline",net);net();
 
 /* fim do plantão pela escala: avisa e pausa a localização se o GM sair com o serviço aberto (fimplantao.js) */
-function fimPlIni(){if(!window.GMI_FIMPL||!S||S.fim)return;GMI_FIMPL.iniciar({db,S:()=>S,U:()=>U,save,esc,toast,bipe,evento,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,GN:()=>GN,
+function fimPlIni(){if(!window.GMI_FIMPL||!S||S.fim)return;if(GMI_FIMPL.turnoIniciado)GMI_FIMPL.turnoIniciado();GMI_FIMPL.iniciar({db,S:()=>S,U:()=>U,save,esc,toast,bipe,evento,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,GN:()=>GN,
  grava:o=>{if(S&&S.turnoId)grava("turnos",S.turnoId,o)},render:()=>{if(view==="home")renderHome()},encerrar:pedirEncerrar,
  pausar:()=>{stopGps();$("#gps").textContent="Localização pausada";syncTurno({pausaFimPlantao:Date.now()})},retomar:()=>{S.lastT=Date.now();save();startGps();setTimeout(()=>syncTurno({pausaFimPlantao:null}),2000)}})}
 async function pedirEncerrar(){const pend=await pendenciasFim();confirmar((pend.length?"Antes de encerrar, confira:\n• "+pend.join("\n• ")+"\n\nEncerrar mesmo assim? ":"Encerrar o serviço? ")+"O GPS será desligado."+filaAviso(),async()=>{await encerrarTurno()})}
