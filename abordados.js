@@ -330,6 +330,8 @@
     estilo(); el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura ou aqui na Central. Clique para ver a ficha, as fotos e as abordagens.</p>
       <button id="abCN" type="button" style="width:100%;min-height:46px;margin:0 0 8px;border:0;border-radius:11px;background:#15803d;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer">+ Novo abordado</button>${botaoRF(ctx)}<div id="abCl"></div>`;
     el.querySelector("#abCN").onclick = () => novo({ ...ctx, U: ctx.ME, central: true });
+    if (window.GMI_ABIMP && GMI.pode(ctx.ME, "reconhecimentoAutorizar")) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Importar do WhatsApp (grupo Abordados)";
+      b.style.cssText = "width:100%;min-height:42px;margin:0 0 8px;border:1px dashed #9aa6c4;border-radius:11px;background:transparent;color:inherit;font-weight:700;cursor:pointer"; b.onclick = () => GMI_ABIMP.abrir(ctx); el.querySelector("#abCN").after(b); }
     ligaRF(ctx, el);
     offCen = lista(ctx, el.querySelector("#abCl"));
   }

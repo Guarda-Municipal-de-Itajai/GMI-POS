@@ -22,6 +22,27 @@ Cadastro de pessoas abordadas pela ROMU: dados copiados do sistema, fotos do ros
 5. O GM confere, corrige, marca "Conferi" e salva. Sem a IA, ele escreve a descrição à mão.
 6. Se o CPF já estiver cadastrado, a abordagem nova, as fotos novas e as tatuagens novas entram na mesma ficha (`nAbordagens` sobe).
 
+## Importar do WhatsApp (grupo Abordados)
+
+Central › ROMU › Abordados › "Importar do WhatsApp" (`abordadosimport.js`). Só o Diretor Operacional, por enquanto (`GMI.pode(ME, "reconhecimentoAutorizar")`).
+
+1. Exporte o grupo no WhatsApp com **"Anexar mídia"** e passe o `.zip` para o computador.
+2. Escolha o `.zip`. A página abre o arquivo **no próprio computador**, aos pedaços: funciona com centenas de MB e nada é enviado nesse passo.
+3. Leitura:
+   - formatos do iPhone e do Android;
+   - qualificação do sistema (rótulos em linhas separadas) ou texto livre ("Nome da mãe:", "Data nascimento:", "Natural de…", "CPF", "vulgo", "Abordado no/na…");
+   - fotos ligadas à mensagem com os dados e às mensagens só com foto até 3 min antes ou depois;
+   - mesma pessoa no mesmo dia (CPF ou nome) é juntada.
+4. **Conferir**:
+   - a lista vem em páginas de 30, com filtros (com foto, sem foto, já cadastrados, marcados);
+   - dá para corrigir os campos e escolher a foto de frente (tocando nela);
+   - dá para desmarcar o que não for cadastro.
+5. **"Gravar os marcados"**:
+   - cada pessoa vira uma ficha, ou uma nova abordagem na ficha que já existe (mesmo CPF; sem CPF, mesmo nome);
+   - a mesma pessoa mencionada de novo na importação entra como outra abordagem da mesma ficha;
+   - na abordagem ficam `origem: "whatsapp"`, `quando` (hora da mensagem), quem enviou, local e o texto da mensagem;
+   - até 4 fotos, reduzidas a 1100 px.
+
 ## Abordados juntos
 
 Ao salvar uma abordagem, o sistema procura outras pessoas com abordagem até 60 minutos antes ou depois e a até 300 metros (`JUNTO_MIN` e `JUNTO_M` em `abordados.js`). Sem GPS, compara o endereço digitado.
