@@ -359,11 +359,23 @@ async function pushRegistra(){const PN=NATIVO?pluginNativo("PushNotifications"):
   await PN.removeAllListeners().catch(()=>{});
   PN.addListener("registration",t=>{DIAG.push="registrado";db.collection("pushTokens").doc(U.uid).set({tokens:{[t.value]:Date.now()},em:Date.now()},{merge:true}).catch(e=>{DIAG.push="erro ao gravar: "+(e.code||e.message)})});
   PN.addListener("registrationError",e=>{DIAG.push="erro: "+(e&&e.error||"")});
-  PN.addListener("pushNotificationReceived",n=>{if(n&&(n.title||n.body))toast((n.title?n.title+": ":"")+(n.body||""))});
-  PN.addListener("pushNotificationActionPerformed",a=>{const d=((a||{}).notification||{}).data||{};
-   if(d.tipo==="missao"&&S&&!S.fim)nav("lista");else if(d.tipo==="sos"&&GMI.pode(U,"central"))location.href="central.html";else nav("home")});
+  PN.addListener("pushNotificationReceived",n=>{const d=(n&&n.data)||{};if(d.tipo==="sos"){sosAlheio(d,n.title,n.body);return}if(n&&(n.title||n.body))toast((n.title?n.title+": ":"")+(n.body||""))});
+  PN.addListener("pushNotificationActionPerformed",a=>{const n=(a||{}).notification||{},d=n.data||{};
+   if(d.tipo==="sos")sosAlheio(d,n.title,n.body);else if(d.tipo==="missao"&&S&&!S.fim)nav("lista");else nav("home")});
   await PN.register()}
  catch(e){pushRegistra.ok=0;DIAG.push="erro: "+(e&&e.message||e)}}
+/* SOS de outro GM (notificação push): tela com a localização e o botão para abrir no Google Maps */
+function sosAlheio(d,tit,txt){let m=$("#mSOSx");if(!m){m=document.createElement("div");m.className="modal";m.id="mSOSx";m.style.zIndex="9999";document.body.appendChild(m)}
+ const tem=d.lat!==undefined&&d.lat!==""&&!isNaN(+d.lat),atendido=/atendido/i.test(tit||"");
+ try{if(!atendido){navigator.vibrate&&navigator.vibrate([500,200,500,200,800]);bipe()}}catch(_){}
+ m.innerHTML=`<div class="box" style="border-top:6px solid ${atendido?"#15803d":"#dc2626"}"><h2 style="margin:0 0 6px;color:${atendido?"#15803d":"#b91c1c"}">${esc(tit||"SOS")}</h2>
+  <p style="margin:0 0 10px;font-size:16px">${esc(txt||"")}</p>
+  ${tem?`<p class="mut" style="margin:0 0 10px">Localização${d.posT?" de "+hhmm(+d.posT):""}${d.acc?" (±"+esc(d.acc)+" m)":""}. Se mudar mais de 300 m, chega outra notificação.</p>
+  <button class="no" style="width:100%;min-height:56px;font-size:17px" id="sxMaps">Abrir no Google Maps</button>`:(!atendido?`<p class="mut">A localização ainda não chegou. Ela vem numa próxima notificação.</p>`:"")}
+  ${GMI.pode(U,"central")?`<button style="width:100%;margin-top:8px" id="sxCen">Ver na Central</button>`:""}
+  <button style="width:100%;margin-top:8px" id="sxX">Fechar</button></div>`;
+ m.classList.add("on");$("#sxX").onclick=()=>m.classList.remove("on");
+ const b=$("#sxMaps");if(b)b.onclick=()=>comoChegar(+d.lat,+d.lon);const c=$("#sxCen");if(c)c.onclick=()=>{location.href="central.html"}}
 async function checkPerfil(user){
  try{const d=await db.collection("users").doc(user.uid).get();U=d.exists?{uid:user.uid,...d.data()}:null}catch(e){U=null}
  if(!U){completarCadastro();if(!$("#cErr").textContent)$("#cErr").textContent="Seu login existe, mas o cadastro não foi concluído. Informe nome e matrícula e toque no botão para enviar.";return}
@@ -627,7 +639,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-25f";
+const VERSAO_APP="2026-12-25g";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
