@@ -1,4 +1,4 @@
-/* GMI – Central: aba "ROMU" (guarnição da ROMU). Veem: Adm, Coordenação, Diretoria, Supervisão e os GMs marcados como ROMU
+/* GMI – Central: aba "ROMU" (guarnição da ROMU). Veem: Adm, Coordenação, Diretoria, Supervisão, NIC e os GMs marcados como ROMU
    (GMI.pode(ME, "romu"), em comum.js). Funcionalidades definidas pelo Diretor Operacional:
    1. Abordados (abordados.js; ver ABORDADOS.md). 2. Ocorrências (ocorrenciasromu.js; ver OCORRENCIAS_ROMU.md). Os dados ficam só no Firestore, protegidos pelas regras (abordVer). */
 (function () {

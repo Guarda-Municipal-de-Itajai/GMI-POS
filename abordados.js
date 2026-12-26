@@ -3,7 +3,7 @@
    local, a descrição automática (função abordadoDescrever, Gemini na região de São Paulo) sugere o texto das tatuagens e do rosto
    para retrato falado, o GM confere, corrige e dá o OK. Só então o cadastro é gravado.
    Central (aba ROMU): lista, busca por nome, alcunha, CPF ou tatuagem, ficha com fotos e abordagens, correção das descrições.
-   Quem usa: Adm, Coordenação, Diretoria, Supervisão e os GMs marcados como ROMU (GMI.pode(u, "abordados")).
+   Quem usa: Adm, Coordenação, Diretoria, Supervisão, NIC e os GMs marcados como ROMU (GMI.pode(u, "abordados")).
    Os dados ficam só no Firestore (abordados, abordados/{id}/fotos, abordados/{id}/abordagens, abordadosAcessos), atrás do
    login e das regras. Nada disso vai para o repositório: nem nomes, nem fotos, nem exemplos reais. */
 (function () {

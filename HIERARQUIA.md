@@ -38,6 +38,8 @@ Cada usuário tem um perfil em `users/{uid}.role`. O perfil define o nível e, c
 | Aprovar trocas de plantão e cadastrar cursos obrigatórios | Diretor Administrativo (`users.funcao = "diretor_adm"`) e o Adm (`GMI.dirAdm`) |
 | Função dentro do Comando (Comandante — chave `coordenador`, nome antigo —, Diretor Administrativo, Diretor Operacional; quem tem Comandante e Diretor Operacional assina os relatórios) | só o Adm define, na aba Cadastros |
 | Alerta de emergência do GM (localização e áudio) | Central, Supervisão, NIC, Diretoria, Coordenação e Adm (níveis 1 a 4) |
+| ROMU › Abordados e Ocorrências | Adm, Coordenação, Diretoria, Supervisão, NIC e os GMs marcados como ROMU (não a Central) |
+| ROMU › Reconhecimento facial | Só o Adm que é Diretor Operacional |
 | Diretor de Ensino (`users.ensino = true`, `GMI.ensino`) | só o Adm marca, na aba Cadastros, em qualquer perfil de 1 a 5. Administra as Instruções (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central |
 | Termos da OS 139 (mandado em regime aberto) | preencher: qualquer GM no app; ver e baixar: Supervisão, Coordenação, Diretoria e Adm (`GMI.pode(u,"termos139")`); nem a Central nem o NIC |
 | Auditoria do almoxarifado (`almoxLog`) | igual à da reserva: ver Supervisão, Coordenação, Diretoria e Adm; ninguém altera nem apaga; toda gravação em `almoxItens`, `almoxMov` e `almoxCautelas` exige registro novo no mesmo lote ou transação; cancelar pede motivo |

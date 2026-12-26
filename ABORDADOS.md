@@ -4,8 +4,8 @@ Cadastro de pessoas abordadas pela ROMU: dados copiados do sistema, fotos do ros
 
 ## Quem usa
 
-- **Cadastram e consultam:** Adm, Coordenação, Diretoria, Supervisão e os GMs marcados como **ROMU**. O Adm faz a marcação na Central › Cadastros › "ROMU (Abordados)".
-- **Não veem:** Central, NIC e os GMs sem a marcação.
+- **Cadastram e consultam:** Adm, Coordenação, Diretoria, Supervisão, **NIC** (inteligência) e os GMs marcados como **ROMU**. O Adm faz a marcação na Central › Cadastros › "ROMU (Abordados)".
+- **Não veem:** Central e os GMs sem a marcação.
 - Nas páginas, use `GMI.pode(u, "abordados")` e `GMI.pode(u, "romu")` (aba ROMU), definidos em `comum.js`. Nas regras, a função é `abordVer()`.
 
 ## Onde aparece
