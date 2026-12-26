@@ -52,3 +52,9 @@ Quando o índice é preparado e há fotos novas, o reconhecimento compara as ref
 
 - Enquanto as fotos dos Abordados são preparadas (primeira vez, ou depois de mudar o `MODELO`), o botão mostra "Aguarde: preparando X/Y" e não busca. Antes, a busca rodava só nas fichas já preparadas e podia não achar quem estava cadastrado.
 - Sem resultado, mostra a semelhança do mais próximo e o corte, para conferência.
+
+## Índice pronto na hora (atualizado)
+
+- As assinaturas ficam guardadas em `biometria`. Ao abrir, o índice é montado com elas em instantes e a busca já fica liberada; só as fotos novas são preparadas depois, em segundo plano, e entram no índice conforme ficam prontas.
+- Assinaturas do cálculo anterior (`…-recorte-espelho`) são aceitas (`COMPAT`): mudar só a nota do rosto não obriga a refazer tudo.
+- `GMI_RECON.notaRosto(src)`: nota de uma foto para ser a principal (rosto grande, de frente e nítido; 0 sem rosto). Usada na importação.

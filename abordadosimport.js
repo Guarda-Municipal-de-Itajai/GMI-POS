@@ -130,7 +130,7 @@
     const POR = 30;
     m.innerHTML = `<div class="bx" style="max-width:980px"><div class="top"><h2>Importar do WhatsApp</h2><button class="b" id="imX">Fechar</button></div>
       <div class="priv">O arquivo é aberto neste computador. Nada é gravado até você conferir e tocar em “Gravar os marcados”. Exporte o grupo no WhatsApp com “Anexar mídia” e escolha o .zip aqui.</div>
-      <div class="cd"><input type="file" id="imArq" accept=".zip,application/zip"> <span class="mut" id="imSt"></span></div>
+      <div class="cd"><input type="file" id="imArq" accept=".zip,application/zip"> <span class="mut" id="imSt"></span><div class="mut" id="imAuto" style="margin-top:4px"></div></div>
       <div id="imRes"></div></div>`;
     const $ = s => m.querySelector(s), st = t => { $("#imSt").innerHTML = t; };
     $("#imX").onclick = () => { if (C.some(c => c.gravado === false) && !confirm("Sair sem gravar?")) return; Object.values(T).forEach(u => URL.revokeObjectURL(u)); m.hidden = true; m.innerHTML = ""; };
@@ -144,13 +144,38 @@
         const fotos = new Map(Z.entradas.filter(x => IMG.test(x.base)).map(x => [x.base, x]));
         C = candidatos(M, fotos); C.forEach(c => c.gravado = false);
         st(`${M.length} mensagens, ${fotos.size} fotos no arquivo, <b>${C.length} cadastros encontrados</b>${M.some(x => x.semMidia) && !fotos.size ? " – <span style='color:#b45309'>o arquivo veio sem as fotos (exporte com “Anexar mídia”)</span>" : ""}.`);
-        await marcarExistentes(); desenha();
+        await marcarExistentes(); desenha(); escolherFotos();
       } catch (er) { st('<span style="color:#b91c1c">' + esc(er.message) + "</span>"); }
     };
     async function marcarExistentes() {   // quem já está nos Abordados (pelo CPF ou pelo nome) entra como nova abordagem na mesma ficha
       try { const s = await db.collection("abordados").get(), porCpf = {}, porNome = {};
         s.docs.forEach(d => { const x = d.data(); if (x.cpf) porCpf[x.cpf] = d.id; if (x.nome) porNome[busca(x.nome)] = d.id; });
         C.forEach(c => { c.existe = (c.d.cpf && porCpf[c.d.cpf]) || porNome[busca(c.d.nome)] || ""; }); } catch (e) { }
+    }
+    /* nota de cada foto: rosto (face-api, se disponível) ou nota da imagem; print de tela perde muito */
+    const NOTA = {};
+    async function notaArq(nome) {
+      if (NOTA[nome] != null) return NOTA[nome];
+      const u = await thumb(nome); if (!u) return (NOTA[nome] = -1);
+      const tela = GMI_ABORD.pareceTela ? await GMI_ABORD.pareceTela(u) : false;
+      let n = window.GMI_RECON && GMI_RECON.notaRosto ? await GMI_RECON.notaRosto(u) : -1;
+      if (n < 0) n = GMI_ABORD.notaFoto ? await GMI_ABORD.notaFoto(u) : 0;
+      return (NOTA[nome] = n - (tela ? 80 : 0));
+    }
+    let escolhendo = false;
+    async function escolherFotos() {
+      if (escolhendo) return; escolhendo = true;
+      const L = C.filter(c => c.fotos.length > 1 && !c.escolheu && !c.auto); let i = 0, mud = 0;
+      for (const c of L) {
+        i++; if (!document.body.contains(m)) break;
+        const ns = []; for (const f of c.fotos) ns.push([f, await notaArq(f)]);
+        if (c.escolheu) continue;
+        ns.sort((a, b) => b[1] - a[1]); const novo = ns.map(x => x[0]); if (novo[0] !== c.fotos[0]) mud++;
+        c.fotos = novo; c.auto = true; c.notas = Object.fromEntries(ns);
+        if (i % 15 === 0 || i === L.length) { const p = $("#imAuto"); if (p) p.textContent = `Escolhendo a melhor foto de cada cadastro… ${i}/${L.length}`; desenha(); }
+      }
+      const p = $("#imAuto"); if (p) p.textContent = L.length ? `Melhor foto escolhida em ${L.length} cadastro(s) com mais de uma foto (${mud} trocada(s)). Prints de tela ficam por último. Toque em outra foto para trocar.` : "";
+      escolhendo = false;
     }
     async function thumb(nome) { if (T[nome]) return T[nome]; const e = Z.entradas.find(x => x.base === nome); if (!e) return ""; T[nome] = URL.createObjectURL(await Z.blob(e, "image/jpeg")); return T[nome]; }
     function lista() { return C.filter(c => filtro === "todos" || (filtro === "foto" ? c.fotos.length : filtro === "semfoto" ? !c.fotos.length : filtro === "existe" ? c.existe : filtro === "marcados" ? c.ok && !c.gravado : true)); }
@@ -215,7 +240,7 @@
           for (let i = 0; i < c.fotos.length && i < 4; i++) {
             const e = Z.entradas.find(x => x.base === c.fotos[i]); if (!e) continue;
             const img = await reduzBlob(await Z.blob(e, "image/jpeg"), 1100, .8); if (!img) continue;
-            imgs.push({ img, arq: c.fotos[i], nota: GMI_ABORD.notaFoto ? await GMI_ABORD.notaFoto(img) : 0, escolhida: i === 0 && c.escolheu });
+            imgs.push({ img, arq: c.fotos[i], nota: (GMI_ABORD.notaFoto ? await GMI_ABORD.notaFoto(img) : 0) - (GMI_ABORD.pareceTela && await GMI_ABORD.pareceTela(img) ? 80 : 0), escolhida: i === 0 && (c.escolheu || c.auto) });
           }
           /* principal: a que o Diretor escolheu na conferência; senão, a de melhor nota */
           imgs.sort((a, b) => (b.escolhida - a.escolhida) || (b.nota - a.nota));

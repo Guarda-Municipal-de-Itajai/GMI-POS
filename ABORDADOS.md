@@ -85,3 +85,7 @@ No console do Google Cloud do projeto `gmi-pos`, ative a "Vertex AI API" (`aipla
 - A ficha copiada do sistema muitas vezes começa com o nome direto, sem "Nome:". O leitor (`GMI_ABORD.ler`, usado no colar do app/Central e na importação) pega a primeira linha antes dos rótulos (Sexo, CPF, Filiações…) que pareça um nome: 2 a 8 palavras, sem números, em MAIÚSCULAS ou Iniciais Maiúsculas (conectivos de/da/do/dos/das/e minúsculos; antes dos rótulos aceita uma palavra minúscula).
 - Linhas com marcador ("* Nome:", "- CPF:") também são lidas. O que vier grudado no nome (Sexo, Masculino, CPF, RG…) é retirado (`limpaNome`).
 - Importação repetida: cada mensagem importada fica marcada na ficha (`importWA`); importar o mesmo arquivo de novo não duplica a abordagem.
+
+## Importação: melhor foto e prints de tela
+
+Depois de ler o arquivo, a importação escolhe em segundo plano a melhor foto de cada cadastro com mais de uma foto (nota do rosto; `GMI_ABORD.pareceTela` detecta print de tela — fundo liso/branco e texto — e manda para o fim). A escolha automática é respeitada ao gravar; tocar em outra foto continua trocando à mão.

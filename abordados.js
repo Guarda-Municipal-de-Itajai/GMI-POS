@@ -88,6 +88,17 @@
       res(Math.round(40 * Math.min(1, lv / 300) + 25 * (1 - Math.min(1, Math.abs(m - 128) / 128)) + 20 * Math.min(1, dp / 55) + 15 * r));
     } catch (e) { res(0); } }; i.onerror = () => res(0); i.src = src; });
   }
+  function pareceTela(src) {
+    return new Promise(res => { const i = new Image(); i.onload = () => { try {
+      const k = Math.min(1, 240 / Math.max(i.width, i.height)), w = Math.max(8, Math.round(i.width * k)), h = Math.max(8, Math.round(i.height * k)), c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, w, h); const D = x.getImageData(0, 0, w, h).data;
+      let liso = 0, n = 0, branco = 0;
+      for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) { const p = (y * w + xx) * 4, q = p + 4, r = p + w * 4;
+        const d = Math.abs(D[p] - D[q]) + Math.abs(D[p + 1] - D[q + 1]) + Math.abs(D[p + 2] - D[q + 2]) + Math.abs(D[p] - D[r]) + Math.abs(D[p + 1] - D[r + 1]) + Math.abs(D[p + 2] - D[r + 2]);
+        if (d <= 3) liso++; if (D[p] > 235 && D[p + 1] > 235 && D[p + 2] > 235) branco++; n++; }
+      res((liso / n > 0.45) || (branco / n > 0.35));
+    } catch (e) { res(false); } }; i.onerror = () => res(false); i.src = src; });
+  }
   /* nota guardada de uma foto (ou calculada na hora) */
   async function notaDe(db, id, fid) { if (!fid) return -1; try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); if (!d) return -1; if (d.qRosto != null) return 100 + d.qRosto; if (d.nota != null) return d.nota; return await notaFoto(d.img); } catch (e) { return -1; } }
   async function chamar(nome, data) {
@@ -412,5 +423,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceNome, nomeSolto, limpaNome };
+  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, pareceNome, nomeSolto, limpaNome };
 })();
