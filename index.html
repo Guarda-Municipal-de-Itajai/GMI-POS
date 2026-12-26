@@ -254,6 +254,10 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 
 <div class="modal" id="mSt"><div class="box"><h2 style="margin:0 0 4px">Status da guarnição</h2><p class="mut" style="margin:0 0 6px">A Central vê a mudança na hora.</p><div id="stOps"></div><label for="stObs">Observação (opcional)</label><input id="stObs" placeholder="Ex.: missão determinada pelo Supervisor; posto da Av. Sete"><div class="row"><button id="stX">Fechar</button></div></div></div>
 
+<div class="modal" id="mSaiJ4"><div class="box"><h2 style="margin:0 0 4px">Fim da alimentação?</h2><p class="mut" style="margin:0 0 8px" id="saiJ4Txt">A guarnição saiu do local da J4. Está em J1?</p>
+<div class="row"><button class="ok" id="saiJ4J1">Sim, J1 – Disponível</button></div>
+<div class="row"><button id="saiJ4Outro">Não, escolher outro status</button></div>
+<div class="row"><button id="saiJ4Fica" style="background:#EEF1F7">Ainda em J4 (só mudamos de lugar)</button></div></div></div>
 <div class="modal" id="mSaiPo"><div class="box"><h2 style="margin:0 0 4px">Saída do PO</h2><p class="mut" style="margin:0 0 8px" id="saiPoTxt">A guarnição saiu do PO. Está em J1?</p>
 <label for="saiPoAb">Abordagens realizadas no PO</label><input id="saiPoAb" type="number" min="0" inputmode="numeric" value="0">
 <div class="row"><button class="ok" id="saiPoJ1">Sim, J1 – Disponível</button></div>
@@ -641,7 +645,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-25g";
+const VERSAO_APP="2026-12-25h";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1632,7 +1636,7 @@ function baseCheck(la,lo,now){
    const st=stAtual();if((v.mot&&JST[v.mot]&&st.cod===v.mot)||st.cod==="J12"||st.cod==="NB")mudaStatus("J1","saída da base");
    $("#mBase").classList.remove("on")}}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){setTimeout(abrirBase,600);setTimeout(abrirSaiPo,900)}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){setTimeout(abrirBase,600);setTimeout(abrirSaiPo,900);setTimeout(abrirSaiJ4,1100)}});
 /* ---------- viatura parada mais de 30 min fora de PO: avisa a Supervisão ---------- */
 const PARADA_MIN=30,PARADA_R=60,PO_R=100;
 function pertoDePO(la,lo){try{   // qualquer PO cadastrado: o roteiro da guarnição, os POs da OS 135 de todos os setores, os roteiros do dia e as missões
@@ -1689,8 +1693,36 @@ function saidaPoCheck(la,lo,now){
  if((s.saida.avisos||0)<3&&now-(s.saida.avisoT||0)>120000){s.saida.avisos++;s.saida.avisoT=now;save();avisoSaiPo(a.p.lab);if(document.visibilityState==="visible")abrirSaiPo();return}
  if((s.saida.avisos||0)>=3&&now-(s.saida.avisoT||0)>120000)concluiPoSaida(a,s.saida.t,true);
 }
+/* J4 (alimentação): a VTR parou em J4 e depois começou a andar (mais de 200 m do local, 2 posições seguidas) → pergunta se está em J1.
+   Lembra até 3 vezes (a cada 2 min, com som); sem resposta, passa para J1 na hora da saída e avisa a Central. */
+const SAIJ4_R=200;let canalJ4=false;
+async function avisoSaiJ4(){
+ if(document.visibilityState==="visible"){bipe();try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}}
+ const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(!LN)return;
+ try{if(!canalJ4){try{await LN.createChannel({id:"gmi_j4",name:"Fim da J4",description:"Pergunta se a guarnição está em J1 ao sair do local da alimentação",importance:5,visibility:1,vibration:true})}catch(_){}canalJ4=true}
+  await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Saiu da J4: está em J1?",body:"A viatura começou a andar depois da alimentação. Toque e informe se está em J1.",channelId:"gmi_j4"}]})}catch(_){}}
+function abrirSaiJ4(){const j=S&&!S.fim?S.j4:null;if(!j||!j.saida||j.saida.resp||stAtual().cod!=="J4")return;
+ $("#saiJ4Txt").innerHTML=`A guarnição saiu do local da <b>J4</b> (alimentação, desde ${hhmm(j.desde)}) às <b>${hhmm(j.saida.t)}</b>. Está em <b>J1</b>?`;$("#mSaiJ4").classList.add("on")}
+function fimSaiJ4(resp){if(S&&S.j4&&S.j4.saida){S.j4.saida.resp=resp;save()}$("#mSaiJ4").classList.remove("on")}
+$("#saiJ4J1").onclick=()=>{fimSaiJ4("J1");if(stAtual().cod==="J4")mudaStatus("J1","fim da J4 (saiu do local)");toast("Status J1 – Disponível.")};
+$("#saiJ4Outro").onclick=()=>{fimSaiJ4("outro");$("#stBtn").onclick()};
+$("#saiJ4Fica").onclick=()=>{if(S&&S.j4){S.j4.lat=null;S.j4.lon=null;S.j4.foraN=0;S.j4.saida=null;save()}$("#mSaiJ4").classList.remove("on")};   // mudou de lugar: a referência passa a ser o novo local
+function saidaJ4Check(la,lo,now){
+ if(!S||S.fim)return;const st=stAtual();
+ if(st.cod!=="J4"){if(S.j4){S.j4=null;save();$("#mSaiJ4").classList.remove("on")}return}
+ if(!S.j4||S.j4.desde!==st.desde)S.j4={desde:st.desde,lat:null,lon:null,foraN:0,saida:null};
+ const j=S.j4;if(j.lat==null){j.lat=la;j.lon=lo;save();return}
+ const d=dist(j.lat,j.lon,la,lo);
+ if(d<=SAIJ4_R){j.foraN=0;return}
+ if(d<=SAIJ4_R+25)return;
+ j.foraN=(j.foraN||0)+1;if(j.foraN<2)return;
+ if(!j.saida){j.saida={t:now,avisos:1,avisoT:now};save();evento("j4_saida",{desde:j.desde,distancia:Math.round(d)});avisoSaiJ4();if(document.visibilityState==="visible")abrirSaiJ4();return}
+ if(j.saida.resp)return;
+ if((j.saida.avisos||0)<3&&now-(j.saida.avisoT||0)>120000){j.saida.avisos++;j.saida.avisoT=now;save();avisoSaiJ4();if(document.visibilityState==="visible")abrirSaiJ4();return}
+ if((j.saida.avisos||0)>=3&&now-(j.saida.avisoT||0)>120000){j.saida.resp="sem resposta";save();$("#mSaiJ4").classList.remove("on");mudaStatus("J1","fim da J4 sem resposta (saiu do local às "+hhmm(j.saida.t)+")");evento("j4_saida_sem_resposta",{desde:j.desde,saida:j.saida.t})}
+}
 function onFix(la,lo,acc,tFix){
- const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);saidaPoCheck(la,lo,now);
+ const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);saidaPoCheck(la,lo,now);saidaJ4Check(la,lo,now);
  // viatura parada: o GPS nativo manda posição toda hora; só processa a cada 15 s se não andou 10 m (mas mantém o envio à Central)
  if(NATIVO&&lastFix&&now-lastFixT<15000&&dist(lastFix[0],lastFix[1],la,lo)<10){
   if(document.visibilityState==="hidden"){DIAG.fundoN++;DIAG.fundoT=now;if(now-lastFlushT>=FLUSH)flush()}
