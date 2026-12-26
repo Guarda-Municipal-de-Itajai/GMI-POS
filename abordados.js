@@ -180,7 +180,7 @@
 
   /* ---------------- App: novo cadastro ---------------- */
   function novo(ctx, pessoaId) {
-    const { db, S, toast, posAgora, ruaBairro } = ctx, U = ctx.U || ctx.ME || {}, CEN = !!ctx.central;   // CEN: cadastro pela Central (local e data digitados, sem GPS)
+    const { db, S, toast, posAgora, ruaBairro } = ctx, U = ctx.U || ctx.ME || {}, CEN = !!ctx.central || /central\.html$/.test(location.pathname);   // CEN: cadastro pela Central (local e data digitados, sem GPS)
     const F = { d: {}, frente: "", perfil: "", tats: [], pos: null, local: "", ia: null };
     const m = modal("abNovo");
     m.innerHTML = `<div class="bx">
@@ -228,7 +228,7 @@
     if (pessoaId) (async () => { try { const x = (await db.collection("abordados").doc(pessoaId).get()).data() || {};
       preenche({ nome: x.nome, alcunha: x.alcunha, sexo: x.sexo, nasc: x.nasc, localNasc: x.localNasc, rg: x.rg, cpf: x.cpf, filiacao: x.filiacao });
       if (x.rosto) $("#abRo").value = x.rosto; $("#abJa").innerHTML = `<b style="color:#15803d">Nova abordagem na ficha de ${esc(x.nome || "")}</b> (${esc(x.nAbordagens || 1)} abordagem(ns)). Acrescente o local, o que mudou e fotos novas; fotos repetidas são descartadas e o sistema escolhe as melhores.`;
-      const c1 = m.querySelector("#abCol"); if (c1) { const cd = c1.closest(".cd"); if (cd) cd.hidden = true; } } catch (e) { } })();
+      const c1 = m.querySelector("#abCol"); if (c1) { c1.style.display = "none"; $("#abLer").style.display = "none"; $("#abLerMsg").style.display = "none"; const t1 = c1.closest(".cd").querySelector("b"); if (t1) t1.textContent = "1. Dados da pessoa (confira e atualize se mudou algo)"; } } catch (e) { } })();
     async function procuraCPF() {
       if (pessoaId) return;
       const c = so($("#abCpf").value); jaId = null; $("#abJa").textContent = ""; if (c.length !== 11) return;
