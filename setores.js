@@ -24,18 +24,41 @@ window.GMI_SETORES = (function () {
   const num = s => { const m = /^Setor ([1-5])$/.exec(String(s || "").trim()); return m ? +m[1] : 0; };
   const cor = s => COR[num(s)] || "";
   const rotulo = s => num(s) ? num(s) + " · " + NOME[num(s)] : "";
-  /* camada no mapa (Leaflet): setores pintados de leve, com o nome; fica por baixo das viaturas e das trilhas */
+  /* camada no mapa (Leaflet): setores pintados de leve, com o nome; fica por baixo das viaturas e das trilhas.
+     Clicar num setor destaca ele (os outros ficam apagados) e abre um balão com os bairros e o que opc.info(n) devolver;
+     clicar de novo no mesmo setor, ou fora dos setores, tira o destaque. */
   function camada(map, opc) {
     if (!window.L || !map) return null;
     opc = opc || {};
-    if (!map.getPane("setores")) { map.createPane("setores"); map.getPane("setores").style.zIndex = 350; map.getPane("setores").style.pointerEvents = "none"; }
-    const g = L.layerGroup();
-    L.geoJSON(GEO, { pane: "setores", interactive: false, style: f => ({ color: COR[f.properties.setor], weight: 2, opacity: .85, fillColor: COR[f.properties.setor], fillOpacity: opc.opacidade || .12 }) }).addTo(g);
+    if (!map.getPane("setores")) { map.createPane("setores"); map.getPane("setores").style.zIndex = 350; }
+    const g = L.layerGroup(), base = opc.opacidade || .12;
+    let sel = 0, acabou = 0;
+    const estilo = s => sel === 0 ? { color: COR[s], weight: 2, opacity: .85, fillColor: COR[s], fillOpacity: base }
+      : s === sel ? { color: COR[s], weight: 4, opacity: 1, fillColor: COR[s], fillOpacity: .32 } : { color: COR[s], weight: 1, opacity: .35, fillColor: COR[s], fillOpacity: .03 };
+    const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const geo = L.geoJSON(GEO, { pane: "setores", style: f => estilo(f.properties.setor) }).addTo(g);
+    const aplica = () => geo.eachLayer(l => l.setStyle && l.setStyle(estilo(l.feature.properties.setor)));
+    geo.eachLayer(l => {
+      const f = l.feature, s = f.properties.setor;
+      l.on("click", e => {   // o clique continua até o mapa (marcar local no mapa segue funcionando); opc.ativo() desliga o destaque nessa hora
+        if (typeof opc.ativo === "function" && !opc.ativo()) return;
+        acabou = Date.now();
+        sel = sel === s ? 0 : s; aplica();
+        if (!sel) { map.closePopup(); return; }
+        if (l.bringToFront) l.bringToFront();
+        const extra = typeof opc.info === "function" ? opc.info(s) : "";
+        L.popup({ maxWidth: 320 }).setLatLng(e && e.latlng ? e.latlng : f.properties.rotulo)
+          .setContent(`<div style="font:14px/1.4 system-ui,sans-serif;color:#0b1b3f"><b style="color:${COR[s]};font-size:15px">Setor ${s} · ${NOME[s]}</b><div style="font-size:12.5px;margin:4px 0">${esc((f.properties.bairros || []).join(", "))}</div>${extra || ""}</div>`).openOn(map);
+      });
+    });
+    map.on("click", () => { if (Date.now() - acabou < 300) return; if (sel && map.hasLayer(g)) { sel = 0; aplica(); map.closePopup(); } });
+    map.on("popupclose", () => { if (sel) { sel = 0; aplica(); } });
     for (const f of GEO.features) {
       const s = f.properties.setor;
       L.marker(f.properties.rotulo, { pane: "setores", interactive: false, keyboard: false, icon: L.divIcon({ className: "", iconSize: null, iconAnchor: [0, 0],
-        html: `<span style="display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:700 12px/1.2 system-ui,sans-serif;color:${COR[s]};background:rgba(255,255,255,.82);border:1.5px solid ${COR[s]};border-radius:10px;padding:2px 8px">${s} · ${NOME[s]}</span>` }) }).addTo(g);
+        html: `<span style="display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:700 12px/1.2 system-ui,sans-serif;color:${COR[s]};background:rgba(255,255,255,.82);border:1.5px solid ${COR[s]};border-radius:10px;padding:2px 8px;pointer-events:none">${s} · ${NOME[s]}</span>` }) }).addTo(g);
     }
+    g.destacar = n => { sel = n || 0; aplica(); };
     return g;
   }
   return { GEO, NOME, COR, doPonto, num, cor, rotulo, camada };

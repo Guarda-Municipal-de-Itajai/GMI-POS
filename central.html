@@ -395,7 +395,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="setores.js?v=20261225a"></script>
+<script src="setores.js?v=20261225b"></script>
 <script src="comum.js?v=20261225b"></script>
 <script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -452,7 +452,11 @@ function addDia(iso,n){const [y,m,d]=iso.split("-").map(Number);return hoje(new 
 const map=L.map("map").setView([-26.900,-48.680],14);window.GMI_MAP=map;
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
 /* setores da GMI (setores.js): pintados de leve por baixo das viaturas; botão no mapa liga e desliga (lembrado neste computador) */
-const setLayer=window.GMI_SETORES?GMI_SETORES.camada(map):null;
+const setLayer=window.GMI_SETORES?GMI_SETORES.camada(map,{ativo:()=>!(typeof rPicking!=="undefined"&&rPicking)&&!(typeof ocPicking!=="undefined"&&ocPicking),info:n=>{   // ao clicar num setor: viaturas que estão nele agora e as guarnições cadastradas nele
+ const T0=window.GMI_T||{},ag=Date.now(),aqui=[],dele=[];for(const id in T0){const t=T0[id],d=t.d||{};if(d.fim||ag-(d.lastSeen||0)>12*3600000)continue;const p=t.mk?t.mk.getLatLng():d.last?{lat:d.last.lat,lng:d.last.lon}:null,gu=d.guarnicao||{};
+  if(p&&GMI_SETORES.doPonto(p.lat,p.lng)==="Setor "+n)aqui.push(d.viatura);if([gu.setor,gu.setor2].includes("Setor "+n))dele.push(d.viatura)}
+ const l=a=>a.length?a.map(v=>"VTR "+esc(v)).join(", "):"nenhuma";return`<div style="font-size:13px"><b>Agora no setor:</b> ${l(aqui)}<br><b>Guarnições do setor:</b> ${l(dele)}</div>`}}):null;
+window.GMI_SETLAYER=setLayer;   // usado nos testes
 if(setLayer){let on=true;try{on=localStorage.gmiSetoresMapa!=="0"}catch(_){}if(on)setLayer.addTo(map);
  const Ct=L.Control.extend({options:{position:"topleft"},onAdd(){const b=L.DomUtil.create("button","");b.type="button";b.title="Mostrar ou esconder os setores";
   b.style.cssText="background:#fff;color:#001A67;border:2px solid rgba(0,0,0,.25);border-radius:6px;padding:4px 9px;font:700 12.5px system-ui,sans-serif;cursor:pointer";
@@ -469,7 +473,7 @@ function noRoteiro(d,la,lo){const st=SET[d.setor]||{},P=d.pos||{},g=d.guarnicao|
  return pts.some(([a,b])=>a!=null&&b!=null&&GMI.dist(+a,+b,la,lo)<=150)}
 function foraSetor(id){const t=T[id];if(!t||!window.GMI_SETORES)return null;const d=t.d||{},g=d.guarnicao||{},meus=[g.setor,g.setor2].filter(x=>GMI_SETORES.num(x));
  const p=t.mk?t.mk.getLatLng():d.last?{lat:d.last.lat,lng:d.last.lon}:null;if(!meus.length||!p){t.foraDesde=0;return null}
- const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)||noRoteiro(d,p.lat,p.lng)){t.foraDesde=0;return{meus,aqui,fora:false}}
+ const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)||d.naBase||GMI.pertoBase(p.lat,p.lng,150)||noRoteiro(d,p.lat,p.lng)){t.foraDesde=0;return{meus,aqui,fora:false}}   // na base (ou nos arredores) não conta
  if(!t.foraDesde)t.foraDesde=Date.now();return{meus,aqui,fora:true,desde:t.foraDesde}}
 const poLayer=L.layerGroup().addTo(map),liveLayer=L.layerGroup().addTo(map),histLayer=L.layerGroup().addTo(map),misLayer=L.layerGroup().addTo(map),avLayer=L.layerGroup().addTo(map),ronLayer=L.layerGroup();
 
