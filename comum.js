@@ -89,7 +89,9 @@ window.GMI = (function () {
     /* termos da OS 139 (dados da pessoa abordada): Supervisão, Coordenação, Diretoria e Adm; nem a Central nem o NIC */
     termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* erros do sistema (erros.js): só o Adm */
-    erros: u => u.role === "comando" };
+    erros: u => u.role === "comando",
+    /* aba ROMU da Central: por enquanto só o Adm que é Diretor Operacional */
+    romu: u => u.role === "comando" && funcao(u) === "diretor_op" };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
