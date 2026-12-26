@@ -71,3 +71,11 @@ Ao salvar uma abordagem, o sistema procura outras pessoas com abordagem até 60 
 ## Para ligar a descrição automática
 
 No console do Google Cloud do projeto `gmi-pos`, ative a "Vertex AI API" (`aiplatform.googleapis.com`). A função já está publicada (GMI-APP, `firebase/functions/index.js`). O diagnóstico "IA (Vertex AI) ligada?" do GMI-APP confere se está ativa.
+
+## Foto principal (a melhor fica na frente)
+
+- **Nota da imagem** (`GMI_ABORD.notaFoto`, 0 a 100): nitidez, luz, contraste e resolução, calculada no aparelho. Fica gravada na foto (`nota`).
+- **Nota do rosto** (reconhecimento facial, `q` na `biometria`): confiança da detecção, tamanho do rosto, rosto de frente, cabeça reta e nitidez. Tem preferência sobre a nota da imagem.
+- No cadastro novo de quem já tem ficha e na importação do WhatsApp, a foto nova só vira a principal se for melhor; a outra vai para `fotosAnteriores`.
+- Ao preparar o índice, o reconhecimento troca a principal pela foto de melhor rosto (quando a diferença é clara).
+- Na ficha, "Outras fotos do rosto" mostra todas e o botão **Tornar principal**. A escolha à mão (`fotosPrincipalManual`) não é desfeita pela troca automática.

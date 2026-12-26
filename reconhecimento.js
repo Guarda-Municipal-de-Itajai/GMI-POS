@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   const VER = "1.7.14", CDN = `https://cdn.jsdelivr.net/npm/@vladmandic/face-api@${VER}`;
-  const MODELO = "faceapi-" + VER + "-ssd-r128-recorte-espelho";   // mudou o cálculo: o índice é refeito sozinho
+  const MODELO = "faceapi-" + VER + "-ssd-r128-recorte-espelho-q";   // mudou o cálculo: o índice é refeito sozinho
   /* distância euclidiana entre assinaturas (quanto menor, mais parecido). Referência do face-api: abaixo de 0,6 = mesma pessoa.
      Aqui: até 0,45 "alta" (e bem à frente do 2º colocado), até 0,55 "possível"; acima não aparece. */
   const FORTE = 0.45, POSSIVEL = 0.55, MARGEM = 0.05;
@@ -82,7 +82,12 @@
     if (!vs.length) vs.push(Array.from((await f.computeFaceDescriptor(recorte(el, d.detection.box, false)))));
     const m = new Array(128).fill(0); vs.forEach(v => v.forEach((x, i) => m[i] += x / vs.length));
     // a rede do face-api devolve vetores de norma ~1; a média é renormalizada para manter a escala das distâncias
-    const n0 = Math.sqrt(vs[0].reduce((s, x) => s + x * x, 0)); return { v: unit(m).map(x => x * n0), score: d.detection.score, box: d.detection.box };
+    const n0 = Math.sqrt(vs[0].reduce((s, x) => s + x * x, 0));
+    /* nota do rosto (0 a 100): confiança, tamanho, de frente, cabeça reta e nitidez */
+    let qR = 0; try { const oe = d.landmarks.getLeftEye(), od = d.landmarks.getRightEye(), nz = d.landmarks.getNose(), cx = a => a.reduce((s, p) => s + p.x, 0) / a.length, xe = cx(oe), xd = cx(od), r = (nz[3].x - xe) / Math.max(1, xd - xe);
+      const ye = oe.reduce((s, p) => s + p.y, 0) / oe.length, yd = od.reduce((s, p) => s + p.y, 0) / od.length, inc = Math.abs(Math.atan2(yd - ye, xd - xe));
+      qR = 100 * d.detection.score * Math.min(1, d.detection.box.height / 220) * Math.max(0, 1 - Math.abs(r - 0.5) * 2.2) * Math.max(0, 1 - inc / 0.5) * Math.min(1, nitidez(el, d.detection.box) / 120); } catch (e) { }
+    return { v: unit(m).map(x => x * n0), score: d.detection.score, box: d.detection.box, q: Math.round(qR) };
   }
   const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); };
   const media = L => { const m = new Array(128).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x / L.length)); return m; };
@@ -93,7 +98,7 @@
   async function indexar(db, f, msg) {
     const [as, bs] = await Promise.all([db.collection("abordados").get(), db.collection("biometria").get()]);
     const B = {}; bs.docs.forEach(d => B[d.id] = d.data());
-    IDX = []; let novos = 0, falhas = 0, i = 0;
+    IDX = []; let novos = 0, falhas = 0, i = 0, trocas = 0;
     for (const a of as.docs) {
       const x = a.data(), fotos = [...new Set([(x.fotos || {}).frente, (x.fotos || {}).perfil, ...(x.fotosAnteriores || [])].filter(Boolean))];
       const b = B[a.id] && B[a.id].modelo === MODELO ? B[a.id] : { descs: [], sem: [] }, feitos = new Set([...(b.descs || []).map(z => z.fid), ...(b.sem || [])]);
@@ -103,15 +108,20 @@
         for (const fid of falta) {
           try { const fd = (await a.ref.collection("fotos").doc(fid).get()).data(); if (!fd || !fd.img) continue;
             const r = await assinatura(f, await img(fd.img), false);   // só rosto de frente, com pelo menos 50 px (perfil fica de fora)
-            if (r.v && r.score >= 0.75) { (b.descs = b.descs || []).push({ fid, tipo: fd.tipo, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
+            if (r.v && r.score >= 0.75) { (b.descs = b.descs || []).push({ fid, tipo: fd.tipo, q: r.q || 0, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
           } catch (e) { falhas++; }
         }
         await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], modelo: MODELO, em: Date.now() });
+        /* melhor foto do rosto vira a principal (se a principal não foi escolhida à mão) */
+        try { const best = (b.descs || []).filter(z => z.tipo !== "perfil" && z.q != null).sort((p, q) => q.q - p.q)[0], atual = (b.descs || []).find(z => z.fid === (x.fotos || {}).frente);
+          if (best && !x.fotosPrincipalManual && best.fid !== (x.fotos || {}).frente && (!atual || best.q > (atual.q || 0) + 8)) {
+            await a.ref.update({ "fotos.frente": best.fid, ...((x.fotos || {}).frente ? { fotosAnteriores: firebase.firestore.FieldValue.arrayUnion(x.fotos.frente) } : {}), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: firebase.firestore.FieldValue.serverTimestamp() });
+            trocas++; x.fotos = { ...(x.fotos || {}), frente: best.fid }; } } catch (e) { }
       }
       (b.descs || []).forEach(z => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, v: z.v }));
     }
     const dup = await duplicados(db, novos > 0 ? null : 0);
-    return { pessoas: new Set(IDX.map(z => z.id)).size, refs: IDX.length, novos, falhas, dup };
+    return { pessoas: new Set(IDX.map(z => z.id)).size, refs: IDX.length, novos, falhas, dup, trocas };
   }
   /* rosto igual em cadastros diferentes: compara as referências de fichas diferentes; semelhança alta (≤ FORTE) vira aviso em
      abordadosAlertas/{a_b} (só quem usa o reconhecimento vê). Não refaz aviso já resolvido. */
@@ -160,7 +170,7 @@
     (async () => {
       try { F = await carregar(t => st(esc(t)));
         const r = await indexar(db, F, t => st(esc(t)));
-        st(`Pronto. ${r.pessoas} pessoa(s) com rosto no índice (${r.refs} foto(s) de referência).` + (r.falhas ? ` ${r.falhas} foto(s) sem rosto utilizável ficaram de fora.` : "") + (r.dup ? ` <b style="color:#b45309">⚠ ${r.dup} aviso(s) novo(s) de rosto igual em cadastros diferentes (veja em Abordados).</b>` : ""));
+        st(`Pronto. ${r.pessoas} pessoa(s) com rosto no índice (${r.refs} foto(s) de referência).` + (r.falhas ? ` ${r.falhas} foto(s) sem rosto utilizável ficaram de fora.` : "") + (r.dup ? ` <b style="color:#b45309">⚠ ${r.dup} aviso(s) novo(s) de rosto igual em cadastros diferentes (veja em Abordados).</b>` : "") + (r.trocas ? ` ${r.trocas} ficha(s) com a foto principal trocada por uma melhor.` : ""));
         $("#rfGo").disabled = !fotos.length;
       } catch (e) { st('<span style="color:#b91c1c">Não foi possível preparar o reconhecimento: ' + esc(e.message) + "</span>"); }
     })();

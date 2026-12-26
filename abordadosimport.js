@@ -189,7 +189,7 @@
     m.addEventListener("input", e => { const f = e.target.closest("[data-imf]"); if (!f) return; const [k, campo] = f.dataset.imf.split("|"), c = C.find(x => x.k === +k);
       c.d[campo] = campo === "filiacao" ? f.value.split(";").map(x => x.trim()).filter(Boolean) : campo === "cpf" ? so(f.value) : f.value; });
     m.addEventListener("click", e => { const f = e.target.closest("[data-imfoto]"); if (!f) return; const [k, i] = f.dataset.imfoto.split("|").map(Number), c = C.find(x => x.k === k);
-      if (i > 0) { const [x] = c.fotos.splice(i, 1); c.fotos.unshift(x); desenha(); } });
+      if (i > 0) { const [x] = c.fotos.splice(i, 1); c.fotos.unshift(x); c.escolheu = true; desenha(); } });
 
     async function gravar() {
       const L = C.filter(c => c.ok && !c.gravado), uid = firebase.auth().currentUser.uid, quem = ME.nome || "";
@@ -206,19 +206,23 @@
           const kp = chaveP(cpf, nome, c.d.nasc), kn = chaveP("", nome, ""), ja = feitos[kp] || (!cpf ? feitos[kn] : "");
           if (!ref && (ja || c.existe)) { ref = db.collection("abordados").doc(ja || c.existe); ant = (await ref.get()).data() || null; if (!ant) ref = null; }
           if (!ref) ref = db.collection("abordados").doc();
-          const bt = db.batch(), ts = FV().serverTimestamp(), fotos = {};
+          const bt = db.batch(), ts = FV().serverTimestamp(), fotos = {}, imgs = [];
           for (let i = 0; i < c.fotos.length && i < 4; i++) {
             const e = Z.entradas.find(x => x.base === c.fotos[i]); if (!e) continue;
             const img = await reduzBlob(await Z.blob(e, "image/jpeg"), 1100, .8); if (!img) continue;
-            const fr = ref.collection("fotos").doc(); bt.set(fr, { uid, tipo: i === 0 ? "frente" : "frente", img, em: Date.now(), origem: "whatsapp", arquivo: c.fotos[i] });
-            if (i === 0) fotos.frente = fr.id; else (fotos.outras = fotos.outras || []).push(fr.id);
+            imgs.push({ img, arq: c.fotos[i], nota: GMI_ABORD.notaFoto ? await GMI_ABORD.notaFoto(img) : 0, escolhida: i === 0 && c.escolheu });
           }
+          /* principal: a que o Diretor escolheu na conferência; senão, a de melhor nota */
+          imgs.sort((a, b) => (b.escolhida - a.escolhida) || (b.nota - a.nota));
+          imgs.forEach((x, i) => { const fr = ref.collection("fotos").doc(); bt.set(fr, { uid, tipo: "frente", img: x.img, nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
+            if (i === 0) { fotos.frente = fr.id; fotos.nota = x.nota; } else (fotos.outras = fotos.outras || []).push(fr.id); });
           bt.set(ref.collection("abordagens").doc(), { em: ts, uid, gm: c.autor, vtr: "", lat: null, lon: null, local: c.d.local || "", origem: "whatsapp", quando: c.t, relato: c.texto.slice(0, 1000) });
           const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
             rg: c.d.rg || (ant && ant.rg) || "", alcunha: c.d.alcunha || (ant && ant.alcunha) || "", filiacao: (c.d.filiacao || []).length ? c.d.filiacao : ((ant && ant.filiacao) || []),
             ultima: { em: c.t, local: c.d.local || "", lat: null, lon: null, vtr: "", gm: c.autor }, atualizadoPor: uid, atualizadoEm: ts };
           if (ant) {
-            const f = { ...(ant.fotos || {}) }; if (fotos.frente && !f.frente) f.frente = fotos.frente;
+            const f = { ...(ant.fotos || {}) }; const notaAnt = f.frente && GMI_ABORD.notaDe ? await GMI_ABORD.notaDe(db, ref.id, f.frente) : -1;
+            if (fotos.frente && (!f.frente || (!ant.fotosPrincipalManual && fotos.nota > notaAnt + 3))) { if (f.frente) (fotos.outras = fotos.outras || []).push(f.frente); f.frente = fotos.frente; }
             const anteriores = [fotos.frente, ...(fotos.outras || [])].filter(x => x && x !== f.frente);
             bt.update(ref, { ...base, fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
           } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", criadoPor: uid, criadoEm: ts, criadoNome: quem });
