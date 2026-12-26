@@ -1,0 +1,36 @@
+# ROMU › Reconhecimento facial
+
+**Só o Adm que é Diretor Operacional** usa: `GMI.pode(u, "reconhecimento")` nas páginas e `reconhecer()` nas regras, que também exigem as duas etapas válidas.
+
+O botão "Reconhecimento facial" fica em Abordados, no app e na Central (aba ROMU).
+
+## Como funciona
+
+- Roda **no próprio aparelho**, com o face-api (`@vladmandic/face-api` 1.7.14, licença MIT), carregado do jsDelivr só quando a tela é aberta, cerca de 12 MB na primeira vez. Modelos: SSD MobileNet v1 (detecção), 68 pontos do rosto e a rede de reconhecimento, que gera 128 números por rosto. **As fotos não vão para nenhum serviço de fora.**
+- **Índice:** ao abrir a tela, o aparelho calcula a assinatura de cada foto de rosto dos Abordados (frente, perfil e as fotos de frente das abordagens anteriores) e guarda em `biometria/{abordadoId}`. As fotos sem rosto utilizável ficam de fora (`sem`). Só as fotos novas são calculadas.
+- **Busca:** de 1 a 3 fotos do rosto da pessoa. Cada foto passa pelo controle de qualidade:
+  - um rosto só;
+  - detecção com confiança de pelo menos 0,85;
+  - rosto com pelo menos 110 px;
+  - rosto sem corte na borda;
+  - de frente (nariz entre os olhos) e com a cabeça pouco inclinada;
+  - nitidez mínima.
+- As fotos boas precisam concordar entre si (distância de até 0,5). A busca usa a média delas.
+- **Resultado:** até 3 candidatos, pela menor distância às referências da pessoa:
+  - até **0,40**, "Semelhança alta" (verde), e só quando o 1º lugar fica pelo menos 0,06 à frente do 2º;
+  - até **0,48**, "Semelhança possível" (laranja);
+  - acima disso, não aparece. O corte padrão do face-api é 0,6; aqui é mais rigoroso, para evitar confundir pessoas.
+- O resultado é um **indicativo**: a identidade se confirma pelo documento. Cada busca fica em `reconhecimentoLog`, com quem buscou, quando, quantas fotos e os candidatos com a distância. Ninguém apaga.
+
+## Precisão
+
+Na prática, o que mais pesa é a qualidade das fotos: luz, distância, rosto de frente, sem boné nem óculos escuros. Também ajudam mais fotos de referência por pessoa, porque cada abordagem nova soma fotos. Se a precisão não bastar, os cortes podem ser ajustados no topo de `reconhecimento.js` (`FORTE` e `POSSIVEL`). Se o modelo for trocado, mude `MODELO`: o índice é refeito sozinho.
+
+## Dados (só no Firestore, nunca no repositório)
+
+| Coleção | O que guarda | Quem |
+|---|---|---|
+| `biometria/{abordadoId}` | `descs[]` (foto, tipo e os 128 números), `sem[]`, `modelo`, `em` | lê e grava só o Diretor Operacional; ninguém apaga |
+| `reconhecimentoLog/{x}` | `uid`, `em` (hora do servidor), `fotos`, `resultado[]` (id e distância), `modelo` | cria e lê só o Diretor Operacional; ninguém altera nem apaga |
+
+A biometria do rosto é dado pessoal sensível (LGPD). O uso fica restrito e registrado. Antes de ampliar o acesso, consulte a Procuradoria.
