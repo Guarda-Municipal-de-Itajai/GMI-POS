@@ -149,7 +149,7 @@ window.GMI_HE = (function () {
   }
 
   /* ---------- tela (Central: aba "Horas extras"; app: horasextras.html) ---------- */
-  let K = null, VAGAS = [], ESC = null, MESES = [], MINHA = null, DESARM = false, msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
+  let K = null, VAGAS = [], ESC = null, MESES = [], MINHA = null, DESARM = false, PONTOS = [], msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
   const gestor = () => K && GMI.podeHE(K.ME);
   const el = () => document.querySelector(K.alvo);
   const nomeDe = r => r.nome || ("Matrícula " + (r.mat || "?"));
@@ -164,6 +164,7 @@ window.GMI_HE = (function () {
       if (K.badge) { const b = document.querySelector(K.badge); if (b) b.textContent = n || ""; }
       if (visivel()) render();
     }, e => { msg = "Não foi possível ler as horas extras (" + (e.code || e.message) + "). Confira as regras do Firestore (HORASEXTRAS.md)."; if (visivel()) render(); });
+    K.db.collection("hePontos").where("data", ">=", de).onSnapshot(s => { PONTOS = s.docs.map(d => ({ id: d.id, ...d.data() })); if (visivel()) render(); }, () => {});
     K.db.collection("config").doc("escala").onSnapshot(d => { try { ESC = d.exists && d.data().json ? JSON.parse(d.data().json) : null; } catch (e) { ESC = null; } if (visivel()) render(); }, () => {});
     K.db.collection("config").doc("escalaDez").onSnapshot(d => { MESES = window.GMI_FIMPL && GMI_FIMPL.escalas ? GMI_FIMPL.escalas(d.exists ? d.data() : null, null).MESES : []; if (visivel()) render(); }, () => {});
     /* nome do próprio guarda na escala: o salvo em "Minha escala" ou o nome de guerra da ficha ligada */
@@ -256,6 +257,126 @@ window.GMI_HE = (function () {
     return { erros, avisos };
   }
 
+  /* ===================== ponto da hora extra (comprovante do relógio de ponto) =====================
+     O GM fotografa ou anexa o comprovante de saída (obrigatório) e o de entrada (ou informa a hora de entrada). A leitura é
+     automática (função pontoLer) e ele confere. Contra duplicidade: cada comprovante é REP_NSR (o relógio nunca repete o NSR)
+     e só pode ser gravado uma vez no sistema (regra do Firestore). Também confere: nome impresso = nome do GM, data e hora
+     dentro da hora extra, saída depois da entrada, NSR da saída maior que o da entrada no mesmo relógio. A lista pública
+     (hePontos) mostra a todos a entrada, a saída e as horas de cada hora extra; a Supervisão valida ou contesta. */
+  const CNPJ_PREF = "16715764000101";
+  const minDH = (data, hora) => { const m = String(data || "").match(/(\d{2})\/(\d{2})\/(\d{2,4})/), h = String(hora || "").match(/(\d{1,2}):(\d{2})/); if (!m || !h) return null; const y = m[3].length === 2 ? "20" + m[3] : m[3]; return min(`${y}-${m[2]}-${m[1]}`, `${h[1].padStart(2, "0")}:${h[2]}`); };
+  const txtMin = x => { const d = new Date(x * 6e4); return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+  const hm = m => `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, "0")}`;
+  const tokens = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[^A-Z]+/).filter(x => x.length >= 3 && !["DOS", "DAS", "DES"].includes(x));
+  function nomeConfere(impresso, meu) { const a = tokens(impresso), b = tokens(meu); if (!a.length || !b.length) return false;
+    const ok = b.filter(x => a.some(y => y === x || (y.length > 4 && x.length > 4 && (y.startsWith(x) || x.startsWith(y))))).length; return ok >= Math.min(2, b.length); }
+  async function chamarFn(nome, data) {
+    const u = firebase.auth().currentUser; if (!u) throw new Error("Entre de novo.");
+    const pid = (window.GMI_FIREBASE || (firebase.app().options || {})).projectId;
+    const r = await fetch(`https://southamerica-east1-${pid}.cloudfunctions.net/${nome}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await u.getIdToken() }, body: JSON.stringify({ data }) });
+    let j = {}; try { j = await r.json(); } catch (e) { } if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ("sem resposta (" + r.status + ")")); return j.result || {};
+  }
+  function reduzImg(file, max) { return new Promise(res => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); let s = c.toDataURL("image/jpeg", .85); if (s.length > 900000) s = c.toDataURL("image/jpeg", .65); res(s); }; i.onerror = () => { URL.revokeObjectURL(u); res(""); }; i.src = u; }); }
+  /* confere um ponto montado: { ent: {dh, rep, nsr, nome, informada}, sai: {...} } contra a hora extra v */
+  function conferePonto(v, P, meuNome) {
+    const erros = [], avisos = [], [a, b] = intervalo(v);
+    const s = P.sai, e = P.ent;
+    if (!s || s.dh == null) erros.push("Falta o comprovante de saída (data e hora).");
+    if (!e || e.dh == null) erros.push(e && e.informada ? "Informe a hora de entrada." : "Falta a entrada: anexe o comprovante ou informe a hora.");
+    for (const [x, rot] of [[e, "entrada"], [s, "saída"]]) { if (!x || x.informada) continue;
+      if (!x.rep || !x.nsr) erros.push(`Comprovante de ${rot}: falta o número do REP ou o NSR.`);
+      if (x.nome && meuNome && !nomeConfere(x.nome, meuNome)) erros.push(`O nome no comprovante de ${rot} (${x.nome}) não confere com o seu.`);
+      if (x.cnpj && x.cnpj !== CNPJ_PREF) avisos.push(`CNPJ do comprovante de ${rot} diferente do da Prefeitura: confira.`); }
+    if (e && e.dh != null && (e.dh < a - 180 || e.dh > b)) erros.push(`A entrada (${txtMin(e.dh)}) não está no horário desta hora extra (${txtMin(a)} às ${txtMin(b)}).`);
+    if (s && s.dh != null && (s.dh <= a || s.dh > b + 360)) erros.push(`A saída (${txtMin(s.dh)}) não está no horário desta hora extra (${txtMin(a)} às ${txtMin(b)}).`);
+    if (e && s && e.dh != null && s.dh != null && s.dh <= e.dh) erros.push("A saída precisa ser depois da entrada.");
+    if (e && s && !e.informada && e.rep && e.rep === s.rep && e.nsr && s.nsr && +s.nsr <= +e.nsr) erros.push("O NSR da saída precisa ser maior que o da entrada (mesmo relógio).");
+    if (e && s && e.rep && s.rep && e.nsr && s.nsr && e.rep === s.rep && e.nsr === s.nsr) erros.push("Entrada e saída são o mesmo comprovante.");
+    if (e && e.dh != null && e.dh > a + 10) avisos.push(`Entrada ${e.dh - a} min depois do início.`);
+    if (s && s.dh != null && s.dh < b - 10) avisos.push(`Saída ${b - s.dh} min antes do fim: período incompleto (art. 32 da NGA).`);
+    if (e && e.informada) avisos.push("Entrada informada pelo GM (sem comprovante).");
+    return { erros, avisos, minutos: e && s && e.dh != null && s.dh != null ? Math.max(0, s.dh - e.dh) : 0 };
+  }
+  function abrirPonto(v) {
+    const ME = K.ME, db = K.db, P = { ent: { informada: false }, sai: {} }, ja = PONTOS.find(p => p.id === v.id + "_" + ME.uid);
+    let m = document.getElementById("hePontoM"); if (!m) { m = document.createElement("div"); m.id = "hePontoM"; document.body.appendChild(m); }
+    m.style.cssText = "position:fixed;inset:0;background:rgba(0,10,40,.72);z-index:9000;overflow:auto;padding:14px;display:flex;justify-content:center;align-items:flex-start";
+    const campo = (k, id, rot, ph) => `<div><label style="display:block;font-size:12px;opacity:.8;margin-top:6px">${rot}</label><input id="hp${k}${id}" placeholder="${ph || ""}" style="width:100%;box-sizing:border-box"></div>`;
+    const bloco = (k, tit, opc) => `<div style="border:1px solid #c9d2e6;border-radius:12px;padding:10px;margin:8px 0"><b>${tit}</b>
+      ${opc ? `<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500"><input type="checkbox" id="hpInf" style="width:auto;min-height:0;margin:0"> Não tenho o comprovante de entrada: informar a hora</label><div id="hpInfB" hidden style="display:flex;gap:8px"><input id="hpInfD" placeholder="dd/mm/aa" style="max-width:120px"><input id="hpInfH" placeholder="hh:mm" style="max-width:100px"></div>` : ""}
+      <div id="hp${k}Comp"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><label class="sm" style="padding:8px 12px;border-radius:10px;background:#e8edf7;color:#001A67;font-weight:700;cursor:pointer">Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-hpf="${k}"></label>
+      <label class="sm" style="padding:8px 12px;border-radius:10px;background:#e8edf7;color:#001A67;font-weight:700;cursor:pointer">Anexar<input type="file" accept="image/*" hidden data-hpf="${k}"></label><span id="hp${k}Msg" style="font-size:12.5px;opacity:.8"></span></div>
+      <img id="hp${k}Img" alt="" style="display:none;max-width:100%;max-height:180px;margin-top:6px;border-radius:8px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${campo(k, "Rep", "REP (relógio)")}${campo(k, "Nsr", "NSR")}${campo(k, "Dat", "Data", "dd/mm/aa")}${campo(k, "Hor", "Hora", "hh:mm")}</div>${campo(k, "Nom", "Nome impresso")}</div></div>`;
+    m.innerHTML = `<div style="background:#fff;color:#0b1b3f;border-radius:16px;max-width:620px;width:100%;padding:16px;font:15px/1.45 system-ui,sans-serif">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px;color:#001A67">Ponto da hora extra</h2><button id="hpX" class="sm">Fechar</button></div>
+      <p style="margin:4px 0;font-size:13.5px;opacity:.85">${esc(GMI.dataBR(v.data))}, ${esc(hhmm(v.inicio))} às ${esc(fimTxt(v))} – ${esc(v.missao || "")}</p>
+      <p style="font-size:12.5px;background:#EEF1F7;border-radius:10px;padding:8px;margin:6px 0">Cada comprovante só pode ser usado uma vez. O nome, a data, a hora e o NSR são conferidos. Entrada, saída e horas aparecem na lista pública; a foto (com o PIS) só a Supervisão vê.</p>
+      ${ja ? `<p style="font-size:13px;color:#b45309">Você já enviou o ponto desta hora extra${ja.status === "contestado" ? " e ele foi contestado: " + esc(ja.motivo || "") : ""}. Enviar de novo substitui (comprovantes novos).</p>` : ""}
+      ${bloco("ent", "Entrada", true)}${bloco("sai", "Saída (obrigatório)")}
+      <div id="hpRes" style="font-size:13.5px"></div><div id="hpErr" style="color:#b91c1c;font-size:14px;min-height:18px"></div>
+      <button id="hpEnv" class="ok" style="width:100%;min-height:48px;font-size:16px">Enviar ponto</button></div>`;
+    const $ = s => m.querySelector(s), val = s => ($(s).value || "").trim();
+    $("#hpX").onclick = () => m.remove();
+    $("#hpInf").onchange = e => { P.ent.informada = e.target.checked; $("#hpInfB").hidden = !e.target.checked; $("#hpInfB").style.display = e.target.checked ? "flex" : "none"; $("#hpentComp").style.display = e.target.checked ? "none" : ""; };
+    $("#hpInfB").style.display = "none";
+    m.addEventListener("change", async e => { const inp = e.target.closest("[data-hpf]"); if (!inp) return; const k = inp.dataset.hpf, fl = inp.files && inp.files[0]; inp.value = ""; if (!fl) return;
+      const img = await reduzImg(fl, 1600); if (!img) return; P[k].img = img; $("#hp" + k + "Img").src = img; $("#hp" + k + "Img").style.display = "block"; $("#hp" + k + "Msg").textContent = "Lendo o comprovante…";
+      try { const r = await chamarFn("pontoLer", { img }); P[k].ia = r;
+        $("#hp" + k + "Rep").value = r.rep || ""; $("#hp" + k + "Nsr").value = r.nsr || ""; $("#hp" + k + "Dat").value = r.data || ""; $("#hp" + k + "Hor").value = r.hora || ""; $("#hp" + k + "Nom").value = r.nome || ""; P[k].cnpj = r.cnpj || ""; P[k].codigo = r.codigo || "";
+        $("#hp" + k + "Msg").textContent = "Lido. Confira os números com o papel." + (r.obs ? " (" + r.obs + ")" : ""); }
+      catch (x) { $("#hp" + k + "Msg").textContent = "Não consegui ler: digite os dados do comprovante."; } });
+    const monta = () => { for (const k of ["ent", "sai"]) { const x = P[k]; if (k === "ent" && x.informada) { x.dh = minDH(val("#hpInfD"), val("#hpInfH")); continue; }
+        x.rep = val("#hp" + k + "Rep").replace(/\D/g, ""); x.nsr = val("#hp" + k + "Nsr").replace(/\D/g, ""); x.nome = val("#hp" + k + "Nom").toUpperCase(); x.dh = minDH(val("#hp" + k + "Dat"), val("#hp" + k + "Hor"));
+        x.alterado = !!(x.ia && (x.ia.rep !== x.rep || x.ia.nsr !== x.nsr || minDH(x.ia.data, x.ia.hora) !== x.dh)); }
+      return conferePonto(v, P, ME.nome); };
+    m.addEventListener("input", () => { const c = monta(); $("#hpRes").innerHTML = c.minutos ? `Horas: <b>${hm(c.minutos)}</b>${c.avisos.length ? ` <span style="color:#b45309">· ${esc(c.avisos.join(" · "))}</span>` : ""}` : ""; });
+    $("#hpEnv").onclick = async () => {
+      const c = monta(), err = $("#hpErr"); err.textContent = "";
+      if (!P.sai.img) c.erros.unshift("Tire a foto ou anexe o comprovante de saída.");
+      if (!P.ent.informada && !P.ent.img) c.erros.unshift("Tire a foto ou anexe o comprovante de entrada (ou marque que vai informar a hora).");
+      if (c.erros.length) { err.innerHTML = c.erros.map(esc).join("<br>"); return; }
+      const b = $("#hpEnv"); b.disabled = true; b.textContent = "Enviando…";
+      try {
+        const bt = db.batch(), ts = firebase.firestore.FieldValue.serverTimestamp(), ids = {};
+        for (const k of ["ent", "sai"]) { const x = P[k]; if (k === "ent" && x.informada) continue;
+          const id = x.rep + "_" + x.nsr; ids[k] = id;
+          if (ja && (ja.entradaComp === id || ja.saidaComp === id)) continue;   // reenvio: o comprovante já é desta hora extra (não grava de novo)
+          bt.set(db.collection("comprovantes").doc(id), { uid: ME.uid, rep: x.rep, nsr: x.nsr, tipo: k === "ent" ? "entrada" : "saida", vagaId: v.id, dataHora: (x.dh + 180) * 6e4, nomeImpresso: x.nome, cnpj: x.cnpj || "", codigo: x.codigo || "", lidoIA: x.ia || null, alterado: !!x.alterado, em: ts });
+          bt.set(db.collection("comprovantesFotos").doc(id), { uid: ME.uid, img: x.img, em: Date.now() }); }
+        bt.set(db.collection("hePontos").doc(v.id + "_" + ME.uid), { uid: ME.uid, vagaId: v.id, nome: ME.nome || "", mat: ME.matricula || "", data: v.data, previsto: { inicio: v.inicio, fim: v.fim, missao: v.missao || "" },
+          entradaComp: ids.ent || "", saidaComp: ids.sai, entrada: { em: (P.ent.dh + 180) * 6e4, informada: !!P.ent.informada, nsr: P.ent.nsr || "", rep: P.ent.rep || "" }, saida: { em: (P.sai.dh + 180) * 6e4, nsr: P.sai.nsr, rep: P.sai.rep },
+          minutos: c.minutos, avisos: c.avisos, alterado: !!(P.ent.alterado || P.sai.alterado), status: "enviado", motivo: "", atualizadoEm: Date.now() });
+        await bt.commit(); m.remove(); msg = "Ponto enviado. Ele já aparece na lista pública e a Supervisão vai validar."; render();
+      } catch (x) { b.disabled = false; b.textContent = "Enviar ponto"; err.textContent = x && x.code === "permission-denied" ? "Não foi aceito: um destes comprovantes já foi registrado no sistema (por você ou por outro GM), ou a hora extra não está confirmada para você." : "Não foi possível enviar: " + (x.message || x.code); }
+    };
+  }
+  /* lista pública dos pontos (transparência) */
+  function listaPontos(gest) {
+    const L = PONTOS.slice().sort((a, b) => (b.data + (b.previsto || {}).inicio).localeCompare(a.data + (a.previsto || {}).inicio)).slice(0, 80);
+    const ST = { enviado: "Enviado", validado: "Validado", contestado: "Contestado" };
+    return `<div class="card"><h3 style="margin-top:0">Pontos das horas extras (lista pública)</h3>
+      <p class="mut">Entrada e saída registradas por cada GM, com as horas feitas. Atualiza sozinha a cada novo ponto. Cada comprovante só pode ser usado uma vez.</p>
+      ${L.length ? `<div style="overflow:auto"><table class="he-tab"><tr><td>Data</td><td>GM</td><td>Previsto</td><td>Entrada</td><td>Saída</td><td>Horas</td><td>Situação</td>${gest ? "<td></td>" : ""}</tr>
+      ${L.map(p => `<tr><td>${esc(GMI.dataBR(p.data))}</td><td>${esc(p.nome || "")}</td><td>${esc(hhmm((p.previsto || {}).inicio))}–${esc(hhmm((p.previsto || {}).fim))}</td>
+        <td>${p.entrada ? esc(new Date(p.entrada.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) + (p.entrada.informada ? " (informada)" : " ✓") : "—"}</td>
+        <td>${p.saida ? esc(new Date(p.saida.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) + " ✓" : "—"}</td><td>${hm(p.minutos || 0)}</td>
+        <td><span class="badge he-${p.status === "validado" ? "confirmada" : p.status === "contestado" ? "recusada" : "pendente"}">${esc(ST[p.status] || p.status)}</span>${(p.avisos || []).length ? `<br><span class="mut" style="font-size:11.5px">${esc(p.avisos.join(" · "))}</span>` : ""}${p.alterado ? `<br><span style="color:#b45309;font-size:11.5px">números digitados diferentes da leitura</span>` : ""}${p.status === "contestado" && p.motivo ? `<br><span class="mut" style="font-size:11.5px">${esc(p.motivo)}</span>` : ""}</td>
+        ${gest ? `<td style="white-space:nowrap"><button class="sm" data-hpver="${esc(p.id)}">Comprovantes</button>${p.status !== "validado" ? `<button class="sm ok" data-hpval="${esc(p.id)}">Validar</button>` : ""}${p.status !== "contestado" ? `<button class="sm no" data-hpcon="${esc(p.id)}">Contestar</button>` : ""}</td>` : ""}</tr>`).join("")}</table></div>` : `<p class="mut">Nenhum ponto registrado ainda.</p>`}</div>`;
+  }
+  async function verComprovantes(id) {
+    const p = PONTOS.find(x => x.id === id); if (!p) return; const db = K.db, ids = [p.entradaComp, p.saidaComp].filter(Boolean);
+    let m = document.getElementById("heCompM"); if (!m) { m = document.createElement("div"); m.id = "heCompM"; document.body.appendChild(m); }
+    m.style.cssText = "position:fixed;inset:0;background:rgba(0,10,40,.8);z-index:9001;overflow:auto;padding:14px;display:flex;justify-content:center;align-items:flex-start";
+    m.innerHTML = `<div style="background:#fff;color:#0b1b3f;border-radius:14px;max-width:760px;width:100%;padding:14px;font:14px system-ui"><div style="display:flex;justify-content:space-between"><b>${esc(p.nome)} – ${esc(GMI.dataBR(p.data))}</b><button class="sm" id="hcX">Fechar</button></div><div id="hcL">Carregando…</div></div>`;
+    m.querySelector("#hcX").onclick = () => m.remove();
+    const out = [];
+    for (const i of ids) { try { const [c, f] = await Promise.all([db.collection("comprovantes").doc(i).get(), db.collection("comprovantesFotos").doc(i).get()]); const x = c.data() || {};
+      out.push(`<div style="border-top:1px solid #dfe5f2;padding:8px 0"><b>${x.tipo === "entrada" ? "Entrada" : "Saída"}</b> · REP ${esc(x.rep)} · NSR ${esc(x.nsr)} · ${esc(new Date(x.dataHora).toLocaleString("pt-BR"))} · ${esc(x.nomeImpresso || "")}${x.alterado ? ` <span style="color:#b45309">(digitado diferente da leitura: ${esc(JSON.stringify({ rep: (x.lidoIA || {}).rep, nsr: (x.lidoIA || {}).nsr, data: (x.lidoIA || {}).data, hora: (x.lidoIA || {}).hora }))})</span>` : ""}<br>${f.exists ? `<img src="${f.data().img}" style="max-width:100%;max-height:340px;border-radius:8px;margin-top:4px">` : "sem foto"}</div>`); } catch (e) { out.push(`<p>Sem acesso: ${esc(e.code || e.message)}</p>`); } }
+    if (p.entrada && p.entrada.informada) out.unshift(`<p style="color:#b45309">Entrada informada pelo GM, sem comprovante: ${esc(new Date(p.entrada.em).toLocaleString("pt-BR"))}</p>`);
+    m.querySelector("#hcL").innerHTML = out.join("");
+  }
+
   /* conferência de uma reserva na confirmação (escala + afastamentos); usada na tela e na exceção do art. 7º */
   function confReserva(v, u, r) { const c = checar(v, { D: ESC, M: MESES, nome: r.nomeEscala || r.nome, minhas: minhas(u, v.id), agora: agoraMin() });
     const af = window.GMI_GD && GMI_GD.afastadoEm && r.mat ? GMI_GD.afastadoEm(r.mat, v.data) : null;
@@ -281,7 +402,11 @@ window.GMI_HE = (function () {
     const blocoGuarda = `<div class="card"><h3 style="margin-top:0">Minhas horas extras</h3>
       ${minhasTodas.length ? minhasTodas.slice(0, 12).map(v => { const r = v.res[uid], st = v.cancelada && ATIVAS.includes(r.status) ? "cancelada" : r.status, fut = intervalo(v)[0] > ag;
         return `<div class="he-it"><span class="badge he-${st}">${esc(SIT[st] || st)}</span> ${linhaVaga(v, r.motivo ? `<br><span class="mut">Motivo: ${esc(r.motivo)}</span>` : "")}${marcaConf(v, uid, r)}${conflito(v, uid, r).length ? `<div class="mut" style="font-size:12px">Avise a Supervisão (art. 8º da OS 17/2026).</div>` : ""}
-        ${fut && ATIVAS.includes(st) ? `<div class="acts"><button class="sm no" data-hedes="${esc(v.id)}">Desistir</button></div>` : ""}</div>`; }).join("") : `<p class="mut">Você ainda não reservou nenhuma hora extra.</p>`}</div>
+        ${fut && ATIVAS.includes(st) ? `<div class="acts"><button class="sm no" data-hedes="${esc(v.id)}">Desistir</button></div>` : ""}
+        ${(() => { if (st !== "confirmada" || v.cancelada || intervalo(v)[0] > ag + 30 || intervalo(v)[1] < ag - 7 * 1440) return ""; const p = PONTOS.find(x => x.id === v.id + "_" + uid);
+          return p ? `<div class="mut" style="font-size:13px">Ponto: ${hm(p.minutos || 0)} · ${esc(p.status === "validado" ? "validado" : p.status === "contestado" ? "contestado – " + (p.motivo || "") : "aguardando validação")}</div>${p.status !== "validado" ? `<div class="acts"><button class="sm" data-hpreg="${esc(v.id)}">Enviar o ponto de novo</button></div>` : ""}` : `<div class="acts"><button class="sm ok" data-hpreg="${esc(v.id)}">Registrar ponto (entrada e saída)</button></div>`; })()}</div>`; }).join("") : `<p class="mut">Você ainda não reservou nenhuma hora extra.</p>`}
+      ${(() => { const mes = hoje.slice(0, 7), meus = PONTOS.filter(p => p.uid === uid && p.data.slice(0, 7) === mes), prev = VAGAS.filter(v => !v.cancelada && v.data.slice(0, 7) === mes && v.res && v.res[uid] && v.res[uid].status === "confirmada").reduce((t, v) => t + horas(v), 0);
+        return prev || meus.length ? `<p class="mut" style="margin:8px 0 0">Em ${mes.slice(5)}/${mes.slice(0, 4)}: <b>${hm(meus.reduce((t, p) => t + (p.minutos || 0), 0))}</b> registradas no ponto (${hm(meus.filter(p => p.status === "validado").reduce((t, p) => t + (p.minutos || 0), 0))} validadas) de ${prev.toLocaleString("pt-BR")}h confirmadas.</p>` : ""; })()}</div>
       <div class="card"><h3 style="margin-top:0">Vagas abertas</h3>
       <p class="mut">Reserve uma vaga; ela fica guardada para você e a Supervisão confirma. A confirmação chega no seu WhatsApp (telefone funcional) com a data, a hora e onde se apresentar. O app não deixa reservar hora extra que coincida com o seu plantão, que fique a menos de ${REGRAS.antes}h antes do plantão ou ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h (depois do 2º dia pode emendar), com mais de ${REGRAS.maxSeguidas}h seguidas, nem passar de ${REGRAS.limiteMes}h no mês (OS 17/2026).</p>
       ${meusImp.length ? `<p class="he-err" style="margin:0 0 8px">⛔ ${esc(meusImp.map(x => `Impedido até ${dataHoraMs(x.ate)}: ${x.motivo}`).join(" • "))}</p>` : ""}
@@ -292,7 +417,7 @@ window.GMI_HE = (function () {
           ${!c.erros.length && c.avisos.length ? `<p class="mut">${esc(c.avisos.join(" "))}</p>` : ""}
           ${lv && !c.erros.length && !(jaR && jaR.status === "recusada") ? `<div class="acts"><button class="pri" data-heres="${esc(v.id)}">Reservar</button></div>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta no momento.</p>`}</div>`;
 
-    if (!gestor() || K.modo === "guarda") { t.innerHTML = estilo() + `<p class="err">${esc(msg)}</p>` + blocoGuarda; t.onclick = clique; return; }
+    if (!gestor() || K.modo === "guarda") { t.innerHTML = estilo() + `<p class="err">${esc(msg)}</p>` + blocoGuarda + listaPontos(false); t.onclick = clique; return; }
 
     /* --- gestor: cadastrar vagas, confirmar reservas, planilha --- */
     const pend = [], PTG = pontuacao(VAGAS, mesAnterior(hoje.slice(0, 7)));
@@ -332,6 +457,7 @@ window.GMI_HE = (function () {
         return `<div class="he-it">${contingencial(v) ? `<span class="badge he-pendente">Contingencial${v.publico === "supervisao" ? " · Supervisão" : ""}</span> ` : ""}${linhaVaga(v, `${R.length === 1 ? `<br><span class="mut">Só um voluntário: pode ser dispensado para reorganizar o turno (art. 33).</span>` : ""}<br>${ocupadas(v)} de ${+v.vagas} vaga(s) ocupada(s)${R.length ? ": " + R.map(([u, r]) => `${esc(nomeDe(r))} <span class="badge he-${r.status}">${esc(SIT[r.status])}</span>${r.status === "confirmada" ? ` <button class="sm" data-hewa="${esc(v.id)}|${esc(u)}" title="Abrir a mensagem de confirmação no WhatsApp">WhatsApp</button>` : ""}${marcaConf(v, u, r)}`).join(" • ") : ""}<br><span class="mut">Aberta por ${esc(v.criadoPor || "—")}${v.obs ? " • " + esc(v.obs) : ""}</span>`)}
           <div class="acts"><button class="sm" data-hemais="${esc(v.id)}">+1 vaga</button>${+v.vagas > Math.max(1, ocupadas(v)) ? `<button class="sm" data-hemenos="${esc(v.id)}">−1 vaga</button>` : ""}<button class="sm no" data-hecanc="${esc(v.id)}">Cancelar vaga</button></div></div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta.</p>`}</div>
 
+      ${listaPontos(true)}
       <div class="card"><h3 style="margin-top:0">Horas extras realizadas (últimos 30 dias)</h3>
       <p class="mut">Marque quem não cumpriu o período inteiro (15 dias sem hora extra, art. 32) ou faltou (30 dias, art. 34). Convocação para serviço público: “Retirar impedimento”, com o motivo.</p>
       ${(() => { const L = []; VAGAS.filter(v => !v.cancelada && intervalo(v)[1] <= ag && intervalo(v)[1] > ag - 30 * 1440).sort((a, b) => (b.data + b.inicio).localeCompare(a.data + a.inicio)).forEach(v => Object.entries(v.res || {}).forEach(([u, r]) => { if (r.status === "confirmada" || (r.status === "desistiu" && r.tardia)) L.push([v, u, r]); }));
@@ -388,6 +514,11 @@ window.GMI_HE = (function () {
         });
         msg = "";
       }
+      if (d.hpreg) { const v = VAGAS.find(x => x.id === d.hpreg); if (v) abrirPonto(v); return; }
+      if (d.hpver) { verComprovantes(d.hpver); return; }
+      if (d.hpval || d.hpcon) { if (!gestor()) return; const id = d.hpval || d.hpcon; let motivo = "";
+        if (d.hpcon) { motivo = prompt("Motivo da contestação (aparece na lista pública):", ""); if (motivo === null) return; if (motivo.trim().length < 5) { msg = "Escreva o motivo."; return render(); } }
+        await db.collection("hePontos").doc(id).update({ status: d.hpval ? "validado" : "contestado", validadoPor: quem, validadoUid: ME.uid, validadoEm: Date.now(), motivo: motivo.trim().slice(0, 200) }); return render(); }
       if (d.hedes) { const v = VAGAS.find(x => x.id === d.hedes); const falta = v ? (intervalo(v)[0] + 180) * 6e4 - Date.now() : 1e12, tardia = falta < NGA.desistirHoras * 36e5;
         if (tardia) { if (!confirm(`Faltam menos de ${NGA.desistirHoras}h para esta hora extra. Desistir agora deixa você ${NGA.faltaDias} dias sem poder fazer hora extra (art. 34 da NGA 002/2026), salvo convocação para serviço público. Desistir mesmo assim?`)) return; }
         else if (!ok()) return;

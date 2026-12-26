@@ -85,6 +85,28 @@ Se o nome não estiver em nenhuma escala (administrativo, por exemplo), o app av
 - **Art. 33:** vaga com um só voluntário mostra que ele pode ser dispensado.
 - **Art. 43** (COI subordinado à Supervisão): é organizacional; a Supervisão já gerencia todas as horas extras.
 
+## Ponto da hora extra (comprovante do relógio de ponto)
+
+Em "Minhas horas extras", cada hora extra **confirmada** que já começou (até 7 dias depois) tem **"Registrar ponto"**:
+- **Saída:** comprovante obrigatório.
+- **Entrada:** comprovante, ou a hora informada pelo GM (fica marcada como "informada").
+- **Foto:** "Tirar foto" ou "Anexar". A leitura é automática (função `pontoLer`, Gemini) e o GM confere os números com o papel. Se digitar algo diferente da leitura, fica marcado.
+- **Conferências:**
+  - nome impresso = nome do GM;
+  - data e hora dentro da hora extra;
+  - saída depois da entrada;
+  - NSR da saída maior que o da entrada no mesmo relógio;
+  - CNPJ da Prefeitura (só aviso).
+- **Avisos:** entrada atrasada, saída antecipada (período incompleto, art. 32 da NGA) e entrada informada.
+- **Contra duplicidade e fraude** (regras do Firestore):
+  - `comprovantes/{REP}_{NSR}` só pode ser **criado** (o relógio nunca repete o NSR), então o mesmo comprovante não entra duas vezes, nem por outro GM;
+  - só o GM com a hora extra **confirmada** registra, e só com comprovantes dele e daquela hora extra;
+  - depois de validado, o GM não altera.
+- **Lista pública** (`hePontos/{vagaId}_{uid}`): todos os perfis ativos veem data, GM, previsto, entrada, saída, horas, situação e avisos. Atualiza sozinha.
+- **Foto e dados completos** (`comprovantes`, `comprovantesFotos`, com o PIS): só o próprio GM e a Supervisão para cima.
+- **Supervisão:** "Comprovantes" (vê as fotos), "Validar" e "Contestar" (com motivo, que aparece na lista).
+- **Controle do GM:** horas registradas e validadas no mês, ao lado das horas confirmadas.
+
 ## Dados
 
 - Coleção nova **`horasextras`**, um documento por vaga:
