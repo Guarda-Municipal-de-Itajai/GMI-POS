@@ -398,7 +398,8 @@ async function checkPerfil(user){
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
  else if(S&&S.fim&&S.uid===U.uid){boot();ofereceRetomar()}
- else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();$("#mSetup").classList.add("on");ofereceRetomar()}
+ // sem turno aberto: o app abre direto na tela inicial (sem turno); a escolha de viatura e guarnição só aparece em "Iniciar turno"
+ else{S=null;$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();entrarSemTurno();ofereceRetomar()}
 }
 /* ================= Bem-estar, apoio psicológico, emergência, trocas, sugestões e cursos ================= */
 /* Mensagem da semana (config/mensagemSemana) + botão de apoio psicológico.
@@ -1398,7 +1399,7 @@ function novoServico(){
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
  try{localStorage.removeItem(KEY)}catch(_){}S=null;
  try{trackLine.setLatLngs([]);poLayer.clearLayers()}catch(_){}
- $("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();passoSet(1);$("#mSetup").classList.add("on");
+ $("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();passoSet(1);entrarSemTurno();   // depois de encerrar: volta para a tela inicial
 }
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="bNovoServ")novoServico()});
 /* a Central pode encerrar o serviço: o app escuta o próprio turno e encerra aqui também */
