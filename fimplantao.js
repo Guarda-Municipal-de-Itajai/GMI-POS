@@ -92,13 +92,14 @@ window.GMI_FIMPL = (function () {
   }
 
   /* ---------- lembrete de plantão sem turno iniciado (tela inicial do app) ----------
-     Pela escala do mês, pela escala publicada e pelas horas extras confirmadas: se o GM está de plantão agora (de 30 min antes
-     da entrada até 1 h antes do fim) e não iniciou o turno, mostra um cartão e, uma vez por plantão, uma janela com "Iniciar turno".
-     No APK, também agenda notificações para os próximos 7 dias (na hora da entrada e 30 min depois), que tocam com o app fechado;
+     Pela escala do mês, pela escala publicada e pelas horas extras confirmadas: se o GM está de plantão agora (de
+     10 min depois da entrada até 1 h antes do fim) e não iniciou o turno, mostra um cartão e, uma vez por plantão, uma janela com "Iniciar turno".
+     No APK, também agenda notificações para os próximos 7 dias (10 min e 40 min depois da entrada), que tocam com o app fechado;
      ao iniciar o turno, as notificações do plantão em curso são canceladas. */
   const IDS_PL = Array.from({ length: 28 }, (_, i) => 7301 + i);
   let LC = null, LT = null, LJ = [];
-  function plantaoAgora(ag) { const m = locMin(ag || Date.now()); return LJ.find(j => m >= j[0] - 30 && m < j[1] - 60) || null; }
+  const PL_DEPOIS = 10;   // o aviso começa 10 min depois da hora de entrada (os GMs não chegam antes)
+  function plantaoAgora(ag) { const m = locMin(ag || Date.now()); return LJ.find(j => m >= j[0] + PL_DEPOIS && m < j[1] - 60) || null; }
   async function lembrete(ctx) {
     LC = ctx; clearInterval(LT);
     const U = ctx.U(), m0 = locMin(Date.now());
@@ -134,7 +135,7 @@ window.GMI_FIMPL = (function () {
     try { await LN.cancel({ notifications: IDS_PL.map(id => ({ id })) }); } catch (e) { }
     try { await LN.createChannel({ id: "gmi_plantao", name: "Plantão", description: "Lembra de iniciar o turno quando o plantão começa", importance: 5, visibility: 1, vibration: true }); } catch (e) { }
     const ag = Date.now(), L = []; let i = 0;
-    for (const j of LJ) { const a = msDe(j[0]); for (const [d, t] of [[0, "Plantão começou: inicie o turno"], [30, "Turno ainda não iniciado"]]) { const at = a + d * 6e4; if (at > ag + 60e3 && at < msDe(j[1]) && i < IDS_PL.length) L.push({ id: IDS_PL[i++], title: t, body: txtPl(j) + ". Abra o GMI e toque em “Iniciar turno” para o GPS gravar o trajeto.", channelId: "gmi_plantao", schedule: { at: new Date(at), allowWhileIdle: true }, autoCancel: true, extra: { tipo: "plantao", ini: j[0] } }); } }
+    for (const j of LJ) { const a = msDe(j[0]); for (const [d, t] of [[PL_DEPOIS, "Plantão começou: inicie o turno"], [PL_DEPOIS + 30, "Turno ainda não iniciado"]]) { const at = a + d * 6e4; if (at > ag + 60e3 && at < msDe(j[1]) && i < IDS_PL.length) L.push({ id: IDS_PL[i++], title: t, body: txtPl(j) + ". Abra o GMI e toque em “Iniciar turno” para o GPS gravar o trajeto.", channelId: "gmi_plantao", schedule: { at: new Date(at), allowWhileIdle: true }, autoCancel: true, extra: { tipo: "plantao", ini: j[0] } }); } }
     if (L.length) try { await LN.schedule({ notifications: L }); } catch (e) { }
   }
   /* turno iniciado: cancela os lembretes do plantão em curso (os dos próximos plantões ficam) */
