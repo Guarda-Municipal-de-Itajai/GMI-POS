@@ -1,0 +1,225 @@
+/* GMI – fim do plantão pela escala (ver FIMPLANTAO.md)
+   Problema: GMs foram para casa com o turno aberto e a localização ligada.
+   Ao iniciar ou retomar o serviço, o app calcula a hora em que o plantão do GM termina:
+     1) escala de dezembro de 2026 (config/escalaDez, modelo antigo, até 31/12);
+     2) escala publicada (config/escala, escala híbrida 24x72 + 12x12x12x60, a partir de 01/01/2027);
+     3) hora extra confirmada (horasextras, reserva do próprio GM) logo em seguida ao plantão, ou a própria hora extra;
+     4) sem nada disso: o GM informa a hora de término do serviço.
+   Avisos: 30 min antes; no fim (tela cheia, som e vibração, e notificação do Android); repete a cada 15 min.
+   Se ninguém responder em 60 min depois do fim, a localização é PAUSADA (o turno continua aberto para ser encerrado)
+   e a Central fica sabendo. "Continuo em serviço" prorroga com o motivo (ocorrência, hora extra, rendição…).
+   No APK 1.0.25 ou mais novo, o próprio serviço de localização do Android também avisa e pausa, mesmo com o app congelado.
+   As regras de dia/horário são as mesmas de escaladez.js e escala.html (se mudar lá, mude aqui).
+   Nenhum nome fica neste arquivo. */
+window.GMI_FIMPL = (function () {
+  "use strict";
+  const AVISO_ANTES = 30, REPETE = 15, PAUSA = 60;   // minutos
+  const p2 = n => String(n).padStart(2, "0");
+  const fold = s => String(s || "").toLocaleLowerCase("pt").normalize("NFD").replace(/\p{M}/gu, "").replace(/\(.*?\)/g, "").replace(/^gm\.?\s+/, "").replace(/\s+/g, " ").trim();
+  /* relógio de Itajaí (UTC-3, sem horário de verão): "minutos locais" contados como se fossem UTC */
+  const locMin = ms => Math.floor(ms / 6e4) - 180;
+  const msDe = m => (m + 180) * 6e4;
+  const minDe = (iso, h, m) => { const [y, mo, d] = iso.split("-").map(Number); return Date.UTC(y, mo - 1, d, h || 0, m || 0) / 6e4; };
+  const isoDe = m => new Date(m * 6e4).toISOString().slice(0, 10);
+  const hh = ms => { const d = new Date(locMin(ms) * 6e4); return p2(d.getUTCHours()) + "h" + (d.getUTCMinutes() ? p2(d.getUTCMinutes()) : ""); };
+  const diaTxt = ms => { const d = new Date(locMin(ms) * 6e4); return p2(d.getUTCDate()) + "/" + p2(d.getUTCMonth() + 1); };
+
+  /* ---------- 1) dezembro (mesmas regras de escaladez.js) ---------- */
+  function janelasDez(D, nome, de, ate) {
+    const f = fold(nome); if (!f || !D || !D.equipes) return [];
+    let p = null;
+    for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) if (!p && (m.n === nome || fold(m.n) === f)) p = { eq, m };
+    if (!p) return [];
+    const L = [], ini = minDe(D.inicio), fimD = minDe(D.fim);
+    for (let dm = Math.floor(de / 1440) * 1440 - 1440; dm <= ate; dm += 1440) {
+      if (dm < ini || dm > fimD) continue;
+      const i = ((Math.round((dm - ini) / 1440) % 4) + 4) % 4, t24 = D.ciclo24[i], t12 = D.ciclo12[i], ref = (D.reforcadaDias || []).includes(t24);
+      const eq = p.eq, ch = p.m.f === "insp" || p.m.f === "coi";
+      if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) && t24 === eq) L.push([dm + (ch ? 7 : 8) * 60, dm + (ch ? 31 : 32) * 60]);
+      if ((eq === "ECHO" || eq === "FOX") && t12.split(" ")[0] === eq) L.push([dm + 420, dm + 1140]);
+      if (eq === "REFORCADA" && ref) L.push([dm + 780, dm + 1500]);
+    }
+    return L;
+  }
+  /* ---------- 2) escala publicada (mesmas regras de escala.html e horasextras.js) ---------- */
+  function janelasEsc(D, nome, de, ate) {
+    const f = fold(nome); if (!f || !D) return [];
+    let p = null;
+    (D.PAIRS || []).forEach((par, pi) => [["a", 6], ["b", 8]].forEach(([l, ent]) => { const t = par[l]; if (!p && t && (fold(t.i) === f || (t.g || []).flat().some(x => fold(x) === f))) p = { kind: 24, pi, ent }; }));
+    (D.XT || []).forEach((t, xi) => { if (!p && (t.g || []).flat().some(x => fold(x) === f)) p = { kind: 12, xi }; });
+    if (!p) return [];
+    const base = minDe(D.inicio || "2027-01-01"), L = [];
+    for (let n = Math.floor((de - base) / 1440) - 1; n <= Math.floor((ate - base) / 1440) + 1; n++) {
+      if (n < 0) continue; const md = ((n % 4) + 4) % 4;
+      if (p.kind === 24 && md === p.pi) L.push([base + n * 1440 + p.ent * 60, base + (n + 1) * 1440 + p.ent * 60]);
+      if (p.kind === 12 && (md < 2 ? 0 : 1) === p.xi) L.push([base + n * 1440 + 780, base + n * 1440 + 1500]);
+    }
+    return L;
+  }
+  /* ---------- 3) horas extras confirmadas do próprio GM ---------- */
+  function janelaHE(v) { const [h1, m1] = String(v.inicio || "0:0").split(":").map(Number), [h2, m2] = String(v.fim || "0:0").split(":").map(Number); const a = minDe(v.data, h1, m1); let b = minDe(v.data, h2, m2); if (b <= a) b += 1440; return [a, b]; }
+
+  /* calcula { ini, fim (ms), fonte, txt } para um serviço iniciado em t (ms), ou null */
+  async function calcular(db, ME, t) {
+    const m0 = locMin(t), de = m0 - 1440, ate = m0 + 1440, J = [];
+    const nomes = [ME.escalaNome];
+    try { const f = await db.collection("guardas").where("uid", "==", ME.uid).limit(1).get(); if (!f.empty) { const g = f.docs[0].data(); nomes.push(g.nomeGuerra, g.nome); } } catch (e) { }
+    try { nomes.push(localStorage.getItem("gmi_escdez_nome")); const s = JSON.parse(localStorage.getItem("minhaEscalaGM." + ME.uid) || "{}"); nomes.push(s.nm); } catch (e) { }
+    const cands = [...new Set(nomes.filter(Boolean))];
+    const ler = async id => { try { const d = await db.collection("config").doc(id).get(); return d.exists && d.data().json ? JSON.parse(d.data().json) : null; } catch (e) { return null; } };
+    const [DZ, ES] = await Promise.all([ler("escalaDez"), ler("escala")]);
+    for (const n of cands) { const L = janelasDez(DZ, n, de, ate); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala de dezembro"])); break; } }
+    for (const n of cands) { const L = janelasEsc(ES, n, de, ate).filter(j => !DZ || isoDe(j[0]) > DZ.fim); if (L.length) { L.forEach(j => J.push([j[0], j[1], "escala"])); break; } }
+    try {
+      const q = await db.collection("horasextras").where("data", "in", [isoDe(m0 - 1440), isoDe(m0)]).get();
+      q.docs.forEach(d => { const v = d.data(), r = v.res && v.res[ME.uid]; if (!v.cancelada && r && r.status === "confirmada") { const j = janelaHE(v); J.push([j[0], j[1], "hora extra"]); } });
+    } catch (e) { }
+    J.sort((a, b) => a[0] - b[0]);
+    /* janela em que o serviço começou (aceita iniciar até 3 h antes da hora de entrada) */
+    let w = J.find(j => m0 >= j[0] - 180 && m0 < j[1]); if (!w) return null;
+    w = w.slice(); let fonte = w[2];
+    for (const j of J) if (j[0] > w[0] && j[0] <= w[1] + 60 && j[1] > w[1]) { w[1] = j[1]; fonte += " + " + j[2]; }   // hora extra emendada
+    return { ini: msDe(w[0]), fim: msDe(w[1]), fonte };
+  }
+
+  /* ---------- no app ---------- */
+  let K = null, tick = null;
+  const S = () => K && K.S();
+  function estilo() {
+    if (document.getElementById("fpCss")) return;
+    const st = document.createElement("style"); st.id = "fpCss";
+    st.textContent = `#mFimPl .box{max-width:460px} #mFimPl h2{margin:0 0 6px;font-size:22px} .fpOps{display:grid;gap:8px;margin-top:12px} .fpOps button{min-height:52px;font-size:16px}
+      .fpCard{border-left:5px solid var(--warn,#e8a317)} .fpCard.fora{border-left-color:var(--no,#c0392b);background:rgba(192,57,43,.08)}`;
+    document.head.appendChild(st);
+    const m = document.createElement("div"); m.className = "modal full"; m.id = "mFimPl";
+    m.innerHTML = `<div class="box"><h2 id="fpTit"></h2><p id="fpTxt" style="font-size:16px"></p><div class="fpOps" id="fpOps"></div><p class="mut" id="fpErr"></p></div>`;
+    document.body.appendChild(m);
+  }
+  function opsPrincipais() {
+    return `<button class="no" data-fp="enc">Encerrar o serviço agora</button><button data-fp="mais">Continuo em serviço</button>`;
+  }
+  function opsMotivo() {
+    return ["Ocorrência em andamento", "Hora extra", "Aguardando rendição", "Retornando à base", "A escala está errada"].map(t => `<button data-fpm="${t}">${t}</button>`).join("") +
+      `<button class="mut" data-fp="volta">Voltar</button>`;
+  }
+  function abrir(modo) {
+    const s = S(); if (!s || s.fim || !s.fimPl) return; estilo();
+    const fim = s.fimPl.fim, atras = Math.max(0, Math.round((Date.now() - fim) / 6e4));
+    document.getElementById("fpTit").textContent = s.fimPl.pausado ? "Localização pausada" : "Seu plantão terminou às " + hh(fim);
+    document.getElementById("fpTxt").innerHTML = s.fimPl.pausado
+      ? `O plantão terminou às <b>${hh(fim)}</b> e ninguém respondeu ao aviso, então o GMI parou de enviar a localização. Se ainda está em serviço, toque em <b>Continuo em serviço</b>. Se não, encerre o serviço.`
+      : `VTR ${K.esc(s.viatura)}: o plantão terminou${atras ? " há " + atras + " min" : ""} (${K.esc(s.fimPl.fonte)}), mas o serviço continua aberto e a localização ligada.<br><br><b>Se está indo para casa, encerre o serviço agora.</b> Sem resposta, a localização será pausada às ${hh(fim + PAUSA * 6e4)}.`;
+    document.getElementById("fpOps").innerHTML = modo === "motivo" ? opsMotivo() : opsPrincipais();
+    document.getElementById("fpErr").textContent = modo === "motivo" ? "Por que o serviço continua? O plantão será prorrogado por 1 hora." : "";
+    document.getElementById("mFimPl").classList.add("on");
+  }
+  const fechar = () => { const m = document.getElementById("mFimPl"); if (m) m.classList.remove("on"); };
+  async function notifica(id, titulo, texto, quando) {
+    const LN = K.LN(); if (!LN) return;
+    try { await LN.createChannel({ id: "gmi_fimpl", name: "Fim do plantão", description: "Avisa quando o plantão termina e o serviço continua aberto", importance: 5, visibility: 1, vibration: true, lights: true }); } catch (e) { }
+    try { await LN.schedule({ notifications: [{ id, title: titulo, body: texto, channelId: "gmi_fimpl", schedule: { at: new Date(quando), allowWhileIdle: true }, autoCancel: true }] }); } catch (e) { }
+  }
+  const IDS = [7201, 7202, 7203, 7204, 7205];
+  async function desagendar() { const LN = K && K.LN(); if (!LN) return; try { await LN.cancel({ notifications: IDS.map(id => ({ id })) }); } catch (e) { } }
+  /* agenda no Android (toca mesmo com o app fechado ou congelado) */
+  async function agendar() {
+    const s = S(); await desagendar(); if (!s || s.fim || !s.fimPl) return;
+    const f = s.fimPl.fim, ag = Date.now(), v = `VTR ${s.viatura}`;
+    const L = [[IDS[0], f - AVISO_ANTES * 6e4, "Plantão termina às " + hh(f), `${v}: lembre de encerrar o serviço no GMI antes de ir para casa.`],
+      [IDS[1], f, "Plantão terminou: encerre o serviço", `${v}: o plantão terminou às ${hh(f)}. Se está indo para casa, encerre o serviço no GMI agora.`],
+      [IDS[2], f + 15 * 6e4, "Serviço ainda aberto", `${v}: o plantão terminou às ${hh(f)} e a localização continua ligada. Toque para encerrar.`],
+      [IDS[3], f + 30 * 6e4, "Serviço ainda aberto", `${v}: plantão terminado há 30 min. Toque para encerrar ou informar que continua em serviço.`],
+      [IDS[4], f + PAUSA * 6e4, "Localização pausada", `${v}: o plantão terminou às ${hh(f)} e ninguém respondeu. A localização foi pausada; abra o GMI para encerrar.`]];
+    for (const [id, at, t, x] of L) if (at > ag + 5000) await notifica(id, t, x, at);
+    /* serviço nativo do Android (APK 1.0.25+): avisa e pausa mesmo com o app congelado */
+    try { const GN = K.GN(); if (GN && GN.fimPlantao) await GN.fimPlantao({ ate: f, pausaMin: PAUSA, texto: hh(f) }); } catch (e) { }
+  }
+  async function definir(r, motivo) {
+    const s = S(); if (!s || s.fim) return;
+    s.fimPl = { ...r, avisos: 0, ultAviso: 0, pausado: false, ...(motivo ? { motivo } : {}) }; K.save();
+    K.grava({ fimPrevisto: r.fim, fimFonte: r.fonte, fimMotivo: motivo || "", pausaFimPlantao: null });
+    agendar(); K.render();
+  }
+  /* chamado ao iniciar ou retomar o serviço */
+  async function iniciar(ctx) {
+    K = ctx; estilo();
+    const s = S(); if (!s || s.fim) return;
+    if (!s.fimPl) {
+      let r = null; try { r = await calcular(K.db, K.U(), s.inicio); } catch (e) { }
+      if (!S() || S().fim) return;
+      if (r) await definir(r); else perguntar();
+    } else agendar();
+    clearInterval(tick); tick = setInterval(verificar, 30000); verificar();
+  }
+  /* sem escala encontrada: o GM informa até que horas vai o serviço */
+  function perguntar() {
+    const s = S(); if (!s) return; estilo();
+    const ini = locMin(s.inicio), dia0 = Math.floor(ini / 1440) * 1440;
+    const ops = [[7, 0], [8, 0], [13, 0], [19, 0], [1, 0], [6, 0]].map(([h]) => { let m = dia0 + h * 60; while (m <= ini + 30) m += 1440; return m; })
+      .filter((m, i, a) => a.indexOf(m) === i && m - ini <= 26 * 60).sort((a, b) => a - b);
+    document.getElementById("fpTit").textContent = "Até que horas vai o seu serviço?";
+    document.getElementById("fpTxt").textContent = "Não encontrei o seu plantão de agora na escala. Informe a hora de término: o GMI avisa no fim para você não ir para casa com a localização ligada.";
+    document.getElementById("fpOps").innerHTML = ops.map(m => `<button data-fph="${m}">${hh(msDe(m))}${isoDe(m) !== isoDe(ini) ? " de " + diaTxt(msDe(m)) : ""}</button>`).join("") +
+      `<label class="mut" style="margin-top:6px">Outro horário <input type="time" id="fpOutro" style="width:100%"></label><button data-fp="outro">Confirmar outro horário</button>`;
+    document.getElementById("fpErr").textContent = "";
+    document.getElementById("mFimPl").classList.add("on");
+  }
+  function verificar() {
+    const s = S(); if (!s || s.fim || !s.fimPl) return;
+    const f = s.fimPl.fim, ag = Date.now(), p = s.fimPl;
+    if (ag >= f - AVISO_ANTES * 6e4 && ag < f && !p.antes) { p.antes = 1; K.save(); K.toast(`Seu plantão termina às ${hh(f)}. Lembre de encerrar o serviço antes de ir para casa.`); }
+    if (ag < f) return;
+    if (!p.pausado && ag >= f + PAUSA * 6e4) {
+      p.pausado = ag; K.save(); K.pausar();
+      K.grava({ pausaFimPlantao: ag }); K.evento("fim_plantao_pausa", { fimPrevisto: f, fonte: p.fonte, minutos: Math.round((ag - f) / 6e4) });
+      K.bipe(); abrir(); return;
+    }
+    if (p.pausado) return;
+    if (ag - (p.ultAviso || 0) >= REPETE * 6e4 - 5000) {
+      p.ultAviso = ag; p.avisos = (p.avisos || 0) + 1; K.save();
+      if (p.avisos === 1) K.evento("fim_plantao", { fimPrevisto: f, fonte: p.fonte });
+      try { navigator.vibrate && navigator.vibrate([600, 200, 600, 200, 600]); } catch (e) { }
+      if (document.visibilityState === "visible") K.bipe();
+      abrir();
+    }
+  }
+  /* cliques do aviso */
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("#mFimPl [data-fp],#mFimPl [data-fpm],#mFimPl [data-fph]"); if (!b || !K) return;
+    const s = S(); if (!s) return fechar();
+    if (b.dataset.fph) { const m = +b.dataset.fph; fechar(); await definir({ ini: s.inicio, fim: msDe(m), fonte: "informado pelo GM" }); return; }
+    const a = b.dataset.fp;
+    if (a === "outro") {
+      const v = (document.getElementById("fpOutro") || {}).value; if (!v) { document.getElementById("fpErr").textContent = "Escolha o horário."; return; }
+      const [h, mi] = v.split(":").map(Number), ini = locMin(s.inicio); let m = Math.floor(ini / 1440) * 1440 + h * 60 + mi; while (m <= ini) m += 1440;
+      fechar(); await definir({ ini: s.inicio, fim: msDe(m), fonte: "informado pelo GM" }); return;
+    }
+    if (a === "enc") { fechar(); K.encerrar(); return; }
+    if (a === "mais") { abrir("motivo"); return; }
+    if (a === "volta") { abrir(); return; }
+    if (b.dataset.fpm) {
+      const mot = b.dataset.fpm, era = s.fimPl, novo = Math.max(Date.now(), era.fim) + 60 * 6e4, pausado = !!era.pausado;
+      fechar(); await definir({ ini: era.ini, fim: novo, fonte: era.fonte.replace(/ \(prorrogado.*$/, "") + " (prorrogado: " + mot.toLowerCase() + ")" }, mot);
+      if (pausado) K.retomar();
+      K.evento("fim_plantao_prorrogado", { fimPrevisto: era.fim, novoFim: novo, motivo: mot });
+      K.toast(`Serviço prorrogado até ${hh(novo)} (${mot.toLowerCase()}).`);
+    }
+  });
+  /* cartão na tela inicial */
+  function naHome(el) {
+    const s = S(); if (!el || !s || s.fim || !s.fimPl) return;
+    const f = s.fimPl.fim, ag = Date.now(), fora = ag >= f, c = document.createElement("div");
+    c.className = "card fpCard" + (fora ? " fora" : "");
+    c.innerHTML = `<div style="font-size:12px;font-weight:800;color:var(--mut)">FIM DO PLANTÃO</div>
+      <div style="font-size:17px;font-weight:800">${s.fimPl.pausado ? "Localização pausada (plantão terminou às " + hh(f) + ")" : fora ? "Terminou às " + hh(f) + " – encerre o serviço" : "Até " + hh(f) + (isoDe(locMin(f)) !== isoDe(locMin(s.inicio)) ? " de " + diaTxt(f) : "")}</div>
+      <div class="mut" style="font-size:13px">${K.esc(s.fimPl.fonte)}${fora ? "" : " • aviso às " + hh(f - AVISO_ANTES * 6e4)}</div>
+      ${fora ? `<button class="no" style="width:100%;margin-top:8px" data-fpabre="1">Encerrar ou informar que continuo</button>` : `<button class="mut" style="margin-top:6px" data-fpalt="1">Horário errado? Alterar</button>`}`;
+    el.prepend(c);
+  }
+  document.addEventListener("click", e => {
+    if (!K) return;
+    if (e.target.closest("[data-fpabre]")) abrir();
+    if (e.target.closest("[data-fpalt]")) perguntar();
+  });
+  return { iniciar, calcular, verificar, naHome, desagendar, hh, _k: () => K, _jan: { janelasDez, janelasEsc, janelaHE } };
+})();

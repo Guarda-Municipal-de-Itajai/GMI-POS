@@ -20,6 +20,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `composicao.js` | Composição da escala: aba "Composição" na Central (equipes, duplas e trios, 24x72 ou 12x12x12x60 de cada guarda), publica em Minha escala e cria as guarnições do dia pelo plantão (ver `COMPOSICAO.md`) |
 | `horasextras.js` | Horas extras: aba "Horas extras" na Central (vagas, confirmação com mensagem pronta no WhatsApp, planilha de controle) e página `horasextras.html` para o guarda reservar, com as regras de descanso da OS (ver `HORASEXTRAS.md`) |
 | `mandado.js` | Mandado de prisão em regime aberto (OS 139/2026): no app, anexa o mandado do BNMP (lido com pdf.js), cola os dados do sistema, foto da pessoa, assinatura na tela e gera o Termo de Compromisso em PDF; na Central, aba "Termos OS 139" (Supervisão, Coordenação, Diretoria e Adm). Dados só no Firestore (`termos139`) |
+| `fimplantao.js` | Fim do plantão pela escala: avisa o GM antes e no fim do plantão, pede para encerrar e pausa a localização se ninguém responder em 60 min (ver `FIMPLANTAO.md`) |
 | `erros.js` | Registro de erros de todas as páginas (erros de programa, falhas, arquivos que não carregaram, mensagens de erro na tela). Grava em `erros` (sem login ou sem internet, guarda no aparelho). Carregue em toda página nova |
 | `errospainel.js` | Central › Comando › "Erros do sistema" (só o Adm): agrupa os erros iguais e marca como resolvido (`errosResolvidos`) |
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |

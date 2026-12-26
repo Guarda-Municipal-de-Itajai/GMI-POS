@@ -304,6 +304,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261222b" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
+<script src="fimplantao.js?v=20261225a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -508,6 +509,7 @@ async function retomarServico(t){
  S={turnoId:t.id,uid:U.uid,setor:t.setor,opcoes:t.opcoes,rot:t.rot||null,viatura:t.viatura,gu:t.guarnicao||{},gms:t.gms||"",roteiro:t.roteiro||"-",poInicial:t.poInicial||"-",
   inicio:t.inicio,fim:null,track,pend:[],seq:0,po:t.pos||{},extras:t.extras||{},alts:t.alteracoes||[],paradas:t.paradas||[],baseHist:t.baseVisitas||[],
   ...(t.naBase&&t.naBase.ent?{base:baseDeRemoto(t.naBase)}:{}),
+  ...(t.fimPrevisto&&!t.pausaFimPlantao?{fimPl:{ini:t.inicio,fim:t.fimPrevisto,fonte:t.fimFonte||"escala",avisos:0,ultAviso:0,pausado:false}}:{}),
   stHist:gd.stHist||[],...(gd.status?{status:{cod:gd.status,desde:gd.statusDesde||Date.now(),obs:gd.statusObs||"",local:gd.statusLocal||""}}:{})};
  save();$("#mSetup").classList.remove("on");boot();startGps();setTimeout(syncTurno,3000);nav("home");
  toast(`Serviço da VTR ${S.viatura} retomado neste aparelho.`)}
@@ -610,7 +612,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-25c";
+const VERSAO_APP="2026-12-25d";
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1351,8 +1353,7 @@ function renderRel(){
  $("#relPre").textContent=t;
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
- const e=$("#rEnd");if(e)e.onclick=async()=>{const pend=await pendenciasFim();confirmar((pend.length?"Antes de encerrar, confira:\n• "+pend.join("\n• ")+"\n\nEncerrar mesmo assim? ":"Encerrar o serviço? ")+"O GPS será desligado."+filaAviso(),async()=>{
-  await encerrarTurno()})};
+ const e=$("#rEnd");if(e)e.onclick=pedirEncerrar;
  const n=$("#rNovo");if(n)n.onclick=()=>confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
 }
 /* novo serviço sem sair do app: limpa o turno encerrado e abre o cadastro da guarnição */
@@ -1382,7 +1383,7 @@ function ouvirMeuTurno(){
   if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
   toast(`A Central encerrou o serviço da VTR ${S.viatura}.`);refresh();nav("home")},()=>{});
 }
-async function encerrarTurno(quando){vigiaDesarma();
+async function encerrarTurno(quando){vigiaDesarma();try{window.GMI_FIMPL&&GMI_FIMPL.desagendar()}catch(_){}
  await flush(true);S.fim=quando||Date.now();save();stopGps();evento("turno_fim",quando?{automatico:true}:{});
  if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
@@ -1466,7 +1467,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
  for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
    const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
 setInterval(avisoPausas,60000);
-function renderHome(){renderHome0();if(S)armNaHome();else armNaHomeSem();bemNaHome()}
+function renderHome(){renderHome0();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";return}
  const s=setor(),g=S.gu||{};
@@ -1780,7 +1781,12 @@ document.addEventListener("visibilitychange",()=>{
 function net(){$("#net").textContent=navigator.onLine?"online":"offline";$("#net").style.background=navigator.onLine?"#1f6f4a":"#e5484d"}
 addEventListener("online",()=>{net();flush(true)});addEventListener("offline",net);net();
 
-function boot(){setTimeout(ouvirEquipe,1500);
+/* fim do plantão pela escala: avisa e pausa a localização se o GM sair com o serviço aberto (fimplantao.js) */
+function fimPlIni(){if(!window.GMI_FIMPL||!S||S.fim)return;GMI_FIMPL.iniciar({db,S:()=>S,U:()=>U,save,esc,toast,bipe,evento,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,GN:()=>GN,
+ grava:o=>{if(S&&S.turnoId)grava("turnos",S.turnoId,o)},render:()=>{if(view==="home")renderHome()},encerrar:pedirEncerrar,
+ pausar:()=>{stopGps();$("#gps").textContent="Localização pausada";syncTurno({pausaFimPlantao:Date.now()})},retomar:()=>{S.lastT=Date.now();save();startGps();setTimeout(()=>syncTurno({pausaFimPlantao:null}),2000)}})}
+async function pedirEncerrar(){const pend=await pendenciasFim();confirmar((pend.length?"Antes de encerrar, confira:\n• "+pend.join("\n• ")+"\n\nEncerrar mesmo assim? ":"Encerrar o serviço? ")+"O GPS será desligado."+filaAviso(),async()=>{await encerrarTurno()})}
+function boot(){setTimeout(ouvirEquipe,1500);setTimeout(fimPlIni,2500);
  S.extras=S.extras||{};if(S.rot&&String(S.setor).startsWith("rot:"))regRot(S.setor,S.rot);ouvirRoteiros();setTimeout(abrirBase,800);
  const s=setor();
  $("#sub").textContent=`${s.nome} • VTR ${S.viatura}${s.pos.length?` • Roteiro ${S.roteiro}`:""}`;
