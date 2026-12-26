@@ -396,6 +396,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
 <script src="comum.js?v=20261225b"></script>
+<script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261222a"></script>
 <script src="armamento.js?v=20261224a" charset="utf-8"></script>
@@ -463,9 +464,15 @@ auth.onAuthStateChanged(async u=>{
  if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}   // erro de leitura não tira ninguém da conta
  ME=r.perfil;
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
+ if(!(await GMI_SEG.garantir(db,u,ME)))return;GMI_SEG.inatividade(auth,ME);   // duas etapas do Adm e saída por inatividade (seguranca.js)
  GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral()||!GMI.pode(ME,"pessoal");$("#tabOco").hidden=!GMI.pode(ME,"furtos");$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabVtr").hidden=!podeRot();if(podeRot()){ouvirAvarias();ouvirDiario()}$("#tabO135").hidden=!podeRot();
  const bSup=document.querySelector('#menu [data-t="sup"]');if(bSup)bSup.hidden=ME.role==="central";   // Painel do supervisor: não aparece para o perfil Central
  $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${GMI.rotulo(ME.role)}`;
+ /* Adm: botão do login em duas etapas; enquanto não ativar, pergunta uma vez por sessão do navegador */
+ if(ME.role==="comando")GMI_SEG.situacao(db,u).then(at=>{let b=$("#b2fa");if(!b){b=document.createElement("button");b.id="b2fa";$("#bOut").before(b)}
+  b.textContent=at?"🔒 Duas etapas":"⚠ Ativar duas etapas";b.title=at?"Login em duas etapas ativo. Clique para trocar de celular.":"A conta Adm acessa tudo: ative o código do celular no login.";
+  if(!at){b.style.background="#b91c1c";b.style.color="#fff"}b.onclick=()=>GMI_SEG.ativar(db,u,()=>location.reload());
+  if(at===false){let ja=false;try{ja=sessionStorage.gmi2faPerg}catch(_){}if(!ja){try{sessionStorage.gmi2faPerg=1}catch(_){}GMI_SEG.ativar(db,u,()=>location.reload())}}});
  if(!started){started=true;iniciar()}
  setTimeout(()=>{renderAlertas();if(EMBED){irPara(EMBED);return}let a="";try{a=localStorage.gmiCentralAba||""}catch(_){}if(a&&a!=="vivo")irPara(a)},600);
 });

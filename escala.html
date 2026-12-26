@@ -132,6 +132,7 @@ button.sec{background:var(--soft);color:var(--ink)}
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
 <script src="comum.js?v=20261225b"></script>
+<script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="escaladez.js?v=20261224a" charset="utf-8"></script>
 <script>
 {
@@ -154,6 +155,7 @@ auth.onAuthStateChanged(async u=>{
  if(!r.ok){q("#mAuth").classList.add("on");q("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}
  ME=r.perfil;
  if(!ME||!GMI.pode(ME,"app")){q("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ if(!(await GMI_SEG.garantir(db,u,ME)))return;if(gestor())GMI_SEG.inatividade(auth,ME);
  q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");
  if(gestor())q("#lnkVoltar").href="central.html";
  q("#who").textContent=`${ME.nome} (${ME.matricula})`;

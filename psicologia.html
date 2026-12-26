@@ -71,6 +71,7 @@ ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="dados.js?v=20261223a"></script>
 <script src="comum.js?v=20261225b"></script>
+<script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script>
 {
 const FB=GMI.iniciarFirebase();const {auth,db}=FB;const q=s=>document.querySelector(s);
@@ -121,6 +122,7 @@ auth.onAuthStateChanged(async u=>{
  const r=await GMI.lerPerfil(db,u.uid);const me=r.ok?r.perfil:null;
  if(!me||me.role!=="psicologia"){q("#lErr").textContent="Esta página é só do perfil Psicologia.";await auth.signOut();return}
  q("#cLogin").classList.add("hide");q("#cPsi").classList.remove("hide");q("#bOut").classList.remove("hide");q("#who").textContent=me.nome;
+ GMI_SEG.inatividade(auth,me);   // 30 min sem uso: sai sozinha (seguranca.js)
  mensagens(me);
  try{const d=await REF.get();const url=d.exists?d.data().url||"":"";q("#url").value=url;q("#stConf").innerHTML=url?'<span class="ok">Configurado: os pedidos estão indo para o seu e-mail.</span>':"Ainda não configurado: siga os passos abaixo."}catch(e){q("#stConf").textContent="Não foi possível ler a configuração ("+(e.code||e.message)+")."}
 });

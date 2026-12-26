@@ -81,6 +81,7 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
 <script src="comum.js?v=20261225b"></script>
+<script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hoje,dataBR}=GMI;
@@ -111,6 +112,7 @@ auth.onAuthStateChanged(async u=>{
  if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}
  ME=r.perfil;
  if(!ME||!GMI.pode(ME,"app")){$("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ if(!(await GMI_SEG.garantir(db,u,ME)))return;if(GMI.pode(ME,"central"))GMI_SEG.inatividade(auth,ME);
  $("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(GMI.pode(ME,"central"))$("#lnkVoltar").href="central.html";
  $("#who").textContent=`${ME.nome} (${ME.matricula})${GMI.ensino(ME)?" • Diretor de Ensino":""}${ME.instrutor?" • Instrutor":""}${GMI.nivel(ME.role)<5?" • "+GMI.rotulo(ME.role):""}`;

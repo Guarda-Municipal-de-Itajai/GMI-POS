@@ -1,0 +1,27 @@
+# Segurança das contas (`seguranca.js`)
+
+## Login em duas etapas do Adm
+
+- **Quem usa:** só o perfil Adm (`comando`), porque essa conta acessa tudo.
+- **Ativar:** na Central, botão "⚠ Ativar duas etapas". Instale o Google Authenticator ou o Microsoft Authenticator, leia o QR Code e confirme com o primeiro código.
+- **Depois de ativado:** em todo login (Central, app, Instruções, Escala, Horas extras), o sistema pede o código de 6 dígitos.
+- **Onde fica cada coisa:**
+  - `mfaSegredos/{uid}`: o segredo, gravado só pelas funções do Firebase (GMI-APP › `firebase/functions`). Ninguém lê pelo app.
+  - `mfa2/{uid}`: indica que as duas etapas estão ativas.
+  - `sessao2fa/{uid}`: a sessão conferida.
+- **Proteção nas regras:** enquanto não houver uma sessão conferida *para aquele login* (`auth_time` do token) e com menos de 12 h, a conta Adm fica sem perfil. Quem souber a senha, mas não tiver o celular, não acessa nada.
+- **Tentativas:** 5 códigos errados em 10 min bloqueiam por 10 min. Um código já usado não vale de novo.
+- **Trocar de celular:** use o mesmo botão (pede o código atual).
+- **Perdeu o celular:** o dono do Firebase apaga o documento `mfa2/{uid}` no console do Firestore. O Adm entra só com a senha e ativa de novo.
+
+## Saída automática por inatividade
+
+Vale na Central e nas páginas de gestão (Escala, Horas extras e Instruções, para quem é gestor), e na página da psicóloga. Não vale no app da viatura.
+
+| Perfil | Sai depois de |
+|---|---|
+| Adm | 15 min sem uso |
+| Central (monitoramento contínuo) | 12 h |
+| Demais | 30 min |
+
+O aviso aparece 60 s antes, com o botão "Continuar conectado". A contagem vale para todas as abas abertas no mesmo computador.

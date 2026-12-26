@@ -57,6 +57,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="comum.js?v=20261225b"></script>
+<script src="seguranca.js?v=20261225a" charset="utf-8"></script>
 <script src="horasextras.js?v=20261217he2"></script>
 <script>
 {
@@ -74,6 +75,7 @@ auth.onAuthStateChanged(async u=>{
  if(!r.ok){q("#mAuth").classList.add("on");q("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}
  const ME=r.perfil;
  if(!ME||!GMI.pode(ME,"app")){q("#lErr").textContent="Acesso não liberado. Procure a Central.";await auth.signOut();return}
+ if(!(await GMI_SEG.garantir(db,u,ME)))return;if(GMI.pode(ME,"central"))GMI_SEG.inatividade(auth,ME);
  q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");
  q("#who").textContent=`${ME.nome} (${ME.matricula})`;
  if(GMI.pode(ME,"central"))q("#lnkVoltar").href="central.html";
