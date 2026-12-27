@@ -36,3 +36,11 @@ Cada login (o `auth_time` do token) tem a sua sessão no mapa `s` de `sessao2fa/
 ## Ao vivo não conta como parado
 
 Na Central, com a aba Ao vivo aberta e a janela visível, a saída por inatividade não acontece (acompanhamento das viaturas). Nas outras abas e páginas, vale o tempo do perfil (Adm 15 min). A sessão das duas etapas continua vencendo em 12 h.
+
+## Lembrar este aparelho por 24 horas (27/12/2026)
+
+Na tela do código das duas etapas há a caixa **"Lembrar este aparelho por 24 horas"** (use só no celular ou computador pessoal).
+- Marcada: a função `adm2faEntrar` gera um token aleatório que fica só no aparelho (`localStorage`, `gmi2faAp_<uid>`); no servidor fica só o hash, com a validade (`mfaSegredos/{uid}.aparelhos`, no máximo 5 aparelhos).
+- Nas 24 horas seguintes, um login novo nesse aparelho abre a sessão sem pedir o código (`adm2faAparelho`), e a saída automática por inatividade não acontece nesse aparelho.
+- Passadas as 24 horas, o código volta a ser pedido (e a caixa pode ser marcada de novo). Em outro aparelho, nada muda.
+- Perdeu o aparelho lembrado: o prazo acaba sozinho em até 24 h; para cortar na hora, apague o campo `aparelhos` em `mfaSegredos/{uid}` no console.

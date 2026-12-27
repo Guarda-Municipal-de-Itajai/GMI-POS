@@ -57,9 +57,20 @@ window.GMI_SEG = (function () {
       if (pedindo || document.getElementById("segM")) return;
       let ativo = false; try { ativo = (await db.collection("mfa2").doc(user.uid).get({ source: "server" })).exists; } catch (e) { return; }
       if (!ativo || await sessaoOk(db, user)) return;
+      if (await peloAparelho(user)) {   // reabre a sessão sem código; recarrega no máximo 1 vez a cada 10 min (as escutas recusadas voltam)
+        let u0 = 0; try { u0 = +sessionStorage.getItem("gmi2faRec") || 0; sessionStorage.setItem("gmi2faRec", String(Date.now())); } catch (e) { }
+        if (Date.now() - u0 > 600e3) location.reload(); return; }
       pedindo = true; const ok = await pedeCodigo(user); pedindo = false; if (ok) location.reload();
     };
     setInterval(confere, 60000); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") confere(); });
+  }
+  /* aparelho lembrado por 24 h (o Adm marca ao digitar o código): o token fica só neste aparelho; o servidor guarda o hash */
+  const AP_K = uid => "gmi2faAp_" + uid;
+  const lembrado = uid => { try { const x = JSON.parse(localStorage.getItem(AP_K(uid)) || "null"); return x && x.ate > Date.now() ? x : null; } catch (e) { return null; } };
+  async function peloAparelho(user) {
+    const x = lembrado(user.uid); if (!x) return false;
+    try { const r = await chamar(user, "adm2faAparelho", { token: x.tk }); recarregarEm((r.ate || x.ate) - Date.now()); return true; }
+    catch (e) { if (/vencido|lembrado/i.test(e.message)) try { localStorage.removeItem(AP_K(user.uid)); } catch (_) { } return false; }
   }
   /* chamado depois de ler o perfil: para o Adm com duas etapas ativadas, só segue com o código conferido */
   async function garantir(db, user, ME) {
@@ -68,19 +79,24 @@ window.GMI_SEG = (function () {
     let ativo = false; try { ativo = (await db.collection("mfa2").doc(user.uid).get()).exists; } catch (e) { ativo = false; }
     if (!ativo) return true;
     if (await sessaoOk(db, user)) return true;
+    if (await peloAparelho(user)) return true;
     return pedeCodigo(user);
   }
   function pedeCodigo(user) {
     return new Promise(res => {
       const m = modal(`<h2>Login em duas etapas</h2><p>Digite o código de 6 dígitos do aplicativo autenticador do seu celular (GMI – Adm).</p>
-        <input id="segCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><div class="err" id="segErr"></div>
+        <input id="segCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;color:#0b1b3f"><input type="checkbox" id="segLem" style="width:20px;height:20px;flex:none"> Lembrar este aparelho por 24 horas (só no seu celular ou computador pessoal: nesse prazo, não pede o código nem sai por inatividade)</label><div class="err" id="segErr"></div>
         <button class="pri" id="segOk">Entrar</button><button id="segSair">Sair</button>
         <p class="mut">Perdeu o celular? O dono do Firebase desativa as duas etapas no console (mfa2) e você ativa de novo.</p>`);
       const inp = m.querySelector("#segCod"); setTimeout(() => inp.focus(), 50);
       const ir = async () => {
         const c = inp.value.replace(/\D/g, ""); if (c.length !== 6) { m.querySelector("#segErr").textContent = "São 6 dígitos."; return; }
         m.querySelector("#segErr").textContent = "Conferindo…";
-        try { await chamar(user, "adm2faEntrar", { codigo: c }); recarregarEm(HORAS_SESSAO * 3600e3); fecha(); res(true); }
+        const lem = !!(m.querySelector("#segLem") || {}).checked;
+        try { const r = await chamar(user, "adm2faEntrar", { codigo: c, lembrar: lem });
+          if (lem && r.aparelho) { try { localStorage.setItem(AP_K(user.uid), JSON.stringify({ tk: r.aparelho, ate: r.ate })); } catch (e) { } recarregarEm(r.ate - Date.now()); }
+          else recarregarEm(HORAS_SESSAO * 3600e3);
+          fecha(); res(true); }
         catch (e) { m.querySelector("#segErr").textContent = /bloque/i.test(e.message) ? e.message : "Código não confere. " + (e.message && !/HTTP/.test(e.message) ? e.message : ""); inp.value = ""; inp.focus(); }
       };
       m.querySelector("#segOk").onclick = ir; inp.onkeydown = e => { if (e.key === "Enter") ir(); };
@@ -129,6 +145,7 @@ window.GMI_SEG = (function () {
   function inatividade(auth, ME) {
     if (!ME) return;
     const min = ME.role === "comando" ? 15 : ME.role === "central" ? 720 : 30, lim = min * 6e4, AV = 60e3;
+    const uid = (firebase.auth().currentUser || {}).uid, confiavel = () => ME.role === "comando" && uid && !!lembrado(uid);   // aparelho lembrado: não sai por inatividade
     const marca = () => { try { localStorage.setItem(CHAVE, String(Date.now())); } catch (e) { } };
     const ultima = () => { let t = 0; try { t = +localStorage.getItem(CHAVE) || 0; } catch (e) { } return t || Date.now(); };
     let avisando = false, ult = 0;
@@ -139,6 +156,7 @@ window.GMI_SEG = (function () {
     const aoVivo = () => { try { const v = document.getElementById("t-vivo"); return document.visibilityState === "visible" && !!v && v.getClientRects().length > 0 && !v.closest("[hidden]"); } catch (e) { return false; } };
     setInterval(() => {
       if (aoVivo()) { if (Date.now() - ult > 30000) { ult = Date.now(); marca(); } if (avisando) { avisando = false; fecha(); } return; }
+      if (confiavel()) { if (avisando) { avisando = false; fecha(); } return; }
       const parado = Date.now() - ultima();   // vale para todas as abas abertas deste computador
       if (parado >= lim) { sair(auth); return; }
       if (parado >= lim - AV && !avisando) {
