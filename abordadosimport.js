@@ -96,7 +96,7 @@
   }
   /* identificação de cada mensagem importada (data/hora + começo do texto): guardada na ficha (importWA) */
   const kwDe = c => "w" + c.t + "_" + String(c.texto || "").slice(0, 80).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
-  const NAO_PESSOA = /\b(VEICULO|APREENDID[OA]S?|MOTO|MOTOCICLETA|CARRO|PLACA|CAMINHAO|BICICLETA|OCORRENCIA|BOLETIM|DROGAS?|ENTORPECENTES?|ARMA|FACA|DINHEIRO|CELULAR|APREENSAO|RECUPERAD[OA]|MANDADO|FLAGRANTE|DENUNCIA|AVISO|INFORME|ATENCAO|SEM NOME|NAO INFORMADO|DESCONHECIDO)\b/;
+  const NAO_PESSOA = /\b(VEICULO|APREENDID[OA]S?|MOTOCICLETA|CAMINHAO|BICICLETA|OCORRENCIA|BOLETIM|DROGAS?|ENTORPECENTES?|ARMA|FACA|DINHEIRO|CELULAR|APREENSAO|RECUPERAD[OA]|MANDADO|FLAGRANTE|DENUNCIA|AVISO|INFORME|ATENCAO|SEM NOME|NAO INFORMADO|DESCONHECIDO)\b/;
   const temDados = d => !!(d.nome && (d.cpf || d.nasc || (d.filiacao || []).length || d.rg || d.localNasc));
 
   /* ---------------- monta os candidatos ---------------- */

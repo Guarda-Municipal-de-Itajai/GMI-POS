@@ -516,7 +516,7 @@
       await Promise.all(L.slice(0, 30).map(async x => { try { imgs[x.a + "/" + x.fid] = ((await db.collection("abordados").doc(x.a).collection("fotos").doc(x.fid).get()).data() || {}).img || ""; } catch (e) { } }));
       const vivos = L.slice(0, 30).filter(x => imgs[x.a + "/" + x.fid]);
       box.innerHTML = `<div style="border:2px solid #b91c1c;background:rgba(185,28,28,.06);border-radius:12px;padding:10px;margin:0 0 8px">
-        <b style="color:#b91c1c">⚠ Fotos para conferir: ${L.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha ou de outro sexo (verificação automática diária – confira)</span>
+        <b style="color:#b91c1c">⚠ Fotos para conferir: ${L.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha, rosto de outro sexo ou nome estranho/incompleto (verificação automática – confira; para corrigir o nome, abra a ficha)</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${vivos.map(x => `<div style="width:150px;background:#fff;border-radius:10px;padding:6px;font-size:12px;color:#0b1b3f">
           <img src="${imgs[x.a + "/" + x.fid]}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:8px">
           <a href="#" data-cfa="${esc(x.a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[x.a] || x.a)}</a><div>${esc(x.motivo || "")}</div>
