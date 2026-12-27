@@ -164,3 +164,8 @@ A importação jogava no campo "Alcunha / nome falso" informação da abordagem.
 ## Juntar fichas (Adm, 27/12/2026)
 
 Na ficha, "🔗 Juntar com outra ficha": procura a outra ficha (nome ou CPF), confirma o nome que fica (sugere o mais completo) e chama a função `abordadoJuntar` (GMI-APP; Adm com as duas etapas). A ficha aberta recebe abordagens, fotos, biometria, campos vazios, "abordado junto" e ocorrências; a outra vai inteira para `lixeiraAbordados`. Não junta fichas com CPF diferentes.
+
+## Miniaturas e uso sem internet (27/12/2026)
+
+- **Miniatura** da foto principal na própria ficha (`mini`, 96×120 JPEG, ~5 KB; `miniFid` = foto de onde veio): a lista mostra na hora, sem baixar a foto grande. Feita todo dia pelo Actions do GMI-APP (índice do reconhecimento) e na hora em "Tornar principal".
+- **Sem internet:** a lista e a busca já ficam guardadas no aparelho (cópia do banco). O botão "📥 Guardar para usar sem internet" guarda também as abordagens de cada ficha. Sem sinal, a ficha mostra a miniatura no lugar da foto principal; as outras fotos só com internet.

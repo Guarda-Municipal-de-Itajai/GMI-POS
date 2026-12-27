@@ -130,3 +130,7 @@ Teste no LFW (Actions do GMI-APP › "Teste dos modelos", job "um_contra_todos")
 - Corte antigo (0,34): mostrava alguém errado em **89%** das buscas de quem não estava.
 - **Corte novo:** semelhança ≥ 0,40 (0,45 com rosto bem de lado) **e destaque ≥ 5**: acha 92% de quem está e **0%** de pessoa errada no teste. "Semelhança alta": ≥ 0,50, destaque ≥ 6 e 0,05 à frente do 2º.
 - Só o 1º colocado pode aparecer. A porcentagem saiu (enganava); o cartão mostra a semelhança e o destaque. Com menos de 60 fichas no índice, vale só semelhança ≥ 0,55.
+
+## Índice feito no servidor (27/12/2026)
+
+Actions do GMI-APP › "Abordados – índice do reconhecimento facial" roda todo dia às 4h41 com o mesmo `sface.js` (Node + onnxruntime-node + canvas) e as mesmas regras do app: calcula as fotos novas, troca a principal sem rosto, gera os avisos de rosto igual e as miniaturas. Conferência servidor × app em 25 fotos: semelhança média 0,995. Quem abre o reconhecimento já encontra o índice pronto.

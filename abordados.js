@@ -389,6 +389,8 @@
 
   /* ---------------- lista e ficha (app e Central) ---------------- */
   const AV = {};
+  /* miniatura da foto principal (96×120, ~5 KB) guardada na própria ficha: a lista abre rápido e funciona sem internet */
+  const fazMini = src => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = 96; c.height = 120; const g = c.getContext("2d"), k = Math.max(96 / i.width, 120 / i.height), w = i.width * k, h = i.height * k; g.drawImage(i, (96 - w) / 2, (120 - h) / 3, w, h); ok(c.toDataURL("image/jpeg", 0.72)); }; i.onerror = () => ok(""); i.src = src; });
   async function avatar(db, id, fid, el) {
     if (!fid) return; const k = id + "/" + fid;
     try { if (!AV[k]) AV[k] = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data().img; if (el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }
@@ -422,15 +424,28 @@
 
   function lista(ctx, el) {
     const { db } = ctx; estilo(); let L = [], q = "";
-    el.innerHTML = `<div class="abL"><input type="search" placeholder="Buscar por nome, alcunha, CPF ou tatuagem" id="abQ"><div id="abLs" class="mt">Carregando…</div></div>`;
+    el.innerHTML = `<div class="abL"><input type="search" placeholder="Buscar por nome, alcunha, CPF ou tatuagem" id="abQ">
+      <div class="mt" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><button type="button" class="b" id="abOff" style="min-height:32px;font-size:12.5px">📥 Guardar para usar sem internet</button><span id="abOffSt"></span></div>
+      <div id="abLs" class="mt">Carregando…</div></div>`;
     const ls = el.querySelector("#abLs");
+    /* sem internet: a lista e a busca já ficam guardadas no aparelho (cópia do banco); este botão guarda também as abordagens de cada ficha.
+       As fotos grandes não vão (seria pesado): sem sinal, aparece a miniatura da foto principal. */
+    const offK = "gmiAbdOff", offSt = el.querySelector("#abOffSt"), mostraOff = () => { let t = 0; try { t = +localStorage.getItem(offK) || 0; } catch (e) { }
+      offSt.textContent = (navigator.onLine ? "" : "Sem internet: mostrando a cópia guardada. ") + (t ? "Guardado em " + new Date(t).toLocaleString("pt-BR") : "Ainda não guardado neste aparelho."); };
+    mostraOff(); window.addEventListener("online", mostraOff); window.addEventListener("offline", mostraOff);
+    el.querySelector("#abOff").onclick = async e => { const b = e.target; if (!navigator.onLine) { alert("Precisa de internet para guardar."); return; } b.disabled = true;
+      try { const L0 = L.length ? L : (await db.collection("abordados").get()).docs.map(d => ({ id: d.id })); let i = 0;
+        for (const x of L0) { i++; if (i % 20 === 0) offSt.textContent = `Guardando… ${i}/${L0.length}`; await db.collection("abordados").doc(x.id).collection("abordagens").orderBy("em", "desc").limit(100).get().catch(() => { }); }
+        try { localStorage.setItem(offK, String(Date.now())); } catch (e2) { } mostraOff(); }
+      catch (e2) { offSt.textContent = "Não foi possível guardar: " + (e2.code || e2.message); } b.disabled = false; };
     function desenha() {
       const t = busca(q), d = so(q);
       const R = L.filter(x => !t || (x.nomeBusca || busca(x.nome)).includes(t) || (d.length >= 3 && String(x.cpf || "").includes(d)) || (x.tatuagens || []).some(z => busca(z.descricao + " " + z.local).includes(t)) || (t.length >= 4 && busca(x.observacoes || "").includes(t)));
       ls.innerHTML = R.length ? R.slice(0, 200).map(x => `<div class="row" data-ab="${esc(x.id)}"><div class="av" data-av="${esc(x.id)}"></div><div style="flex:1;min-width:0"><div class="nm">${esc(x.nome)}${x.nomeSocial ? ` <span class="mt">(nome social: ${esc(x.nomeSocial)})</span>` : ""}${x.alcunha ? ` <span class="mt">“${esc(x.alcunha)}”</span>` : ""}</div>
         <div class="mt">${esc([x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "", x.cpf ? "CPF " + fmtCPF(x.cpf) : "", (x.tatuagens || []).length ? (x.tatuagens.length + " tatuagem(ns)") : ""].filter(Boolean).join(" · "))}</div>
         <div class="mt">${esc((x.nAbordagens || 1) + " abordagem(ns) · última " + dh(x.ultima && x.ultima.em) + (x.ultima && x.ultima.local ? " · " + x.ultima.local : ""))}</div></div></div>`).join("") : `<div class="mt" style="padding:8px">${L.length ? "Nada encontrado." : "Nenhum abordado cadastrado ainda."}</div>`;
-      ls.querySelectorAll("[data-av]").forEach(a => { const x = L.find(y => y.id === a.dataset.av); if (x && x.fotos) avatar(db, x.id, x.fotos.frente, a); });
+      ls.querySelectorAll("[data-av]").forEach(a => { const x = L.find(y => y.id === a.dataset.av); if (!x || !x.fotos) return;
+        if (x.mini && x.miniFid === x.fotos.frente) a.innerHTML = `<img src="${x.mini}" alt="">`; else avatar(db, x.id, x.fotos.frente, a); });
     }
     el.querySelector("#abQ").addEventListener("input", e => { q = e.target.value; desenha(); });
     el.addEventListener("click", e => { const r = e.target.closest("[data-ab]"); if (r) ficha(ctx, r.dataset.ab); });
@@ -446,7 +461,7 @@
         db.collection("ocorrenciasRomu").where("abordadoIds", "array-contains", id).limit(100).get().catch(() => null)]);
       const ocs = oc ? oc.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
       const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data());
-      const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : "sem foto";
+      const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : (fid && fid === (x.fotos || {}).frente && x.mini ? `<img src="${x.mini}" alt="" style="width:100%;height:100%;object-fit:cover" title="miniatura (sem internet)">` : "sem foto");
       const EU = ctx.ME || ctx.U || {}, RET = GMI.pode(EU, "abordadosFotoRetirar");   // só o Adm retira foto errada
       let CONF = {}; try { if (GMI.pode(EU, "reconhecimento") || RET) { const cd = (await db.collection("abordadosConferir").doc(id).get()).data(); ((cd && cd.itens) || []).forEach(it => { if (it.status === "aberto") CONF[it.fid] = it.motivo; }); } } catch (e) { }
       const tira = fid => (fid && CONF[fid] ? `<div style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:2px">⚠ ${esc(CONF[fid])}</div>` : "") + (RET && fid && FT[fid] ? `<button class="b" data-ftira="${esc(fid)}" style="min-height:28px;font-size:11.5px;width:100%;margin-top:2px;color:#b91c1c">🗑 Retirar foto</button>` : "");
@@ -551,7 +566,8 @@
         try { await chamar("abordadoFotoRemover", { abordado: id, foto: b.dataset.ftira, motivo: motivo.trim() }); ficha(ctx, id); }
         catch (e) { b.disabled = false; b.textContent = "🗑 Retirar foto"; alert("Não foi possível: " + (e.message || e.code)); } });
       m.querySelectorAll("[data-fprin]").forEach(b => b.onclick = async () => { const nv = b.dataset.fprin, af = x.fotos || {};
-        try { await ref.update({ "fotos.frente": nv, fotosPrincipalManual: true, ...(af.frente ? { fotosAnteriores: FV().arrayUnion(af.frente) } : {}), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
+        const mn = FT[nv] ? await fazMini(FT[nv].img) : "";
+        try { await ref.update({ "fotos.frente": nv, fotosPrincipalManual: true, ...(mn ? { mini: mn, miniFid: nv } : {}), ...(af.frente ? { fotosAnteriores: FV().arrayUnion(af.frente) } : {}), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
         catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
       m.querySelectorAll("[data-ocf]").forEach(b => b.onclick = () => window.GMI_OCROMU && GMI_OCROMU.detalhe(ctx, b.dataset.ocf));
       /* corrigir dados pessoais (gestores e Adm): nome errado na importação, nome incompleto, CPF… */
