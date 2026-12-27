@@ -454,6 +454,7 @@
           <div><label>Local de nascimento</label><input type="text" id="abELoc" value="${esc(x.localNasc || "")}"></div><div><label>RG</label><input type="text" id="abERg" value="${esc(x.rg || "")}"></div>
           <div><label>CPF</label><input type="text" id="abECpf" value="${esc(x.cpf || "")}" inputmode="numeric"></div><div><label>Filiação (uma por linha)</label><textarea id="abEFil" rows="2">${esc((x.filiacao || []).join("\n"))}</textarea></div></div>
           <button class="b ok" id="abESalva" style="margin-top:8px">Salvar dados</button> <span id="abEErr" class="mut"></span></div>` : ""}
+        ${RET ? `<button class="b" id="abFRet" style="min-height:32px;font-size:13px;margin:4px 0 4px 6px;color:#b91c1c">🗑 Retirar ficha (erro)</button>` : ""}
         <div id="abFDup"></div>
         <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
         <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
@@ -472,6 +473,13 @@
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
       comZoom(m);
+      const bret = m.querySelector("#abFRet"); if (bret) bret.onclick = async () => {
+        const motivo = prompt(`Retirar a ficha inteira de "${x.nome || ""}"?\nUse só para cadastro que é erro (não é pessoa, duplicado sem como juntar…). Ficha, abordagens, fotos e biometria vão para a lixeira (dá para recuperar).\n\nMotivo:`, "cadastro feito por erro");
+        if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }
+        if (!confirm("Confirmar a retirada da ficha?")) return;
+        bret.disabled = true; bret.textContent = "Retirando…";
+        try { await chamar("abordadoFichaRemover", { abordado: id, motivo: motivo.trim() }); fecha(); if (TODOS) TODOS = TODOS.filter(y => y.id !== id); }
+        catch (e) { bret.disabled = false; bret.textContent = "🗑 Retirar ficha (erro)"; alert("Não foi possível: " + (e.message || e.code)); } };
       /* abordado junto: ligar à mão e sugestões de quem foi citado nas observações */
       const jaJ = new Set((x.junto || []).map(j => j.id)), item = y => `<div class="cd" style="padding:8px 10px;display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(y.nome)}</b><div class="mut">${y.cpf ? "CPF " + esc(y.cpf) + " · " : ""}${y.nasc ? esc(y.nasc) : ""}</div></div><button class="b ok" data-jlig="${esc(y.id)}" style="min-height:34px;font-size:13px">Ligar</button></div>`;
       const ligaBotoes = box => box.querySelectorAll("[data-jlig]").forEach(b => b.onclick = async () => {
@@ -562,8 +570,13 @@
           ${imgs[x.a + "/" + x.fid] ? `<img src="${imgs[x.a + "/" + x.fid]}" alt="" data-zoom style="width:100%;height:150px;object-fit:cover;border-radius:8px">` : `<div style="width:100%;height:150px;border-radius:8px;background:#eef2f9;display:flex;align-items:center;justify-content:center;color:#5b6884">sem foto</div>`}
           <a href="#" data-cfa="${esc(x.a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[x.a] || x.a)}</a><div>${esc(x.motivo || "")}</div>
           <button type="button" data-cfok="${esc(x.a)}|${x.i}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%">Está certo</button>
+          ${RET && x.tipo === "nome" ? `<button type="button" data-cfret="${esc(x.a)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar ficha</button>` : ""}
           ${RET && imgs[x.a + "/" + x.fid] ? `<button type="button" data-cftira="${esc(x.a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar foto</button>` : ""}</div>`).join("")}</div></div>`;
       comZoom(box);
+      box.querySelectorAll("[data-cfret]").forEach(x => x.onclick = async () => { const a = x.dataset.cfret;
+        const motivo = prompt(`Retirar a ficha inteira de "${nomes[a] || ""}"? Vai para a lixeira (dá para recuperar). Motivo:`, "cadastro feito por erro (não é pessoa)"); if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }
+        x.disabled = true; x.textContent = "Retirando…";
+        try { await chamar("abordadoFichaRemover", { abordado: a, motivo: motivo.trim() }); } catch (e) { x.disabled = false; x.textContent = "🗑 Retirar ficha"; alert("Não foi possível: " + (e.message || e.code)); } });
       box.querySelectorAll("[data-cfa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.cfa); });
       box.querySelectorAll("[data-cfok]").forEach(x => x.onclick = async () => { const [a, i] = x.dataset.cfok.split("|"); x.disabled = true;
         try { const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).slice(); if (it[+i]) it[+i] = { ...it[+i], status: "ok", por: EU.nome || "", em2: Date.now() };

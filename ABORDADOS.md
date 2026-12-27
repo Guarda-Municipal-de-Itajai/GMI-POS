@@ -143,3 +143,7 @@ No passo "1. Cole os dados…", o botão **📄 Ler de um print da consulta** ab
 ## Nome social (27/12/2026)
 
 Campo `nomeSocial` (pessoa trans ou travesti, se usar): no cadastro, em "Corrigir dados pessoais" e lido do texto colado ("Nome Social"). Aparece na lista ao lado do nome e na ficha, e entra na busca (`nomeBusca`). O campo sexo continua seguindo o documento.
+
+## Retirar ficha (Adm, 27/12/2026)
+
+Na ficha, "🗑 Retirar ficha (erro)"; no painel "Para conferir", "🗑 Retirar ficha" nos avisos de nome. Pede motivo e confirmação. A função `abordadoFichaRemover` (GMI-APP; Adm com as duas etapas) guarda ficha, abordagens, fotos e biometria em `lixeiraAbordados` e registra em `abordadosAcessos` (`ficha_retirada`).
