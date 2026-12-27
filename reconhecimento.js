@@ -1,7 +1,7 @@
 /* GMI – ROMU › Reconhecimento facial (ver RECONHECIMENTO.md). O Adm que é Diretor Operacional e os integrantes da ROMU que ele
    autorizar em Cadastros (GMI.pode(u, "reconhecimento"); autorizar: GMI.pode(u, "reconhecimentoAutorizar")).
-   Tudo roda no próprio aparelho, com o face-api (@vladmandic/face-api 1.7.14, MIT; modelos SSD MobileNet v1 + 68 pontos + rede de
-   reconhecimento de 128 números). As fotos não vão para nenhum serviço de fora.
+   Tudo roda no próprio aparelho, com o SFace (OpenCV Zoo, Apache 2.0) e o detector YuNet (MIT) pelo onnxruntime-web (sface.js).
+   As fotos não vão para nenhum serviço de fora.
    - Índice: para cada foto de rosto dos Abordados (frente, perfil e as fotos anteriores) o aparelho calcula a "assinatura" do rosto
      e guarda em biometria/{abordadoId} (só quem usa o reconhecimento lê e grava; as regras exigem).
    - Busca: 1 a 3 fotos do rosto da pessoa; cada foto passa por controle de qualidade (rosto grande, nítido, de frente, um rosto só);
@@ -10,93 +10,80 @@
      (só o Diretor Operacional lê). */
 (function () {
   "use strict";
-  const VER = "1.7.14", CDN = `https://cdn.jsdelivr.net/npm/@vladmandic/face-api@${VER}`;
-  const MODELO = "faceapi-" + VER + "-ssd-r128-recorte-espelho-q";   // mudou o cálculo: o índice é refeito sozinho
-  /* assinaturas do cálculo anterior ("-espelho") são as mesmas: só não têm a nota do rosto. Aceita sem refazer o índice */
-  const COMPAT = new Set([MODELO, "faceapi-" + VER + "-ssd-r128-recorte-espelho"]);
-  /* distância euclidiana entre assinaturas (quanto menor, mais parecido). Referência do face-api: abaixo de 0,6 = mesma pessoa.
-     Calibrado com casos reais (26/12/2026): pessoas DIFERENTES chegaram a 0,45 e a MESMA pessoa ficou em 0,46 – nesse trecho o modelo
-     não separa. Por isso: "alta" só até 0,38 (e bem à frente do 2º, e confirmada pela 2ª foto de referência); até 0,48 "parecido – confira";
-     acima não aparece. A porcentagem é só para leitura e acompanha esse corte. */
-  const FORTE = 0.38, POSSIVEL = 0.48, MARGEM = 0.06;
-  const MIN_LADO = 110, MIN_SCORE = 0.85;        // controle de qualidade: rosto com pelo menos 110 px e detecção confiável
+  /* Modelos: YuNet (detector, MIT) + SFace (reconhecimento, Apache 2.0), do OpenCV Zoo, servidos pelo próprio site (pasta modelos/),
+     rodando com onnxruntime-web. Conferido no banco público LFW (Actions do GMI-APP › "Teste dos modelos de reconhecimento facial"):
+     o face-api antigo achava o rosto em 67% dos pares; o SFace em 100%, reconhecendo 97% da mesma pessoa sem confundir pessoas diferentes. */
+  const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  const MOD = { yunet: "modelos/face_detection_yunet_2023mar.onnx", sface: "modelos/face_recognition_sface_2021dec.onnx" };
+  const MODELO = "sface-2021dec-yunet-2023mar-espelho";   // mudou o modelo: o índice é refeito sozinho (as assinaturas antigas não servem)
+  const COMPAT = new Set([MODELO]);
+  /* "distância" = 1 − semelhança de cosseno (quanto menor, mais parecido). Cortes do teste no LFW (semelhança 0,363 = recomendação do
+     OpenCV: 97% da mesma pessoa, nenhuma confusão): "alta" com semelhança ≥ 0,45 (distância ≤ 0,55), bem à frente do 2º e confirmada pela
+     2ª foto; "parecido – confira" com semelhança ≥ 0,34 (distância ≤ 0,66); abaixo não aparece. */
+  const FORTE = 0.55, POSSIVEL = 0.66, MARGEM = 0.06, MESMA_BUSCA = 0.75;
+  const MIN_LADO = 90, MIN_SCORE = 0.75;        // controle de qualidade: rosto com pelo menos 90 px e detecção confiável
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FV = () => firebase.firestore.FieldValue;
   let carregando = null, IDX = null;
 
-  /* ---------------- biblioteca e modelos (carregados só quando o Diretor abre a tela) ---------------- */
+  /* ---------------- biblioteca e modelos (carregados só quando alguém abre a tela; ficam guardados no aparelho) ---------------- */
   function script(src) { return new Promise((ok, erro) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => erro(new Error("não carregou " + src)); document.head.appendChild(s); }); }
+  async function bytes(url, msg, nome) {   // guarda o modelo no aparelho (Cache Storage): baixa uma vez só
+    let c = null; try { c = await caches.open("gmi-modelos-v1"); const r = await c.match(url); if (r) return new Uint8Array(await r.arrayBuffer()); } catch (e) { c = null; }
+    msg("Baixando " + nome + " (só na primeira vez)…"); const r = await fetch(url); if (!r.ok) throw new Error("não baixou " + nome);
+    const b = await r.arrayBuffer(); try { if (c) await c.put(url, new Response(b.slice(0))); } catch (e) { } return new Uint8Array(b);
+  }
   function carregar(msg) {
     if (carregando) return carregando;
     carregando = (async () => {
-      if (!window.faceapi) { msg("Baixando o reconhecimento (só na primeira vez, cerca de 12 MB)…"); await script(CDN + "/dist/face-api.js"); }
-      const f = window.faceapi; try { await f.tf.setBackend("webgl"); } catch (e) { } await f.tf.ready();
+      if (!window.ort) { msg("Baixando o reconhecimento…"); await script(ORT + "ort.wasm.min.js"); }
+      ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = 1; try { ort.env.logLevel = "error"; } catch (e) { }
+      if (!window.GMI_SFACE) await script("sface.js?v=20261227b");
+      const [y, sf] = [await bytes(MOD.yunet, msg, "o detector de rosto"), await bytes(MOD.sface, msg, "o modelo de reconhecimento (cerca de 38 MB)")];
       msg("Carregando os modelos…");
-      await Promise.all([f.nets.ssdMobilenetv1.loadFromUri(CDN + "/model"), f.nets.faceLandmark68Net.loadFromUri(CDN + "/model"), f.nets.faceRecognitionNet.loadFromUri(CDN + "/model")]);
-      return f;
+      return await GMI_SFACE.carregar(ort, { yunet: y, sface: sf });
     })().catch(e => { carregando = null; throw e; });
     return carregando;
   }
   const img = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("imagem")); i.src = src; });
+  const tela = el => { const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height, c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(el, 0, 0); return c; };
 
   /* ---------------- qualidade de um rosto ---------------- */
-  function qualidade(f, d, w, h, minLado) {
-    const b = d.detection.box, lm = d.landmarks, P = lm.positions;
-    if (d.detection.score < MIN_SCORE) return "detecção fraca (rosto pouco visível)";
-    if (Math.min(b.width, b.height) < (minLado || MIN_LADO)) return "rosto pequeno na foto (chegue mais perto)";
-    if (b.x < 2 || b.y < 2 || b.x + b.width > w - 2 || b.y + b.height > h - 2) return "rosto cortado na borda da foto";
-    // de frente: nariz no meio entre os olhos (perfil e rosto virado falham aqui)
-    const oe = lm.getLeftEye(), od = lm.getRightEye(), nz = lm.getNose();
-    const cx = a => a.reduce((s, p) => s + p.x, 0) / a.length, xe = cx(oe), xd = cx(od), xn = nz[3].x;
-    const r = (xn - xe) / Math.max(1, xd - xe); if (r < 0.3 || r > 0.7) return "rosto virado (precisa estar de frente)";
-    // inclinação da cabeça
-    const ye = oe.reduce((s, p) => s + p.y, 0) / oe.length, yd = od.reduce((s, p) => s + p.y, 0) / od.length;
-    if (Math.abs(Math.atan2(yd - ye, xd - xe)) > 0.35) return "cabeça muito inclinada";
+  function qualidade(d, w, h, minLado) {
+    const [x, y, bw, bh] = d.box;
+    if (d.score < MIN_SCORE) return "detecção fraca (rosto pouco visível)";
+    if (Math.min(bw, bh) < (minLado || MIN_LADO)) return "rosto pequeno na foto (chegue mais perto)";
+    if (x < 2 || y < 2 || x + bw > w - 2 || y + bh > h - 2) return "rosto cortado na borda da foto";
+    const [oe, od, nz] = d.kps, r = (nz[0] - oe[0]) / Math.max(1, od[0] - oe[0]);
+    if (r < 0.3 || r > 0.7) return "rosto virado (precisa estar de frente)";
+    if (Math.abs(Math.atan2(od[1] - oe[1], od[0] - oe[0])) > 0.35) return "cabeça muito inclinada";
     return "";
   }
   /* nitidez: variação do laplaciano numa versão pequena do rosto (foto tremida dá número baixo) */
   function nitidez(el, b) {
     const c = document.createElement("canvas"), k = 96; c.width = k; c.height = k; const x = c.getContext("2d", { willReadFrequently: true });
-    x.drawImage(el, b.x, b.y, b.width, b.height, 0, 0, k, k); const D = x.getImageData(0, 0, k, k).data, g = new Float32Array(k * k);
+    x.drawImage(el, b[0], b[1], b[2], b[3], 0, 0, k, k); const D = x.getImageData(0, 0, k, k).data, g = new Float32Array(k * k);
     for (let i = 0; i < k * k; i++) g[i] = D[i * 4] * .299 + D[i * 4 + 1] * .587 + D[i * 4 + 2] * .114;
     let s = 0, s2 = 0, n = 0; for (let y = 1; y < k - 1; y++) for (let xx = 1; xx < k - 1; xx++) { const i = y * k + xx, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - k] - g[i + k]; s += l; s2 += l * l; n++; }
     return s2 / n - (s / n) ** 2;
   }
-  /* recorte do rosto (com margem) ampliado para ~320 px, normal e espelhado: o rosto pequeno numa foto de corpo inteiro
-     passa a ser analisado no mesmo tamanho do rosto de perto, e a média das duas versões deixa a assinatura mais estável */
-  function recorte(el, b, espelho) {
-    const mg = 0.45, x0 = Math.max(0, b.x - b.width * mg), y0 = Math.max(0, b.y - b.height * mg);
-    const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height, cw = Math.min(w - x0, b.width * (1 + 2 * mg)), ch = Math.min(h - y0, b.height * (1 + 2 * mg));
-    const k = Math.min(4, 320 / Math.max(1, b.height)), c = document.createElement("canvas"); c.width = Math.round(cw * Math.max(1, k)); c.height = Math.round(ch * Math.max(1, k));
-    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; if (espelho) { x.translate(c.width, 0); x.scale(-1, 1); }
-    x.drawImage(el, x0, y0, cw, ch, 0, 0, c.width, c.height); return c;
-  }
-  const unit = v => { const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1; return v.map(x => x / n); };
-  async function assinatura(f, el, rigor) {
-    const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
-    const ds = await f.detectAllFaces(el, new f.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks();
+  async function assinatura(m, el, rigor) {
+    const c = tela(el), w = c.width, h = c.height, ds = await GMI_SFACE.detectar(m, c);
     if (!ds.length) return { erro: "nenhum rosto encontrado" };
-    if (rigor && ds.filter(d => d.detection.score > 0.7).length > 1) return { erro: "mais de um rosto na foto" };
-    const d = ds.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
-    const q = qualidade(f, d, w, h, rigor ? MIN_LADO : 50);
-    if (rigor) { if (q) return { erro: q }; if (nitidez(el, d.detection.box) < 25) return { erro: "foto tremida ou desfocada" }; }
-    else if (q) return { erro: q, score: d.detection.score };
-    const vs = [];
-    for (const esp of [false, true]) { const r = await f.detectSingleFace(recorte(el, d.detection.box, esp), new f.SsdMobilenetv1Options({ minConfidence: 0.4 })).withFaceLandmarks().withFaceDescriptor(); if (r) vs.push(Array.from(r.descriptor)); }
-    if (!vs.length) vs.push(Array.from((await f.computeFaceDescriptor(recorte(el, d.detection.box, false)))));
-    const m = new Array(128).fill(0); vs.forEach(v => v.forEach((x, i) => m[i] += x / vs.length));
-    // a rede do face-api devolve vetores de norma ~1; a média é renormalizada para manter a escala das distâncias
-    const n0 = Math.sqrt(vs[0].reduce((s, x) => s + x * x, 0));
+    if (rigor && ds.filter(d => d.score > 0.8).length > 1) return { erro: "mais de um rosto na foto" };
+    const d = ds.sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0], q = qualidade(d, w, h, rigor ? MIN_LADO : 40);
+    const nit = nitidez(c, d.box);
+    if (rigor) { if (q) return { erro: q }; if (nit < 25) return { erro: "foto tremida ou desfocada" }; }
+    else if (q) return { erro: q, score: d.score };
+    const v = Array.from(await GMI_SFACE.assinatura(m, c, d));
     /* nota do rosto (0 a 100): confiança, tamanho, de frente, cabeça reta e nitidez */
-    let qR = 0; try { const oe = d.landmarks.getLeftEye(), od = d.landmarks.getRightEye(), nz = d.landmarks.getNose(), cx = a => a.reduce((s, p) => s + p.x, 0) / a.length, xe = cx(oe), xd = cx(od), r = (nz[3].x - xe) / Math.max(1, xd - xe);
-      const ye = oe.reduce((s, p) => s + p.y, 0) / oe.length, yd = od.reduce((s, p) => s + p.y, 0) / od.length, inc = Math.abs(Math.atan2(yd - ye, xd - xe));
-      qR = 100 * d.detection.score * Math.min(1, d.detection.box.height / 220) * Math.max(0, 1 - Math.abs(r - 0.5) * 2.2) * Math.max(0, 1 - inc / 0.5) * Math.min(1, nitidez(el, d.detection.box) / 120); } catch (e) { }
-    return { v: unit(m).map(x => x * n0), score: d.detection.score, box: d.detection.box, q: Math.round(qR) };
+    const qR = 100 * d.score * Math.min(1, d.box[3] / 220) * GMI_SFACE.frontal(d) * Math.min(1, nit / 120);
+    return { v, score: d.score, box: d.box, q: Math.round(qR) };
   }
-  const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); };
-  const media = L => { const m = new Array(128).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x / L.length)); return m; };
-  /* índice de semelhança só para leitura (a decisão usa a distância): 0,35 → 98%, 0,45 → 88%, 0,55 → 50% (limite do "possível") */
-  const pct = d => Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp((d - 0.43) / 0.025)))));   // 0,35 → 96%; 0,38 → 88%; 0,43 → 50%; 0,48 → 12%
+  const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return 1 - s; };   // 1 − cosseno (vetores de norma 1)
+  const media = L => { const m = new Array(L[0].length).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x)); const n = Math.sqrt(m.reduce((s, x) => s + x * x, 0)) || 1; return m.map(x => x / n); };
+  /* porcentagem só para leitura (a decisão usa a distância): semelhança 0,45 → 95%; 0,36 → 50%; 0,30 → 12% */
+  const pct = d => Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp(((1 - d) - 0.36) / -0.03)))));
 
   /* ---------------- índice: assinaturas das fotos dos Abordados ---------------- */
   /* 1º: monta o índice com as assinaturas já guardadas (rápido) e avisa por "base" – a busca já pode ser feita;
@@ -118,7 +105,7 @@
       for (const fid of falta) {
         try { const fd = (await a.ref.collection("fotos").doc(fid).get()).data(); if (!fd || !fd.img) continue;
           const r = await assinatura(f, await img(fd.img), false);   // só rosto de frente, com pelo menos 50 px (perfil fica de fora)
-          if (r.v && r.score >= 0.75) { const z = { fid, tipo: fd.tipo, q: r.q || 0, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }; (b.descs = b.descs || []).push(z); poe(a, x, z); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
+          if (r.v && r.score >= 0.7) { const z = { fid, tipo: fd.tipo, q: r.q || 0, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }; (b.descs = b.descs || []).push(z); poe(a, x, z); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
         } catch (e) { falhas++; }
       }
       try { await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], modelo: MODELO, em: Date.now() }); } catch (e) { }
@@ -199,7 +186,7 @@
       const boas = fotos.filter(f => f.q && f.q.v).map(f => f.q.v); if (!boas.length || !IDX) return;
       if (!pronto) { $("#rfRes").innerHTML = '<div class="cd">Carregando o índice… tente em instantes.</div>'; return; }
       // fotos da busca precisam concordar entre si (evita misturar pessoas ou foto ruim)
-      for (let i = 0; i < boas.length; i++) for (let j = i + 1; j < boas.length; j++) if (dist(boas[i], boas[j]) > 0.5) { $("#rfRes").innerHTML = '<div class="cd" style="color:#b91c1c">As fotos não parecem da mesma pessoa. Tire as fotos de novo.</div>'; return; }
+      for (let i = 0; i < boas.length; i++) for (let j = i + 1; j < boas.length; j++) if (dist(boas[i], boas[j]) > MESMA_BUSCA) { $("#rfRes").innerHTML = '<div class="cd" style="color:#b91c1c">As fotos não parecem da mesma pessoa. Tire as fotos de novo.</div>'; return; }
       const q = media(boas), P = {};
       for (const r of IDX) { const d = dist(q, r.v); if (!P[r.id] || d < P[r.id].d) P[r.id] = { ...r, d }; }
       // segunda checagem: média das 2 melhores referências da pessoa (quando houver), para não depender de uma foto só
@@ -212,7 +199,7 @@
           <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
           <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Parecido – confira pelo documento"} · ${pct(p.d)}%</div>
-          <div class="mut" style="font-size:12px">distância ${p.d.toFixed(3)}${p.n > 1 ? " · média das 2 melhores " + p.d2.toFixed(3) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
+          <div class="mut" style="font-size:12px">semelhança ${(1 - p.d).toFixed(2)}${p.n > 1 ? " · 2ª foto " + (1 - p.d2).toFixed(2) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
           <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button> <button class="b ok" data-rfn="${esc(p.id)}" style="margin-top:6px;min-height:34px">+ Nova abordagem</button></div></div>`; }).join("");
       $("#rfRes").innerHTML = html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
@@ -227,11 +214,9 @@
      (print de tela com a foto pequena num canto perde para a foto de verdade) */
   let FN = null;
   async function notaRosto(src) {
-    try { FN = FN || await carregar(() => { }); const el = await img(src), w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
-      const ds = await FN.detectAllFaces(el, new FN.SsdMobilenetv1Options({ minConfidence: 0.5 })).withFaceLandmarks(); if (!ds.length) return 0;
-      const d = ds.sort((a, b) => b.detection.box.area - a.detection.box.area)[0], fr = d.detection.box.area / Math.max(1, w * h);
-      let r = 0.5; try { const oe = d.landmarks.getLeftEye(), od = d.landmarks.getRightEye(), nz = d.landmarks.getNose(), cx = a => a.reduce((s, p) => s + p.x, 0) / a.length; r = (nz[3].x - cx(oe)) / Math.max(1, cx(od) - cx(oe)); } catch (e) { }
-      return Math.round(100 * d.detection.score * Math.min(1, fr / 0.06) * Math.max(0.2, 1 - Math.abs(r - 0.5) * 2.2) * Math.min(1, nitidez(el, d.detection.box) / 120) * Math.min(1, d.detection.box.height / 120)) + 1;
+    try { FN = FN || await carregar(() => { }); const c = tela(await img(src)), w = c.width, h = c.height, ds = await GMI_SFACE.detectar(FN, c); if (!ds.length) return 0;
+      const d = ds.sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0], fr = (d.box[2] * d.box[3]) / Math.max(1, w * h);
+      return Math.round(100 * d.score * Math.min(1, fr / 0.06) * Math.max(0.2, GMI_SFACE.frontal(d)) * Math.min(1, nitidez(c, d.box) / 120) * Math.min(1, d.box[3] / 120)) + 1;
     } catch (e) { return -1; }
   }
   window.GMI_RECON = { abrir, verificarTodos, notaRosto, _t: { dist, media, pct, FORTE, POSSIVEL, MODELO } };
