@@ -533,17 +533,21 @@
     offConf = db.collection("abordadosConferir").where("status", "==", "aberto").onSnapshot(async s => {
       const L = []; s.docs.forEach(d => (d.data().itens || []).forEach((it, i) => { if (it.status === "aberto") L.push({ a: d.id, i, ...it }); }));
       if (!L.length) { box.innerHTML = ""; return; }
-      const nomes = {}, imgs = {};
-      await Promise.all([...new Set(L.slice(0, 30).map(x => x.a))].map(async a => { try { nomes[a] = ((await db.collection("abordados").doc(a).get()).data() || {}).nome || a; } catch (e) { nomes[a] = a; } }));
-      await Promise.all(L.slice(0, 30).map(async x => { try { imgs[x.a + "/" + x.fid] = ((await db.collection("abordados").doc(x.a).collection("fotos").doc(x.fid).get()).data() || {}).img || ""; } catch (e) { } }));
-      const vivos = L.slice(0, 30).filter(x => imgs[x.a + "/" + x.fid]);
+      const nomes = {}, imgs = {}, existe = {};
+      await Promise.all([...new Set(L.slice(0, 40).map(x => x.a))].map(async a => { try { const d = await db.collection("abordados").doc(a).get(); existe[a] = d.exists; nomes[a] = (d.data() || {}).nome || ""; } catch (e) { existe[a] = true; nomes[a] = a; } }));
+      await Promise.all(L.slice(0, 40).map(async x => { if (!x.fid) return; try { imgs[x.a + "/" + x.fid] = ((await db.collection("abordados").doc(x.a).collection("fotos").doc(x.fid).get()).data() || {}).img || ""; } catch (e) { } }));
+      /* mostra todos os avisos (com ou sem foto); some o de ficha que não existe mais e o de "nome" que já foi corrigido ou que só caía por sobrenome (ex.: Placa) */
+      const NAOP = /\b(VEICULO|APREENDID[OA]S?|MOTOCICLETA|CAMINHAO|BICICLETA|OCORRENCIA|BOLETIM|DROGAS?|ENTORPECENTES?|APREENSAO|MANDADO|FLAGRANTE|DENUNCIA|AVISO|INFORME|ATENCAO|SEM NOME|NAO INFORMADO|DESCONHECIDO)\b/;
+      const nomeOk = n => { const b = busca(n); return b.split(" ").length >= 2 && !NAOP.test(b) && !/\d/.test(b); };
+      const vivos = L.slice(0, 40).filter(x => existe[x.a] !== false && !(x.tipo === "nome" && nomeOk(nomes[x.a])));
+      if (!vivos.length) { box.innerHTML = ""; return; }
       box.innerHTML = `<div style="border:2px solid #b91c1c;background:rgba(185,28,28,.06);border-radius:12px;padding:10px;margin:0 0 8px">
-        <b style="color:#b91c1c">⚠ Fotos para conferir: ${L.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha, rosto de outro sexo ou nome estranho/incompleto (verificação automática – confira; para corrigir o nome, abra a ficha)</span>
+        <b style="color:#b91c1c">⚠ Para conferir: ${vivos.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha, rosto de outro sexo ou nome estranho/incompleto (verificação automática – confira; para corrigir o nome, abra a ficha)</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${vivos.map(x => `<div style="width:150px;background:#fff;border-radius:10px;padding:6px;font-size:12px;color:#0b1b3f">
-          <img src="${imgs[x.a + "/" + x.fid]}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:8px">
+          ${imgs[x.a + "/" + x.fid] ? `<img src="${imgs[x.a + "/" + x.fid]}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:8px">` : `<div style="width:100%;height:150px;border-radius:8px;background:#eef2f9;display:flex;align-items:center;justify-content:center;color:#5b6884">sem foto</div>`}
           <a href="#" data-cfa="${esc(x.a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[x.a] || x.a)}</a><div>${esc(x.motivo || "")}</div>
           <button type="button" data-cfok="${esc(x.a)}|${x.i}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%">Está certo</button>
-          ${RET ? `<button type="button" data-cftira="${esc(x.a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar foto</button>` : ""}</div>`).join("")}</div></div>`;
+          ${RET && imgs[x.a + "/" + x.fid] ? `<button type="button" data-cftira="${esc(x.a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar foto</button>` : ""}</div>`).join("")}</div></div>`;
       box.querySelectorAll("[data-cfa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.cfa); });
       box.querySelectorAll("[data-cfok]").forEach(x => x.onclick = async () => { const [a, i] = x.dataset.cfok.split("|"); x.disabled = true;
         try { const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).slice(); if (it[+i]) it[+i] = { ...it[+i], status: "ok", por: EU.nome || "", em2: Date.now() };
