@@ -230,7 +230,7 @@
     async function gravar() {
       const L = C.filter(c => c.ok && !c.gravado), uid = firebase.auth().currentUser.uid, quem = ME.nome || "";
       if (!confirm(`Gravar ${L.length} cadastro(s) nos Abordados?`)) return;
-      let n = 0, erros = 0, repet = 0; const pr = () => $("#imProg") || { textContent: "", innerHTML: "" };
+      let n = 0, erros = 0, repet = 0, ultErro = "", semPermissao = false; const pr = () => $("#imProg") || { textContent: "", innerHTML: "" };
       const feitos = {};   // pessoas criadas nesta importação: a próxima menção vira nova abordagem na mesma ficha
       const chaveP = (cpf, nome, nasc) => cpf ? "c:" + cpf : "n:" + busca(nome) + (nasc ? "|" + nasc : "");
       for (const c of L) {
@@ -268,11 +268,13 @@
             bt.update(ref, { ...base, ...Object.fromEntries(Object.entries(hs).map(([k, v]) => ["fotoHashes." + k, v])), importWA: FV().arrayUnion(kw), fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
           } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", importWA: [kw], fotoHashes: hs, criadoPor: uid, criadoEm: ts, criadoNome: quem });
           await bt.commit(); c.gravado = true; c.existe = ref.id; n++; feitos[kp] = ref.id; feitos[kn] = feitos[kn] || ref.id;
-        } catch (e) { erros++; console.warn("importar", e); }
+        } catch (e) { erros++; ultErro = (e && (e.code || e.message)) || String(e); console.error("Importar do WhatsApp: " + ultErro);   // erros.js registra
+          if (/permission|insufficient/i.test(ultErro)) { semPermissao = true; break; } }
         pr().textContent = `Gravando… ${n} de ${L.length}${erros ? ` (${erros} com erro)` : ""}`;
       }
       try { db.collection("abordadosAcessos").add({ uid, em: FV().serverTimestamp(), acao: "cadastro", id: "importacao:" + n }); } catch (e) { }
-      desenha(); pr().innerHTML = `<b style="color:#15803d">${n} cadastro(s) gravado(s).</b>${repet ? ` ${repet} já tinham sido importados antes (não duplicados).` : ""}${erros ? ` ${erros} com erro (continuam marcados para tentar de novo).` : ""}`;
+      desenha(); pr().innerHTML = `<b style="color:#15803d">${n} cadastro(s) gravado(s).</b>${repet ? ` ${repet} já tinham sido importados antes (não duplicados).` : ""}${erros ? ` ${erros} com erro (continuam marcados para tentar de novo). Motivo: ${esc(ultErro)}.` : ""}`
+        + (semPermissao ? `<div style="color:#b91c1c;margin-top:6px"><b>O banco recusou a gravação (sem permissão).</b> No perfil Adm isso acontece quando o código das duas etapas venceu ou não foi confirmado neste aparelho: saia, entre de novo, confirme o código do autenticador e toque em Gravar outra vez. O que já foi gravado não duplica.</div>` : "");
     }
   }
   window.GMI_ABIMP = { abrir, abrirZip, lerChat, dados, candidatos };
