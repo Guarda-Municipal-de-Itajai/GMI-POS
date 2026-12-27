@@ -1048,6 +1048,23 @@ function semTurnoHtml(){
  return`${jaEq||`<div class="card hero"><h2 style="margin:0;font-size:20px">Sem turno iniciado</h2><p class="mut" style="margin:4px 0 12px">Você está usando o aplicativo sem registrar guarnição. O GPS não está gravando trajeto.</p><button class="pri" style="width:100%" data-act="iniT">Iniciar turno</button></div>`}
  
  <div class="menuG">${G.map(([t,c,L])=>`<div class="mgT">${t}</div><div class="tiles ${c}">${L.filter(Boolean).map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`).join("")}</div>`}
+/* diário de bordo que EU abri e não fechei (saída esquecida): cartão na tela inicial com "Fazer a saída" ou "Fechar sem checklist" */
+let MEUDBA=null,meuDbaT=0;
+async function meuDiarioAberto(){if(!U||!db)return;try{const q=await db.collection("diarioVtr").where("aberto.uid","==",(firebase.auth().currentUser||{}).uid||U.uid).get();
+  MEUDBA=q.docs.map(d=>({id:d.id,...d.data()})).filter(v=>v.aberto&&v.aberto.id&&!(S&&!S.fim&&(String(S.viatura)===String(v.vtr||v.id))&&Date.now()-(v.aberto.t||0)<16*36e5));}catch(_){MEUDBA=[]}desenhaMeuDba()}
+function desenhaMeuDba(){const h=$("#v-home");if(!h)return;let c=$("#dbaCard");if(!MEUDBA||!MEUDBA.length){if(c)c.remove();return}
+ if(!c){c=document.createElement("div");c.id="dbaCard";c.onclick=dbaClique}
+ c.innerHTML=MEUDBA.map(v=>{const a=v.aberto,hh=a.t?Math.round((Date.now()-a.t)/36e5):null;return`<div class="card" style="border:2px solid #dc2626;background:#fff5f5;margin-bottom:12px"><div style="font-size:12px;font-weight:800;color:#b91c1c">DIÁRIO DE BORDO SEM SAÍDA</div>
+  <div style="font-size:16px;font-weight:800;margin:2px 0">VTR ${esc(v.vtr||v.id)} – entrada em ${dataBR(a.data||"")} ${esc(a.hora||"")}${hh!=null?` (há ${hh} h)`:""}</div>
+  <div class="mut" style="font-size:13px;margin-bottom:8px">Você fez a entrada e não registrou a saída. Faça a saída agora (com o km atual) ou feche sem o checklist.</div>
+  <div class="row" style="gap:6px"><button class="ok" data-dbasai="${esc(v.id)}">Fazer a saída</button><button class="sec" data-dbafec="${esc(v.id)}">Fechar sem checklist</button></div></div>`}).join("");
+ const ref=$("#jaEqCard")||$("#bemHome");if(ref){if(ref.nextSibling!==c)ref.after(c)}else if(h.firstChild!==c)h.insertBefore(c,h.firstChild)}
+async function dbaClique(e){const s1=e.target.closest("[data-dbasai]"),f1=e.target.closest("[data-dbafec]");const v=MEUDBA&&MEUDBA.find(x=>x.id===((s1||f1)||{}).dataset?.[s1?"dbasai":"dbafec"]);if(!v)return;const a=v.aberto;
+ if(s1){abrirDiario({id:a.gid||a.id.replace(/_entrada_.*$/,""),vtr:String(v.vtr||v.id)},"saida");return}
+ const km=prompt(`Fechar o diário da VTR ${v.vtr||v.id} sem o checklist.\n\nKm atual da viatura (em branco se não souber):`,"");if(km===null)return;
+ const agora=new Date(),hora=String(agora.getHours()).padStart(2,"0")+":"+String(agora.getMinutes()).padStart(2,"0"),k=String(km||"").replace(/\D/g,"");
+ try{await db.collection("diarioBordo").doc(a.saidaId||(a.id+"_saida")).set({tipo:"saida",feito:false,auto:true,pendente:true,data:hoje(),hora,vtr:String(v.vtr||v.id),km:k||a.km||"",turno:a.turno||"",setores:[],condutor:a.condutor||a.nome||"",obs:`Saída fechada pelo próprio GM sem checklist em ${dataBR(hoje())} ${hora}${k?" (km "+k+")":""}.`,uid:U.uid,nome:U.nome||"",guarnicaoId:a.gid||null,refEntrada:a.id,fechadoPor:U.uid,fechadoPorNome:meuNomeGuerra(),criadoEm:Date.now()});
+  await db.collection("diarioVtr").doc(v.id).set({aberto:null,...(+k?{ultKm:+k,ultT:Date.now()}:{})},{merge:true});toast("Diário de bordo fechado.");meuDiarioAberto()}catch(er){toast("Não foi possível fechar: "+(er.code||er.message))}}
 /* avisos dentro dos botões do menu: boletim não lido, diário pendente, troca esperando resposta, próximo plantão, horas extras */
 let tilesT=0;
 function atualizaTiles(){clearTimeout(tilesT);tilesT=setTimeout(async()=>{if(S||!SEMT||!U)return;const put=(k,t,cl)=>{const e=$("#tb_"+k);if(e){e.textContent=t||"";e.className="tb"+(t?" on":"")+(cl?" "+cl:"")}};
@@ -1539,7 +1556,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
 setInterval(avisoPausas,60000);
 function renderHome(){renderHome0();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
- const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";if(SEMT)atualizaTiles();return}
+ const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";if(SEMT){atualizaTiles();clearTimeout(meuDbaT);meuDbaT=setTimeout(meuDiarioAberto,400)}return}
  const s=setor(),g=S.gu||{};
  $("#hTit").textContent=`VTR ${S.viatura}${g.tipo?" · "+g.tipo:""}`;
  $("#sub").textContent=`${g.setor?setorTxt(g)+" · ":""}${s.pos.length?"POs do "+s.nome.split(" (")[0]:"serviço geral"} · ${S.fim?"encerrado "+hhmm(S.fim):"desde "+hhmm(S.inicio)}`;
