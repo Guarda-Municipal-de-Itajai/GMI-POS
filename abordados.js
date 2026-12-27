@@ -681,7 +681,7 @@
   let offApp = null;
   function abrir(ctx) {
     const m = modal("abApp");
-    m.innerHTML = `<div class="bx"><div class="top"><h2>${(quem(ctx) || {}).externo ? "Abordados" : "ROMU · Abordados"}</h2><button class="b" id="abAx">Fechar</button></div>
+    m.innerHTML = `<div class="bx"><div class="top"><h2>Abordados</h2><button class="b" id="abAx">Fechar</button></div>
       <button class="b ok" id="abAn" style="width:100%;min-height:52px;font-size:16px;margin:4px 0 8px">+ Novo abordado</button>${botaoRF(ctx)}<div id="abAl"></div></div>`;
     ligaRF(ctx, m);
     m.querySelector("#abAx").onclick = () => { if (offApp) offApp(); offApp = null; m.hidden = true; m.innerHTML = ""; };

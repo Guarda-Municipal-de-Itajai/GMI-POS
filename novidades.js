@@ -6,13 +6,13 @@
   const NOV = [
     { id: 202701, data: "janeiro de 2027", titulo: "Sistema organizado para 2027", itens: [
       ["todos", "Menu mais enxuto: as funções que não estão em uso foram escondidas. Se precisar de alguma, fale com a Diretoria."],
-      ["todos", "Manuais novos: “Primeiro turno no app”, “Supervisão na Central”, “ROMU e Abordados” e “Acesso externo”, com a Diretoria."],
+      ["todos", "Manuais novos: “Primeiro turno no app”, “Supervisão na Central” e “Acesso externo”, com a Diretoria."],
       ["abordados", "Abordados: a foto pode vir da câmera ou da galeria."],
       ["abordados", "Abordados: localização automática pelo GPS ou digitada, e cadastro feito depois da abordagem, com a data e a hora em que ela aconteceu."],
       ["abordados", "Abordados: “Ler de um print da consulta” preenche nome, CPF, nascimento, sexo e filiação. Confira sempre antes de salvar."],
       ["abordados", "Abordados: toque na foto para ver grande. Sem internet, o cadastro fica guardado no aparelho e sobe sozinho quando a conexão voltar."],
       ["abordados", "Abordados: campo de nome social e ligação de quem foi abordado junto."],
-      ["gestor", "Central: o menu agora tem 4 grupos (Operação, Pessoal, ROMU e Gestão). Toque no título do grupo para recolher ou abrir."],
+      ["gestor", "Central: o menu agora fica em grupos (Operação, Pessoal e Gestão). Toque no título do grupo para recolher ou abrir."],
       ["gestor", "Central › Cadastros: pedidos de acesso de policiais de outras forças (PM, PC, Polícia Penal…), aceitos pelo Adm por 1 ano."],
       ["adm", "Gestão › Funções do sistema: ligue e desligue cada aba da Central e cada botão do app, sem apagar nada."],
       ["adm", "Abordados: juntar fichas da mesma pessoa, retirar ficha ou foto feita por erro (vão para a lixeira por 90 dias) e conferir os avisos de rosto em duplicidade."],
