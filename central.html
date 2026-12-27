@@ -399,7 +399,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261226a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
-<script src="comum.js?v=20261227a"></script>
+<script src="comum.js?v=20261227b"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261226c"></script>
@@ -407,7 +407,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="comando.js?v=20261226c" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
 <script src="errospainel.js?v=20261225a" charset="utf-8"></script>
-<script src="abordados.js?v=20261227c" charset="utf-8"></script>
+<script src="abordados.js?v=20261227d" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
 <script src="abordadosimport.js?v=20261227a" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261227b" charset="utf-8"></script>
@@ -1187,11 +1187,33 @@ $("#dList").onclick=async e=>{
 
 /* ---- cadastros: cada perfil gerencia quem está abaixo dele (hierarquia em comum.js) ---- */
 let USERS=[];
+/* forças de segurança externas (externo.html): o Adm confere, aceita por 1 ano, renova ou desativa; o Diretor Operacional marca o reconhecimento */
+const extAte=u=>u.externoAte&&u.externoAte.toMillis?u.externoAte.toMillis():+u.externoAte||0;
+function extHtml(L){
+ const fc=u=>(u.forca==="outra"||u.forca==="gm")&&u.forcaOutra?u.forcaOutra:(GMI.FORCAS[u.forca]||u.forca||"");
+ const ord=u=>u.role==="pendente"?0:GMI.externoValido(u)?1:2;
+ return`<div style="border:2px solid #1d4ed8;border-radius:12px;padding:10px 12px;margin:0 0 14px"><h3 style="margin:0 0 4px">Forças de segurança externas (${L.length})</h3>
+ <p class="mut" style="margin:0 0 8px">Policiais de outras forças que pediram acesso em <b>externo.html</b> (link "Sou de outra força" no login do app). Confira se é a pessoa (telefone, matrícula, unidade) antes de aceitar. Acesso só aos Abordados, por 1 ano.</p>
+ ${L.length?`<table><thead><tr><th>Policial</th><th>Situação</th><th></th></tr></thead><tbody>${L.slice().sort((a,b)=>ord(a)-ord(b)||String(a.nome).localeCompare(b.nome)).map(u=>{const ate=extAte(u),val=GMI.externoValido(u);
+  return`<tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(fc(u))} • ${esc(u.matricula||"")} • ${esc(u.unidade||"")}<br>${esc(u.telefone||"")} • ${esc(u.email||"")}</span></td>
+  <td>${u.role==="pendente"?'<b style="color:#b45309">Aguardando conferência</b>':val?`<b style="color:#15803d">Ativo</b> até ${new Date(ate).toLocaleDateString("pt-BR")}`:u.role==="inativo"?'<span class="mut">Desativado</span>':`<b style="color:#b91c1c">Vencido</b> em ${ate?new Date(ate).toLocaleDateString("pt-BR"):"-"}`}
+   ${GMI.pode(ME,"reconhecimentoAutorizar")&&u.role!=="pendente"?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:6px 0 0"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}</td>
+  <td style="white-space:nowrap">${u.role==="pendente"?`<button data-exa="${u.uid}" style="background:#15803d;color:#fff">Aceitar (1 ano)</button> <button data-exd="${u.uid}">Recusar</button>`:`<button data-exa="${u.uid}">${val?"Renovar (1 ano)":"Reativar (1 ano)"}</button>${u.role!=="inativo"?` <button data-exd="${u.uid}">Desativar</button>`:""}`}</td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum pedido.</p>'}</div>`}
+$("#t-cad").addEventListener("click",async e=>{const a=e.target.closest("[data-exa]"),d=e.target.closest("[data-exd]");if(!a&&!d)return;if(!isComando())return;
+ const uid=(a||d).dataset.exa||(a||d).dataset.exd,u=USERS.find(x=>x.uid===uid);if(!u||!u.externo)return;
+ if(a&&!confirm(`Liberar os Abordados para ${u.nome} por 1 ano?\nConfirme antes que é mesmo essa pessoa (telefone, matrícula, unidade).`))return;
+ if(d&&!confirm(`${u.role==="pendente"?"Recusar o pedido":"Desativar o acesso"} de ${u.nome}?`))return;
+ (a||d).disabled=true;
+ try{await db.collection("users").doc(uid).update(a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5),aprovadoPor:ME.nome||"",aprovadoEm:Date.now()}:{role:"inativo",alteradoPor:ME.nome||"",alteradoEm:Date.now()});
+  Object.assign(u,a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5)}:{role:"inativo"});renderCad()}
+ catch(err){(a||d).disabled=false;alert("Não foi possível: "+(err.code||err.message))}});
 function renderCad(){
- const p=USERS.filter(u=>u.role==="pendente").length;$("#nPend").textContent=p||"";renderAlertas();
+ const p=USERS.filter(u=>u.role==="pendente"&&(!u.externo||isComando())).length;$("#nPend").textContent=p||"";renderAlertas();
+ const EXT=USERS.filter(u=>u.externo),UL=USERS.filter(u=>!u.externo);
  const ord=r=>r==="pendente"?0:r==="inativo"?99:GMI.nivel(r),opts=GMI.perfisAtribuiveis(ME);
  $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):GMI.pode(ME,"cadastros")?": pode aprovar cadastros e alterar o perfil de quem está abaixo de você":": pode aprovar cadastros pendentes como Guarnição (ou recusar, marcando Inativo). Mudar perfis é com a Diretoria e a Coordenação"}.</p>
- <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${USERS.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
+ ${isComando()?extHtml(EXT):""}
+ <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${UL.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
   <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}</td>
   <td>${GMI.nivel(u.role)<=5?(isComando()?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-ens="${u.uid}" ${u.ensino===true?"checked":""} style="width:auto;min-height:0;margin:0"> Diretor de Ensino</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-romu="${u.uid}" ${u.romu===true?"checked":""} style="width:auto;min-height:0;margin:0"> ROMU (Abordados e Ocorrências)</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-abdp="${u.uid}" ${u.abordados===true?"checked":""} style="width:auto;min-height:0;margin:0"> Abordados (sem ser ROMU)</label>${GMI.pode(ME,"reconhecimentoAutorizar")&&u.uid!==ME.uid?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} ${GMI.pode(u,"abordados")?"":"disabled title=\"Libere os Abordados (ou ROMU) primeiro\""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}`:(u.ensino===true?`<div class="mut" style="font-size:12.5px">Diretor de Ensino</div>`:"")+(u.romu===true?`<div class="mut" style="font-size:12.5px">ROMU</div>`:"")):""}${["comando","coordenacao","diretoria"].includes(u.role)?(isComando()?`<label class="mut" style="font-size:12px;display:block">Função no Comando</label><select data-fn="${u.uid}" style="margin-bottom:6px"><option value="">—</option>${Object.entries(GMI.FUNCOES).map(([k,v])=>`<option value="${k}"${u.funcao===k?" selected":""}>${esc(v)}</option>`).join("")}</select>`:(GMI.funcao(u)?`<div class="mut" style="font-size:12.5px">${esc(GMI.FUNCOES[u.funcao])}</div>`:"")):""}${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
   <p class="mut"><b>Hierarquia</b> (do mais alto ao mais baixo): 1. Adm e Central • 2. Coordenação • 3. Diretoria • 4. Supervisão e NIC • 5. Guarnição.<br>

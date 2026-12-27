@@ -127,3 +127,12 @@ No passo "1. Cole os dados…", o botão **📄 Ler de um print da consulta** ab
   - **rosto diferente:** foto que não se parece com nenhuma outra da mesma ficha (semelhança < 0,22);
   - **sexo trocado:** classificador aprendido com as próprias fichas (validação cruzada); marca quando a chance do sexo contrário passa de 92%.
 - Resultado em `abordadosConferir/{ficha}`. Na Central (Abordados), o painel "⚠ Fotos para conferir" mostra a foto, a ficha e o motivo, com "Está certo" (não volta) e, para o Adm, "Retirar foto". A ficha mostra o aviso embaixo da foto. Veem: quem usa o reconhecimento e o Adm (regras).
+
+## Forças de segurança externas (27/12/2026)
+
+Policiais de outras forças (Polícia Militar, Civil, Penal, PRF, PF, Guarda de outro município…) podem usar os Abordados.
+- **Pedido:** página `externo.html` (link "Sou de outra força de segurança" no login do app). O policial informa nome completo, força, matrícula/RE, unidade, telefone, e-mail e senha, e aceita o termo de responsabilidade (LGPD). A conta nasce `pendente` com `externo: true`.
+- **Aceite (só o Adm):** Central › Pessoal › Cadastros › "Forças de segurança externas". O Adm confere a pessoa e toca em "Aceitar (1 ano)": `role: "externo"`, `abordados: true`, `externoAte` = hoje + 1 ano. Depois: "Renovar (1 ano)", "Desativar" (`inativo`). O Diretor Operacional marca "Reconhecimento facial" na mesma linha.
+- **O que o externo faz:** consulta e cadastra abordados e abordagens (a abordagem grava `externo: true` e `forca`, e a ficha mostra a força). Não vê ocorrências da ROMU nem nada do app da viatura ou da Central. Se entrar pelo app da GMI, vai direto para `externo.html`. Sai sozinho após 30 min parado.
+- **Regras:** `externo()` = perfil `externo` + marca `externo` + `externoAte` no futuro; entra em `abordVer()`. A conta externa não pode ser transformada em guarnição nem por Supervisão nem pelo Adm (regra própria: só `externo` ou `inativo`, validade de até ~1 ano). Ninguém se cadastra já com `romu`, `abordados`, `reconhecimento`, `ensino`, `funcao` ou validade.
+- No código: `GMI.externoValido(u)`, `GMI.FORCAS`.

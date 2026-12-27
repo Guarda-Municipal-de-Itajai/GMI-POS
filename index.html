@@ -152,6 +152,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
     <div class="err" id="lErr"></div>
     <div class="row"><button class="pri" id="bLogin">Entrar</button></div>
     <div class="row"><button class="link" id="goCad">Criar cadastro</button><button class="link" id="goReset">Esqueci a senha</button></div>
+    <div class="row"><a class="link" href="externo.html" style="font-size:13px">Sou de outra força de segurança (PM, PC, Polícia Penal…)</a></div>
   </div>
   <div id="aCad" hidden>
     <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
@@ -287,7 +288,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261227a"></script>
+<script src="comum.js?v=20261227b"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="guardas.js?v=20261226c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
@@ -315,7 +316,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261222b" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
-<script src="abordados.js?v=20261227c" charset="utf-8"></script>
+<script src="abordados.js?v=20261227d" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261227b" charset="utf-8"></script>
 <script src="estabelecimentos.js?v=20261226a" charset="utf-8"></script>
 <script src="fimplantao.js?v=20261226e" charset="utf-8"></script>
@@ -392,6 +393,7 @@ function sosAlheio(d,tit,txt){let m=$("#mSOSx");if(!m){m=document.createElement(
  const b=$("#sxMaps");if(b)b.onclick=()=>comoChegar(+d.lat,+d.lon);const c=$("#sxCen");if(c)c.onclick=()=>{location.href="central.html"}}
 async function checkPerfil(user){
  try{const d=await db.collection("users").doc(user.uid).get();U=d.exists?{uid:user.uid,...d.data()}:null}catch(e){U=null}
+ if(U&&U.externo){location.replace("externo.html");return}   // policial de outra força: só os Abordados (externo.html)
  if(!U){completarCadastro();if(!$("#cErr").textContent)$("#cErr").textContent="Seu login existe, mas o cadastro não foi concluído. Informe nome e matrícula e toque no botão para enviar.";return}
  if(U.role==="pendente"){show("aWait");$("#waitTxt").textContent=`Olá, ${U.nome}. Seu cadastro foi enviado e aguarda aprovação da Central.`;return}
  if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
