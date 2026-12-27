@@ -686,7 +686,7 @@ function renderAlertas(){
  const ABAND=12*3600000,agora=Date.now(),todos=Object.keys(T),ids=todos.filter(id=>agora-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);
  const sem=ids.filter(id=>agora-(T[id].d.lastSeen||0)>STALE),esq=todos.length-ids.length;
  const pausas=Object.values(STB).map(g=>({g,i:stInfo(g)})).filter(x=>x.i.al);
- const pend=isCentral()?USERS.filter(u=>u.role==="pendente").length:0;
+ const pend=isCentral()?USERS.filter(u=>u.role==="pendente"&&!u.externo).length:0,pendExt=isComando()?USERS.filter(u=>u.role==="pendente"&&u.externo).length:0;
  let feitos=0,total=0;ids.forEach(id=>{const d=T[id].d,s=SET[d.setor]||SET.livre,P=d.pos||{};total+=s.pos.length;feitos+=s.pos.filter(p=>P[p[0]]?.status==="realizado").length});
  $("#nVivo").textContent=ids.length||"";$("#nPos").textContent=total?feitos+"/"+total:"";
  const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
@@ -698,6 +698,7 @@ function renderAlertas(){
  pausas.forEach(({g,i})=>a.push(`<button class="w" data-ir="st">${i.cod} ${esc(i.j[0])} há ${i.min} min · VTR ${esc(g.vtr||"")}</button>`));
  if(esq)a.push(`<button class="i" data-ir="vivo">${esq} turno${esq>1?"s":""} não encerrado${esq>1?"s":""}</button>`);
  if(pend)a.push(`<button class="i" data-ir="cad">${pend} cadastro${pend>1?"s":""} pendente${pend>1?"s":""}</button>`);
+ if(pendExt)a.push(`<button class="no" data-ir="cad" title="Policiais de outras forças aguardando conferência">${pendExt} pedido${pendExt>1?"s":""} de força externa</button>`);
  $("#alertas").innerHTML=a.join("");
  document.querySelectorAll("#menu .gt").forEach(h=>{let e=h.nextElementSibling,vis=false;while(e&&!e.classList.contains("gt")){if(!e.hidden)vis=true;e=e.nextElementSibling}h.hidden=!vis});
 }
