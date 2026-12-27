@@ -94,3 +94,20 @@ Versão compacta (int8, 10 MB) testada: acerto igual, mas mais lenta; ficou a co
 - O aviso de rosto igual em cadastros diferentes usa o corte da "semelhança alta".
 
 `MODELO` mudou para `sface-2021dec-yunet-2023mar-espelho`: na primeira abertura, o índice dos Abordados é refeito sozinho (as assinaturas antigas não servem para o SFace). Isso demora alguns minutos uma vez; depois fica pronto na hora.
+
+## Rosto de lado e foto pequena (27/12/2026)
+
+Teste no LFW completo (6000 pares; Actions do GMI-APP › "Teste dos modelos", job "lateral"), separando pela posição do rosto ("lado": 0 = de frente, 0,5 = nariz em cima de um olho):
+
+| Busca | Corte 0,34: acerta / confunde | Corte 0,45: acerta / confunde |
+|---|---|---|
+| de frente | 98,6% / 0,14% | 95,7% / 0% |
+| meio de lado (até 0,4) | 98,0% / 0,13% | 95,9% / 0% |
+| bem de lado (0,4 a 0,7) | 94,4% / 1,4% | 93,1% / 0% |
+| foto ruim (rosto ~64 px, JPEG forte), meio de lado | 97,7% / 0,37% | 91,1% / 0% |
+
+O que mudou:
+- A busca aceita rosto **meio de lado** com as regras normais e rosto **bem de lado** com corte mais rigoroso: "parecido" a partir de semelhança 0,40 e "alta" a partir de 0,55, com o aviso "Busca com rosto de lado". **Perfil total** (um olho só) continua recusado.
+- Rosto a partir de **60 px** (antes 90). A cabeça inclinada só é recusada acima de ~40°, porque o alinhamento do SFace endireita a cabeça.
+- O índice passa a usar também fotos de referência meio de lado ou bem de lado (`descs[].lado`). As fotos recusadas antes só por estarem de lado são tentadas de novo uma vez (`semV: 2`).
+- O aviso de rosto igual em cadastros diferentes só usa fotos de frente ou meio de lado.

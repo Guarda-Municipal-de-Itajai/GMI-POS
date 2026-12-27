@@ -21,7 +21,11 @@
      OpenCV: 97% da mesma pessoa, nenhuma confusão): "alta" com semelhança ≥ 0,45 (distância ≤ 0,55), bem à frente do 2º e confirmada pela
      2ª foto; "parecido – confira" com semelhança ≥ 0,34 (distância ≤ 0,66); abaixo não aparece. */
   const FORTE = 0.55, POSSIVEL = 0.66, MARGEM = 0.06, MESMA_BUSCA = 0.75;
-  const MIN_LADO = 90, MIN_SCORE = 0.75;        // controle de qualidade: rosto com pelo menos 90 px e detecção confiável
+  const MIN_LADO = 60, MIN_SCORE = 0.75;        // controle de qualidade: rosto com pelo menos 60 px e detecção confiável
+  /* rosto de lado (27/12/2026): "lado" = quanto o nariz sai do meio dos olhos (0 = de frente; 0,5 = nariz em cima de um olho).
+     Teste no LFW (6000 pares): meio de lado (até 0,4) acerta como de frente; bem de lado (0,4 a 0,7) acerta 94% e confunde 1,4% no corte 0,34,
+     0% no corte 0,45. Por isso, busca com rosto bem de lado só mostra "parecido" a partir de 0,40 e "alta" a partir de 0,55. Perfil total (> 0,7) não serve. */
+  const LADO_MEIO = 0.4, LADO_MAX = 0.7, POSSIVEL_LADO = 0.60, FORTE_LADO = 0.45;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FV = () => firebase.firestore.FieldValue;
   let carregando = null, IDX = null;
@@ -54,9 +58,9 @@
     if (d.score < MIN_SCORE) return "detecção fraca (rosto pouco visível)";
     if (Math.min(bw, bh) < (minLado || MIN_LADO)) return "rosto pequeno na foto (chegue mais perto)";
     if (x < 2 || y < 2 || x + bw > w - 2 || y + bh > h - 2) return "rosto cortado na borda da foto";
-    const [oe, od, nz] = d.kps, r = (nz[0] - oe[0]) / Math.max(1, od[0] - oe[0]);
-    if (r < 0.3 || r > 0.7) return "rosto virado (precisa estar de frente)";
-    if (Math.abs(Math.atan2(od[1] - oe[1], od[0] - oe[0])) > 0.35) return "cabeça muito inclinada";
+    const [oe, od, nz] = d.kps, r = (nz[0] - oe[0]) / Math.max(1, Math.abs(od[0] - oe[0])) * Math.sign(od[0] - oe[0] || 1); d.lado = Math.abs(r - 0.5);
+    if (d.lado > LADO_MAX) return "rosto de perfil demais (precisa aparecer os dois olhos)";
+    if (Math.abs(Math.atan2(od[1] - oe[1], od[0] - oe[0])) > 0.7) return "cabeça muito inclinada"   // o alinhamento do SFace endireita a cabeça; só recusa acima de ~40°;
     return "";
   }
   /* nitidez: variação do laplaciano numa versão pequena do rosto (foto tremida dá número baixo) */
@@ -78,7 +82,7 @@
     const v = Array.from(await GMI_SFACE.assinatura(m, c, d));
     /* nota do rosto (0 a 100): confiança, tamanho, de frente, cabeça reta e nitidez */
     const qR = 100 * d.score * Math.min(1, d.box[3] / 220) * GMI_SFACE.frontal(d) * Math.min(1, nit / 120);
-    return { v, score: d.score, box: d.box, q: Math.round(qR) };
+    return { v, score: d.score, box: d.box, q: Math.round(qR), lado: Math.round((d.lado || 0) * 100) / 100, pequena: d.box[3] < 90 };
   }
   const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return 1 - s; };   // 1 − cosseno (vetores de norma 1)
   const media = L => { const m = new Array(L[0].length).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x)); const n = Math.sqrt(m.reduce((s, x) => s + x * x, 0)) || 1; return m.map(x => x / n); };
@@ -92,10 +96,12 @@
     const [as, bs] = await Promise.all([db.collection("abordados").get(), db.collection("biometria").get()]);
     const B = {}; bs.docs.forEach(d => B[d.id] = d.data());
     IDX = []; let novos = 0, falhas = 0, i = 0, trocas = 0; const W = [];
-    const poe = (a, x, z) => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, v: z.v });
+    const poe = (a, x, z) => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, lado: z.lado || 0, v: z.v });
     for (const a of as.docs) {
       const x = a.data(), fotos = [...new Set([(x.fotos || {}).frente, (x.fotos || {}).perfil, ...(x.fotosAnteriores || [])].filter(Boolean))];
-      const b = B[a.id] && COMPAT.has(B[a.id].modelo) ? B[a.id] : { descs: [], sem: [] }, feitos = new Set([...(b.descs || []).map(z => z.fid), ...(b.sem || [])]);
+      const b = B[a.id] && COMPAT.has(B[a.id].modelo) ? B[a.id] : { descs: [], sem: [] };
+      if (b.semV !== 2) b.sem = [];   // fotos recusadas antes só por estarem de lado: tenta de novo uma vez
+      const feitos = new Set([...(b.descs || []).map(z => z.fid), ...(b.sem || [])]);
       (b.descs || []).forEach(z => poe(a, x, z));
       const falta = fotos.filter(fid => !feitos.has(fid)); if (falta.length) W.push({ a, x, b, falta });
     }
@@ -105,10 +111,10 @@
       for (const fid of falta) {
         try { const fd = (await a.ref.collection("fotos").doc(fid).get()).data(); if (!fd || !fd.img) continue;
           const r = await assinatura(f, await img(fd.img), false);   // só rosto de frente, com pelo menos 50 px (perfil fica de fora)
-          if (r.v && r.score >= 0.7) { const z = { fid, tipo: fd.tipo, q: r.q || 0, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }; (b.descs = b.descs || []).push(z); poe(a, x, z); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
+          if (r.v && r.score >= 0.7) { const z = { fid, tipo: fd.tipo, q: r.q || 0, lado: r.lado || 0, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }; (b.descs = b.descs || []).push(z); poe(a, x, z); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
         } catch (e) { falhas++; }
       }
-      try { await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], modelo: MODELO, em: Date.now() }); } catch (e) { }
+      try { await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], semV: 2, modelo: MODELO, em: Date.now() }); } catch (e) { }
       /* melhor foto do rosto vira a principal (se a principal não foi escolhida à mão) */
       try { const best = (b.descs || []).filter(z => z.tipo !== "perfil" && z.q != null).sort((p, q) => q.q - p.q)[0], atual = (b.descs || []).find(z => z.fid === (x.fotos || {}).frente);
         if (best && !x.fotosPrincipalManual && best.fid !== (x.fotos || {}).frente && (!atual || best.q > (atual.q || 0) + 8)) {
@@ -124,6 +130,7 @@
     if (pular === 0 || !IDX || IDX.length < 2) return 0;
     const P = {};
     for (let i = 0; i < IDX.length; i++) for (let j = i + 1; j < IDX.length; j++) { const x = IDX[i], y = IDX[j]; if (x.id === y.id) continue;
+      if ((x.lado || 0) > LADO_MEIO || (y.lado || 0) > LADO_MEIO) continue;
       const d = dist(x.v, y.v); if (d > FORTE) continue; const [a, b] = x.id < y.id ? [x, y] : [y, x], k = a.id + "_" + b.id;
       if (!P[k] || d < P[k].d) P[k] = { a: a.id, b: b.id, nomeA: a.nome, nomeB: b.nome, d: Math.round(d * 1000) / 1000 }; }
     let n = 0;
@@ -171,7 +178,7 @@
         $("#rfGo").textContent = "Procurar nos Abordados"; $("#rfGo").disabled = !fotos.some(f => f.q && f.q.v);
       } catch (e) { st('<span style="color:#b91c1c">Não foi possível preparar o reconhecimento: ' + esc(e.message) + "</span>"); }
     })();
-    function desenha() { $("#rfFts").innerHTML = fotos.map((f, i) => `<div class="ft"><div class="im"><img src="${f.src}" alt=""></div><div class="mut" style="font-size:12px;min-height:30px">${f.q ? (f.q.erro ? '<span style="color:#b91c1c">' + esc(f.q.erro) + "</span>" : '<span style="color:#15803d">boa</span>') : "conferindo…"}</div><button class="b" data-rx="${i}" style="min-height:30px;font-size:12px;width:100%">Remover</button></div>`).join(""); $("#rfGo").disabled = !pronto || !fotos.some(f => f.q && f.q.v); $("#rfGo").textContent = pronto ? "Procurar nos Abordados" : "Aguarde: preparando as fotos dos Abordados…"; }
+    function desenha() { $("#rfFts").innerHTML = fotos.map((f, i) => `<div class="ft"><div class="im"><img src="${f.src}" alt=""></div><div class="mut" style="font-size:12px;min-height:30px">${f.q ? (f.q.erro ? '<span style="color:#b91c1c">' + esc(f.q.erro) + "</span>" : f.q.lado > LADO_MEIO ? '<span style="color:#b45309">aceita: rosto de lado</span>' : f.q.pequena ? '<span style="color:#b45309">aceita: rosto pequeno</span>' : '<span style="color:#15803d">boa</span>') : "conferindo…"}</div><button class="b" data-rx="${i}" style="min-height:30px;font-size:12px;width:100%">Remover</button></div>`).join(""); $("#rfGo").disabled = !pronto || !fotos.some(f => f.q && f.q.v); $("#rfGo").textContent = pronto ? "Procurar nos Abordados" : "Aguarde: preparando as fotos dos Abordados…"; }
     m.addEventListener("click", e => { const x = e.target.closest("[data-rx]"); if (x) { fotos.splice(+x.dataset.rx, 1); desenha(); } });
     async function adiciona(fl) {
       if (!fl || fotos.length >= 3) return;
@@ -183,7 +190,8 @@
     const recebe = async e => { const L = Array.from(e.target.files || []); e.target.value = ""; if (fotos.length + L.length > 3) alert("No máximo 3 fotos por busca: só as primeiras entram."); for (const fl of L) await adiciona(fl); };
     $("#rfIn").onchange = recebe; $("#rfAnx").onchange = recebe;
     $("#rfGo").onclick = async () => {
-      const boas = fotos.filter(f => f.q && f.q.v).map(f => f.q.v); if (!boas.length || !IDX) return;
+      const okF = fotos.filter(f => f.q && f.q.v), boas = okF.map(f => f.q.v); if (!boas.length || !IDX) return;
+      const deLado = okF.every(f => (f.q.lado || 0) > LADO_MEIO), POS = deLado ? POSSIVEL_LADO : POSSIVEL, FOR = deLado ? FORTE_LADO : FORTE;   // só fotos bem de lado: corte mais rigoroso
       if (!pronto) { $("#rfRes").innerHTML = '<div class="cd">Carregando o índice… tente em instantes.</div>'; return; }
       // fotos da busca precisam concordar entre si (evita misturar pessoas ou foto ruim)
       for (let i = 0; i < boas.length; i++) for (let j = i + 1; j < boas.length; j++) if (dist(boas[i], boas[j]) > MESMA_BUSCA) { $("#rfRes").innerHTML = '<div class="cd" style="color:#b91c1c">As fotos não parecem da mesma pessoa. Tire as fotos de novo.</div>'; return; }
@@ -191,17 +199,17 @@
       for (const r of IDX) { const d = dist(q, r.v); if (!P[r.id] || d < P[r.id].d) P[r.id] = { ...r, d }; }
       // segunda checagem: média das 2 melhores referências da pessoa (quando houver), para não depender de uma foto só
       for (const id in P) { const ds = IDX.filter(r => r.id === id).map(r => dist(q, r.v)).sort((a, b) => a - b); P[id].d2 = ds.length > 1 ? (ds[0] + ds[1]) / 2 : ds[0]; P[id].n = ds.length; }
-      const L = Object.values(P).sort((a, b) => a.d - b.d), top = L.filter(p => p.d <= POSSIVEL).slice(0, 3);
+      const L = Object.values(P).sort((a, b) => a.d - b.d), top = L.filter(p => p.d <= POS).slice(0, 3);
       const margem = L.length > 1 ? L[1].d - L[0].d : 1;
       let html = "";
       if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div>${L.length ? `<div class="mut" style="margin-top:4px">Mais próximo: ${pct(L[0].d)}% (o corte é ${pct(POSSIVEL)}%). ${IDX.length} foto(s) de referência no índice.</div>` : ""}</div>`;
-      else html = top.map((p, i) => { const forte = p.d <= FORTE && i === 0 && margem >= MARGEM && (p.n < 2 || p.d2 <= FORTE + 0.04); return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
+      else html = top.map((p, i) => { const forte = p.d <= FOR && i === 0 && margem >= MARGEM && (p.n < 2 || p.d2 <= FOR + 0.04); return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
           <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
           <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Parecido – confira pelo documento"} · ${pct(p.d)}%</div>
           <div class="mut" style="font-size:12px">semelhança ${(1 - p.d).toFixed(2)}${p.n > 1 ? " · 2ª foto " + (1 - p.d2).toFixed(2) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
           <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button> <button class="b ok" data-rfn="${esc(p.id)}" style="margin-top:6px;min-height:34px">+ Nova abordagem</button></div></div>`; }).join("");
-      $("#rfRes").innerHTML = html;
+      $("#rfRes").innerHTML = (deLado ? `<div class="mut" style="margin:0 0 6px;color:#b45309">Busca com rosto de lado: o corte fica mais rigoroso e o resultado é só indicativo. Se puder, tire também uma foto de frente.</div>` : "") + html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
       m.querySelectorAll("[data-rfn]").forEach(b => b.onclick = () => { if (!confirm("Registrar nova abordagem nesta ficha? Confirme a identidade pelo documento.")) return; GMI_ABORD.novo(ctx, b.dataset.rfn); });
       m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); el.innerHTML = `<img src="${d.img}" alt="">`; } catch (e) { el.textContent = ""; } });
