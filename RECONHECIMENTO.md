@@ -9,7 +9,7 @@ O botão "Reconhecimento facial" fica em Abordados, no app e na Central (aba ROM
 
 ## Como funciona
 
-- Roda **no próprio aparelho**, com o face-api (`@vladmandic/face-api` 1.7.14, licença MIT), carregado do jsDelivr só quando a tela é aberta, cerca de 12 MB na primeira vez. Modelos: SSD MobileNet v1 (detecção), 68 pontos do rosto e a rede de reconhecimento, que gera 128 números por rosto. **As fotos não vão para nenhum serviço de fora.**
+- Roda **no próprio aparelho**, com o SFace desde 27/12/2026 (ver "Troca para o SFace" abaixo). **As fotos não vão para nenhum serviço de fora.**
 - **Índice:** ao abrir a tela, o aparelho calcula a assinatura de cada foto de rosto dos Abordados (frente, perfil e as fotos de frente das abordagens anteriores) e guarda em `biometria/{abordadoId}`. As fotos sem rosto utilizável ficam de fora (`sem`). Só as fotos novas são calculadas.
 - **Busca:** de 1 a 3 fotos do rosto da pessoa, tiradas na hora ("Tirar foto") ou já guardadas no aparelho ("Anexar foto", que aceita várias de uma vez). Cada foto passa pelo controle de qualidade:
   - um rosto só;
@@ -70,3 +70,27 @@ Num teste real, duas pessoas diferentes deram distância perto de 0,45 ("88%"), 
 - De 0,38 a **0,48**: "Parecido – confira pelo documento". Acima de 0,48 não aparece.
 - A porcentagem acompanha o novo corte: 0,38 → 88%, 0,43 → 50%, 0,48 → 12%.
 - O aviso de rosto repetido entre fichas usa o mesmo corte (0,38).
+
+## Troca para o SFace (27/12/2026)
+
+O face-api foi substituído pelo **SFace** (reconhecimento, Apache 2.0) com o detector **YuNet** (MIT), ambos do OpenCV Zoo, rodando no aparelho pelo onnxruntime-web (`sface.js`). Os modelos ficam no próprio site, em `modelos/` (com as licenças), e são guardados no aparelho depois do primeiro uso (cerca de 39 MB na primeira vez; use Wi‑Fi).
+
+**Por quê – teste no banco público LFW (1000 pares; Actions do GMI-APP › "Teste dos modelos de reconhecimento facial"):**
+
+| | face-api (antigo) | SFace no código do app |
+|---|---|---|
+| Achou o rosto | 673 de 1000 pares | 1000 de 1000 |
+| Mesma pessoa reconhecida, sem confundir pessoas diferentes | 83% | 97% (confusão de 0,1%) |
+| Melhor acerto | 98,7% (só nos pares em que achou o rosto) | 98,7% |
+| Tempo por rosto (computador) | — | cerca de 0,1 s |
+
+Versão compacta (int8, 10 MB) testada: acerto igual, mas mais lenta; ficou a completa.
+
+**Como decide agora** (semelhança de cosseno, de −1 a 1; maior = mais parecido; no código, `distância = 1 − semelhança`):
+- **"Semelhança alta"**: semelhança ≥ **0,45**, o 1º pelo menos 0,06 à frente do 2º, e a 2ª foto de referência da pessoa também perto;
+- **"Parecido – confira pelo documento"**: semelhança ≥ **0,34** (no LFW, nesse corte só 0,1% de pessoas diferentes passam);
+- abaixo disso, não aparece. Porcentagem só para leitura: 0,45 → 95%, 0,36 → 50%, 0,30 → 12%.
+- Controle de qualidade da foto de busca: detecção ≥ 0,75, rosto ≥ 90 px, de frente, sem corte, nítido. As fotos da busca precisam concordar entre si (semelhança ≥ 0,25).
+- O aviso de rosto igual em cadastros diferentes usa o corte da "semelhança alta".
+
+`MODELO` mudou para `sface-2021dec-yunet-2023mar-espelho`: na primeira abertura, o índice dos Abordados é refeito sozinho (as assinaturas antigas não servem para o SFace). Isso demora alguns minutos uma vez; depois fica pronto na hora.
