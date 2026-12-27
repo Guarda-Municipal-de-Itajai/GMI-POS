@@ -466,6 +466,8 @@
           <div><label>Local de nascimento</label><input type="text" id="abELoc" value="${esc(x.localNasc || "")}"></div><div><label>RG</label><input type="text" id="abERg" value="${esc(x.rg || "")}"></div>
           <div><label>CPF</label><input type="text" id="abECpf" value="${esc(x.cpf || "")}" inputmode="numeric"></div><div><label>Filiação (uma por linha)</label><textarea id="abEFil" rows="2">${esc((x.filiacao || []).join("\n"))}</textarea></div></div>
           <button class="b ok" id="abESalva" style="margin-top:8px">Salvar dados</button> <span id="abEErr" class="mut"></span></div>` : ""}
+        ${RET ? `<button class="b" id="abFJun" style="min-height:32px;font-size:13px;margin:4px 0 4px 6px">🔗 Juntar com outra ficha</button>
+        <div id="abFJunB" class="cd" style="display:none"><label style="margin-top:0">Procure a outra ficha da mesma pessoa (nome ou CPF)</label><input type="text" id="abFJunQ" placeholder="Nome ou CPF"><div id="abFJunR"></div></div>` : ""}
         ${RET ? `<button class="b" id="abFRet" style="min-height:32px;font-size:13px;margin:4px 0 4px 6px;color:#b91c1c">🗑 Retirar ficha (erro)</button>` : ""}
         <div id="abFDup"></div>
         <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
@@ -485,6 +487,21 @@
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
       comZoom(m);
+      /* juntar duas fichas da mesma pessoa (Adm): esta fica e recebe a outra; o nome que fica é o mais completo (dá para trocar) */
+      const bj = m.querySelector("#abFJun"); if (bj) {
+        bj.onclick = async () => { const b = m.querySelector("#abFJunB"); b.style.display = b.style.display === "none" ? "" : "none"; m.querySelector("#abFJunQ").focus(); await todos(db).catch(() => { }); };
+        m.querySelector("#abFJunQ").oninput = async e => { const q = busca(e.target.value), d = so(e.target.value), out = m.querySelector("#abFJunR"); if (q.length < 3 && d.length < 3) { out.innerHTML = ""; return; }
+          const L = (await todos(db)).filter(y => y.id !== id && ((y.nomeBusca || busca(y.nome)).includes(q) || (d.length >= 3 && String(y.cpf || "").includes(d)))).slice(0, 8);
+          out.innerHTML = L.length ? L.map(y => `<div class="cd" style="padding:8px 10px;display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(y.nome)}</b><div class="mut">${y.cpf ? "CPF " + esc(y.cpf) + " · " : ""}${y.nasc ? esc(y.nasc) + " · " : ""}${esc(y.nAbordagens || 0)} abordagem(ns)</div></div><button class="b ok" data-jun="${esc(y.id)}" style="min-height:34px;font-size:13px">Juntar</button></div>`).join("") : '<div class="mut">Nenhuma ficha com esse nome ou CPF.</div>';
+          out.querySelectorAll("[data-jun]").forEach(b => b.onclick = async () => { const o = (TODOS || []).find(y => y.id === b.dataset.jun); if (!o) return;
+            if (so(o.cpf).length === 11 && so(x.cpf).length === 11 && so(o.cpf) !== so(x.cpf)) { alert("As duas fichas têm CPF diferentes. Confira: se for a mesma pessoa, corrija o CPF errado primeiro."); return; }
+            const pa = n => busca(n).split(" ").filter(Boolean).length, sug = pa(o.nome) > pa(x.nome) ? o.nome : x.nome;
+            const nome = prompt(`Juntar "${o.nome}" nesta ficha ("${x.nome}")?\nAbordagens, fotos e dados vão para esta ficha; a outra vai para a lixeira (dá para recuperar).\n\nNome que fica (o mais completo já está escrito; pode corrigir):`, sug);
+            if (nome == null) return; if (busca(nome).split(" ").length < 2) { alert("Escreva o nome completo."); return; }
+            b.disabled = true; b.textContent = "Juntando…";
+            try { await chamar("abordadoJuntar", { principal: id, duplicada: o.id, nome: nome.trim() }); if (TODOS) TODOS = TODOS.filter(y => y.id !== o.id); ficha(ctx, id); }
+            catch (e2) { b.disabled = false; b.textContent = "Juntar"; alert("Não foi possível: " + (e2.message || e2.code)); } }); };
+      }
       const bret = m.querySelector("#abFRet"); if (bret) bret.onclick = async () => {
         const motivo = prompt(`Retirar a ficha inteira de "${x.nome || ""}"?\nUse só para cadastro que é erro (não é pessoa, duplicado sem como juntar…). Ficha, abordagens, fotos e biometria vão para a lixeira (dá para recuperar).\n\nMotivo:`, "cadastro feito por erro");
         if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }

@@ -151,3 +151,7 @@ Na ficha, "🗑 Retirar ficha (erro)"; no painel "Para conferir", "🗑 Retirar 
 ## Alcunha só com o apelido (27/12/2026)
 
 A importação jogava no campo "Alcunha / nome falso" informação da abordagem. Agora `limpaAlcunha()` deixa só o apelido de verdade (1º trecho curto, sem frase nem "Não informado"/"Nome falso"); o texto original vai para as Observações ("Da importação (campo alcunha): …"). A base foi limpa pelo Actions do GMI-APP › "Abordados – limpar alcunhas": 542 de 585 alcunhas (380 ficaram vazias, 162 encurtadas), com o texto original levado para as Observações em 540.
+
+## Juntar fichas (Adm, 27/12/2026)
+
+Na ficha, "🔗 Juntar com outra ficha": procura a outra ficha (nome ou CPF), confirma o nome que fica (sugere o mais completo) e chama a função `abordadoJuntar` (GMI-APP; Adm com as duas etapas). A ficha aberta recebe abordagens, fotos, biometria, campos vazios, "abordado junto" e ocorrências; a outra vai inteira para `lixeiraAbordados`. Não junta fichas com CPF diferentes.
