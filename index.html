@@ -288,7 +288,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="dados.js?v=20261223a"></script>
+<script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261227d"></script>
 <script src="novidades.js?v=20261227b" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
@@ -1705,7 +1705,8 @@ async function avisoBase(){
  try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Pergunta o motivo ao chegar na base",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}
   await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:`${BASE.nome}: informe o motivo`,body:"A guarnição chegou na base. Toque e informe: J4, J6, J8, descanso ou outro motivo.",channelId:"gmi_base"}]})}
  catch(e){DIAG.erro="aviso da base: "+(e&&e.message||e);DIAG.erroT=Date.now()}}
-function baseCheck(la,lo,now){
+const BASE_SAI=()=>Math.max(BASE.raioSaida||200,BASE.raio+25);   // entra a 50 m da base; só conta saída a 200 m (pátio grande e falhas de GPS)
+function baseCheck(la,lo,now,acc){
  if(!BASE||!S||S.fim)return;const d=dist(BASE.lat,BASE.lon,la,lo);
  if(d<=BASE.raio){S.baseFora=0;
   if(S.base&&!S.base.mot&&!S.base.auto&&(S.base.avisos||0)>=3&&now-(S.base.avisoT||0)>120000){   // 3 lembretes sem resposta: status "Na base" e aviso à Supervisão
@@ -1715,7 +1716,7 @@ function baseCheck(la,lo,now){
   if(!S.base&&!(S.baseIgnora&&now<S.baseIgnora)){S.base={ent:now,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent:now});avisoBase();
    grava("turnos",S.turnoId,{naBase:{ent:now,mot:null}});
    if(document.visibilityState==="visible")abrirBase()}}
- else if(S.base&&d>BASE.raio+25){S.baseFora=(S.baseFora||0)+1;
+ else if(S.base&&d>BASE_SAI()&&!(acc>100)){S.baseFora=(S.baseFora||0)+1;   // posição imprecisa (mais de 100 m) não conta como saída
   if(S.baseFora>=2){const v=S.base,min=Math.max(0,Math.round((now-v.ent)/60000));S.baseHist=(S.baseHist||[]).concat([{ent:v.ent,sai:now,min,mot:v.mot||"sem resposta",txt:v.txt||""}]).slice(-40);S.base=null;S.baseFora=0;save();
    evento("base_saida",{ent:v.ent,sai:now,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||""});
    grava("turnos",S.turnoId,{naBase:null,baseVisitas:S.baseHist});
@@ -1799,7 +1800,8 @@ function saidaJ4Check(la,lo,now){
  if(!SAIJ_COD[st.cod]){if(S.j4){S.j4=null;save();$("#mSaiJ4").classList.remove("on")}return}
  if(!S.j4||S.j4.desde!==st.desde||S.j4.cod!==st.cod)S.j4={cod:st.cod,desde:st.desde,lat:null,lon:null,foraN:0,saida:null};
  const j=S.j4;if(j.lat==null){j.lat=la;j.lon=lo;save();return}
- const d=dist(j.lat,j.lon,la,lo);
+ const naBaseRef=j.cod==="J12"&&BASE&&dist(BASE.lat,BASE.lon,j.lat,j.lon)<=BASE_SAI();   // J12 na base: mede da base (200 m), não do ponto onde o J12 começou
+ const d=naBaseRef?dist(BASE.lat,BASE.lon,la,lo):dist(j.lat,j.lon,la,lo);
  if(d<=SAIJ4_R){j.foraN=0;return}
  if(d<=SAIJ4_R+25)return;
  j.foraN=(j.foraN||0)+1;if(j.foraN<2)return;
@@ -1809,7 +1811,7 @@ function saidaJ4Check(la,lo,now){
  if((j.saida.avisos||0)>=3&&now-(j.saida.avisoT||0)>120000){j.saida.resp="sem resposta";save();$("#mSaiJ4").classList.remove("on");mudaStatus("J1","fim da "+j.cod+" sem resposta (saiu do local às "+hhmm(j.saida.t)+")");evento("j4_saida_sem_resposta",{cod:j.cod,desde:j.desde,saida:j.saida.t})}
 }
 function onFix(la,lo,acc,tFix){try{if(S&&!S.fim&&window.GMI_ESTAB&&(acc||0)<80)GMI_ESTAB.perto(la,lo)}catch(_){}
- const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);saidaPoCheck(la,lo,now);saidaJ4Check(la,lo,now);
+ const now=Date.now();baseCheck(la,lo,now,acc);paradaCheck(la,lo,now);saidaPoCheck(la,lo,now);saidaJ4Check(la,lo,now);
  // viatura parada: o GPS nativo manda posição toda hora; só processa a cada 15 s se não andou 10 m (mas mantém o envio à Central)
  if(NATIVO&&lastFix&&now-lastFixT<15000&&dist(lastFix[0],lastFix[1],la,lo)<10){
   if(document.visibilityState==="hidden"){DIAG.fundoN++;DIAG.fundoT=now;if(now-lastFlushT>=FLUSH)flush()}
