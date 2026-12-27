@@ -258,8 +258,8 @@
           imgs.sort((a, b) => (b.escolhida - a.escolhida) || (b.nota - a.nota));
           /* foto que a ficha já tem (mesma imagem reenviada) é descartada */
           const novas = GMI_ABORD.semRepetidas ? await GMI_ABORD.semRepetidas(ant && ant.fotoHashes, imgs) : imgs, hs = {};
-          novas.forEach((x, i) => { const fr = ref.collection("fotos").doc(); if (x.hash) hs[fr.id] = x.hash; bt.set(fr, { uid, tipo: "frente", img: x.img, nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
-            if (i === 0) { fotos.frente = fr.id; fotos.nota = x.nota; } else (fotos.outras = fotos.outras || []).push(fr.id); });
+          for (const [i, x] of novas.entries()) { const fr = ref.collection("fotos").doc(); if (x.hash) hs[fr.id] = x.hash; bt.set(fr, { uid, tipo: "frente", ...(await GMI.FOTOS.guardar(ref.id, fr.id, x.img)), nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
+            if (i === 0) { fotos.frente = fr.id; fotos.nota = x.nota; } else (fotos.outras = fotos.outras || []).push(fr.id); }
           bt.set(ref.collection("abordagens").doc(), { em: ts, uid, gm: c.autor, vtr: "", lat: null, lon: null, local: c.d.local || "", origem: "whatsapp", quando: c.t, relato: c.texto.slice(0, 1000) });
           const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || (ant && ant.alcunha) || "") + " " + ((ant && ant.nomeSocial) || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
             rg: c.d.rg || (ant && ant.rg) || "", alcunha: c.d.alcunha || (ant && ant.alcunha) || "", ...(c.d.obsExtra && !String((ant && ant.observacoes) || "").includes(c.d.obsExtra) ? { observacoes: [ant && ant.observacoes, c.d.obsExtra].filter(Boolean).join("\n") } : {}), filiacao: (c.d.filiacao || []).length ? c.d.filiacao : ((ant && ant.filiacao) || []),

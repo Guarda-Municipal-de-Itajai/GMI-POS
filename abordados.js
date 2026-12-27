@@ -138,7 +138,7 @@
     return out;
   }
   /* nota guardada de uma foto (ou calculada na hora) */
-  async function notaDe(db, id, fid) { if (!fid) return -1; try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); if (!d) return -1; if (d.qRosto != null) return 100 + d.qRosto; if (d.nota != null) return d.nota; return await notaFoto(d.img); } catch (e) { return -1; } }
+  async function notaDe(db, id, fid) { if (!fid) return -1; try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); if (!d) return -1; if (d.qRosto != null) return 100 + d.qRosto; if (d.nota != null) return d.nota; await GMI.FOTOS.preencher(d); return await notaFoto(d.img); } catch (e) { return -1; } }
   async function chamar(nome, data) {
     const u = firebase.auth().currentUser; if (!u) throw new Error("Entre de novo no aplicativo.");
     const pid = (window.GMI_FIREBASE || (firebase.app().options || {})).projectId;
@@ -351,7 +351,9 @@
         const uid = firebase.auth().currentUser.uid, ts = FV().serverTimestamp(), ref = jaId ? db.collection("abordados").doc(jaId) : db.collection("abordados").doc(), bt = db.batch();
         const fid = () => ref.collection("fotos").doc();
         const fotos = {}, tats = [];
-        const gravaFoto = (tipo, img, extra) => { const r = fid(); bt.set(r, { uid, tipo, img, em: Date.now(), ...(extra || {}) }); return r.id; };
+        /* foto vai para o Storage (com o login); sem internet fica no banco como antes. As gravações esperam os envios antes do commit. */
+        const envios = [];
+        const gravaFoto = (tipo, img, extra) => { const r = fid(); envios.push(GMI.FOTOS.guardar(ref.id, r.id, img).then(o => bt.set(r, { uid, tipo, ...o, em: Date.now(), ...(extra || {}) }))); return r.id; };
         const hsAnt = jaId ? (((await ref.get()).data() || {}).fotoHashes || {}) : {}, hs = {};
         { const ok = await semRepetidas(hsAnt, [F.frente ? { img: F.frente, k: "frente" } : null, F.perfil ? { img: F.perfil, k: "perfil" } : null, ...F.tats.map((t, i) => ({ img: t.img, k: "t" + i }))]);
           const fica = new Set(ok.map(o => o.k)); if (!fica.has("frente")) F.frente = ""; if (!fica.has("perfil")) F.perfil = ""; F.tats = F.tats.filter((t, i) => fica.has("t" + i)); F._h = Object.fromEntries(ok.map(o => [o.k, o.hash])); }
@@ -380,7 +382,7 @@
           for (const [k, v] of Object.entries(hs)) upd["fotoHashes." + k] = v;
           bt.update(ref, upd);
         } else bt.set(ref, { ...dados, fotos, tatuagens: tats, nAbordagens: 1, criadoPor: uid, criadoEm: ts, criadoNome: U.nome || "", fotoHashes: hs });
-        await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
+        await Promise.all(envios); await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
         const nj = await vinculaJuntos(db, ref.id, nome, dados.ultima);
         m.hidden = true; m.innerHTML = ""; (toast || alert)((jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.") + (nj ? ` Ligado a ${nj} pessoa(s) abordada(s) junto.` : ""));
       } catch (e) { err.textContent = "Não foi possível salvar: " + (e.code || e.message); b.disabled = false; b.textContent = "Salvar cadastro"; }
@@ -393,7 +395,7 @@
   const fazMini = src => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = 96; c.height = 120; const g = c.getContext("2d"), k = Math.max(96 / i.width, 120 / i.height), w = i.width * k, h = i.height * k; g.drawImage(i, (96 - w) / 2, (120 - h) / 3, w, h); ok(c.toDataURL("image/jpeg", 0.72)); }; i.onerror = () => ok(""); i.src = src; });
   async function avatar(db, id, fid, el) {
     if (!fid) return; const k = id + "/" + fid;
-    try { if (!AV[k]) AV[k] = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data().img; if (el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }
+    try { if (!AV[k]) AV[k] = (await GMI.FOTOS.preencher((await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data())).img; if (el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }
   }
   /* ---------------- ligar à mão "abordado junto com" (e sugerir quem foi citado nas observações) ---------------- */
   let TODOS = null;
@@ -460,7 +462,7 @@
       const ref = db.collection("abordados").doc(id), [d0, fs, as, oc] = await Promise.all([ref.get(), ref.collection("fotos").get(), ref.collection("abordagens").orderBy("em", "desc").limit(100).get(),
         db.collection("ocorrenciasRomu").where("abordadoIds", "array-contains", id).limit(100).get().catch(() => null)]);
       const ocs = oc ? oc.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
-      const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data());
+      const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data()); await Promise.all(Object.values(FT).map(GMI.FOTOS.preencher));
       const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : (fid && fid === (x.fotos || {}).frente && x.mini ? `<img src="${x.mini}" alt="" style="width:100%;height:100%;object-fit:cover" title="miniatura (sem internet)">` : "sem foto");
       const EU = ctx.ME || ctx.U || {}, RET = GMI.pode(EU, "abordadosFotoRetirar");   // só o Adm retira foto errada
       let CONF = {}; try { if (GMI.pode(EU, "reconhecimento") || RET) { const cd = (await db.collection("abordadosConferir").doc(id).get()).data(); ((cd && cd.itens) || []).forEach(it => { if (it.status === "aberto") CONF[it.fid] = it.motivo; }); } } catch (e) { }
@@ -551,9 +553,9 @@
           const lidas = []; for (const fl of L) { const img = await reduz(fl, 1100, .8); if (img) lidas.push({ img }); }
           const ok = await semRepetidas(x.fotoHashes, lidas), hs = {};
           for (const { img, hash } of ok) { const tela = await pareceTela(img), nota = (await notaFoto(img)) - (tela ? 80 : 0);
-            const r = ref.collection("fotos").doc(); bt.set(r, { uid, tipo: "frente", img, nota, em: Date.now(), origem: "ficha" }); novas.push(r.id); if (hash) hs["fotoHashes." + r.id] = hash; if (!melhor || nota > melhor.nota) melhor = { id: r.id, nota }; }
+            const r = ref.collection("fotos").doc(); bt.set(r, { uid, tipo: "frente", ...(await GMI.FOTOS.guardar(id, r.id, img)), nota, em: Date.now(), origem: "ficha" }); novas.push(r.id); if (hash) hs["fotoHashes." + r.id] = hash; if (!melhor || nota > melhor.nota) melhor = { id: r.id, nota }; }
           if (!novas.length) { stt.textContent = lidas.length ? "Essa foto já está na ficha (repetida): descartada." : "Não consegui ler a foto."; return; }
-          const troca = melhor && !x.fotosPrincipalManual && (!af.frente || melhor.nota > notaAnt + 3);
+          const troca = melhor && !x.fotosPrincipalManual && (!af.frente || melhor.nota >= 35);   // foto nova (mais recente) vira a principal se não estiver ruim
           const ant = novas.filter(k => !troca || k !== melhor.id).concat(troca && af.frente ? [af.frente] : []);
           bt.update(ref, { ...hs, ...(troca ? { "fotos.frente": melhor.id } : {}), ...(ant.length ? { fotosAnteriores: FV().arrayUnion(...ant) } : {}), atualizadoPor: uid, atualizadoEm: FV().serverTimestamp() });
           await bt.commit(); registra(db, "edicao", id); ficha(ctx, id);
@@ -603,7 +605,7 @@
       if (!L.length) { box.innerHTML = ""; return; }
       const nomes = {}, imgs = {}, existe = {};
       await Promise.all([...new Set(L.slice(0, 40).map(x => x.a))].map(async a => { try { const d = await db.collection("abordados").doc(a).get(); existe[a] = d.exists; nomes[a] = (d.data() || {}).nome || ""; } catch (e) { existe[a] = true; nomes[a] = a; } }));
-      await Promise.all(L.slice(0, 40).map(async x => { if (!x.fid) return; try { imgs[x.a + "/" + x.fid] = ((await db.collection("abordados").doc(x.a).collection("fotos").doc(x.fid).get()).data() || {}).img || ""; } catch (e) { } }));
+      await Promise.all(L.slice(0, 40).map(async x => { if (!x.fid) return; try { imgs[x.a + "/" + x.fid] = ((await GMI.FOTOS.preencher((await db.collection("abordados").doc(x.a).collection("fotos").doc(x.fid).get()).data() || {})) || {}).img || ""; } catch (e) { } }));
       /* mostra todos os avisos (com ou sem foto); some o de ficha que não existe mais e o de "nome" que já foi corrigido ou que só caía por sobrenome (ex.: Placa) */
       const NAOP = /\b(VEICULO|APREENDID[OA]S?|MOTOCICLETA|CAMINHAO|BICICLETA|OCORRENCIA|BOLETIM|DROGAS?|ENTORPECENTES?|APREENSAO|MANDADO|FLAGRANTE|DENUNCIA|AVISO|INFORME|ATENCAO|SEM NOME|NAO INFORMADO|DESCONHECIDO)\b/;
       const nomeOk = n => { const b = busca(n); return b.split(" ").length >= 2 && !NAOP.test(b) && !/\d/.test(b); };

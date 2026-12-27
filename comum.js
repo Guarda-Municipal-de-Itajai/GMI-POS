@@ -102,6 +102,27 @@ window.GMI = (function () {
     romu: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5) };
   /* policial de outra força (PM, PC, Polícia Penal…) aceito pelo Adm: só os Abordados (e o reconhecimento, se marcado), até externoAte */
   function externoValido(u) { if (!u || u.role !== "externo" || u.externo !== true) return false; const a = u.externoAte; const ms = a && a.toMillis ? a.toMillis() : +a || 0; return ms > Date.now(); }
+  /* Fotos dos Abordados no Storage (27/12/2026): o app grava e baixa com o login (cabeçalho Authorization), sem link público.
+     As regras do Storage conferem as mesmas pessoas dos Abordados. Foto antiga ainda no banco (campo img) continua valendo. */
+  const FOTOS = (() => {
+    const B = "gmi-pos.firebasestorage.app", API = "https://firebasestorage.googleapis.com/v0/b/" + B + "/o", cache = new Map();
+    const tk = async () => "Firebase " + await firebase.auth().currentUser.getIdToken();
+    const blobDe = d => { const [h, b] = String(d).split(","), t = (h.match(/data:([^;]+)/) || [])[1] || "image/jpeg", bin = atob(b || ""), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: t }); };
+    async function subir(path, dataUrl) {
+      const blob = blobDe(dataUrl), r = await fetch(API + "?name=" + encodeURIComponent(path), { method: "POST", headers: { Authorization: await tk(), "Content-Type": blob.type }, body: blob });
+      if (!r.ok) throw new Error("não enviou a foto (" + r.status + ")"); cache.set(path, dataUrl); return path;
+    }
+    async function baixar(path) {
+      if (cache.has(path)) return cache.get(path);
+      const p = (async () => { const r = await fetch(API + "/" + encodeURIComponent(path) + "?alt=media", { headers: { Authorization: await tk() } }); if (!r.ok) throw new Error("foto " + r.status); return URL.createObjectURL(await r.blob()); })();
+      cache.set(path, p); try { const u = await p; cache.set(path, u); return u; } catch (e) { cache.delete(path); throw e; }
+    }
+    /* completa fd.img a partir do Storage quando a foto já não está no banco */
+    async function preencher(fd) { if (fd && !fd.img && fd.path) { try { fd.img = await baixar(fd.path); } catch (e) { } } return fd; }
+    /* grava a foto no Storage; sem internet (ou se falhar), devolve a foto para ficar no banco como antes */
+    async function guardar(ficha, fid, dataUrl) { if (!navigator.onLine) return { img: dataUrl }; try { return { path: await subir(`abordados/${ficha}/${fid}.jpg`, dataUrl) }; } catch (e) { console.warn("Storage:", e.message); return { img: dataUrl }; } }
+    return { subir, baixar, preencher, guardar, BUCKET: B };
+  })();
   const FORCAS = { pm: "Polícia Militar", pc: "Polícia Civil", pp: "Polícia Penal", prf: "Polícia Rodoviária Federal", pf: "Polícia Federal", gm: "Guarda Municipal (outro município)", outra: "Outra força de segurança" };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
@@ -222,6 +243,6 @@ window.GMI = (function () {
     return L;
   }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
-  return { externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  return { FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();
