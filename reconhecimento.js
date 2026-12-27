@@ -110,7 +110,7 @@
     for (const { a, x, b, falta } of W) {
       i++; msg(`Preparando fotos novas… ${i}/${W.length}`);
       for (const fid of falta) {
-        try { const fd = (await a.ref.collection("fotos").doc(fid).get()).data(); if (!fd || !fd.img) continue;
+        try { const fd = await GMI.FOTOS.preencher((await a.ref.collection("fotos").doc(fid).get()).data()); if (!fd || !fd.img) continue;
           const r = await assinatura(f, await img(fd.img), false);   // só rosto de frente, com pelo menos 50 px (perfil fica de fora)
           if (r.v && r.score >= 0.7) { const z = { fid, tipo: fd.tipo, q: r.q || 0, lado: r.lado || 0, v: r.v.map(n => Math.round(n * 1e5) / 1e5) }; (b.descs = b.descs || []).push(z); poe(a, x, z); novos++; } else { (b.sem = b.sem || []).push(fid); falhas++; }
         } catch (e) { falhas++; }
@@ -228,7 +228,7 @@
       $("#rfRes").innerHTML = (deLado ? `<div class="mut" style="margin:0 0 6px;color:#b45309">Busca com rosto de lado: o corte fica mais rigoroso e o resultado é só indicativo. Se puder, tire também uma foto de frente.</div>` : "") + html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
       m.querySelectorAll("[data-rfn]").forEach(b => b.onclick = () => { if (!confirm("Registrar nova abordagem nesta ficha? Confirme a identidade pelo documento.")) return; GMI_ABORD.novo(ctx, b.dataset.rfn); });
-      m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); el.innerHTML = `<img src="${d.img}" alt="" style="cursor:zoom-in">`; const im = el.querySelector("img"); im.onclick = () => GMI_ABORD.zoom && GMI_ABORD.zoom(d.img); } catch (e) { el.textContent = ""; } });
+      m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = await GMI.FOTOS.preencher((await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data()); el.innerHTML = `<img src="${d.img}" alt="" style="cursor:zoom-in">`; const im = el.querySelector("img"); im.onclick = () => GMI_ABORD.zoom && GMI_ABORD.zoom(d.img); } catch (e) { el.textContent = ""; } });
       try { db.collection("reconhecimentoLog").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), fotos: boas.length, resultado: top.map(p => ({ id: p.id, d: Math.round(p.d * 1000) / 1000 })), modelo: MODELO }); } catch (e) { }
     };
   }

@@ -169,3 +169,7 @@ Na ficha, "🔗 Juntar com outra ficha": procura a outra ficha (nome ou CPF), co
 
 - **Miniatura** da foto principal na própria ficha (`mini`, 96×120 JPEG, ~5 KB; `miniFid` = foto de onde veio): a lista mostra na hora, sem baixar a foto grande. Feita todo dia pelo Actions do GMI-APP (índice do reconhecimento) e na hora em "Tornar principal".
 - **Sem internet:** a lista e a busca já ficam guardadas no aparelho (cópia do banco). O botão "📥 Guardar para usar sem internet" guarda também as abordagens de cada ficha. Sem sinal, a ficha mostra a miniatura no lugar da foto principal; as outras fotos só com internet.
+
+## Fotos no Storage (27/12/2026)
+
+As fotos dos Abordados passam a ficar no Firebase Storage (`abordados/{ficha}/{foto}.jpg`, região São Paulo). O documento da foto guarda `path` no lugar de `img`. O app grava e baixa pelo login (`GMI.FOTOS` em `comum.js`: REST do Storage com o token do usuário), **sem link público**; as regras do Storage (GMI-APP `firebase/storage.rules`, com testes) liberam as mesmas pessoas dos Abordados (Adm, Coordenação, Diretoria, Supervisão, NIC, ROMU/autorizados e externos aceitos), só criação de imagem até 3 MB, sem sobrescrever nem apagar. Sem internet, a foto nova fica no banco (`img`) como antes. Foto antiga com `img` continua valendo. Migração: Actions do GMI-APP › "Fotos – levar para o Storage" (copiar → `path` com o `img` mantido; tirar-do-banco → apaga o `img` só quando o arquivo confere, com OK do Diretor Operacional).
