@@ -48,6 +48,16 @@
     for (const l of (iRot > 0 ? L.slice(0, iRot) : L.slice(0, 3))) { const n = pareceNome(l, true); if (n) return n; }
     return "";
   }
+  /* rótulos do sistema de consulta que às vezes vêm grudados no valor de outro campo (ex.: "Masculino Estado Civil Solteiro") */
+  const GRUDA = ["Estado Civil", "Grau de Instrução", "Profissão", "Religião", "Tipo de Sangue", "Fator RH", "Nacionalidade", "Naturalidade", "Cor da Pele", "Cútis", "Endereço", "Telefone",
+    "Situação", "Nome da Mãe", "Nome do Pai", "Mãe", "Pai", "CPF", "RG", "Data de Nascimento", "Local de Nascimento", "Sexo", "Filiação", "Alcunha", "Vulgo", "Documentos", "Observações",
+    "Data da Primeira Entrada", "Data de Ingresso", "Data de Entrada", "Data da Prisão", "Data de Saída", "Unidade Prisional", "Regime", "Situação Prisional", "Prontuário", "Matrícula", "Escolaridade"];
+  function corta(v, proprio) {
+    const s = String(v || ""), n = semAc(s).toLowerCase(); let pos = -1;
+    for (const r of GRUDA) { const k = semAc(r).toLowerCase(); if ((proprio || []).includes(k)) continue;
+      const m = new RegExp("(^|\\s)" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\s|:|$)").exec(n); if (m && m.index > 0 && (pos < 0 || m.index < pos)) pos = m.index; }
+    return pos > 0 ? s.slice(0, pos).trim().replace(/[,;:\-–]+$/, "").trim() : s.trim();
+  }
   function ler(txt) {
     const L = String(txt || "").replace(/\u00a0/g, " ").split(/\r?\n/).map(x => x.trim().replace(/^[*•\-–]+\s*/, "").replace(/^\*([^*]+)\*/, "$1").trim()).filter(Boolean), V = {}; let cur = null;
     for (const l of L) {
@@ -57,14 +67,15 @@
       if (cur) V[cur].push(l);
     }
     const um = k => limpa((V[k] || []).join(" ")), d = {};
-    if (um("nome")) d.nome = limpaNome(um("nome")); else { const n = nomeSolto(txt); if (n) d.nome = n; }
-    if (um("sexo")) d.sexo = um("sexo");
+    if (um("nome")) d.nome = corta(limpaNome(um("nome")), ["nome"]); else { const n = nomeSolto(txt); if (n) d.nome = n; }
+    if (um("sexo")) { const x = um("sexo"); d.sexo = /fem/i.test(x) ? "Feminino" : /masc/i.test(x) ? "Masculino" : corta(x, ["sexo"]); }
     const n = um("nasc").match(/\d{2}\/\d{2}\/\d{4}/); if (n) d.nasc = n[0];
-    if (um("localNasc")) d.localNasc = um("localNasc");
-    const fil = (V.filiacao || []).map(limpa).filter(Boolean); if (um("mae")) fil.unshift(um("mae")); if (um("pai")) fil.push(um("pai")); if (fil.length) d.filiacao = fil;
-    if (um("rg")) d.rg = um("rg");
+    if (um("localNasc")) d.localNasc = corta(um("localNasc"), ["local de nascimento", "naturalidade"]);
+    const cf = v => corta(v, ["mae", "pai", "filiacao", "nome da mae", "nome do pai"]);
+    const fil = (V.filiacao || []).map(limpa).map(cf).filter(Boolean); if (um("mae")) fil.unshift(cf(um("mae"))); if (um("pai")) fil.push(cf(um("pai"))); if (fil.length) d.filiacao = fil;
+    if (um("rg")) d.rg = corta(um("rg"), ["rg"]);
     if (so(um("cpf")).length >= 11) d.cpf = so(um("cpf")).slice(0, 11);
-    if (um("alcunha")) d.alcunha = um("alcunha");
+    if (um("alcunha")) d.alcunha = corta(um("alcunha"), ["alcunha", "vulgo"]);
     return d;
   }
 
