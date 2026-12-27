@@ -18,3 +18,5 @@ Mapa › botão **Estabelecimentos** (mostra/esconde) e **Gerenciar** (Supervis�
 ## Retirados em 27/12/2026
 
 A pedido do Diretor Operacional, os 210 pontos (muitos errados) foram retirados do mapa pelo Actions do GMI-APP › "Estabelecimentos – retirar todos" e guardados em `lixeiraEstabelecimentos`. A camada e o aviso de proximidade ficam vazios até chegar a base com geolocalização da SETEC. Não rode "estab-baixar" de novo sem combinar.
+
+Os botões "Estabelecimentos" e "Gerenciar" do mapa só aparecem quando houver estabelecimentos cadastrados (desde 27/12/2026, com a base retirada, ficam escondidos).

@@ -15,6 +15,7 @@ window.GMI_ESTAB = (function () {
   const gestor = () => K && K.ME && GMI.nivel(K.ME.role) <= 4;
   const ativos = () => E.filter(x => x.ativo !== false);
 
+  let ctrl = null, ctrlOn = false;
   function iniciar(k) {
     K = k; if (!K || !K.db) return;
     if (K.map && window.L) {
@@ -28,10 +29,12 @@ window.GMI_ESTAB = (function () {
         b.onclick = () => { if (K.map.hasLayer(layer)) K.map.removeLayer(layer); else layer.addTo(K.map); try { localStorage.gmiEstabMapa = K.map.hasLayer(layer) ? "1" : "0"; } catch (e) { } txt(); };
         if (K.central && gestor()) { const g = document.createElement("button"); w.appendChild(g); g.type = "button"; g.textContent = "Gerenciar"; g.title = "Conferir, editar e incluir estabelecimentos"; g.style.cssText = bs; g.onclick = gerenciar; }
         L.DomEvent.disableClickPropagation(w); return w; } });
-      K.map.addControl(new Ct());
+      ctrl = new Ct();   // os botões só aparecem quando houver estabelecimentos cadastrados (hoje a base foi retirada, aguardando a SETEC)
       K.map.on("click", e => { if (!picking) return; picking = false; K.map.getContainer().style.cursor = ""; novo(e.latlng.lat, e.latlng.lng); });
     }
-    unsub = K.db.collection("estabelecimentos").onSnapshot(s => { E = s.docs.map(d => ({ id: d.id, ...d.data() })); desenha(); const m = document.getElementById("estM"); if (m && !m.hidden) lista(); }, () => { });
+    unsub = K.db.collection("estabelecimentos").onSnapshot(s => { E = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (ctrl && K.map) { if (E.length && !ctrlOn) { K.map.addControl(ctrl); ctrlOn = true; } else if (!E.length && ctrlOn) { K.map.removeControl(ctrl); ctrlOn = false; } }
+      desenha(); const m = document.getElementById("estM"); if (m && !m.hidden) lista(); }, () => { });
   }
   function icone(x) {
     const [, ic] = tipo(x.tipo), conf = x.ativo === false;
