@@ -228,7 +228,7 @@
       $("#rfRes").innerHTML = (deLado ? `<div class="mut" style="margin:0 0 6px;color:#b45309">Busca com rosto de lado: o corte fica mais rigoroso e o resultado é só indicativo. Se puder, tire também uma foto de frente.</div>` : "") + html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));
       m.querySelectorAll("[data-rfn]").forEach(b => b.onclick = () => { if (!confirm("Registrar nova abordagem nesta ficha? Confirme a identidade pelo documento.")) return; GMI_ABORD.novo(ctx, b.dataset.rfn); });
-      m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); el.innerHTML = `<img src="${d.img}" alt="">`; } catch (e) { el.textContent = ""; } });
+      m.querySelectorAll("[data-rfav]").forEach(async el => { const [id, fid] = el.dataset.rfav.split("|"); try { const d = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data(); el.innerHTML = `<img src="${d.img}" alt="" style="cursor:zoom-in">`; const im = el.querySelector("img"); im.onclick = () => GMI_ABORD.zoom && GMI_ABORD.zoom(d.img); } catch (e) { el.textContent = ""; } });
       try { db.collection("reconhecimentoLog").add({ uid: firebase.auth().currentUser.uid, em: FV().serverTimestamp(), fotos: boas.length, resultado: top.map(p => ({ id: p.id, d: Math.round(p.d * 1000) / 1000 })), modelo: MODELO }); } catch (e) { }
     };
   }

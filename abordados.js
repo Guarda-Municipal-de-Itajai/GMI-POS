@@ -395,6 +395,17 @@
     await db.collection("abordados").doc(o.id).update({ junto: FV().arrayUnion(item({ id, nome: x.nome }, x)), atualizadoPor: uid, atualizadoEm: FV().serverTimestamp() });
   }
 
+  /* foto em tela cheia: toque na foto para ampliar (dá para dar zoom com dois dedos); toque de novo ou em Fechar para sair */
+  function zoom(src) {
+    if (!src) return; let z = document.getElementById("abZoom"); if (z) z.remove();
+    z = document.createElement("div"); z.id = "abZoom";
+    z.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom";
+    z.innerHTML = `<img src="${src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom"><button type="button" style="position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;border:0;border-radius:10px;padding:10px 14px;font:700 15px system-ui;background:#fff;color:#0b1b3f">Fechar</button>`;
+    z.onclick = () => z.remove(); document.body.appendChild(z);
+  }
+  /* liga o zoom em todas as fotos de um bloco */
+  const comZoom = el => el.querySelectorAll(".im img, .tat img, img[data-zoom]").forEach(i => { i.style.cursor = "zoom-in"; i.onclick = e => { e.stopPropagation(); zoom(i.src); }; });
+
   function lista(ctx, el) {
     const { db } = ctx; estilo(); let L = [], q = "";
     el.innerHTML = `<div class="abL"><input type="search" placeholder="Buscar por nome, alcunha, CPF ou tatuagem" id="abQ"><div id="abLs" class="mt">Carregando…</div></div>`;
@@ -457,6 +468,7 @@
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      comZoom(m);
       /* abordado junto: ligar à mão e sugestões de quem foi citado nas observações */
       const jaJ = new Set((x.junto || []).map(j => j.id)), item = y => `<div class="cd" style="padding:8px 10px;display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(y.nome)}</b><div class="mut">${y.cpf ? "CPF " + esc(y.cpf) + " · " : ""}${y.nasc ? esc(y.nasc) : ""}</div></div><button class="b ok" data-jlig="${esc(y.id)}" style="min-height:34px;font-size:13px">Ligar</button></div>`;
       const ligaBotoes = box => box.querySelectorAll("[data-jlig]").forEach(b => b.onclick = async () => {
@@ -544,10 +556,11 @@
       box.innerHTML = `<div style="border:2px solid #b91c1c;background:rgba(185,28,28,.06);border-radius:12px;padding:10px;margin:0 0 8px">
         <b style="color:#b91c1c">⚠ Para conferir: ${vivos.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha, rosto de outro sexo ou nome estranho/incompleto (verificação automática – confira; para corrigir o nome, abra a ficha)</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${vivos.map(x => `<div style="width:150px;background:#fff;border-radius:10px;padding:6px;font-size:12px;color:#0b1b3f">
-          ${imgs[x.a + "/" + x.fid] ? `<img src="${imgs[x.a + "/" + x.fid]}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:8px">` : `<div style="width:100%;height:150px;border-radius:8px;background:#eef2f9;display:flex;align-items:center;justify-content:center;color:#5b6884">sem foto</div>`}
+          ${imgs[x.a + "/" + x.fid] ? `<img src="${imgs[x.a + "/" + x.fid]}" alt="" data-zoom style="width:100%;height:150px;object-fit:cover;border-radius:8px">` : `<div style="width:100%;height:150px;border-radius:8px;background:#eef2f9;display:flex;align-items:center;justify-content:center;color:#5b6884">sem foto</div>`}
           <a href="#" data-cfa="${esc(x.a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[x.a] || x.a)}</a><div>${esc(x.motivo || "")}</div>
           <button type="button" data-cfok="${esc(x.a)}|${x.i}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%">Está certo</button>
           ${RET && imgs[x.a + "/" + x.fid] ? `<button type="button" data-cftira="${esc(x.a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar foto</button>` : ""}</div>`).join("")}</div></div>`;
+      comZoom(box);
       box.querySelectorAll("[data-cfa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.cfa); });
       box.querySelectorAll("[data-cfok]").forEach(x => x.onclick = async () => { const [a, i] = x.dataset.cfok.split("|"); x.disabled = true;
         try { const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).slice(); if (it[+i]) it[+i] = { ...it[+i], status: "ok", por: EU.nome || "", em2: Date.now() };
@@ -629,5 +642,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
+  window.GMI_ABORD = { zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
 })();
