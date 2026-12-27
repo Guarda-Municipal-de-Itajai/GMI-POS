@@ -25,6 +25,7 @@
   /* rosto de lado (27/12/2026): "lado" = quanto o nariz sai do meio dos olhos (0 = de frente; 0,5 = nariz em cima de um olho).
      Teste no LFW (6000 pares): meio de lado (até 0,4) acerta como de frente; bem de lado (0,4 a 0,7) acerta 94% e confunde 1,4% no corte 0,34,
      0% no corte 0,45. Por isso, busca com rosto bem de lado só mostra "parecido" a partir de 0,40 e "alta" a partir de 0,55. Perfil total (> 0,7) não serve. */
+  const DESTAQUE_MIN = 5, DESTAQUE_ALTA = 6;
   const LADO_MEIO = 0.4, LADO_MAX = 0.7, POSSIVEL_LADO = 0.60, FORTE_LADO = 0.45;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FV = () => firebase.firestore.FieldValue;
@@ -205,15 +206,24 @@
       for (const r of IDX) { const d = dist(q, r.v); if (!P[r.id] || d < P[r.id].d) P[r.id] = { ...r, d }; }
       // segunda checagem: média das 2 melhores referências da pessoa (quando houver), para não depender de uma foto só
       for (const id in P) { const ds = IDX.filter(r => r.id === id).map(r => dist(q, r.v)).sort((a, b) => a - b); P[id].d2 = ds.length > 1 ? (ds[0] + ds[1]) / 2 : ds[0]; P[id].n = ds.length; }
-      const L = Object.values(P).sort((a, b) => a.d - b.d), top = L.filter(p => p.d <= POS).slice(0, 3);
+      /* busca 1:N (27/12/2026): contra ~1000 fichas, a semelhança sozinha engana — no teste do LFW (galeria de 1500 pessoas),
+         com o corte antigo (0,34) aparecia alguém errado em 89% das buscas de quem NÃO estava cadastrado. O que separa é o "destaque":
+         quantos desvios-padrão o 1º fica acima das outras fichas para esta foto. Quem não está: no máximo 4,5; quem está: mediana 7,1.
+         Regra: aparece com semelhança ≥ 0,40 (0,45 de lado) E destaque ≥ 5 → 92% achados e 0% de pessoa errada no teste.
+         "Semelhança alta": ≥ 0,50, destaque ≥ 6 e 0,05 à frente do 2º. Galeria pequena (< 60 fichas): só semelhança ≥ 0,55. */
+      const L = Object.values(P).sort((a, b) => a.d - b.d);
+      const sims = L.slice(1).map(p => 1 - p.d), mu = sims.reduce((a, b) => a + b, 0) / Math.max(1, sims.length), sd = Math.sqrt(sims.reduce((a, b) => a + (b - mu) ** 2, 0) / Math.max(1, sims.length)) || 1;
+      const destaque = p => L.length >= 60 ? ((1 - p.d) - mu) / sd : ((1 - p.d) >= 0.55 ? 99 : 0);
+      const SMIN = deLado ? 0.45 : 0.40;
+      const top = L.filter((p, i) => i === 0 && (1 - p.d) >= SMIN && destaque(p) >= DESTAQUE_MIN);   // só o 1º pode aparecer
       const margem = L.length > 1 ? L[1].d - L[0].d : 1;
       let html = "";
-      if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div>${L.length ? `<div class="mut" style="margin-top:4px">Mais próximo: ${pct(L[0].d)}% (o corte é ${pct(POSSIVEL)}%). ${IDX.length} foto(s) de referência no índice.</div>` : ""}</div>`;
-      else html = top.map((p, i) => { const forte = p.d <= FOR && i === 0 && margem >= MARGEM && (p.n < 2 || p.d2 <= FOR + 0.04); return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
+      if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div>${L.length ? `<div class="mut" style="margin-top:4px">Mais próximo: semelhança ${(1 - L[0].d).toFixed(2)}, destaque ${destaque(L[0]) >= 99 ? "-" : destaque(L[0]).toFixed(1)} (para aparecer: semelhança ${SMIN.toFixed(2)} e destaque ${DESTAQUE_MIN}). ${IDX.length} foto(s) de referência no índice.</div>` : ""}</div>`;
+      else html = top.map((p, i) => { const forte = (1 - p.d) >= 0.50 && destaque(p) >= DESTAQUE_ALTA && margem >= 0.05; return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
           <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
-          <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Parecido – confira pelo documento"} · ${pct(p.d)}%</div>
-          <div class="mut" style="font-size:12px">semelhança ${(1 - p.d).toFixed(2)}${p.n > 1 ? " · 2ª foto " + (1 - p.d2).toFixed(2) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
+          <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Parecido – confira pelo documento"}</div>
+          <div class="mut" style="font-size:12px">semelhança ${(1 - p.d).toFixed(2)} · destaque ${destaque(p) >= 99 ? "-" : destaque(p).toFixed(1)}${p.n > 1 ? " · 2ª foto " + (1 - p.d2).toFixed(2) : ""} · ${p.n} foto(s) de referência${margem < 0.05 && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
           <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button> <button class="b ok" data-rfn="${esc(p.id)}" style="margin-top:6px;min-height:34px">+ Nova abordagem</button></div></div>`; }).join("");
       $("#rfRes").innerHTML = (deLado ? `<div class="mut" style="margin:0 0 6px;color:#b45309">Busca com rosto de lado: o corte fica mais rigoroso e o resultado é só indicativo. Se puder, tire também uma foto de frente.</div>` : "") + html;
       m.querySelectorAll("[data-rff]").forEach(b => b.onclick = () => GMI_ABORD.ficha(ctx, b.dataset.rff));

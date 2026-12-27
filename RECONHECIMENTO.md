@@ -119,3 +119,14 @@ Vinham muitos falsos. Agora (`criterio: 2` em `abordadosAlertas`):
 - avisa se a semelhança passa de **0,62** num par de fotos, ou de **0,55** confirmada por um **segundo par com outras fotos** (≥ 0,48);
 - os avisos antigos abertos com semelhança abaixo de 0,62 deixam de aparecer (continuam guardados).
 - "Pessoas diferentes" pede confirmação. Em "Já conferidos (desfazer)" aparecem os últimos conferidos, com quem e quando, e o botão "Desfazer" (volta para aberto).
+
+## Busca contra todas as fichas: corte pelo "destaque" (27/12/2026)
+
+Problema: uma foto de alguém sem cadastro trazia outra pessoa com "90%". No 1:1 (dois rostos) o corte 0,34 confunde só 0,1% dos pares, mas a busca compara a foto com ~1000 fichas, e algum rosto diferente sempre passa disso.
+
+Teste no LFW (Actions do GMI-APP › "Teste dos modelos", job "um_contra_todos"): galeria de 1500 pessoas; 600 buscas de quem está e 600 de quem não está.
+- Quem **não** está: o 1º colocado tem semelhança mediana 0,38 e chega a 0,53; o **destaque** (quantos desvios-padrão o 1º fica acima das outras fichas para aquela foto) fica no máximo em 4,5.
+- Quem está: o 1º é a pessoa certa em 98%; destaque mediano 7,1.
+- Corte antigo (0,34): mostrava alguém errado em **89%** das buscas de quem não estava.
+- **Corte novo:** semelhança ≥ 0,40 (0,45 com rosto bem de lado) **e destaque ≥ 5**: acha 92% de quem está e **0%** de pessoa errada no teste. "Semelhança alta": ≥ 0,50, destaque ≥ 6 e 0,05 à frente do 2º.
+- Só o 1º colocado pode aparecer. A porcentagem saiu (enganava); o cartão mostra a semelhança e o destaque. Com menos de 60 fichas no índice, vale só semelhança ≥ 0,55.
