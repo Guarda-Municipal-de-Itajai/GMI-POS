@@ -109,3 +109,13 @@ Para quem fotografa na abordagem e cadastra depois, com calma:
 - **Fotos:** cada foto (frente, perfil, tatuagem) tem dois botões: 📷 abre a câmera; 🖼 escolhe da galeria (tatuagens: várias de uma vez).
 - **Local:** "📍 Localização automática" (padrão, GPS do aparelho) ou "✍ Digitar o endereço" (com "Procurar no mapa"; sem achar, fica só o texto). A abordagem grava `localDigitado: true`.
 - **Data e hora:** opcional; em branco = agora. Preenchida, a abordagem grava `quando` e `posterior: true`, e a ficha mostra "cadastrada depois, em …". Só a hora = hoje naquela hora; data no futuro é recusada.
+
+## Ler de um print da consulta de pessoas (27/12/2026)
+
+No passo "1. Cole os dados…", o botão **📄 Ler de um print da consulta** abre um print (captura de tela) da consulta de pessoas de outro sistema e preenche os campos.
+- Lido **no próprio aparelho** pelo `lerprint.js` (Tesseract.js 5, Apache 2.0, pelo jsDelivr; cerca de 6 MB na primeira vez). O print **não é enviado nem guardado**: só os campos conferidos pelo GM entram no cadastro.
+- Campos: Nome, CPF, Data de nascimento, Sexo, Filiação (1 e 2, mãe e pai), RG e Alcunha, quando aparecem. Layout esperado: rótulo em cima e valor embaixo, em uma ou duas colunas. "UF/Município" vai para as Observações (não se sabe se é naturalidade ou residência).
+- Preenche só o que achou (não apaga o que já estava digitado) e procura a ficha pelo CPF.
+- **Foto do print:** se o print tiver a foto da pessoa, ela é recortada e aparece com "Usar como foto de frente" / "Não usar". Serve para o reconhecimento facial.
+- A leitura pode errar letra ou número: o GM confere antes de salvar.
+- Testes só com print fictício. Parte pura testável: `GMI_LERPRINT.montar(segmentos)`.

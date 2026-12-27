@@ -141,7 +141,7 @@
 .abM .b.pri{background:#001A67;color:#fff}.abM .b.ok{background:#15803d;color:#fff}.abM .b:disabled{opacity:.55}
 .abM .mut{color:#5b6884;font-size:13px}.abM .err{color:#b91c1c;font-size:14px;min-height:18px}
 .abM .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media(max-width:560px){.abM .g2{grid-template-columns:1fr}}
-.abM .fts{display:flex;gap:10px;flex-wrap:wrap}.abM .abBt{display:flex;flex-direction:column;gap:5px;margin-top:6px}.abM .abBt .b{width:100%;box-sizing:border-box;min-height:38px;font-size:13px;padding:6px 4px;margin:0}.abM .abModo{display:flex;gap:6px;flex-wrap:wrap}.abM .abModo .b{flex:1;min-width:140px}.abM .abModo .b.on{background:#0b1b3f;color:#fff;border-color:#0b1b3f}.abM .ft{width:108px}.abM .ft .im{width:108px;height:132px;border:1.5px dashed #98A2B8;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#778}
+.abM .fts{display:flex;gap:10px;flex-wrap:wrap}.abM .abPr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}.abM .abPr .b{margin:0}.abM #abPrFt{margin:0 0 8px;padding:8px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;align-items:center;gap:10px}.abM #abPrFt img{width:84px;height:104px;object-fit:cover;border-radius:8px}.abM .abBt{display:flex;flex-direction:column;gap:5px;margin-top:6px}.abM .abBt .b{width:100%;box-sizing:border-box;min-height:38px;font-size:13px;padding:6px 4px;margin:0}.abM .abModo{display:flex;gap:6px;flex-wrap:wrap}.abM .abModo .b{flex:1;min-width:140px}.abM .abModo .b.on{background:#0b1b3f;color:#fff;border-color:#0b1b3f}.abM .ft{width:108px}.abM .ft .im{width:108px;height:132px;border:1.5px dashed #98A2B8;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#778}
 .abM .ft img{width:100%;height:100%;object-fit:cover}.abM .tat{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #dfe5f2;padding-top:10px;margin-top:10px}
 .abM .tat .im{width:96px;height:96px;flex:none;border-radius:10px;overflow:hidden;background:#fff;border:1px solid #c9d2e6}.abM .tat .im img{width:100%;height:100%;object-fit:cover}
 .abM .priv{font-size:12.5px;padding:8px 10px;border-radius:10px;background:#EEF1F7;color:#3b4660;margin:6px 0 4px}
@@ -186,7 +186,9 @@
     m.innerHTML = `<div class="bx">
       <div class="top"><h2>${pessoaId ? "Nova abordagem" : "Novo abordado"}</h2><button class="b" id="abX">Fechar</button></div>
       <div class="priv">${esc(PRIV)}</div>
-      <div class="cd"><b>1. Cole os dados da pessoa copiados do sistema</b>
+      <div class="cd"><b>1. Cole os dados da pessoa copiados do sistema</b> <span class="mut">ou leia de um print</span>
+        <div class="abPr"><label class="b">📄 Ler de um print da consulta<input type="file" id="abPrint" accept="image/*" hidden></label><span class="mut" id="abPrMsg">O print é lido no próprio aparelho e não é guardado.</span></div>
+        <div id="abPrFt" style="display:none"></div>
         <textarea id="abCol" rows="5" placeholder="Nome&#10;FULANO DE TAL&#10;Sexo&#10;…&#10;Data de Nascimento&#10;…&#10;Filiações&#10;…&#10;RG&#10;…&#10;CPF&#10;…&#10;Alcunha / Nome Falso&#10;…"></textarea>
         <button class="b" id="abLer" style="margin-top:6px">Ler os dados colados</button> <span class="mut" id="abLerMsg"></span>
         <div class="g2">
@@ -228,6 +230,23 @@
     const $ = s => m.querySelector(s);
     $("#abX").onclick = () => { if ((F.frente || F.tats.length || $("#abNome").value) && !confirm("Sair sem salvar o cadastro?")) return; m.hidden = true; m.innerHTML = ""; };
     const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
+    /* print da consulta de pessoas: lido no aparelho (lerprint.js); preenche só o que achou e oferece a foto do print como foto de frente */
+    $("#abPrint").onchange = async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; const st = $("#abPrMsg"), box = $("#abPrFt");
+      try {
+        if (!window.GMI_LERPRINT) await new Promise((ok, erro) => { const x = document.createElement("script"); x.src = "lerprint.js?v=20261227a"; x.onload = ok; x.onerror = () => erro(new Error("leitor")); document.head.appendChild(x); });
+        const r = await GMI_LERPRINT.ler(f, t => st.textContent = t), d = r.dados, n = Object.keys(d).filter(k => k !== "ufMun").length;
+        if (!n) { st.innerHTML = '<span style="color:#b91c1c">Não achei os dados nesse print. Confira se aparecem Nome, CPF e Data de nascimento, ou cole o texto.</span>'; return; }
+        const at = { nome: $("#abNome").value, alcunha: $("#abAlc").value, sexo: $("#abSexo").value, nasc: $("#abNasc").value, localNasc: $("#abLoc").value, rg: $("#abRg").value, cpf: so($("#abCpf").value), filiacao: $("#abFil").value.split("\n").filter(Boolean) };
+        preenche({ ...at, ...d, filiacao: d.filiacao && d.filiacao.length ? d.filiacao : at.filiacao });
+        if (d.ufMun) { const o = $("#abObs"); if (!/UF\/Município/.test(o.value)) o.value = (o.value ? o.value + "\n" : "") + "UF/Município (consulta): " + d.ufMun; }
+        st.innerHTML = `<b style="color:#15803d">${n} campo(s) lido(s) do print.</b> <b>Confira</b> abaixo: a leitura pode errar letra ou número.`;
+        if (r.foto && !F.frente) { box.style.display = "flex"; box.innerHTML = `<img src="${r.foto}" alt=""><div style="flex:1"><b>Foto achada no print.</b><div class="mut" style="font-size:12px">Use como foto de frente se for a pessoa abordada (serve para o reconhecimento facial).</div><button class="b ok" id="abPrUsa" style="margin-top:6px;min-height:34px;font-size:13px">Usar como foto de frente</button> <button class="b" id="abPrNao" style="margin-top:6px;min-height:34px;font-size:13px">Não usar</button></div>`;
+          $("#abPrUsa").onclick = () => { F.frente = r.foto; $("#abFrV").innerHTML = `<img src="${r.foto}" alt="">`; box.style.display = "none"; box.innerHTML = ""; };
+          $("#abPrNao").onclick = () => { box.style.display = "none"; box.innerHTML = ""; }; }
+        procuraCPF();
+      } catch (x) { st.innerHTML = '<span style="color:#b91c1c">Não consegui ler o print (' + esc(x.message || x) + '). Cole o texto ou tente de novo com internet.</span>'; }
+    };
     $("#abLer").onclick = () => { const d = ler($("#abCol").value), n = Object.keys(d).length; $("#abLerMsg").textContent = n ? n + " campo(s) lido(s). Confira abaixo." : "Não reconheci os dados. Copie com os rótulos (Nome, Sexo, Data de Nascimento…)."; if (n) { preenche(d); procuraCPF(); } };
     let jaId = pessoaId || null;
     if (pessoaId) (async () => { try { const x = (await db.collection("abordados").doc(pessoaId).get()).data() || {};
