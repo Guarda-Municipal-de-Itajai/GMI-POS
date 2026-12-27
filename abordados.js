@@ -433,6 +433,13 @@
         ${(() => { const out = Object.entries(FT).filter(([k, f]) => f.tipo === "frente" && k !== (x.fotos || {}).frente); return out.length ? `<details style="margin:6px 0"><summary class="mut" style="cursor:pointer">Outras fotos do rosto (${out.length}) – escolher a principal</summary><div class="fts" style="margin-top:6px">${out.map(([k, f]) => `<div class="ft"><div class="im">${im(k)}</div><div class="mut" style="text-align:center;font-size:11.5px">${f.qRosto != null ? "rosto " + Math.round(f.qRosto) : f.nota != null ? "nota " + f.nota : ""}</div><button class="b" data-fprin="${esc(k)}" style="min-height:30px;font-size:12px;width:100%;margin-top:2px">Tornar principal</button>${tira(k)}</div>`).join("")}</div></details>` : ""; })()}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px"><button class="b ok" data-novaab style="min-height:34px;font-size:13px">+ Nova abordagem</button><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">📷 Tirar foto do rosto<input type="file" accept="image/*" capture="environment" data-addft hidden></label><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">🖼 Anexar foto(s)<input type="file" accept="image/*" multiple data-addft hidden></label><span class="mut" id="abAddSt" style="align-self:center;font-size:12.5px"></span></div>
         <div class="g2">${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
+        ${GMI.nivel(EU.role) <= 4 || GMI.pode(EU, "abordadosFotoRetirar") ? `<button class="b" id="abFEdit" style="min-height:32px;font-size:13px;margin:4px 0">✏️ Corrigir dados pessoais</button>
+        <div id="abFEdB" class="cd" style="display:none"><div class="g2">
+          <div><label>Nome completo</label><input type="text" id="abENome" value="${esc(x.nome || "")}"></div><div><label>Alcunha / nome falso</label><input type="text" id="abEAlc" value="${esc(x.alcunha || "")}"></div>
+          <div><label>Sexo</label><select id="abESexo">${["", "Masculino", "Feminino"].map(v => `<option ${v === (x.sexo || "") ? "selected" : ""}>${v}</option>`).join("")}</select></div><div><label>Data de nascimento</label><input type="text" id="abENasc" value="${esc(x.nasc || "")}" placeholder="dd/mm/aaaa" inputmode="numeric"></div>
+          <div><label>Local de nascimento</label><input type="text" id="abELoc" value="${esc(x.localNasc || "")}"></div><div><label>RG</label><input type="text" id="abERg" value="${esc(x.rg || "")}"></div>
+          <div><label>CPF</label><input type="text" id="abECpf" value="${esc(x.cpf || "")}" inputmode="numeric"></div><div><label>Filiação (uma por linha)</label><textarea id="abEFil" rows="2">${esc((x.filiacao || []).join("\n"))}</textarea></div></div>
+          <button class="b ok" id="abESalva" style="margin-top:8px">Salvar dados</button> <span id="abEErr" class="mut"></span></div>` : ""}
         <div id="abFDup"></div>
         <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
         <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
@@ -495,6 +502,21 @@
         try { await ref.update({ "fotos.frente": nv, fotosPrincipalManual: true, ...(af.frente ? { fotosAnteriores: FV().arrayUnion(af.frente) } : {}), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
         catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
       m.querySelectorAll("[data-ocf]").forEach(b => b.onclick = () => window.GMI_OCROMU && GMI_OCROMU.detalhe(ctx, b.dataset.ocf));
+      /* corrigir dados pessoais (gestores e Adm): nome errado na importação, nome incompleto, CPF… */
+      const be = m.querySelector("#abFEdit"); if (be) {
+        be.onclick = () => { const b = m.querySelector("#abFEdB"); b.style.display = b.style.display === "none" ? "" : "none"; };
+        const nz = m.querySelector("#abENasc"); nz.addEventListener("input", () => { const d = nz.value.replace(/\D/g, "").slice(0, 8); nz.value = d.replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2})\/(\d{2})(\d)/, "$1/$2/$3"); });
+        m.querySelector("#abESalva").onclick = async () => { const v = k => m.querySelector(k).value.trim(), er = m.querySelector("#abEErr");
+          const nome = v("#abENome").replace(/\s+/g, " ").toUpperCase(), cpf = so(v("#abECpf"));
+          if (nome.split(" ").length < 2 && !confirm("O nome tem uma palavra só. Salvar assim mesmo?")) return;
+          if (cpf && cpf.length !== 11) { er.textContent = "CPF precisa de 11 números."; return; }
+          if (v("#abENasc") && !/^\d{2}\/\d{2}\/\d{4}$/.test(v("#abENasc"))) { er.textContent = "Data de nascimento: dd/mm/aaaa."; return; }
+          if (cpf && cpf !== so(x.cpf)) { try { const q = await db.collection("abordados").where("cpf", "==", cpf).limit(2).get(); const o = q.docs.find(d => d.id !== id); if (o) { er.innerHTML = `Já existe a ficha de <b>${esc(o.data().nome || "")}</b> com esse CPF. Não salvei (seria cadastro duplicado).`; return; } } catch (e) { } }
+          er.textContent = "Salvando…";
+          try { await ref.update({ nome, alcunha: v("#abEAlc"), sexo: m.querySelector("#abESexo").value, nasc: v("#abENasc"), localNasc: v("#abELoc"), rg: v("#abERg"), cpf, filiacao: m.querySelector("#abEFil").value.split("\n").map(z => z.trim().toUpperCase()).filter(Boolean),
+              nomeBusca: busca(nome + " " + v("#abEAlc")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
+          catch (e) { er.textContent = "Não foi possível salvar: " + (e.code || e.message); } };
+      }
       m.querySelector("#abFSalva").onclick = async () => {
         const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));
         try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), observacoes: String(m.querySelector("#abFObs").value || "").trim().slice(0, 4000), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; sugere(m.querySelector("#abFObs").value); }
