@@ -261,7 +261,7 @@
           novas.forEach((x, i) => { const fr = ref.collection("fotos").doc(); if (x.hash) hs[fr.id] = x.hash; bt.set(fr, { uid, tipo: "frente", img: x.img, nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
             if (i === 0) { fotos.frente = fr.id; fotos.nota = x.nota; } else (fotos.outras = fotos.outras || []).push(fr.id); });
           bt.set(ref.collection("abordagens").doc(), { em: ts, uid, gm: c.autor, vtr: "", lat: null, lon: null, local: c.d.local || "", origem: "whatsapp", quando: c.t, relato: c.texto.slice(0, 1000) });
-          const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
+          const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || (ant && ant.alcunha) || "") + " " + ((ant && ant.nomeSocial) || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
             rg: c.d.rg || (ant && ant.rg) || "", alcunha: c.d.alcunha || (ant && ant.alcunha) || "", filiacao: (c.d.filiacao || []).length ? c.d.filiacao : ((ant && ant.filiacao) || []),
             ultima: { em: c.t, local: c.d.local || "", lat: null, lon: null, vtr: "", gm: c.autor }, atualizadoPor: uid, atualizadoEm: ts };
           if (ant) {

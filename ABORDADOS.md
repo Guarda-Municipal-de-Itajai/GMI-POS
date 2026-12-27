@@ -139,3 +139,7 @@ No passo "1. Cole os dados…", o botão **📄 Ler de um print da consulta** ab
 - **Leitura dos dados colados/importados:** rótulos do sistema que vinham grudados no valor de outro campo ("Masculino Estado Civil Solteiro", "PORTO ALEGRE-RS Grau de Instrução…", "… Data da Primeira Entrada …", "BARBA Profissão …") agora cortam o valor (`corta()` em `abordados.js`). Sexo vira "Masculino"/"Feminino".
 - **Importar do WhatsApp:** mensagem cujo "nome" não parece de pessoa (veículo apreendido, aviso, apreensão, com números ou uma palavra só) fica desmarcada, com o aviso. A foto principal segue a regra da mais recente.
 - **Arrumação da base já gravada:** Actions do GMI-APP › "Abordados – arrumar" (`diag/abordados-arrumar.mjs`). Em modo relatório só conta; em modo aplicar mescla duplicados (mesmo CPF, ou nome + nascimento) na ficha mais antiga, com a duplicada inteira em `lixeiraAbordados`, limpa os campos com rótulo grudado e manda nomes que não parecem de pessoa para "Fotos para conferir".
+
+## Nome social (27/12/2026)
+
+Campo `nomeSocial` (pessoa trans ou travesti, se usar): no cadastro, em "Corrigir dados pessoais" e lido do texto colado ("Nome Social"). Aparece na lista ao lado do nome e na ficha, e entra na busca (`nomeBusca`). O campo sexo continua seguindo o documento.

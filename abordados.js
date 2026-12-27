@@ -24,7 +24,7 @@
   /* ---------------- leitura dos dados colados do sistema ---------------- */
   const ROT = { "nome": "nome", "nome completo": "nome", "sexo": "sexo", "data de nascimento": "nasc", "nascimento": "nasc", "local de nascimento": "localNasc", "naturalidade": "localNasc",
     "filiacoes": "filiacao", "filiacao": "filiacao", "nome da mae": "mae", "mae": "mae", "nome do pai": "pai", "pai": "pai", "rg": "rg", "cpf": "cpf",
-    "alcunha / nome falso": "alcunha", "alcunha/nome falso": "alcunha", "alcunha": "alcunha", "nome falso": "alcunha", "apelido": "alcunha" };
+    "alcunha / nome falso": "alcunha", "alcunha/nome falso": "alcunha", "alcunha": "alcunha", "nome falso": "alcunha", "apelido": "alcunha", "nome social": "nomeSocial" };
   /* nome solto, sem o rótulo "Nome:" (ex.: a primeira linha da ficha copiada do sistema). Aceita MAIÚSCULAS ou Iniciais Maiúsculas,
      2 a 8 palavras, sem números; conectivos (de, da, do, dos, das, e) podem ser minúsculos. */
   const CONECT = new Set(["de", "da", "do", "dos", "das", "e", "d'"]);
@@ -50,7 +50,7 @@
   }
   /* rótulos do sistema de consulta que às vezes vêm grudados no valor de outro campo (ex.: "Masculino Estado Civil Solteiro") */
   const GRUDA = ["Estado Civil", "Grau de Instrução", "Profissão", "Religião", "Tipo de Sangue", "Fator RH", "Nacionalidade", "Naturalidade", "Cor da Pele", "Cútis", "Endereço", "Telefone",
-    "Situação", "Nome da Mãe", "Nome do Pai", "Mãe", "Pai", "CPF", "RG", "Data de Nascimento", "Local de Nascimento", "Sexo", "Filiação", "Alcunha", "Vulgo", "Documentos", "Observações",
+    "Situação", "Nome Social", "Nome da Mãe", "Nome do Pai", "Mãe", "Pai", "CPF", "RG", "Data de Nascimento", "Local de Nascimento", "Sexo", "Filiação", "Alcunha", "Vulgo", "Documentos", "Observações",
     "Data da Primeira Entrada", "Data de Ingresso", "Data de Entrada", "Data da Prisão", "Data de Saída", "Unidade Prisional", "Regime", "Situação Prisional", "Prontuário", "Matrícula", "Escolaridade"];
   function corta(v, proprio) {
     const s = String(v || ""), n = semAc(s).toLowerCase(); let pos = -1;
@@ -76,6 +76,7 @@
     if (um("rg")) d.rg = corta(um("rg"), ["rg"]);
     if (so(um("cpf")).length >= 11) d.cpf = so(um("cpf")).slice(0, 11);
     if (um("alcunha")) d.alcunha = corta(um("alcunha"), ["alcunha", "vulgo"]);
+    if (um("nomeSocial")) d.nomeSocial = corta(um("nomeSocial"), ["nome social"]);
     return d;
   }
 
@@ -204,6 +205,7 @@
         <button class="b" id="abLer" style="margin-top:6px">Ler os dados colados</button> <span class="mut" id="abLerMsg"></span>
         <div class="g2">
           <div><label>Nome</label><input type="text" id="abNome"></div><div><label>Alcunha / nome falso</label><input type="text" id="abAlc"></div>
+          <div><label>Nome social <span class="mut" style="font-weight:400">(pessoa trans ou travesti, se usar)</span></label><input type="text" id="abNSoc"></div>
           <div><label>Sexo</label><input type="text" id="abSexo"></div><div><label>Data de nascimento</label><input type="text" id="abNasc" placeholder="dd/mm/aaaa" inputmode="numeric"></div>
           <div><label>Local de nascimento</label><input type="text" id="abLoc"></div><div><label>RG</label><input type="text" id="abRg"></div>
           <div><label>CPF</label><input type="text" id="abCpf" inputmode="numeric"></div><div><label>Filiação (uma por linha)</label><textarea id="abFil" rows="2"></textarea></div>
@@ -240,7 +242,7 @@
     </div>`;
     const $ = s => m.querySelector(s);
     $("#abX").onclick = () => { if ((F.frente || F.tats.length || $("#abNome").value) && !confirm("Sair sem salvar o cadastro?")) return; m.hidden = true; m.innerHTML = ""; };
-    const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
+    const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abNSoc").value = d.nomeSocial || ""; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
     /* print da consulta de pessoas: lido no aparelho (lerprint.js); preenche só o que achou e oferece a foto do print como foto de frente */
     $("#abPrint").onchange = async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; const st = $("#abPrMsg"), box = $("#abPrFt");
@@ -347,7 +349,7 @@
         F.tats.forEach((t, i) => tats.push({ fid: gravaFotoH("t" + i, "tatuagem", t.img, { local: limpa(t.local) }), local: limpa(t.local), descricao: limpa(t.descricao), descricaoIA: t.ia || "", em: Date.now(), por: uid }));
         const ab = { em: ts, uid, gm: U.nome || "", vtr: (S && !S.fim && S.viatura) || "", turnoId: (S && !S.fim && S.turnoId) || "", lat: F.pos ? F.pos.lat : null, lon: F.pos ? F.pos.lon : null, acc: F.pos ? F.pos.acc : null, local: F.local || "", ...(CEN ? { origem: "central", quando: F.quando || null } : F.quando ? { quando: F.quando, posterior: true } : {}), ...(!CEN && F.modo === "end" ? { localDigitado: true } : {}) };
         bt.set(ref.collection("abordagens").doc(), ab);
-        const dados = { nome, nomeBusca: busca(nome + " " + $("#abAlc").value), sexo: limpa($("#abSexo").value), nasc: limpa($("#abNasc").value), localNasc: limpa($("#abLoc").value), rg: limpa($("#abRg").value), cpf, alcunha: limpa($("#abAlc").value),
+        const dados = { nome, nomeSocial: limpa($("#abNSoc").value).toUpperCase(), nomeBusca: busca(nome + " " + $("#abAlc").value + " " + $("#abNSoc").value), sexo: limpa($("#abSexo").value), nasc: limpa($("#abNasc").value), localNasc: limpa($("#abLoc").value), rg: limpa($("#abRg").value), cpf, alcunha: limpa($("#abAlc").value),
           filiacao: $("#abFil").value.split(/\n/).map(limpa).filter(Boolean), rosto: limpa($("#abRo").value),
           ...(String($("#abObs").value || "").trim() ? { observacoes: String($("#abObs").value).trim().slice(0, 2000) } : {}), rostoIA: F.rostoIA || "", iaModelo: (F.ia && F.ia.modelo) || "",
           ultima: { em: F.quando || Date.now(), local: F.local || "", lat: ab.lat, lon: ab.lon, vtr: ab.vtr, gm: ab.gm }, atualizadoPor: uid, atualizadoEm: ts };
@@ -413,7 +415,7 @@
     function desenha() {
       const t = busca(q), d = so(q);
       const R = L.filter(x => !t || (x.nomeBusca || busca(x.nome)).includes(t) || (d.length >= 3 && String(x.cpf || "").includes(d)) || (x.tatuagens || []).some(z => busca(z.descricao + " " + z.local).includes(t)) || (t.length >= 4 && busca(x.observacoes || "").includes(t)));
-      ls.innerHTML = R.length ? R.slice(0, 200).map(x => `<div class="row" data-ab="${esc(x.id)}"><div class="av" data-av="${esc(x.id)}"></div><div style="flex:1;min-width:0"><div class="nm">${esc(x.nome)}${x.alcunha ? ` <span class="mt">“${esc(x.alcunha)}”</span>` : ""}</div>
+      ls.innerHTML = R.length ? R.slice(0, 200).map(x => `<div class="row" data-ab="${esc(x.id)}"><div class="av" data-av="${esc(x.id)}"></div><div style="flex:1;min-width:0"><div class="nm">${esc(x.nome)}${x.nomeSocial ? ` <span class="mt">(nome social: ${esc(x.nomeSocial)})</span>` : ""}${x.alcunha ? ` <span class="mt">“${esc(x.alcunha)}”</span>` : ""}</div>
         <div class="mt">${esc([x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "", x.cpf ? "CPF " + fmtCPF(x.cpf) : "", (x.tatuagens || []).length ? (x.tatuagens.length + " tatuagem(ns)") : ""].filter(Boolean).join(" · "))}</div>
         <div class="mt">${esc((x.nAbordagens || 1) + " abordagem(ns) · última " + dh(x.ultima && x.ultima.em) + (x.ultima && x.ultima.local ? " · " + x.ultima.local : ""))}</div></div></div>`).join("") : `<div class="mt" style="padding:8px">${L.length ? "Nada encontrado." : "Nenhum abordado cadastrado ainda."}</div>`;
       ls.querySelectorAll("[data-av]").forEach(a => { const x = L.find(y => y.id === a.dataset.av); if (x && x.fotos) avatar(db, x.id, x.fotos.frente, a); });
@@ -443,10 +445,11 @@
         <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">principal</div>${tira((x.fotos || {}).frente)}</div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div>${tira((x.fotos || {}).perfil)}</div></div>
         ${(() => { const out = Object.entries(FT).filter(([k, f]) => f.tipo === "frente" && k !== (x.fotos || {}).frente); return out.length ? `<details style="margin:6px 0"><summary class="mut" style="cursor:pointer">Outras fotos do rosto (${out.length}) – escolher a principal</summary><div class="fts" style="margin-top:6px">${out.map(([k, f]) => `<div class="ft"><div class="im">${im(k)}</div><div class="mut" style="text-align:center;font-size:11.5px">${f.qRosto != null ? "rosto " + Math.round(f.qRosto) : f.nota != null ? "nota " + f.nota : ""}</div><button class="b" data-fprin="${esc(k)}" style="min-height:30px;font-size:12px;width:100%;margin-top:2px">Tornar principal</button>${tira(k)}</div>`).join("")}</div></details>` : ""; })()}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px"><button class="b ok" data-novaab style="min-height:34px;font-size:13px">+ Nova abordagem</button><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">📷 Tirar foto do rosto<input type="file" accept="image/*" capture="environment" data-addft hidden></label><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">🖼 Anexar foto(s)<input type="file" accept="image/*" multiple data-addft hidden></label><span class="mut" id="abAddSt" style="align-self:center;font-size:12.5px"></span></div>
-        <div class="g2">${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
+        <div class="g2">${lin("Nome social", x.nomeSocial)}${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
         ${GMI.nivel(EU.role) <= 4 || GMI.pode(EU, "abordadosFotoRetirar") ? `<button class="b" id="abFEdit" style="min-height:32px;font-size:13px;margin:4px 0">✏️ Corrigir dados pessoais</button>
         <div id="abFEdB" class="cd" style="display:none"><div class="g2">
           <div><label>Nome completo</label><input type="text" id="abENome" value="${esc(x.nome || "")}"></div><div><label>Alcunha / nome falso</label><input type="text" id="abEAlc" value="${esc(x.alcunha || "")}"></div>
+          <div><label>Nome social</label><input type="text" id="abENSoc" value="${esc(x.nomeSocial || "")}"></div>
           <div><label>Sexo</label><select id="abESexo">${["", "Masculino", "Feminino"].map(v => `<option ${v === (x.sexo || "") ? "selected" : ""}>${v}</option>`).join("")}</select></div><div><label>Data de nascimento</label><input type="text" id="abENasc" value="${esc(x.nasc || "")}" placeholder="dd/mm/aaaa" inputmode="numeric"></div>
           <div><label>Local de nascimento</label><input type="text" id="abELoc" value="${esc(x.localNasc || "")}"></div><div><label>RG</label><input type="text" id="abERg" value="${esc(x.rg || "")}"></div>
           <div><label>CPF</label><input type="text" id="abECpf" value="${esc(x.cpf || "")}" inputmode="numeric"></div><div><label>Filiação (uma por linha)</label><textarea id="abEFil" rows="2">${esc((x.filiacao || []).join("\n"))}</textarea></div></div>
@@ -525,13 +528,13 @@
           if (v("#abENasc") && !/^\d{2}\/\d{2}\/\d{4}$/.test(v("#abENasc"))) { er.textContent = "Data de nascimento: dd/mm/aaaa."; return; }
           if (cpf && cpf !== so(x.cpf)) { try { const q = await db.collection("abordados").where("cpf", "==", cpf).limit(2).get(); const o = q.docs.find(d => d.id !== id); if (o) { er.innerHTML = `Já existe a ficha de <b>${esc(o.data().nome || "")}</b> com esse CPF. Não salvei (seria cadastro duplicado).`; return; } } catch (e) { } }
           er.textContent = "Salvando…";
-          try { await ref.update({ nome, alcunha: v("#abEAlc"), sexo: m.querySelector("#abESexo").value, nasc: v("#abENasc"), localNasc: v("#abELoc"), rg: v("#abERg"), cpf, filiacao: m.querySelector("#abEFil").value.split("\n").map(z => z.trim().toUpperCase()).filter(Boolean),
-              nomeBusca: busca(nome + " " + v("#abEAlc")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
+          try { await ref.update({ nome, alcunha: v("#abEAlc"), nomeSocial: v("#abENSoc").toUpperCase(), sexo: m.querySelector("#abESexo").value, nasc: v("#abENasc"), localNasc: v("#abELoc"), rg: v("#abERg"), cpf, filiacao: m.querySelector("#abEFil").value.split("\n").map(z => z.trim().toUpperCase()).filter(Boolean),
+              nomeBusca: busca(nome + " " + v("#abEAlc") + " " + v("#abENSoc")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
           catch (e) { er.textContent = "Não foi possível salvar: " + (e.code || e.message); } };
       }
       m.querySelector("#abFSalva").onclick = async () => {
         const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));
-        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), observacoes: String(m.querySelector("#abFObs").value || "").trim().slice(0, 4000), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; sugere(m.querySelector("#abFObs").value); }
+        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), observacoes: String(m.querySelector("#abFObs").value || "").trim().slice(0, 4000), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "") + " " + (x.nomeSocial || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; sugere(m.querySelector("#abFObs").value); }
         catch (e) { m.querySelector("#abFErr").textContent = "Não foi possível salvar: " + (e.code || e.message); }
       };
     } catch (e) { m.querySelector(".bx").insertAdjacentHTML("beforeend", `<p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`); }
