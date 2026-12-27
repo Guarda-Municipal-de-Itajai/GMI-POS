@@ -96,6 +96,8 @@ window.GMI = (function () {
     reconhecimento: u => (u.role === "comando" && funcao(u) === "diretor_op") || (u.reconhecimento === true && PERM_FN.abordados(u)),   // autorizado pelo Diretor Operacional, entre quem tem os Abordados
     /* autorizar o reconhecimento facial (Cadastros) e ver o registro das buscas: só o Diretor Operacional */
     reconhecimentoAutorizar: u => u.role === "comando" && funcao(u) === "diretor_op",
+    /* Abordados: retirar uma foto que subiu errado (vai para a lixeira, pela função abordadoFotoRemover): só o Adm */
+    abordadosFotoRetirar: u => u.role === "comando",
     /* aba ROMU da Central: quem usa os Abordados */
     romu: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5) };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));

@@ -119,3 +119,11 @@ No passo "1. Cole os dados…", o botão **📄 Ler de um print da consulta** ab
 - **Foto do print:** se o print tiver a foto da pessoa, ela é recortada e aparece com "Usar como foto de frente" / "Não usar". Serve para o reconhecimento facial.
 - A leitura pode errar letra ou número: o GM confere antes de salvar.
 - Testes só com print fictício. Parte pura testável: `GMI_LERPRINT.montar(segmentos)`.
+
+## Retirar foto errada e conferência das fotos (27/12/2026)
+
+- **Retirar foto (só o Adm):** cada foto da ficha (principal, perfil, outras e tatuagens) tem "🗑 Retirar foto", com motivo. A função `abordadoFotoRemover` (GMI-APP) confere o Adm e as duas etapas, guarda a foto em `lixeiraAbordados` (quem, quando, motivo; dá para recuperar), tira da ficha, dos hashes e da biometria. Se era a principal, a melhor das que ficaram assume. Fica registrado em `abordadosAcessos` (`foto_retirada`). Permissão: `GMI.pode(u, "abordadosFotoRetirar")`.
+- **Conferência automática (todo dia, 5h17):** Actions do GMI-APP › "Abordados – conferir fotos", a partir das assinaturas do reconhecimento (só fichas já no SFace):
+  - **rosto diferente:** foto que não se parece com nenhuma outra da mesma ficha (semelhança < 0,22);
+  - **sexo trocado:** classificador aprendido com as próprias fichas (validação cruzada); marca quando a chance do sexo contrário passa de 92%.
+- Resultado em `abordadosConferir/{ficha}`. Na Central (Abordados), o painel "⚠ Fotos para conferir" mostra a foto, a ficha e o motivo, com "Está certo" (não volta) e, para o Adm, "Retirar foto". A ficha mostra o aviso embaixo da foto. Veem: quem usa o reconhecimento e o Adm (regras).

@@ -389,18 +389,21 @@
       const ocs = oc ? oc.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
       const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data());
       const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : "sem foto";
+      const EU = ctx.ME || ctx.U || {}, RET = GMI.pode(EU, "abordadosFotoRetirar");   // só o Adm retira foto errada
+      let CONF = {}; try { if (GMI.pode(EU, "reconhecimento") || RET) { const cd = (await db.collection("abordadosConferir").doc(id).get()).data(); ((cd && cd.itens) || []).forEach(it => { if (it.status === "aberto") CONF[it.fid] = it.motivo; }); } } catch (e) { }
+      const tira = fid => (fid && CONF[fid] ? `<div style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:2px">⚠ ${esc(CONF[fid])}</div>` : "") + (RET && fid && FT[fid] ? `<button class="b" data-ftira="${esc(fid)}" style="min-height:28px;font-size:11.5px;width:100%;margin-top:2px;color:#b91c1c">🗑 Retirar foto</button>` : "");
       const lin = (k, v) => v ? `<div><label>${k}</label><div>${esc(v)}</div></div>` : "";
       m.innerHTML = `<div class="bx">
         <div class="top"><h2>${esc(x.nome)}</h2><button class="b" id="abFx">Fechar</button></div>
         <div class="priv">${esc(PRIV)}</div>
-        <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">principal</div></div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div></div></div>
-        ${(() => { const out = Object.entries(FT).filter(([k, f]) => f.tipo === "frente" && k !== (x.fotos || {}).frente); return out.length ? `<details style="margin:6px 0"><summary class="mut" style="cursor:pointer">Outras fotos do rosto (${out.length}) – escolher a principal</summary><div class="fts" style="margin-top:6px">${out.map(([k, f]) => `<div class="ft"><div class="im">${im(k)}</div><div class="mut" style="text-align:center;font-size:11.5px">${f.qRosto != null ? "rosto " + Math.round(f.qRosto) : f.nota != null ? "nota " + f.nota : ""}</div><button class="b" data-fprin="${esc(k)}" style="min-height:30px;font-size:12px;width:100%;margin-top:2px">Tornar principal</button></div>`).join("")}</div></details>` : ""; })()}
+        <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">principal</div>${tira((x.fotos || {}).frente)}</div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div>${tira((x.fotos || {}).perfil)}</div></div>
+        ${(() => { const out = Object.entries(FT).filter(([k, f]) => f.tipo === "frente" && k !== (x.fotos || {}).frente); return out.length ? `<details style="margin:6px 0"><summary class="mut" style="cursor:pointer">Outras fotos do rosto (${out.length}) – escolher a principal</summary><div class="fts" style="margin-top:6px">${out.map(([k, f]) => `<div class="ft"><div class="im">${im(k)}</div><div class="mut" style="text-align:center;font-size:11.5px">${f.qRosto != null ? "rosto " + Math.round(f.qRosto) : f.nota != null ? "nota " + f.nota : ""}</div><button class="b" data-fprin="${esc(k)}" style="min-height:30px;font-size:12px;width:100%;margin-top:2px">Tornar principal</button>${tira(k)}</div>`).join("")}</div></details>` : ""; })()}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px"><button class="b ok" data-novaab style="min-height:34px;font-size:13px">+ Nova abordagem</button><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">📷 Tirar foto do rosto<input type="file" accept="image/*" capture="environment" data-addft hidden></label><label class="b" style="min-height:34px;font-size:13px;display:inline-flex;align-items:center;cursor:pointer">🖼 Anexar foto(s)<input type="file" accept="image/*" multiple data-addft hidden></label><span class="mut" id="abAddSt" style="align-self:center;font-size:12.5px"></span></div>
         <div class="g2">${lin("Alcunha / nome falso", x.alcunha)}${lin("Sexo", x.sexo)}${lin("Data de nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : "")}${lin("Local de nascimento", x.localNasc)}${lin("RG", x.rg)}${lin("CPF", x.cpf ? fmtCPF(x.cpf) : "")}${lin("Filiação", (x.filiacao || []).join(" · "))}</div>
         <div id="abFDup"></div>
         <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
         <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
-        <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div class="im">${im(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
+        <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div><div class="im">${im(t.fid)}</div>${tira(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
         <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(b.origem === "central" ? (b.quando ? dh(b.quando) + " (informada)" : "data não informada") : b.quando ? dh(b.quando) : dh(b.em))}</b>${b.origem === "central" ? " · cadastro pela Central" : b.posterior ? " · cadastrada depois, em " + esc(dh(b.em)) : ""}${b.localDigitado ? " · endereço digitado" : ""}${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
         ${(() => { const J = {};
@@ -435,6 +438,12 @@
           await bt.commit(); registra(db, "edicao", id); ficha(ctx, id);
         } catch (e) { stt.textContent = "Não foi possível: " + (e.code || e.message); }
       });
+      m.querySelectorAll("[data-ftira]").forEach(b => b.onclick = async () => {
+        const motivo = prompt("Retirar esta foto da ficha de " + (x.nome || "") + "?\nEla vai para a lixeira (dá para recuperar). Motivo (ex.: foto de outra pessoa):");
+        if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }
+        b.disabled = true; b.textContent = "Retirando…";
+        try { await chamar("abordadoFotoRemover", { abordado: id, foto: b.dataset.ftira, motivo: motivo.trim() }); ficha(ctx, id); }
+        catch (e) { b.disabled = false; b.textContent = "🗑 Retirar foto"; alert("Não foi possível: " + (e.message || e.code)); } });
       m.querySelectorAll("[data-fprin]").forEach(b => b.onclick = async () => { const nv = b.dataset.fprin, af = x.fotos || {};
         try { await ref.update({ "fotos.frente": nv, fotosPrincipalManual: true, ...(af.frente ? { fotosAnteriores: FV().arrayUnion(af.frente) } : {}), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); ficha(ctx, id); }
         catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
@@ -445,6 +454,39 @@
         catch (e) { m.querySelector("#abFErr").textContent = "Não foi possível salvar: " + (e.code || e.message); }
       };
     } catch (e) { m.querySelector(".bx").insertAdjacentHTML("beforeend", `<p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`); }
+  }
+
+  /* fotos para conferir (abordadosConferir, gerado todo dia pelo Actions do GMI-APP › "Abordados – conferir fotos"):
+     rosto diferente das outras fotos da ficha e rosto do sexo contrário ao da ficha. "Está certo" não volta; o Adm pode retirar a foto. */
+  let offConf = null;
+  function avisosConf(ctx, box) {
+    const { db } = ctx; if (offConf) offConf(); const EU = quem(ctx) || {}, RET = GMI.pode(EU, "abordadosFotoRetirar");
+    offConf = db.collection("abordadosConferir").where("status", "==", "aberto").onSnapshot(async s => {
+      const L = []; s.docs.forEach(d => (d.data().itens || []).forEach((it, i) => { if (it.status === "aberto") L.push({ a: d.id, i, ...it }); }));
+      if (!L.length) { box.innerHTML = ""; return; }
+      const nomes = {}, imgs = {};
+      await Promise.all([...new Set(L.slice(0, 30).map(x => x.a))].map(async a => { try { nomes[a] = ((await db.collection("abordados").doc(a).get()).data() || {}).nome || a; } catch (e) { nomes[a] = a; } }));
+      await Promise.all(L.slice(0, 30).map(async x => { try { imgs[x.a + "/" + x.fid] = ((await db.collection("abordados").doc(x.a).collection("fotos").doc(x.fid).get()).data() || {}).img || ""; } catch (e) { } }));
+      const vivos = L.slice(0, 30).filter(x => imgs[x.a + "/" + x.fid]);
+      box.innerHTML = `<div style="border:2px solid #b91c1c;background:rgba(185,28,28,.06);border-radius:12px;padding:10px;margin:0 0 8px">
+        <b style="color:#b91c1c">⚠ Fotos para conferir: ${L.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha ou de outro sexo (verificação automática diária – confira)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${vivos.map(x => `<div style="width:150px;background:#fff;border-radius:10px;padding:6px;font-size:12px;color:#0b1b3f">
+          <img src="${imgs[x.a + "/" + x.fid]}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:8px">
+          <a href="#" data-cfa="${esc(x.a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[x.a] || x.a)}</a><div>${esc(x.motivo || "")}</div>
+          <button type="button" data-cfok="${esc(x.a)}|${x.i}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%">Está certo</button>
+          ${RET ? `<button type="button" data-cftira="${esc(x.a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar foto</button>` : ""}</div>`).join("")}</div></div>`;
+      box.querySelectorAll("[data-cfa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.cfa); });
+      box.querySelectorAll("[data-cfok]").forEach(x => x.onclick = async () => { const [a, i] = x.dataset.cfok.split("|"); x.disabled = true;
+        try { const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).slice(); if (it[+i]) it[+i] = { ...it[+i], status: "ok", por: EU.nome || "", em2: Date.now() };
+          await r.update({ itens: it, status: it.some(z => z.status === "aberto") ? "aberto" : "ok", por: EU.nome || "", porUid: firebase.auth().currentUser.uid, em2: Date.now() }); } catch (e) { x.disabled = false; alert("Não foi possível: " + (e.code || e.message)); } });
+      box.querySelectorAll("[data-cftira]").forEach(x => x.onclick = async () => { const [a, fid] = x.dataset.cftira.split("|");
+        const motivo = prompt("Retirar esta foto da ficha? Ela vai para a lixeira (dá para recuperar). Motivo:", "foto de outra pessoa"); if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }
+        x.disabled = true; x.textContent = "Retirando…";
+        try { await chamar("abordadoFotoRemover", { abordado: a, foto: fid, motivo: motivo.trim() });
+          const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).map(z => z.fid === fid ? { ...z, status: "ok", retirada: true, por: EU.nome || "", em2: Date.now() } : z);
+          await r.update({ itens: it, status: it.some(z => z.status === "aberto") ? "aberto" : "ok", por: EU.nome || "", porUid: firebase.auth().currentUser.uid, em2: Date.now() }); }
+        catch (e) { x.disabled = false; x.textContent = "🗑 Retirar foto"; alert("Não foi possível: " + (e.message || e.code)); } });
+    }, () => { box.innerHTML = ""; });
   }
 
   /* avisos de rosto igual em cadastros diferentes (abordadosAlertas, gerados pelo reconhecimento facial) */
@@ -489,6 +531,7 @@
     estilo(); el.innerHTML = `<h3 style="margin:14px 0 4px">Abordados</h3><p class="mut" style="margin:0 0 6px;font-size:13px">Cadastro feito pelos GMs no app da viatura ou aqui na Central. Clique para ver a ficha, as fotos e as abordagens.</p>
       <button id="abCN" type="button" style="width:100%;min-height:46px;margin:0 0 8px;border:0;border-radius:11px;background:#15803d;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer">+ Novo abordado</button>${botaoRF(ctx)}<div id="abCl"></div>`;
     el.querySelector("#abCN").onclick = () => novo({ ...ctx, U: ctx.ME, central: true });
+    if (GMI.pode(ctx.ME, "reconhecimento") || GMI.pode(ctx.ME, "abordadosFotoRetirar")) { const bc = document.createElement("div"); bc.id = "abConf"; el.querySelector("#abCl").before(bc); avisosConf(ctx, bc); }
     if (GMI.pode(ctx.ME, "reconhecimento")) { const box = document.createElement("div"); box.id = "abDups"; el.querySelector("#abCl").before(box); avisosDup(ctx, box); }
     if (window.GMI_ABIMP && GMI.pode(ctx.ME, "reconhecimentoAutorizar")) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Importar do WhatsApp (grupo Abordados)";
       b.style.cssText = "width:100%;min-height:42px;margin:0 0 8px;border:1px dashed #9aa6c4;border-radius:11px;background:transparent;color:inherit;font-weight:700;cursor:pointer"; b.onclick = () => GMI_ABIMP.abrir(ctx); el.querySelector("#abCN").after(b); }
