@@ -96,7 +96,7 @@
     const [as, bs] = await Promise.all([db.collection("abordados").get(), db.collection("biometria").get()]);
     const B = {}; bs.docs.forEach(d => B[d.id] = d.data());
     IDX = []; let novos = 0, falhas = 0, i = 0, trocas = 0; const W = [];
-    const poe = (a, x, z) => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, lado: z.lado || 0, v: z.v });
+    const poe = (a, x, z) => IDX.push({ id: a.id, nome: x.nome, alcunha: x.alcunha || "", frente: (x.fotos || {}).frente || "", fid: z.fid, tipo: z.tipo, lado: z.lado || 0, q: z.q == null ? 50 : z.q, v: z.v });
     for (const a of as.docs) {
       const x = a.data(), fotos = [...new Set([(x.fotos || {}).frente, (x.fotos || {}).perfil, ...(x.fotosAnteriores || [])].filter(Boolean))];
       const b = B[a.id] && COMPAT.has(B[a.id].modelo) ? B[a.id] : { descs: [], sem: [] };
@@ -126,16 +126,22 @@
   }
   /* rosto igual em cadastros diferentes: compara as referências de fichas diferentes; semelhança alta (≤ FORTE) vira aviso em
      abordadosAlertas/{a_b} (só quem usa o reconhecimento vê). Não refaz aviso já resolvido. */
+  /* rosto igual em cadastros diferentes (27/12/2026, mais rigoroso: vinham muitos falsos). Só fotos boas (q ≥ DUP_Q), de frente ou meio de lado.
+     Avisa se: semelhança ≥ 0,62 num par de fotos (distância ≤ DUP_FORTE), ou ≥ 0,55 (≤ DUP_D) confirmado por um segundo par com outras fotos (≤ DUP_D2). */
+  const DUP_FORTE = 0.38, DUP_D = 0.45, DUP_D2 = 0.52, DUP_Q = 35;
   async function duplicados(db, pular) {
     if (pular === 0 || !IDX || IDX.length < 2) return 0;
+    const G = {}, ok = IDX.filter(x => (x.lado || 0) <= LADO_MEIO && (x.q == null || x.q >= DUP_Q));
+    for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) { const x = ok[i], y = ok[j]; if (x.id === y.id) continue;
+      const d = dist(x.v, y.v); if (d > DUP_D2) continue; const [a, b] = x.id < y.id ? [x, y] : [y, x], k = a.id + "_" + b.id;
+      (G[k] = G[k] || { a, b, L: [] }).L.push({ d, fa: a.fid, fb: b.fid }); }
     const P = {};
-    for (let i = 0; i < IDX.length; i++) for (let j = i + 1; j < IDX.length; j++) { const x = IDX[i], y = IDX[j]; if (x.id === y.id) continue;
-      if ((x.lado || 0) > LADO_MEIO || (y.lado || 0) > LADO_MEIO) continue;
-      const d = dist(x.v, y.v); if (d > FORTE) continue; const [a, b] = x.id < y.id ? [x, y] : [y, x], k = a.id + "_" + b.id;
-      if (!P[k] || d < P[k].d) P[k] = { a: a.id, b: b.id, nomeA: a.nome, nomeB: b.nome, d: Math.round(d * 1000) / 1000 }; }
+    for (const [k, g] of Object.entries(G)) { const L = g.L.sort((p, q) => p.d - q.d), m = L[0];
+      const seg = L.find(z => z.fa !== m.fa && z.fb !== m.fb);   // 2º par sem repetir as fotos do 1º
+      if (m.d <= DUP_FORTE || (m.d <= DUP_D && seg && seg.d <= DUP_D2)) P[k] = { a: g.a.id, b: g.b.id, nomeA: g.a.nome, nomeB: g.b.nome, d: Math.round(m.d * 1000) / 1000, ...(seg ? { d2: Math.round(seg.d * 1000) / 1000 } : {}) }; }
     let n = 0;
     for (const [k, p] of Object.entries(P)) { try { const r = db.collection("abordadosAlertas").doc(k), s = await r.get(); if (s.exists) continue;
-      await r.set({ ...p, status: "aberto", em: Date.now(), modelo: MODELO }); n++; } catch (e) { } }
+      await r.set({ ...p, status: "aberto", em: Date.now(), modelo: MODELO, criterio: 2 }); n++; } catch (e) { } }
     return n;
   }
 
