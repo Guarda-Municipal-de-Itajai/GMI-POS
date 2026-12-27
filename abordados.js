@@ -60,7 +60,7 @@
   }
   /* alcunha: só o apelido de verdade (1º trecho curto); o resto (informação da abordagem) vai para as Observações */
   const ALC_PLACE = /^(ABORDAGE[MN]S?|ABORDAGENS|ABORDAD[OA]|NAO INFORMAD[OA]|NAO CONSTA|NAO TEM|NAO POSSUI|SEM ALCUNHA|SEM APELIDO|NENHUM[A]?|NO|N A|NA|NOME FALSO|ALCUNHA|NI|NAO|SEM|X|-)$/;
-  const ALC_FRASE = /\b(ABORDAD[OA]S?|PASSAGE[MN]S?|PASSAGENS|SEM PASSAGEM|TRAFICO|FURTO|ROUBO|RUA|AVENIDA|AV|BAIRRO|CAMPO|BASE|PRESO|PRESA|MANDADO|COM|JUNTO|ESTAVA|FOI|DIA|HORAS|VTR|ART|BO|OCORRENCIA|USUARI[OA]|DROGAS?|MULTIPLOS|C)\b/;
+  const ALC_FRASE = /\b(ABORDAGE[MN]S?|ABORDAGENS|ABORDAD[OA]S?|PASSAGE[MN]S?|PASSAGENS|SEM PASSAGEM|TRAFICO|FURTO|ROUBO|RUA|AVENIDA|AV|BAIRRO|CAMPO|BASE|PRESO|PRESA|MANDADO|COM|JUNTO|ESTAVA|FOI|DIA|HORAS|VTR|ART|BO|OCORRENCIA|USUARI[OA]|DROGAS?|MULTIPLOS|C)\b/;
   function limpaAlcunha(v) {
     let s = String(v || "").replace(/\s+/g, " ").trim(); if (!s) return "";
     s = s.replace(/^[\/\-–•*\s]+/, "").replace(/\b(n[ãa]o informad[oa])\b/gi, " ").replace(/\bnome falso\b/gi, " ").replace(/\s+/g, " ").trim();
