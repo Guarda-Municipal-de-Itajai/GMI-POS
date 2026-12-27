@@ -227,6 +227,7 @@ h3{margin:12px 0 4px;font-size:15px}
         <div id="mList"></div>
       </div>
       <div id="vs-dbo" hidden>
+        <div class="card" id="dbSitCard" style="margin:6px 0 12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;flex:1">Situação dos diários de bordo</h3><label for="dbDia" style="margin:0">Dia</label><input id="dbDia" type="date" style="width:auto"><button class="sm" id="dbSitAt">Atualizar</button></div><div id="dbSit"><p class="mut">Carregando…</p></div></div>
         <p class="mut" style="margin-top:4px">Checklist feito pelo motorista no aplicativo, na entrada e na saída do serviço (mesmo modelo do Google Forms). Itens RUIM, FALTANDO ou QUEIMADO aparecem em vermelho; "não preenchido" é quando o motorista optou por não fazer.</p>
         <div class="g3"><div><label for="dbDe">De</label><input id="dbDe" type="date"></div><div><label for="dbAte">Até</label><input id="dbAte" type="date"></div><div><label for="dbVtrF">VTR</label><select id="dbVtrF"><option value="">Todas</option></select></div></div>
         <div class="acts"><select id="dbFil" style="width:auto"><option value="">Todos os registros</option><option value="prob">Só com problema</option><option value="nao">Só não preenchidos</option><option value="pend">Só saídas pendentes</option></select><button id="dbCsv">Exportar planilha (CSV)</button></div>
@@ -1419,13 +1420,40 @@ function ouvirDiario(){if(dboSub)return;dboSub=db.collection("diarioBordo").orde
  const n=DBO.filter(d=>d.data===hoje()&&(GMI_BORDO.problemas(d).length||d.feito===false||d.auto)).length;$("#nDbo").textContent=n?`(${n})`:"";if(vSubAba==="dbo")renderDbo()},e=>{$("#dbList").innerHTML=`<p class="mut">Sem acesso ao diário de bordo (${esc(e.code||e.message)}). Publique as regras do Firestore.</p>`})}
 function dboFiltrados(){const de=$("#dbDe").value,ate=$("#dbAte").value,v=$("#dbVtrF").value,f=$("#dbFil").value;
  return DBO.filter(d=>(!de||d.data>=de)&&(!ate||d.data<=ate)&&(!v||String(d.vtr)===v)&&(!f||(f==="pend"?!!d.auto:f==="nao"?d.feito===false:GMI_BORDO.problemas(d).length>0)))}
-function renderDbo(){if(!$("#dbList"))return;ouvirDiario();
+/* situação do dia: guarnições com motorista × diários (entrada/saída) e diários abertos em cada viatura */
+let DBSIT_G={dia:"",L:[]},DBSIT_V=[],dbSitT=0;
+async function carregaDboSit(forca){const dia=$("#dbDia").value||hoje();if(!$("#dbDia").value)$("#dbDia").value=dia;
+ if(forca||DBSIT_G.dia!==dia){try{const q=await db.collection("guarnicoes").where("data","==",dia).get();DBSIT_G={dia,L:q.docs.map(d=>({id:d.id,...d.data()}))}}catch(e){DBSIT_G={dia,L:[],err:e.code||e.message}}}
+ if(forca||!DBSIT_V.length){try{DBSIT_V=(await db.collection("diarioVtr").get()).docs.map(d=>({id:d.id,...d.data()}))}catch(e){DBSIT_V=[]}}
+ renderDboSit()}
+function renderDboSit(){const el=$("#dbSit");if(!el)return;const dia=DBSIT_G.dia||hoje();
+ const doDia=DBO.filter(d=>d.data===dia||(d.guarnicaoId&&DBSIT_G.L.some(g=>g.id===d.guarnicaoId)));
+ const doc=(g,tipo)=>DBO.find(d=>d.id&&d.id.startsWith(g.id+"_"+tipo+"_"))||DBO.find(d=>d.guarnicaoId===g.id&&d.tipo===tipo);
+ const linhas=DBSIT_G.L.filter(g=>g.motorista&&g.tipo!=="Supervisão").map(g=>{const e=doc(g,"entrada"),sd=doc(g,"saida"),fim=g.encerrada||g.fim;let st,cor,cl;
+  if(!e){st=fim?"Encerrou SEM diário":"Sem diário de entrada";cor="#ffb3b5";cl="pend"}
+  else if(e.feito===false){st="Entrada não preenchida (optou por não fazer)";cor="#ffb3b5";cl="nao"}
+  else if(!sd){st=fim?"Encerrou SEM saída":"Aberto (em serviço)";cor=fim?"#ffb3b5":"#ffd58a";cl=fim?"pend":"aberto"}
+  else if(sd.auto){st="Fechado automaticamente – o motorista não fez a saída";cor="#ffd58a";cl="auto"}
+  else if(sd.feito===false){st="Saída não preenchida";cor="#ffb3b5";cl="nao"}
+  else{st="Fechado (entrada e saída)";cor="#a9ecc6";cl="ok"}
+  const pe=e?GMI_BORDO.problemas(e):[],ps=sd&&!sd.auto?GMI_BORDO.problemas(sd):[];
+  return{g,e,sd,st,cor,cl,prob:[...pe,...ps]}});
+ const n=k=>linhas.filter(x=>x.cl===k).length,ab=DBSIT_V.filter(v=>v.aberto&&v.aberto.id);
+ const chip=(t,v,c)=>`<span style="display:inline-block;border-radius:10px;padding:6px 10px;margin:3px;background:${c};color:#111;font-weight:700">${t}: ${v}</span>`;
+ el.innerHTML=(DBSIT_G.err?`<p class="err">Guarnições: ${esc(DBSIT_G.err)}</p>`:"")+`<div style="margin:8px 0">${chip("Guarnições com motorista",linhas.length,"#c8d2ee")}${chip("Fechados",n("ok"),"#a9ecc6")}${chip("Abertos",n("aberto"),"#ffd58a")}${chip("Fechados automaticamente",n("auto"),"#ffd58a")}${chip("Pendentes",n("pend"),"#ffb3b5")}${chip("Não preenchidos",n("nao"),"#ffb3b5")}${chip("Com problema na VTR",linhas.filter(x=>x.prob.length).length,"#ffb3b5")}</div>
+ ${linhas.length?`<table><thead><tr><th>VTR</th><th>Motorista</th><th>Comandante</th><th>Entrada</th><th>Saída</th><th>Situação</th></tr></thead><tbody>${linhas.sort((a,b)=>["pend","nao","aberto","auto","ok"].indexOf(a.cl)-["pend","nao","aberto","auto","ok"].indexOf(b.cl)).map(x=>`<tr><td><b>${esc(x.g.vtr||"—")}</b></td><td>${esc(x.g.motorista||"")}</td><td>${esc(x.g.comandante||"")}</td>
+  <td>${x.e?`${esc(x.e.hora||"")}${x.e.km?" · km "+esc(x.e.km):""}${x.e.nome&&GMI.chaveNome(x.e.nome)!==GMI.chaveNome(x.g.motorista)?`<div class="mut" style="font-size:12px">por ${esc(x.e.nome)}</div>`:""}`:"—"}</td>
+  <td>${x.sd?`${esc(x.sd.hora||"")}${x.sd.km?" · km "+esc(x.sd.km):""}${x.sd.auto?`<div class="mut" style="font-size:12px">fechada por ${esc(x.sd.fechadoPorNome||"")}</div>`:""}`:"—"}</td>
+  <td><b style="color:${x.cor}">${esc(x.st)}</b>${x.prob.length?`<div style="color:#ffb3b5;font-size:12px">${x.prob.map(esc).join("; ")}</div>`:""}</td></tr>`).join("")}</tbody></table>`:`<p class="mut">Nenhuma guarnição com motorista em ${dataBR(dia)}.</p>`}
+ <h4 style="margin:14px 0 4px">Diários abertos agora, por viatura (${ab.length})</h4>${ab.length?`<table><thead><tr><th>VTR</th><th>Aberto por</th><th>Desde</th><th>Km</th><th>Há</th></tr></thead><tbody>${ab.sort((a,b)=>(a.aberto.t||0)-(b.aberto.t||0)).map(v=>{const h=v.aberto.t?Math.round((Date.now()-v.aberto.t)/36e5):null;return`<tr><td><b>${esc(v.vtr||v.id)}</b></td><td>${esc(v.aberto.nome||"")}</td><td>${dataBR(v.aberto.data||"")} ${esc(v.aberto.hora||"")}</td><td>${esc(v.aberto.km||"")}</td><td${h!=null&&h>=14?' style="color:#ffb3b5;font-weight:700"':""}>${h!=null?h+" h":"—"}</td></tr>`}).join("")}</tbody></table><p class="mut" style="font-size:12px">Em vermelho: aberto há 14 h ou mais (provável saída esquecida). Quando o próximo motorista fizer a entrada, o sistema fecha automaticamente e avisa.</p>`:'<p class="mut">Nenhum diário aberto.</p>'}`}
+function renderDbo(){if(!$("#dbList"))return;ouvirDiario();clearTimeout(dbSitT);dbSitT=setTimeout(()=>carregaDboSit(false),50);
  const vs=[...new Set(DBO.map(d=>String(d.vtr||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})),cur=$("#dbVtrF").value;
  $("#dbVtrF").innerHTML='<option value="">Todas</option>'+vs.map(v=>`<option${v===cur?" selected":""}>${esc(v)}</option>`).join("");
  const L=dboFiltrados();
  $("#dbList").innerHTML=L.length?`<table><thead><tr><th>Data</th><th>E/S</th><th>VTR</th><th>Km</th><th>Turno</th><th>Condição</th><th>Problemas</th><th>Condutor</th><th></th></tr></thead><tbody>${L.map(d=>{const p=GMI_BORDO.problemas(d);
   return`<tr${d.auto?' style="background:#3a2f12"':d.feito===false||p.length?' style="background:#3a1c22"':""}><td>${dataBR(d.data)} ${esc(d.hora||"")}</td><td>${d.tipo==="saida"?"Saída":"Entrada"}</td><td><b>${esc(d.vtr||"")}</b></td><td>${esc(d.km||"")}</td><td>${esc(d.turno||"")}</td><td>${esc(d.condicao||"")}</td><td>${d.auto?`<b style="color:#ffd58a">SAÍDA PENDENTE – fechada automaticamente</b><div style="font-size:12px">GM que não fechou: ${esc(d.nome||"")} • fechada por ${esc(d.fechadoPorNome||"")}</div>`:d.feito===false?'<b style="color:#ffb3b5">NÃO PREENCHIDO</b>':p.length?`<b style="color:#ffb3b5">${p.map(esc).join("<br>")}</b>`:'<span style="color:#a9ecc6">sem problema</span>'}${d.obs?`<div class="mut" style="font-size:12px">${esc(d.obs)}</div>`:""}</td><td>${esc(d.condutor||d.nome||"")}</td><td><button class="sm" data-dbv="${d.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum registro no filtro.</p>'}
 ["dbDe","dbAte","dbVtrF","dbFil"].forEach(i=>$("#"+i).onchange=renderDbo);
+$("#dbDia").onchange=()=>carregaDboSit(true);$("#dbSitAt").onclick=()=>carregaDboSit(true);
 $("#dbList").onclick=e=>{const b=e.target.closest("[data-dbv]");if(!b)return;const d=DBO.find(x=>x.id===b.dataset.dbv);if(!d)return;
  const w=document.createElement("div");w.className="modal on";w.innerHTML=`<div class="box" style="max-width:640px"><h3 style="margin-top:0">Diário de bordo – VTR ${esc(d.vtr||"")}</h3><pre style="white-space:pre-wrap;font:14px/1.5 inherit">${esc(GMI_BORDO.resumo(d))}
 
