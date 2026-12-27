@@ -38,6 +38,7 @@ main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bott
 #ovSup .bar{flex:none;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#001A67;color:#fff}#ovSup .bar button{background:#F2C200;color:#111;border:0;border-radius:10px;padding:8px 12px;font-weight:800}
 #ovSup iframe{flex:1;min-height:0;border:0;width:100%;background:#0f1626}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile.desl{opacity:.45;filter:grayscale(1)}
 .tile{min-height:100px;border-radius:20px;background:var(--card);box-shadow:0 2px 10px rgba(0,26,103,.07);text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
 .tile small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
 .menuG{margin-top:12px;padding-bottom:84px}.mgT{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin:16px 2px 8px}.mgT:first-child{margin-top:4px}
@@ -288,7 +289,8 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261227c"></script>
+<script src="comum.js?v=20261227d"></script>
+<script src="novidades.js?v=20261227a" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="guardas.js?v=20261226c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
@@ -403,6 +405,7 @@ async function checkPerfil(user){
  {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral"),$("#mSupEu")]){e.hidden=!g;e.style.display=g?"":"none"}}
  $("#mSupEu").onclick=abrirPainelSup;
  ouvirBoletim();ouvirDocs();apoioIniciar();setTimeout(pushRegistra,4000);
+ GMI.ouvirFuncoes(db,()=>{try{if(view==="home")renderHome()}catch(_){}});if(window.GMI_NOV)GMI_NOV.talvez(U);   // "O que mudou" (novidades.js), uma vez por versão
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
@@ -1037,11 +1040,11 @@ function semTurnoHtml(){
   abd:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>',t139:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',
   esc:'<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>',trc:'<path d="M7 7h11l-3-3M17 17H6l3 3"></path>',hex:'<circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path>',
   fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
-  ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>'};
+  ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>',nov:'<path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7L12 16l-5.6 4.1 2-7L3 8.9h6.6z"></path>'};
  const G=[["Serviço","g1",[["bol","Boletim do dia","ler e dar ciente"],["dbo","Diário de bordo","checklist da viatura"],["doc2","Normas e ordens","NGA, OS e POPs"],["avr","Registrar avaria","ficha da locadora"]]],
   ["Ocorrências","g2",[GMI.pode(U,"abordados")?["abd","Abordados","cadastro e consulta"]:null,["t139","Mandado regime aberto","termo da OS 139"]]],
   ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["fic","Minha ficha","dados de serviço"]]],
-  ["Apoio","g4",[["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"]]]];
+  ["Apoio","g4",[["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"],["nov","O que mudou","novidades do sistema"]]]];
  const eq=eqAtivas();
  const jaEq=eq.length?`<div class="card hero" id="jaEqCard" style="border:2px solid #15803d"><div style="font-size:12px;font-weight:800;color:#15803d;letter-spacing:.04em">VOCÊ JÁ ESTÁ EM SERVIÇO</div>${eq.map(g=>`<h2 style="margin:4px 0 2px;font-size:20px">VTR ${esc(g.vtr||"—")} · ${esc(meuPapel(g).join(" e "))}</h2>
   <div style="margin:2px 0 4px;font-size:14.5px">Comandante: <b>${esc(g.comandante||"—")}</b>${g.motorista?` · Motorista: <b>${esc(g.motorista)}</b>`:""}${(g.patrulheiros||[]).length?` · Patrulheiro(s): <b>${g.patrulheiros.map(esc).join(", ")}</b>`:""}</div>
@@ -1050,7 +1053,10 @@ function semTurnoHtml(){
   <div class="row" style="gap:6px"><button class="ok" data-eqv2="${esc(g.id)}">Acompanhar o dia</button></div>${meuPapel(g).includes("Motorista")?`<div class="jaDb" data-vtr="${esc(g.vtr||"")}" data-gid="${esc(g.id)}" style="margin-top:10px"></div>`:""}`).join('<hr style="border:0;border-top:1px solid #e3e7ef;margin:12px 0">')}</div>`:"";
  return`${jaEq||`<div class="card hero"><h2 style="margin:0;font-size:20px">Sem turno iniciado</h2><p class="mut" style="margin:4px 0 12px">Você está usando o aplicativo sem registrar guarnição. O GPS não está gravando trajeto.</p><button class="pri" style="width:100%" data-act="iniT">Iniciar turno</button></div>`}
  
- <div class="menuG">${G.map(([t,c,L])=>`<div class="mgT">${t}</div><div class="tiles ${c}">${L.filter(Boolean).map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`).join("")}</div>`}
+ <div class="menuG">${G.map(([t,c,L])=>{L=L.filter(x=>x&&funcOk(x[0]));return L.length?`<div class="mgT">${t}</div><div class="tiles ${c}">${L.map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`:""}).join("")}</div>`}
+/* interruptores das funções (config/funcoes, Central › Gestão › Funções do sistema): o que o Adm desligou some do app; o Adm vê apagado */
+function funcOk(a){return GMI.ligado("a:"+a)||(!!U&&U.role==="comando")}
+function filtraTiles(h){if(!h)return;h.querySelectorAll(".tile[data-act]").forEach(b=>{const a=b.dataset.act;if(!funcOk(a))b.remove();else b.classList.toggle("desl",!GMI.ligado("a:"+a))})}
 /* diário de bordo que EU abri e não fechei (saída esquecida): cartão na tela inicial com "Fazer a saída" ou "Fechar sem checklist" */
 let MEUDBA=null,meuDbaT=0;
 async function meuDiarioAberto(){if(!U||!db)return;try{const q=await db.collection("diarioVtr").where("aberto.uid","==",(firebase.auth().currentUser||{}).uid||U.uid).get();
@@ -1102,7 +1108,7 @@ function sairSemTurno(){const eq=eqAtivas();if(eq.length&&!confirm(`Você já es
 /* cautela no nome do GM também aparece no início sem turno */
 function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome");if(old)old.remove();const html=Object.values(ARMC).map(armCardHtml).join("")+almHtml();if(!html)return;const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 $("#bSemTurno").onclick=entrarSemTurno;
-$("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;
+$("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;if(k==="nov"){if(window.GMI_NOV)GMI_NOV.abrir(U);return}
  if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados();else if(k==="hex")location.href="horasextras.html";else if(k==="ins")location.href="instrucao.html";else if(k==="psi")pedirPsicologa()});
 
 /* ---------- aviso quando o GPS para de enviar ----------
@@ -1577,7 +1583,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
  for(const p of S.rot.pausas){const k=p.cod+"@"+p.ini,dif=(x-minutos(p.ini)+1440)%1440;if(dif<=10&&!S.pausaAvisada[k]){S.pausaAvisada[k]=Date.now();save();const t=`Horário previsto de ${p.cod}${JST[p.cod]?" ("+JST[p.cod][0].toLowerCase()+")":""}: ${p.ini}${p.dur?", "+p.dur+" min":""}.`;toast(t);
    const LN=NATIVO?pluginNativo("LocalNotifications"):null;if(LN)(async()=>{try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Avisos da base e das pausas",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:"Pausa prevista",body:t,channelId:"gmi_base"}]})}catch(_){}})()}}}
 setInterval(avisoPausas,60000);
-function renderHome(){renderHome0();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
+function renderHome(){renderHome0();filtraTiles($("#v-home"));if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";if(SEMT){atualizaTiles();clearTimeout(meuDbaT);meuDbaT=setTimeout(()=>{meuDiarioAberto();preencheJaDb()},400)}return}
  const s=setor(),g=S.gu||{};

@@ -243,6 +243,15 @@ window.GMI = (function () {
     return L;
   }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
-  return { FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  /* interruptores das funções (config/funcoes, só o Adm muda; ver FUNCOES.md): "c:<aba>" na Central, "a:<botão>" no app.
+     Desligar só esconde: nada é apagado, e o Adm continua vendo (marcado como desligado) para conferir. */
+  const FUNC = { desl: new Set(), dados: {}, ok: false, cbs: [] };
+  function ligado(id) { return !FUNC.desl.has(id); }
+  function ouvirFuncoes(db, cb) {
+    if (cb) FUNC.cbs.push(cb); if (FUNC.ok || !db) return; FUNC.ok = true;
+    try { db.collection("config").doc("funcoes").onSnapshot(d => { const x = (d && d.exists) ? (d.data() || {}) : {}; FUNC.dados = x; FUNC.desl = new Set(Array.isArray(x.desligadas) ? x.desligadas : []); FUNC.cbs.forEach(f => { try { f(x); } catch (_) { } }); }, () => { }); } catch (_) { }
+  }
+  const funcoesDados = () => FUNC.dados || {};
+  return { ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();

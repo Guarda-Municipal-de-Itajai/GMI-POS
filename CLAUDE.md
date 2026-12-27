@@ -33,6 +33,8 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `ocorrenciasromu.js` | ROMU › Ocorrências (Central): cola o relatório da ROMU, lê os campos no próprio computador, marca os locais no mapa da aba e liga os envolvidos aos Abordados pelo CPF (ver `OCORRENCIAS_ROMU.md`). Dados só no Firestore (`ocorrenciasRomu`) |
 | `reconhecimento.js` | ROMU › Reconhecimento facial, **Diretor Operacional e quem ele autorizar em Cadastros, entre os que têm acesso aos Abordados (não precisa ser da ROMU)**: roda no aparelho (SFace, ver `sface.js`) e compara o rosto com as fotos dos Abordados, com controle de qualidade e corte rigoroso (ver `RECONHECIMENTO.md`). Assinaturas só no Firestore (`biometria`, `reconhecimentoLog`) |
 | `sface.js` | Motor do reconhecimento facial (desde 27/12/2026): detector YuNet + reconhecimento SFace (OpenCV Zoo) no onnxruntime-web. Modelos em `modelos/`, com as licenças (MIT e Apache 2.0) |
+| `funcoes.js` | Central › Gestão › "Funções do sistema" (só o Adm): interruptores para ligar e desligar cada aba da Central e cada botão do app, sem apagar nada (`config/funcoes`; `GMI.ligado()` em `comum.js`). Ver `FUNCOES.md` |
+| `novidades.js` | "O que mudou": novidades de cada versão, por público, no app e na Central (uma vez por versão e pelo botão). Ver `FUNCOES.md` |
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |
 | `estatisticas.js` | Tela de Estatísticas da Central (brasão, indicadores com comparação, abas, filtros por setor/equipe/tipo, painel por setor × furtos, tema claro, relatório PDF e Excel). O Resumo semanal (`comando.js`) usa o mesmo visual (ver `ESTATISTICAS.md`) |
 | `setores.js` | Limites dos 5 setores da GMI (SMSP, 15/12/2026; bairros do OpenStreetMap): `GMI_SETORES.doPonto(lat, lon)` e a camada colorida do mapa da Central, com alerta de VTR fora do setor (refazer pelo Actions do GMI-APP › "Montar limites dos setores") |
@@ -57,6 +59,7 @@ Perfis em `users/{uid}.role`, em hierarquia (ver `HIERARQUIA.md`): 1. `comando` 
 5. **Regras do Firestore e configurações do Firebase:** quem tiver acesso ao console muda, e conta para os outros o que mudou.
 6. **Teste antes do push.** A `main` vai direto para o ar e é usada pelas viaturas em serviço.
 7. **Não apagar** coleções do Firestore, usuários ou arquivos sem combinar.
+8. **Função nova:** entra no interruptor (Central › Gestão › Funções do sistema; botão do app vai na lista `APP` do `funcoes.js`) e ganha uma linha em "O que mudou" (`novidades.js`). Ver `FUNCOES.md`.
 
 ## Escala (`escala.html`)
 
