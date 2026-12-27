@@ -127,3 +127,9 @@ No passo "1. Cole os dados…", o botão **📄 Ler de um print da consulta** ab
   - **rosto diferente:** foto que não se parece com nenhuma outra da mesma ficha (semelhança < 0,22);
   - **sexo trocado:** classificador aprendido com as próprias fichas (validação cruzada); marca quando a chance do sexo contrário passa de 92%.
 - Resultado em `abordadosConferir/{ficha}`. Na Central (Abordados), o painel "⚠ Fotos para conferir" mostra a foto, a ficha e o motivo, com "Está certo" (não volta) e, para o Adm, "Retirar foto". A ficha mostra o aviso embaixo da foto. Veem: quem usa o reconhecimento e o Adm (regras).
+
+## Ajustes de 27/12/2026 (manhã)
+
+- **Foto principal:** a foto de frente da abordagem mais recente passa a ser a principal (a aparência muda), a não ser que esteja ruim (nota < 35 ou print de tela) ou que a principal tenha sido escolhida à mão. Antes a nova era comparada com a nota do reconhecimento da antiga (outra escala) e quase nunca entrava. O reconhecimento só troca a principal se ela for bem pior que a melhor (q > 1,5 × q atual + 8).
+- **Data e hora:** as barras e os dois-pontos entram sozinhos enquanto o GM digita (o teclado numérico do celular não tem "/" nem ":"); também aceita só os números (26122026, 2130).
+- **Abordado junto com:** botão "+ Ligar pessoa abordada junto" na ficha (procura pelo nome ou CPF e liga as duas fichas, `junto[].manual: true`, "ligado à mão"). Quem for citado pelo nome nas Observações e tiver cadastro aparece como sugestão, com o botão "Ligar" (nome com 3 palavras ou mais inteiro no texto, ou 2 palavras se só uma ficha tiver esse nome). Nada é ligado sozinho pelo texto, para não ligar homônimos.

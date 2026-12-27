@@ -115,9 +115,9 @@
         } catch (e) { falhas++; }
       }
       try { await db.collection("biometria").doc(a.id).set({ descs: b.descs || [], sem: b.sem || [], semV: 2, modelo: MODELO, em: Date.now() }); } catch (e) { }
-      /* melhor foto do rosto vira a principal (se a principal não foi escolhida à mão) */
+      /* melhor foto do rosto vira a principal só se a atual for bem pior (a da abordagem mais recente tem preferência; e nunca se foi escolhida à mão) */
       try { const best = (b.descs || []).filter(z => z.tipo !== "perfil" && z.q != null).sort((p, q) => q.q - p.q)[0], atual = (b.descs || []).find(z => z.fid === (x.fotos || {}).frente);
-        if (best && !x.fotosPrincipalManual && best.fid !== (x.fotos || {}).frente && (!atual || best.q > (atual.q || 0) + 8)) {
+        if (best && !x.fotosPrincipalManual && best.fid !== (x.fotos || {}).frente && (!atual || best.q > (atual.q || 0) * 1.5 + 8)) {
           await a.ref.update({ "fotos.frente": best.fid, ...((x.fotos || {}).frente ? { fotosAnteriores: firebase.firestore.FieldValue.arrayUnion(x.fotos.frente) } : {}), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: firebase.firestore.FieldValue.serverTimestamp() });
           trocas++; x.fotos = { ...(x.fotos || {}), frente: best.fid }; } } catch (e) { }
     }
