@@ -1133,8 +1133,18 @@ async function checaDiario(){
   const k=dbId(g,tipo);if(dbPerg[k]||localStorage.getItem("gmi_db_"+k))continue;dbPerg[k]=1;
   const x=await db.collection("diarioBordo").doc(k).get().catch(()=>null);if(x&&x.exists){try{localStorage.setItem("gmi_db_"+k,"1")}catch(_){}const d=x.data();if(d.auto&&d.uid===U.uid&&!localStorage.getItem("gmi_dbaviso_"+k)){try{localStorage.setItem("gmi_dbaviso_"+k,"1")}catch(_){}avisoInfo("Diário de bordo pendente",`Você não registrou a saída do diário de bordo da VTR ${d.vtr}. Ele foi fechado automaticamente quando ${d.fechadoPorNome} fez a entrada (${dataBR(d.data)} ${d.hora}, km ${d.km}). A Supervisão foi avisada.`)}continue}
   if($("#mDB").classList.contains("on"))continue;
+  /* já fiz o diário desta VTR por outra guarnição (ex.: o comandante encerrou e iniciou de novo com a mesma equipe)? então não pede de novo */
+  if(await jaFizDiario(g,tipo)){try{localStorage.setItem("gmi_db_"+k,"1")}catch(_){}continue}
   abrirDiario(g,tipo,true);return}
 }
+async function jaFizDiario(g,tipo){if(!g||!g.vtr)return false;const uid=(firebase.auth().currentUser||{}).uid||U.uid;
+ try{const v=await Promise.race([db.collection("diarioVtr").doc(String(g.vtr)).get(),new Promise(r=>setTimeout(()=>r(null),2000))]);const ab=v&&v.exists?(v.data()||{}).aberto:null;
+  if(tipo==="entrada"&&ab&&ab.uid===uid&&Date.now()-(ab.t||0)<16*36e5)return true;   // minha entrada nesta VTR ainda aberta
+  const q=await Promise.race([db.collection("diarioBordo").where("uid","==",uid).where("data","in",[GMI.ontem(),hoje()]).get(),new Promise(r=>setTimeout(()=>r(null),2500))]);if(!q)return false;
+  const desde=(g.t||Date.now())-16*36e5,L=q.docs.map(d=>d.data()).filter(d=>String(d.vtr)===String(g.vtr)&&d.tipo===tipo&&(d.criadoEm||0)>=desde);
+  if(tipo==="entrada")return L.length>0&&!(ab&&ab.uid!==uid&&(ab.t||0)>Math.max(...L.map(d=>d.criadoEm||0)));   // fiz a entrada e ninguém abriu depois
+  return L.some(d=>(d.criadoEm||0)>=(g.t||0)-36e5)||!!(ab===null&&L.length);   // saída: já registrada depois do início desta guarnição
+ }catch(_){return false}}
 /* antes de abrir, busca o último km registrado na viatura (diarioVtr), com limite de 1,5 s para não travar sem internet */
 function abrirDiario(g,tipo,auto){const vtr0=(g&&g.vtr)||(S&&S.viatura);if(!vtr0)return abrirDiario0(g,tipo,auto);
  Promise.race([db.collection("diarioVtr").doc(String(vtr0)).get(),new Promise(r=>setTimeout(()=>r(null),1500))]).then(x=>{const k=x&&x.exists&&x.data().ultKm;if(k){try{if(+k>+(localStorage.getItem("gmi_db_km_"+vtr0)||0))localStorage.setItem("gmi_db_km_"+vtr0,String(k))}catch(_){}}}).catch(()=>{}).then(()=>abrirDiario0(g,tipo,auto))}

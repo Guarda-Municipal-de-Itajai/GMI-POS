@@ -1433,7 +1433,9 @@ async function carregaDboSit(forca){const dia=$("#dbDia").value||hoje();if(!$("#
  renderDboSit()}
 function renderDboSit(){const el=$("#dbSit");if(!el)return;const dia=DBSIT_G.dia||hoje();
  const doDia=DBO.filter(d=>d.data===dia||(d.guarnicaoId&&DBSIT_G.L.some(g=>g.id===d.guarnicaoId)));
- const doc=(g,tipo)=>DBO.find(d=>d.id&&d.id.startsWith(g.id+"_"+tipo+"_"))||DBO.find(d=>d.guarnicaoId===g.id&&d.tipo===tipo);
+ const doc=(g,tipo)=>DBO.find(d=>d.id&&d.id.startsWith(g.id+"_"+tipo+"_"))||DBO.find(d=>d.guarnicaoId===g.id&&d.tipo===tipo)
+  /* feito por outra guarnição da mesma VTR no mesmo período (equipe que encerrou e reiniciou o turno) */
+  ||DBO.find(d=>d.tipo===tipo&&String(d.vtr)===String(g.vtr)&&(d.criadoEm||0)>=(g.t||0)-(tipo==="entrada"?2*36e5:0)&&(d.criadoEm||0)<=(g.fim||Date.now())+(tipo==="saida"?2*36e5:0)&&GMI.chaveNome(d.nome||"").includes(GMI.chaveNome(String(g.motorista||"").split(" ").pop())));
  const linhas=DBSIT_G.L.filter(g=>g.motorista&&g.tipo!=="Supervisão").map(g=>{const e=doc(g,"entrada"),sd=doc(g,"saida"),fim=g.encerrada||g.fim;let st,cor,cl;
   if(!e){st=fim?"Encerrou SEM diário":"Sem diário de entrada";cor="#ffb3b5";cl="pend"}
   else if(e.feito===false){st="Entrada não preenchida (optou por não fazer)";cor="#ffb3b5";cl="nao"}
