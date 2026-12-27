@@ -382,7 +382,11 @@
           for (const [k, v] of Object.entries(hs)) upd["fotoHashes." + k] = v;
           bt.update(ref, upd);
         } else bt.set(ref, { ...dados, fotos, tatuagens: tats, nAbordagens: 1, criadoPor: uid, criadoEm: ts, criadoNome: U.nome || "", fotoHashes: hs });
-        await Promise.all(envios); await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
+        await Promise.all(envios);
+        /* sem internet: o banco guarda no aparelho e envia sozinho quando a conexão voltar (mesmo se fechar o app); não dá para esperar a confirmação */
+        if (!navigator.onLine) { bt.commit().catch(e => console.error("cadastro guardado sem internet não subiu: " + (e.code || e.message))); registra(db, jaId ? "edicao" : "cadastro", ref.id);
+          m.hidden = true; m.innerHTML = ""; (toast || alert)("Sem internet: cadastro guardado no aparelho. Ele sobe sozinho (com as fotos) quando a internet voltar — abra o app de novo com sinal."); return; }
+        await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
         const nj = await vinculaJuntos(db, ref.id, nome, dados.ultima);
         m.hidden = true; m.innerHTML = ""; (toast || alert)((jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.") + (nj ? ` Ligado a ${nj} pessoa(s) abordada(s) junto.` : ""));
       } catch (e) { err.textContent = "Não foi possível salvar: " + (e.code || e.message); b.disabled = false; b.textContent = "Salvar cadastro"; }
