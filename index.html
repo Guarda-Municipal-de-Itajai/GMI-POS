@@ -938,7 +938,7 @@ function ouvirEquipe(){
  if(eqSub)eqSub();eqKeys=kk;
  eqSub=db.collection("guarnicoes").where("membros","array-contains-any",ks).onSnapshot(sn=>{
   EQ=sn.docs.map(d=>({id:d.id,...d.data()})).filter(g=>meuPapel(g).length).sort((a,b)=>(b.t||0)-(a.t||0));
-  renderEquipe();checaDiario();armAtualiza();if(!S&&SEMT){renderHome();const pc=$("#plCard");if(pc&&eqAtivas().length)pc.remove();const ml=$("#mPlLemb");if(ml&&eqAtivas().length)ml.classList.remove("on")}if(eqAtivas().length&&window.GMI_FIMPL&&GMI_FIMPL.turnoIniciado)GMI_FIMPL.turnoIniciado()},()=>{});
+  renderEquipe();checaDiario();armAtualiza();if(!S&&SEMT){renderHome();desenhaMeuDba();const pc=$("#plCard");if(pc&&eqAtivas().length)pc.remove();const ml=$("#mPlLemb");if(ml&&eqAtivas().length)ml.classList.remove("on")}if(eqAtivas().length&&window.GMI_FIMPL&&GMI_FIMPL.turnoIniciado)GMI_FIMPL.turnoIniciado()},()=>{});
  if(!MEU_NG&&!ouvirEquipe.ng){ouvirEquipe.ng=1;db.collection("guardas").where("uid","==",U.uid).limit(1).get().then(q=>{if(!q.empty){MEU_NG=q.docs[0].data().nomeGuerra||"";if(MEU_NG)ouvirEquipe()}}).catch(()=>{})}
 }
 const eqAtivas=()=>EQ.filter(g=>!g.encerrada&&!g.fim&&!(S&&!S.fim&&S.turnoId===g.id));
@@ -1052,9 +1052,12 @@ function semTurnoHtml(){
 let MEUDBA=null,meuDbaT=0;
 async function meuDiarioAberto(){if(!U||!db)return;try{const q=await db.collection("diarioVtr").where("aberto.uid","==",(firebase.auth().currentUser||{}).uid||U.uid).get();
   MEUDBA=q.docs.map(d=>({id:d.id,...d.data()})).filter(v=>v.aberto&&v.aberto.id&&!(S&&!S.fim&&(String(S.viatura)===String(v.vtr||v.id))&&Date.now()-(v.aberto.t||0)<16*36e5));}catch(_){MEUDBA=[]}desenhaMeuDba()}
-function desenhaMeuDba(){const h=$("#v-home");if(!h)return;let c=$("#dbaCard");if(!MEUDBA||!MEUDBA.length){if(c)c.remove();return}
+function desenhaMeuDba(){const h=$("#v-home");if(!h)return;let c=$("#dbaCard");
+ /* diário aberto na VTR em que estou de serviço agora (meu turno ou guarnição de outro comandante) não é esquecimento */
+ const L=(MEUDBA||[]).filter(v=>!eqAtivas().some(g=>String(g.vtr)===String(v.vtr||v.id))&&!(S&&!S.fim&&String(S.viatura)===String(v.vtr||v.id)));
+ if(!L.length){if(c)c.remove();return}
  if(!c){c=document.createElement("div");c.id="dbaCard";c.onclick=dbaClique}
- c.innerHTML=MEUDBA.map(v=>{const a=v.aberto,hh=a.t?Math.round((Date.now()-a.t)/36e5):null;return`<div class="card" style="border:2px solid #dc2626;background:#fff5f5;margin-bottom:12px"><div style="font-size:12px;font-weight:800;color:#b91c1c">DIÁRIO DE BORDO SEM SAÍDA</div>
+ c.innerHTML=L.map(v=>{const a=v.aberto,hh=a.t?Math.round((Date.now()-a.t)/36e5):null;return`<div class="card" style="border:2px solid #dc2626;background:#fff5f5;margin-bottom:12px"><div style="font-size:12px;font-weight:800;color:#b91c1c">DIÁRIO DE BORDO SEM SAÍDA</div>
   <div style="font-size:16px;font-weight:800;margin:2px 0">VTR ${esc(v.vtr||v.id)} – entrada em ${dataBR(a.data||"")} ${esc(a.hora||"")}${hh!=null?` (há ${hh} h)`:""}</div>
   <div class="mut" style="font-size:13px;margin-bottom:8px">Você fez a entrada e não registrou a saída. Faça a saída agora (com o km atual) ou feche sem o checklist.</div>
   <div class="row" style="gap:6px"><button class="ok" data-dbasai="${esc(v.id)}">Fazer a saída</button><button class="sec" data-dbafec="${esc(v.id)}">Fechar sem checklist</button></div></div>`}).join("");
