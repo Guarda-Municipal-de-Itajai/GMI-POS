@@ -260,6 +260,10 @@
     }
     $("#abCpf").addEventListener("change", procuraCPF);
     const foto = (inp, campo, vis) => { $(inp).onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; F[campo] = await reduz(f, 1100, .8); $(vis).innerHTML = F[campo] ? `<img src="${F[campo]}" alt="">` : "não abriu"; e.target.value = ""; }; };
+    /* data e hora: o teclado numérico do celular não tem "/" nem ":"; as barras e os dois-pontos entram sozinhos */
+    const mascara = (el, fmt) => { if (!el) return; el.setAttribute("inputmode", "numeric"); el.addEventListener("input", () => { const d = el.value.replace(/\D/g, ""); el.value = fmt(d); }); };
+    mascara($("#abDia"), d => d.slice(0, 8).replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2})\/(\d{2})(\d)/, "$1/$2/$3"));
+    mascara($("#abHora"), d => d.slice(0, 4).replace(/^(\d{2})(\d)/, "$1:$2"));
     foto("#abFr", "frente", "#abFrV"); foto("#abPe", "perfil", "#abPeV"); foto("#abFrG", "frente", "#abFrV"); foto("#abPeG", "perfil", "#abPeV");
     function desenhaTats() {
       $("#abTats").innerHTML = F.tats.length ? F.tats.map((t, i) => `<div class="tat"><div class="im"><img src="${t.img}" alt=""></div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-tl="${i}" value="${esc(t.local)}" placeholder="ex.: antebraço direito"><button class="b" data-tx="${i}" style="margin-top:6px;min-height:34px;font-size:13px">Remover</button></div></div>`).join("") : "Nenhuma foto de tatuagem.";
@@ -308,7 +312,7 @@
       if (cpf && cpf.length !== 11) { err.textContent = "O CPF precisa ter 11 números."; return; }
       if (!F.frente && !CEN && !pessoaId) { err.textContent = "Tire a foto de frente do rosto."; return; }
       if (!F.frente && CEN && !pessoaId && !confirm("Salvar sem foto de frente? (sem ela a pessoa não entra no reconhecimento facial)")) return;
-      { if (F.modo === "end") F.local = $("#abEnd").value.trim() || F.local || ""; const dm = $("#abDia").value.match(/(\d{2})\/(\d{2})\/(\d{4})/), hm = $("#abHora").value.match(/(\d{1,2}):(\d{2})/);
+      { if (F.modo === "end") F.local = $("#abEnd").value.trim() || F.local || ""; const dm = $("#abDia").value.match(/(\d{2})\/?(\d{2})\/?(\d{4})/), hm = $("#abHora").value.match(/(\d{1,2}):?(\d{2})/);
         if ($("#abDia").value.trim() && !dm) { err.textContent = "Data no formato dd/mm/aaaa."; return; }
         if (!$("#abDia").value.trim() && hm) { const h = new Date(); h.setHours(+hm[1], +hm[2], 0, 0); F.quando = h.getTime(); }
         else F.quando = dm ? new Date(+dm[3], +dm[2] - 1, +dm[1], hm ? +hm[1] : 12, hm ? +hm[2] : 0).getTime() : null;
@@ -341,9 +345,11 @@
           for (const k of ["sexo", "nasc", "localNasc", "rg", "alcunha", "rosto"]) if (!upd[k]) delete upd[k];
           if (upd.observacoes && ant.observacoes) upd.observacoes = (ant.observacoes + "\n\n" + new Date().toLocaleDateString("pt-BR") + ": " + upd.observacoes).slice(-4000);
           if (!upd.filiacao.length) delete upd.filiacao;
-          /* foto principal: a nova só substitui se tiver nota melhor; a que sair vai para as anteriores */
-          const af = ant.fotos || {}, notaAnt = af.frente ? await notaDe(db, jaId, af.frente) : -1, nova = { ...af };
-          if (fotos.frente && notaNova > notaAnt + 3) nova.frente = fotos.frente; if (fotos.perfil) nova.perfil = fotos.perfil;
+          /* foto principal: a da abordagem mais recente passa a ser a principal (a aparência muda com o tempo), a não ser que esteja ruim
+             (nota < 35 ou print de tela) ou que a principal tenha sido escolhida à mão. Antes a nova era comparada com a nota do reconhecimento
+             da antiga (outra escala) e quase nunca entrava. A que sair vai para as anteriores. */
+          const af = ant.fotos || {}, nova = { ...af };
+          if (fotos.frente && (!af.frente || (!ant.fotosPrincipalManual && notaNova >= 35 && !(await pareceTela(F.frente))))) nova.frente = fotos.frente; if (fotos.perfil) nova.perfil = fotos.perfil;
           upd.fotos = nova; const sai = [fotos.frente !== nova.frente ? fotos.frente : af.frente !== nova.frente ? af.frente : "", fotos.perfil && af.perfil ? af.perfil : ""].filter(x => x && x !== nova.frente);
           if (sai.length) upd.fotosAnteriores = FV().arrayUnion(...sai);
           for (const [k, v] of Object.entries(hs)) upd["fotoHashes." + k] = v;
@@ -362,6 +368,22 @@
     if (!fid) return; const k = id + "/" + fid;
     try { if (!AV[k]) AV[k] = (await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data().img; if (el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }
   }
+  /* ---------------- ligar à mão "abordado junto com" (e sugerir quem foi citado nas observações) ---------------- */
+  let TODOS = null;
+  async function todos(db) { if (!TODOS) TODOS = (await db.collection("abordados").get()).docs.map(d => ({ id: d.id, ...d.data() })); return TODOS; }
+  /* nomes de outras fichas citados no texto: nome com 3 palavras ou mais inteiro no texto (ou 2 palavras, se só uma ficha tiver esse nome) */
+  function citados(L, id, texto, ja) {
+    const t = " " + busca(texto || "") + " "; if (t.trim().length < 5) return [];
+    const R = L.filter(y => y.id !== id && !ja.has(y.id) && y.nome && busca(y.nome).split(" ").length >= 2 && t.includes(" " + busca(y.nome) + " "));
+    return R.filter(y => busca(y.nome).split(" ").length >= 3 || R.filter(z => busca(z.nome) === busca(y.nome)).length === 1).slice(0, 5);
+  }
+  async function ligarJunto(db, id, x, o) {
+    const u = x.ultima || {}, uid = firebase.auth().currentUser.uid, em = u.em || Date.now();
+    const item = (p, q) => ({ id: p.id, nome: p.nome || "", em, local: (q.ultima || {}).local || u.local || "", lat: u.lat == null ? null : u.lat, lon: u.lon == null ? null : u.lon, vtr: u.vtr || "", manual: true });
+    await db.collection("abordados").doc(id).update({ junto: FV().arrayUnion(item(o, o)), atualizadoPor: uid, atualizadoEm: FV().serverTimestamp() });
+    await db.collection("abordados").doc(o.id).update({ junto: FV().arrayUnion(item({ id, nome: x.nome }, x)), atualizadoPor: uid, atualizadoEm: FV().serverTimestamp() });
+  }
+
   function lista(ctx, el) {
     const { db } = ctx; estilo(); let L = [], q = "";
     el.innerHTML = `<div class="abL"><input type="search" placeholder="Buscar por nome, alcunha, CPF ou tatuagem" id="abQ"><div id="abLs" class="mt">Carregando…</div></div>`;
@@ -376,7 +398,7 @@
     }
     el.querySelector("#abQ").addEventListener("input", e => { q = e.target.value; desenha(); });
     el.addEventListener("click", e => { const r = e.target.closest("[data-ab]"); if (r) ficha(ctx, r.dataset.ab); });
-    const off = db.collection("abordados").orderBy("atualizadoEm", "desc").limit(1000).onSnapshot(s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); desenha(); }, e => { ls.innerHTML = `<div class="err" style="color:#b91c1c">Sem acesso: ${esc(e.code || e.message)}</div>`; });
+    const off = db.collection("abordados").orderBy("atualizadoEm", "desc").limit(1000).onSnapshot(s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); TODOS = L; desenha(); }, e => { ls.innerHTML = `<div class="err" style="color:#b91c1c">Sem acesso: ${esc(e.code || e.message)}</div>`; });
     return off;
   }
   async function ficha(ctx, id) {
@@ -407,14 +429,28 @@
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
         <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(b.origem === "central" ? (b.quando ? dh(b.quando) + " (informada)" : "data não informada") : b.quando ? dh(b.quando) : dh(b.em))}</b>${b.origem === "central" ? " · cadastro pela Central" : b.posterior ? " · cadastrada depois, em " + esc(dh(b.em)) : ""}${b.localDigitado ? " · endereço digitado" : ""}${b.forca ? " · " + esc(b.forca) : ""}${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
         ${(() => { const J = {};
-          (x.junto || []).forEach(j => { const k = j.id + "|" + Math.round((j.em || 0) / 36e5); if (!J[k]) J[k] = { id: j.id, nome: j.nome, quando: dh(j.em), onde: j.local || "", lat: j.lat, lon: j.lon, vtr: j.vtr, por: "abordagem" }; });
+          (x.junto || []).forEach(j => { const k = j.id + "|" + Math.round((j.em || 0) / 36e5); if (!J[k]) J[k] = { id: j.id, nome: j.nome, quando: dh(j.em), onde: j.local || "", lat: j.lat, lon: j.lon, vtr: j.vtr, por: j.manual ? "ligado à mão" : "abordagem" }; });
           ocs.forEach(o => (o.envolvidos || []).forEach(e => { if (!e.abordadoId || e.abordadoId === id) return; const k = e.abordadoId + "|oc" + o.id; J[k] = { id: e.abordadoId, nome: e.nome, quando: String(o.data || "").split("-").reverse().join("/") + (o.hora ? " " + o.hora : ""), onde: ((o.locais || [])[0] || {}).endereco || "", lat: ((o.locais || [])[0] || {}).lat, lon: ((o.locais || [])[0] || {}).lon, vtr: o.vtr, por: "ocorrência: " + (o.natureza || "") + (e.papel ? " (" + e.papel + ")" : "") }; }));
           const L = Object.values(J);
-          return `<h3>Abordado junto com (${L.length})</h3>` + (L.map(j => `<div class="cd" style="padding:8px 10px;cursor:pointer" data-jf="${esc(j.id)}"><b>${esc(j.nome)}</b><div class="mut">${esc(j.quando)}${j.onde ? " · " + esc(j.onde) : ""}${j.vtr ? " · VTR " + esc(j.vtr) : ""} · ${esc(j.por)}${j.lat != null ? ` · <a href="https://www.google.com/maps?q=${j.lat},${j.lon}" target="_blank" rel="noopener">mapa</a>` : ""}</div></div>`).join("") || '<div class="mut">Ninguém.</div>'); })()}
+          return `<h3>Abordado junto com (${L.length})</h3><div id="abJSug"></div>` + (L.map(j => `<div class="cd" style="padding:8px 10px;cursor:pointer" data-jf="${esc(j.id)}"><b>${esc(j.nome)}</b><div class="mut">${esc(j.quando)}${j.onde ? " · " + esc(j.onde) : ""}${j.vtr ? " · VTR " + esc(j.vtr) : ""} · ${esc(j.por)}${j.lat != null ? ` · <a href="https://www.google.com/maps?q=${j.lat},${j.lon}" target="_blank" rel="noopener">mapa</a>` : ""}</div></div>`).join("") || '<div class="mut">Ninguém.</div>'); })()}
+        <button class="b" id="abJAdd" style="margin:4px 0 6px">+ Ligar pessoa abordada junto</button>
+        <div id="abJBox" class="cd" style="display:none"><label style="margin-top:0">Procure pelo nome ou CPF</label><input type="text" id="abJQ" placeholder="Nome ou CPF"><div id="abJR"></div></div>
         <h3>Ocorrências (${ocs.length})</h3>${ocs.map(o => { const e = (o.envolvidos || []).find(z => z.abordadoId === id) || {}; return `<div class="cd" style="padding:8px 10px;cursor:pointer" data-ocf="${esc(o.id)}"><b>${esc(o.natureza)}</b> · ${esc(String(o.data || "").split("-").reverse().join("/"))}${o.vtr ? " · VTR " + esc(o.vtr) : ""}<div class="mut">${esc(e.papel || "")}${(o.locais || [])[0] ? " · " + esc(o.locais[0].endereco) : ""}</div></div>`; }).join("") || '<div class="mut">Nenhuma.</div>'}
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      /* abordado junto: ligar à mão e sugestões de quem foi citado nas observações */
+      const jaJ = new Set((x.junto || []).map(j => j.id)), item = y => `<div class="cd" style="padding:8px 10px;display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(y.nome)}</b><div class="mut">${y.cpf ? "CPF " + esc(y.cpf) + " · " : ""}${y.nasc ? esc(y.nasc) : ""}</div></div><button class="b ok" data-jlig="${esc(y.id)}" style="min-height:34px;font-size:13px">Ligar</button></div>`;
+      const ligaBotoes = box => box.querySelectorAll("[data-jlig]").forEach(b => b.onclick = async () => {
+        const o = (TODOS || []).find(y => y.id === b.dataset.jlig); if (!o) return; b.disabled = true; b.textContent = "Ligando…";
+        try { await ligarJunto(db, id, x, o); registra(db, "edicao", id); ficha(ctx, id); } catch (e) { b.disabled = false; b.textContent = "Ligar"; alert("Não foi possível: " + (e.code || e.message)); } });
+      const sugere = async texto => { const el = m.querySelector("#abJSug"); if (!el) return; try { const c = citados(await todos(db), id, texto, jaJ);
+        el.innerHTML = c.length ? `<div class="mut" style="margin:2px 0 4px">Citado(s) nas observações e com cadastro – ligar como abordado junto?</div>` + c.map(item).join("") : ""; ligaBotoes(el); } catch (e) { } };
+      sugere(x.observacoes);
+      m.querySelector("#abJAdd").onclick = async () => { const bx = m.querySelector("#abJBox"); bx.style.display = bx.style.display === "none" ? "" : "none"; m.querySelector("#abJQ").focus(); await todos(db).catch(() => { }); };
+      m.querySelector("#abJQ").oninput = async e => { const q = busca(e.target.value), d = so(e.target.value), out = m.querySelector("#abJR"); if (q.length < 3 && d.length < 3) { out.innerHTML = ""; return; }
+        const L = (await todos(db)).filter(y => y.id !== id && !jaJ.has(y.id) && ((y.nomeBusca || busca(y.nome)).includes(q) || (d.length >= 3 && String(y.cpf || "").includes(d)))).slice(0, 8);
+        out.innerHTML = L.length ? L.map(item).join("") : '<div class="mut">Ninguém com esse nome ou CPF nos Abordados.</div>'; ligaBotoes(out); };
       if (GMI.pode(quem(ctx), "reconhecimento")) Promise.all([db.collection("abordadosAlertas").where("a", "==", id).get(), db.collection("abordadosAlertas").where("b", "==", id).get()]).then(([q1, q2]) => {
         const L = q1.docs.concat(q2.docs).map(d => ({ id: d.id, ...d.data() })).filter(a => a.status !== "diferentes"); const el = m.querySelector("#abFDup"); if (!el || !L.length) return;
         el.innerHTML = L.map(a => { const o = a.a === id ? { id: a.b, nome: a.nomeB } : { id: a.a, nome: a.nomeA };
@@ -450,7 +486,7 @@
       m.querySelectorAll("[data-ocf]").forEach(b => b.onclick = () => window.GMI_OCROMU && GMI_OCROMU.detalhe(ctx, b.dataset.ocf));
       m.querySelector("#abFSalva").onclick = async () => {
         const tats = (x.tatuagens || []).map((t, i) => ({ ...t, local: limpa(m.querySelector(`[data-fl="${i}"]`).value), descricao: limpa(m.querySelector(`[data-fd="${i}"]`).value) }));
-        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), observacoes: String(m.querySelector("#abFObs").value || "").trim().slice(0, 4000), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; }
+        try { await ref.update({ rosto: limpa(m.querySelector("#abFRo").value), observacoes: String(m.querySelector("#abFObs").value || "").trim().slice(0, 4000), tatuagens: tats, nomeBusca: busca(x.nome + " " + (x.alcunha || "")), atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: FV().serverTimestamp() }); registra(db, "edicao", id); m.querySelector("#abFErr").innerHTML = '<span style="color:#15803d">Correções salvas.</span>'; sugere(m.querySelector("#abFObs").value); }
         catch (e) { m.querySelector("#abFErr").textContent = "Não foi possível salvar: " + (e.code || e.message); }
       };
     } catch (e) { m.querySelector(".bx").insertAdjacentHTML("beforeend", `<p class="err">Sem acesso: ${esc(e.code || e.message)}</p>`); }

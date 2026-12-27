@@ -136,3 +136,9 @@ Policiais de outras forças (Polícia Militar, Civil, Penal, PRF, PF, Guarda de 
 - **O que o externo faz:** consulta e cadastra abordados e abordagens (a abordagem grava `externo: true` e `forca`, e a ficha mostra a força). Não vê ocorrências da ROMU nem nada do app da viatura ou da Central. Se entrar pelo app da GMI, vai direto para `externo.html`. Sai sozinho após 30 min parado.
 - **Regras:** `externo()` = perfil `externo` + marca `externo` + `externoAte` no futuro; entra em `abordVer()`. A conta externa não pode ser transformada em guarnição nem por Supervisão nem pelo Adm (regra própria: só `externo` ou `inativo`, validade de até ~1 ano). Ninguém se cadastra já com `romu`, `abordados`, `reconhecimento`, `ensino`, `funcao` ou validade.
 - No código: `GMI.externoValido(u)`, `GMI.FORCAS`.
+
+## Ajustes de 27/12/2026 (manhã)
+
+- **Foto principal:** a foto de frente da abordagem mais recente passa a ser a principal (a aparência muda), a não ser que esteja ruim (nota < 35 ou print de tela) ou que a principal tenha sido escolhida à mão. Antes a nova era comparada com a nota do reconhecimento da antiga (outra escala) e quase nunca entrava. O reconhecimento só troca a principal se ela for bem pior que a melhor (q > 1,5 × q atual + 8).
+- **Data e hora:** as barras e os dois-pontos entram sozinhos enquanto o GM digita (o teclado numérico do celular não tem "/" nem ":"); também aceita só os números (26122026, 2130).
+- **Abordado junto com:** botão "+ Ligar pessoa abordada junto" na ficha (procura pelo nome ou CPF e liga as duas fichas, `junto[].manual: true`, "ligado à mão"). Quem for citado pelo nome nas Observações e tiver cadastro aparece como sugestão, com o botão "Ligar" (nome com 3 palavras ou mais inteiro no texto, ou 2 palavras se só uma ficha tiver esse nome). Nada é ligado sozinho pelo texto, para não ligar homônimos.
