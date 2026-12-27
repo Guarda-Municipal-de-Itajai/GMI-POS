@@ -111,3 +111,11 @@ O que mudou:
 - Rosto a partir de **60 px** (antes 90). A cabeça inclinada só é recusada acima de ~40°, porque o alinhamento do SFace endireita a cabeça.
 - O índice passa a usar também fotos de referência meio de lado ou bem de lado (`descs[].lado`). As fotos recusadas antes só por estarem de lado são tentadas de novo uma vez (`semV: 2`).
 - O aviso de rosto igual em cadastros diferentes só usa fotos de frente ou meio de lado.
+
+## Aviso de rosto igual em cadastros diferentes – mais rigoroso (27/12/2026)
+
+Vinham muitos falsos. Agora (`criterio: 2` em `abordadosAlertas`):
+- só fotos boas (nota do rosto ≥ 35) e de frente ou meio de lado;
+- avisa se a semelhança passa de **0,62** num par de fotos, ou de **0,55** confirmada por um **segundo par com outras fotos** (≥ 0,48);
+- os avisos antigos abertos com semelhança abaixo de 0,62 deixam de aparecer (continuam guardados).
+- "Pessoas diferentes" pede confirmação. Em "Já conferidos (desfazer)" aparecem os últimos conferidos, com quem e quando, e o botão "Desfazer" (volta para aberto).

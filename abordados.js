@@ -452,7 +452,7 @@
         const L = (await todos(db)).filter(y => y.id !== id && !jaJ.has(y.id) && ((y.nomeBusca || busca(y.nome)).includes(q) || (d.length >= 3 && String(y.cpf || "").includes(d)))).slice(0, 8);
         out.innerHTML = L.length ? L.map(item).join("") : '<div class="mut">Ninguém com esse nome ou CPF nos Abordados.</div>'; ligaBotoes(out); };
       if (GMI.pode(quem(ctx), "reconhecimento")) Promise.all([db.collection("abordadosAlertas").where("a", "==", id).get(), db.collection("abordadosAlertas").where("b", "==", id).get()]).then(([q1, q2]) => {
-        const L = q1.docs.concat(q2.docs).map(d => ({ id: d.id, ...d.data() })).filter(a => a.status !== "diferentes"); const el = m.querySelector("#abFDup"); if (!el || !L.length) return;
+        const L = q1.docs.concat(q2.docs).map(d => ({ id: d.id, ...d.data() })).filter(a => a.status === "mesma" || (a.status === "aberto" && (a.criterio === 2 || a.d <= 0.38))); const el = m.querySelector("#abFDup"); if (!el || !L.length) return;
         el.innerHTML = L.map(a => { const o = a.a === id ? { id: a.b, nome: a.nomeB } : { id: a.a, nome: a.nomeA };
           return `<div class="cd" style="border:2px solid #d97706;background:#FFF7E6"><b style="color:#b45309">⚠ ${a.status === "mesma" ? "Marcado como a mesma pessoa de" : "Rosto muito parecido com outro cadastro"}:</b> <a href="#" data-jf2="${esc(o.id)}">${esc(o.nome || o.id)}</a> <span class="mut">(distância ${esc(a.d)})</span></div>`; }).join("");
         el.querySelectorAll("[data-jf2]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.jf2); }); }).catch(() => { });
@@ -530,14 +530,31 @@
   function avisosDup(ctx, box) {
     const { db } = ctx; if (offDup) offDup();
     offDup = db.collection("abordadosAlertas").where("status", "==", "aberto").onSnapshot(s => {
-      const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.d - b.d);
+      /* avisos antigos (critério solto) com semelhança abaixo de 0,55 não aparecem mais; continuam guardados */
+      const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.criterio === 2 || a.d <= 0.38).sort((a, b) => a.d - b.d);
+      const sem = a => Math.round((1 - a.d) * 100) / 100;
       box.innerHTML = `<div style="border:2px solid #d97706;background:rgba(217,119,6,.08);border-radius:12px;padding:10px;margin:0 0 8px">
         <b style="color:#b45309">⚠ Rosto igual em cadastros diferentes: ${L.length}</b> <button type="button" id="abDupV" style="margin-left:8px;border:0;border-radius:8px;padding:5px 10px;cursor:pointer">Verificar todos agora</button><span id="abDupMsg" class="mt" style="margin-left:6px"></span>
-        ${L.slice(0, 20).map(a => `<div class="row" style="cursor:default"><div style="flex:1"><a href="#" data-dpa="${esc(a.a)}">${esc(a.nomeA || a.a)}</a> × <a href="#" data-dpa="${esc(a.b)}">${esc(a.nomeB || a.b)}</a> <span class="mt">distância ${esc(a.d)}</span></div>
-          <button type="button" data-dpm="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Mesma pessoa</button> <button type="button" data-dpd="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Pessoas diferentes</button></div>`).join("") || '<div class="mt">Nenhum aviso aberto. Os avisos aparecem quando o reconhecimento facial prepara o índice das fotos.</div>'}</div>`;
+        ${L.slice(0, 20).map(a => `<div class="row" style="cursor:default"><div style="flex:1"><a href="#" data-dpa="${esc(a.a)}">${esc(a.nomeA || a.a)}</a> × <a href="#" data-dpa="${esc(a.b)}">${esc(a.nomeB || a.b)}</a> <span class="mt">semelhança ${esc(sem(a))}${a.d2 != null ? " (2ª foto " + esc(Math.round((1 - a.d2) * 100) / 100) + ")" : ""}</span></div>
+          <button type="button" data-dpm="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Mesma pessoa</button> <button type="button" data-dpd="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Pessoas diferentes</button></div>`).join("") || '<div class="mt">Nenhum aviso aberto. Os avisos aparecem quando o reconhecimento facial prepara o índice das fotos.</div>'}
+        <details id="abDupJa" style="margin-top:8px"><summary class="mt" style="cursor:pointer">Já conferidos (desfazer)</summary><div id="abDupJaL" class="mt">Carregando…</div></details></div>`;
       box.querySelectorAll("[data-dpa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.dpa); });
-      box.querySelectorAll("[data-dpm],[data-dpd]").forEach(x => x.onclick = async () => { const id = x.dataset.dpm || x.dataset.dpd, obs = x.dataset.dpm ? prompt("Mesma pessoa: anote o que foi verificado (ex.: nome falso, documento de outro):", "") : "";
+      box.querySelectorAll("[data-dpm],[data-dpd]").forEach(x => x.onclick = async () => { const id = x.dataset.dpm || x.dataset.dpd, a = L.find(z => z.id === id) || {};
+        if (x.dataset.dpd && !confirm(`Confirmar: ${a.nomeA || ""} e ${a.nomeB || ""} são PESSOAS DIFERENTES?\n\nSe não tiver certeza, toque em Cancelar e abra as duas fichas para comparar. (Dá para desfazer em "Já conferidos".)`)) return;
+        const obs = x.dataset.dpm ? prompt("Mesma pessoa: anote o que foi verificado (ex.: nome falso, documento de outro):", "") : "";
         if (obs === null) return; try { await db.collection("abordadosAlertas").doc(id).update({ status: x.dataset.dpm ? "mesma" : "diferentes", por: (quem(ctx) || {}).nome || "", porUid: firebase.auth().currentUser.uid, em2: Date.now(), obs: String(obs || "").slice(0, 300) }); } catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
+      /* já conferidos: lista os últimos e permite desfazer (volta para "aberto") */
+      const ja = box.querySelector("#abDupJa"); if (ja) ja.ontoggle = async () => { if (!ja.open) return; const el = box.querySelector("#abDupJaL");
+        try { const [q1, q2] = await Promise.all([db.collection("abordadosAlertas").where("status", "==", "diferentes").limit(60).get(), db.collection("abordadosAlertas").where("status", "==", "mesma").limit(60).get()]);
+          const J = q1.docs.concat(q2.docs).map(d => ({ id: d.id, ...d.data() })).sort((p, q) => (q.em2 || 0) - (p.em2 || 0)).slice(0, 40);
+          el.innerHTML = J.length ? J.map(a => `<div class="row" style="cursor:default"><div style="flex:1"><a href="#" data-dpa="${esc(a.a)}">${esc(a.nomeA || a.a)}</a> × <a href="#" data-dpa="${esc(a.b)}">${esc(a.nomeB || a.b)}</a>
+            <span class="mt">${a.status === "mesma" ? "mesma pessoa" : "pessoas diferentes"} · ${esc(a.por || "")}${a.em2 ? " · " + esc(new Date(a.em2).toLocaleString("pt-BR")) : ""}</span></div>
+            <button type="button" data-dpu="${esc(a.id)}" style="border:0;border-radius:8px;padding:5px 8px;cursor:pointer">Desfazer</button></div>`).join("") : "Nenhum conferido ainda.";
+          el.querySelectorAll("[data-dpa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.dpa); });
+          el.querySelectorAll("[data-dpu]").forEach(x => x.onclick = async () => { if (!confirm("Desfazer a conferência? O aviso volta para a lista de abertos.")) return; x.disabled = true;
+            try { await db.collection("abordadosAlertas").doc(x.dataset.dpu).update({ status: "aberto", por: (quem(ctx) || {}).nome || "", porUid: firebase.auth().currentUser.uid, em2: Date.now(), obs: "desfeito" }); x.closest(".row").remove(); }
+            catch (e) { x.disabled = false; alert("Não foi possível: " + (e.code || e.message)); } });
+        } catch (e) { el.textContent = "Não foi possível carregar: " + (e.code || e.message); } };
       const v = box.querySelector("#abDupV"); if (v) v.onclick = async () => { if (!window.GMI_RECON || !GMI_RECON.verificarTodos) return; v.disabled = true; const msgEl = box.querySelector("#abDupMsg");
         try { const n = await GMI_RECON.verificarTodos(db, t => { if (msgEl) msgEl.textContent = t; }); if (box.querySelector("#abDupMsg")) box.querySelector("#abDupMsg").textContent = n ? n + " aviso(s) novo(s)." : "Nenhum aviso novo."; } catch (e) { if (msgEl) msgEl.textContent = "Não foi possível: " + e.message; } v.disabled = false; };
     }, () => { box.innerHTML = ""; });
