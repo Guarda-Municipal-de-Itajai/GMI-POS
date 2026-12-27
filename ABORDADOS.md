@@ -147,3 +147,7 @@ Campo `nomeSocial` (pessoa trans ou travesti, se usar): no cadastro, em "Corrigi
 ## Retirar ficha (Adm, 27/12/2026)
 
 Na ficha, "🗑 Retirar ficha (erro)"; no painel "Para conferir", "🗑 Retirar ficha" nos avisos de nome. Pede motivo e confirmação. A função `abordadoFichaRemover` (GMI-APP; Adm com as duas etapas) guarda ficha, abordagens, fotos e biometria em `lixeiraAbordados` e registra em `abordadosAcessos` (`ficha_retirada`).
+
+## Alcunha só com o apelido (27/12/2026)
+
+A importação jogava no campo "Alcunha / nome falso" informação da abordagem. Agora `limpaAlcunha()` deixa só o apelido de verdade (1º trecho curto, sem frase nem "Não informado"/"Nome falso"); o texto original vai para as Observações ("Da importação (campo alcunha): …"). A base foi limpa pelo Actions do GMI-APP › "Abordados – limpar alcunhas": 542 de 585 alcunhas (380 ficaram vazias, 162 encurtadas), com o texto original levado para as Observações em 540.

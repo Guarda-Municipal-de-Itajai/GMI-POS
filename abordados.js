@@ -58,6 +58,18 @@
       const m = new RegExp("(^|\\s)" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\s|:|$)").exec(n); if (m && m.index > 0 && (pos < 0 || m.index < pos)) pos = m.index; }
     return pos > 0 ? s.slice(0, pos).trim().replace(/[,;:\-–]+$/, "").trim() : s.trim();
   }
+  /* alcunha: só o apelido de verdade (1º trecho curto); o resto (informação da abordagem) vai para as Observações */
+  const ALC_PLACE = /^(NAO INFORMAD[OA]|NAO CONSTA|NAO TEM|NAO POSSUI|SEM ALCUNHA|SEM APELIDO|NENHUM[A]?|NO|N A|NA|NOME FALSO|ALCUNHA|NI|NAO|SEM|X|-)$/;
+  const ALC_FRASE = /\b(ABORDAD[OA]S?|PASSAGE[MN]S?|PASSAGENS|SEM PASSAGEM|TRAFICO|FURTO|ROUBO|RUA|AVENIDA|AV|BAIRRO|CAMPO|BASE|PRESO|PRESA|MANDADO|COM|JUNTO|ESTAVA|FOI|DIA|HORAS|VTR|ART|BO|OCORRENCIA|USUARI[OA]|DROGAS?|MULTIPLOS|C)\b/;
+  function limpaAlcunha(v) {
+    let s = String(v || "").replace(/\s+/g, " ").trim(); if (!s) return "";
+    s = s.replace(/^[\/\-–•*\s]+/, "").replace(/\b(n[ãa]o informad[oa])\b/gi, " ").replace(/\bnome falso\b/gi, " ").replace(/\s+/g, " ").trim();
+    let t = s.split(/\s*[*•|;]\s*|\s+[\/–-]\s+|\.\s/)[0].trim(); t = t.replace(/^(NO\s+)+/i, "").trim();
+    const b = busca(t); if (!b || ALC_PLACE.test(b)) return "";
+    const pal = b.split(" "), i = pal.findIndex(w => ALC_FRASE.test(w)), ap = (i >= 0 ? pal.slice(0, i) : pal).join(" ").trim();
+    if (!ap || ALC_PLACE.test(ap) || ap.split(" ").length > 3 || ap.length > 28 || /\d{3,}/.test(ap)) return "";
+    return t.split(/\s+/).slice(0, ap.split(" ").length).join(" ").toUpperCase();
+  }
   function ler(txt) {
     const L = String(txt || "").replace(/\u00a0/g, " ").split(/\r?\n/).map(x => x.trim().replace(/^[*•\-–]+\s*/, "").replace(/^\*([^*]+)\*/, "$1").trim()).filter(Boolean), V = {}; let cur = null;
     for (const l of L) {
@@ -75,7 +87,7 @@
     const fil = (V.filiacao || []).map(limpa).map(cf).filter(Boolean); if (um("mae")) fil.unshift(cf(um("mae"))); if (um("pai")) fil.push(cf(um("pai"))); if (fil.length) d.filiacao = fil;
     if (um("rg")) d.rg = corta(um("rg"), ["rg"]);
     if (so(um("cpf")).length >= 11) d.cpf = so(um("cpf")).slice(0, 11);
-    if (um("alcunha")) d.alcunha = corta(um("alcunha"), ["alcunha", "vulgo"]);
+    if (um("alcunha")) { const o = corta(um("alcunha"), ["alcunha", "vulgo"]); d.alcunha = limpaAlcunha(o); if (busca(o).length > busca(d.alcunha).length + 3) d.obsExtra = "Da importação (campo alcunha): " + o; }
     if (um("nomeSocial")) d.nomeSocial = corta(um("nomeSocial"), ["nome social"]);
     return d;
   }
@@ -242,7 +254,7 @@
     </div>`;
     const $ = s => m.querySelector(s);
     $("#abX").onclick = () => { if ((F.frente || F.tats.length || $("#abNome").value) && !confirm("Sair sem salvar o cadastro?")) return; m.hidden = true; m.innerHTML = ""; };
-    const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abNSoc").value = d.nomeSocial || ""; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
+    const preenche = d => { $("#abNome").value = d.nome || ""; $("#abAlc").value = d.alcunha || ""; $("#abNSoc").value = d.nomeSocial || ""; if (d.obsExtra && $("#abObs") && !$("#abObs").value.includes(d.obsExtra)) $("#abObs").value = ($("#abObs").value ? $("#abObs").value + "\n" : "") + d.obsExtra; $("#abSexo").value = d.sexo || ""; $("#abNasc").value = d.nasc || ""; $("#abLoc").value = d.localNasc || ""; $("#abRg").value = d.rg || ""; $("#abCpf").value = d.cpf ? fmtCPF(d.cpf) : ""; $("#abFil").value = (d.filiacao || []).join("\n"); };
     /* print da consulta de pessoas: lido no aparelho (lerprint.js); preenche só o que achou e oferece a foto do print como foto de frente */
     $("#abPrint").onchange = async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; const st = $("#abPrMsg"), box = $("#abPrFt");
@@ -658,5 +670,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
+  window.GMI_ABORD = { limpaAlcunha, zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
 })();
