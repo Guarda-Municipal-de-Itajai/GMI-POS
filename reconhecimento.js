@@ -15,8 +15,10 @@
   /* assinaturas do cálculo anterior ("-espelho") são as mesmas: só não têm a nota do rosto. Aceita sem refazer o índice */
   const COMPAT = new Set([MODELO, "faceapi-" + VER + "-ssd-r128-recorte-espelho"]);
   /* distância euclidiana entre assinaturas (quanto menor, mais parecido). Referência do face-api: abaixo de 0,6 = mesma pessoa.
-     Aqui: até 0,45 "alta" (e bem à frente do 2º colocado), até 0,55 "possível"; acima não aparece. */
-  const FORTE = 0.45, POSSIVEL = 0.55, MARGEM = 0.05;
+     Calibrado com casos reais (26/12/2026): pessoas DIFERENTES chegaram a 0,45 e a MESMA pessoa ficou em 0,46 – nesse trecho o modelo
+     não separa. Por isso: "alta" só até 0,38 (e bem à frente do 2º, e confirmada pela 2ª foto de referência); até 0,48 "parecido – confira";
+     acima não aparece. A porcentagem é só para leitura e acompanha esse corte. */
+  const FORTE = 0.38, POSSIVEL = 0.48, MARGEM = 0.06;
   const MIN_LADO = 110, MIN_SCORE = 0.85;        // controle de qualidade: rosto com pelo menos 110 px e detecção confiável
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FV = () => firebase.firestore.FieldValue;
@@ -94,7 +96,7 @@
   const dist = (a, b) => { let s = 0; for (let i = 0; i < 128; i++) { const t = a[i] - b[i]; s += t * t; } return Math.sqrt(s); };
   const media = L => { const m = new Array(128).fill(0); L.forEach(v => v.forEach((x, i) => m[i] += x / L.length)); return m; };
   /* índice de semelhança só para leitura (a decisão usa a distância): 0,35 → 98%, 0,45 → 88%, 0,55 → 50% (limite do "possível") */
-  const pct = d => Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp((d - 0.55) / 0.05)))));
+  const pct = d => Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp((d - 0.43) / 0.025)))));   // 0,35 → 96%; 0,38 → 88%; 0,43 → 50%; 0,48 → 12%
 
   /* ---------------- índice: assinaturas das fotos dos Abordados ---------------- */
   /* 1º: monta o índice com as assinaturas já guardadas (rápido) e avisa por "base" – a busca já pode ser feita;
@@ -206,10 +208,10 @@
       const margem = L.length > 1 ? L[1].d - L[0].d : 1;
       let html = "";
       if (!top.length) html = `<div class="cd"><b>Nenhum cadastro com rosto parecido o suficiente.</b><div class="mut">Mais próximo ficou abaixo do corte de segurança. Isso não garante que a pessoa não esteja cadastrada: ela pode estar sem foto de frente boa.</div>${L.length ? `<div class="mut" style="margin-top:4px">Mais próximo: ${pct(L[0].d)}% (o corte é ${pct(POSSIVEL)}%). ${IDX.length} foto(s) de referência no índice.</div>` : ""}</div>`;
-      else html = top.map((p, i) => { const forte = p.d <= FORTE && i === 0 && margem >= MARGEM; return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
+      else html = top.map((p, i) => { const forte = p.d <= FORTE && i === 0 && margem >= MARGEM && (p.n < 2 || p.d2 <= FORTE + 0.04); return `<div class="cd" style="display:flex;gap:10px;align-items:center;border:2px solid ${forte ? "#15803d" : "#d97706"}">
           <div class="ft" style="width:84px"><div class="im" style="width:84px;height:104px" data-rfav="${esc(p.id)}|${esc(p.frente || p.fid)}">…</div></div>
           <div style="flex:1"><b>${esc(p.nome)}</b>${p.alcunha ? ` <span class="mut">“${esc(p.alcunha)}”</span>` : ""}
-          <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Semelhança possível"} · ${pct(p.d)}%</div>
+          <div style="font-weight:700;color:${forte ? "#15803d" : "#b45309"}">${forte ? "Semelhança alta" : "Parecido – confira pelo documento"} · ${pct(p.d)}%</div>
           <div class="mut" style="font-size:12px">distância ${p.d.toFixed(3)}${p.n > 1 ? " · média das 2 melhores " + p.d2.toFixed(3) : ""} · ${p.n} foto(s) de referência${i === 0 && margem < MARGEM && L.length > 1 ? " · <b>muito perto do 2º: confira com cuidado</b>" : ""}</div>
           <button class="b" data-rff="${esc(p.id)}" style="margin-top:6px;min-height:34px">Abrir ficha</button> <button class="b ok" data-rfn="${esc(p.id)}" style="margin-top:6px;min-height:34px">+ Nova abordagem</button></div></div>`; }).join("");
       $("#rfRes").innerHTML = html;

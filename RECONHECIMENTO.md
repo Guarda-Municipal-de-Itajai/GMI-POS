@@ -62,3 +62,11 @@ Quando o índice é preparado e há fotos novas, o reconhecimento compara as ref
 ## Quem pode usar (26/12/2026)
 
 Diretor Operacional e quem ele autorizar em Cadastros ("Reconhecimento facial"), entre os que têm acesso aos Abordados — ROMU, "Abordados (sem ser ROMU)", NIC e gestores. **Não precisa ser da ROMU.** Regras: `reconhecer() = dirOp() || (abordVer() && reconhecimento == true)`.
+
+## Recalibração (26/12/2026, à noite)
+
+Num teste real, duas pessoas diferentes deram distância perto de 0,45 ("88%"), e antes a mesma pessoa tinha dado 0,46. Nesse trecho o modelo do face-api não separa pessoas com segurança (pior com foto noturna, luz forte e pele escura, limitação conhecida desse modelo).
+- "Semelhança alta" agora só até **0,38**, com o 2º colocado a pelo menos 0,06 e a 2ª foto de referência da pessoa também perto (≤ 0,42).
+- De 0,38 a **0,48**: "Parecido – confira pelo documento". Acima de 0,48 não aparece.
+- A porcentagem acompanha o novo corte: 0,38 → 88%, 0,43 → 50%, 0,48 → 12%.
+- O aviso de rosto repetido entre fichas usa o mesmo corte (0,38).
