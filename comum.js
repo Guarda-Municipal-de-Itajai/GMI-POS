@@ -47,7 +47,7 @@ window.GMI = (function () {
   /* ---------- Hierarquia: perfis, níveis e permissões (ver HIERARQUIA.md) ----------
      Nível 1 é o mais alto. Quem gerencia cadastros só mexe em quem está abaixo dele. */
   const NIVEL = { comando: 1, central: 1, coordenacao: 2, diretoria: 3, supervisao: 4, nic: 4, guarnicao: 5 };
-  const ROTULO = { comando: "Adm", central: "Central", coordenacao: "Coordenação", diretoria: "Diretoria", supervisao: "Supervisão", nic: "NIC", /* Núcleo de Inteligência e Contrainteligência */ guarnicao: "Guarnição", pendente: "Pendente", inativo: "Inativo" };
+  const ROTULO = { comando: "Adm", central: "Central", coordenacao: "Coordenação", diretoria: "Diretoria", supervisao: "Supervisão", nic: "NIC", /* Núcleo de Inteligência e Contrainteligência */ guarnicao: "Guarnição", externo: "Força externa", pendente: "Pendente", inativo: "Inativo" };
   const PERFIS = ["comando", "central", "coordenacao", "diretoria", "supervisao", "nic", "guarnicao", "psicologia", "pendente", "inativo"];
   /* psicologia: perfil da psicóloga – não entra no app nem na Central (nível 99); só configura o envio dos pedidos de apoio (psicologia.html) */
   ROTULO.psicologia = "Psicologia";
@@ -91,7 +91,7 @@ window.GMI = (function () {
     /* erros do sistema (erros.js): só o Adm */
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão, NIC (inteligência) e os GMs marcados como ROMU (o Adm marca em Cadastros) */
-    abordados: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || ((u.romu === true || u.abordados === true) && nivel(u.role) <= 5),   // ROMU ou autorizado pelo Adm (campo "abordados")
+    abordados: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || ((u.romu === true || u.abordados === true) && nivel(u.role) <= 5) || externoValido(u),   // ROMU ou autorizado pelo Adm (campo "abordados")
     /* reconhecimento facial (reconhecimento.js): o Adm que é Diretor Operacional e quem ele autorizar entre os que têm os Abordados (não precisa ser da ROMU) */
     reconhecimento: u => (u.role === "comando" && funcao(u) === "diretor_op") || (u.reconhecimento === true && PERM_FN.abordados(u)),   // autorizado pelo Diretor Operacional, entre quem tem os Abordados
     /* autorizar o reconhecimento facial (Cadastros) e ver o registro das buscas: só o Diretor Operacional */
@@ -100,6 +100,9 @@ window.GMI = (function () {
     abordadosFotoRetirar: u => u.role === "comando",
     /* aba ROMU da Central: quem usa os Abordados */
     romu: u => ["comando", "coordenacao", "diretoria", "supervisao", "nic"].includes(u.role) || (u.romu === true && nivel(u.role) <= 5) };
+  /* policial de outra força (PM, PC, Polícia Penal…) aceito pelo Adm: só os Abordados (e o reconhecimento, se marcado), até externoAte */
+  function externoValido(u) { if (!u || u.role !== "externo" || u.externo !== true) return false; const a = u.externoAte; const ms = a && a.toMillis ? a.toMillis() : +a || 0; return ms > Date.now(); }
+  const FORCAS = { pm: "Polícia Militar", pc: "Polícia Civil", pp: "Polícia Penal", prf: "Polícia Rodoviária Federal", pf: "Polícia Federal", gm: "Guarda Municipal (outro município)", outra: "Outra força de segurança" };
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
@@ -219,6 +222,6 @@ window.GMI = (function () {
     return L;
   }
   function marcaLoginDia() { try { localStorage.setItem("gmi_login_dia", hoje()); } catch (_) { } }   // vale para o app e para a Central (mesmo aparelho)
-  return { lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  return { externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();

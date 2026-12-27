@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GMI · Abordados – Forças de segurança</title>
+<meta name="theme-color" content="#001A67">
+<link rel="icon" href="icone.png">
+<!-- Forças de segurança externas (PM, PC, Polícia Penal…): cadastro, espera da aprovação do Adm e acesso só aos Abordados
+     (e ao reconhecimento facial, se o Diretor Operacional autorizar). Ver ABORDADOS.md, "Forças externas". -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b1b3f;color:#0b1b3f;font:15px/1.45 system-ui,-apple-system,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+.card{background:#fff;border-radius:16px;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);margin-top:14px}
+h1{color:#fff;font-size:20px;margin:6px 0 0;text-align:center}.sub{color:#c7d2fe;text-align:center;margin:2px 0 0;font-size:13.5px}
+h2{margin:0 0 6px;font-size:19px;color:#001A67}
+label{display:block;font-size:12.5px;color:#5b6884;margin:10px 0 3px;font-weight:600}
+input,select{width:100%;font:15px system-ui,sans-serif;padding:10px 11px;border:1.5px solid #c9d2e6;border-radius:10px;background:#fff;color:#0b1b3f}
+button{font:700 15px system-ui,sans-serif;border:0;border-radius:11px;min-height:46px;padding:10px 14px;cursor:pointer;background:#e8edf7;color:#001A67}
+button.pri{background:#001A67;color:#fff;width:100%;margin-top:14px}button.ok{background:#15803d;color:#fff;width:100%;min-height:58px;font-size:17px}
+button.link{background:none;min-height:0;padding:8px 0;color:#1d4ed8;font-weight:600}
+.err{color:#b91c1c;font-size:14px;min-height:18px;margin-top:6px}.mut{color:#5b6884;font-size:13px}
+.termo{background:#f4f7fd;border:1px solid #dfe5f2;border-radius:10px;padding:10px;font-size:13px;margin-top:12px}
+.termo label{display:flex;gap:8px;align-items:flex-start;color:#0b1b3f;font-size:13.5px;margin:8px 0 0}.termo input{width:20px;height:20px;flex:none;margin-top:1px}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}[hidden]{display:none!important}
+.chip{display:inline-block;background:#e0e7ff;color:#1e3a8a;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Guarda Municipal de Itajaí</h1>
+  <p class="sub">Abordados · acesso para forças de segurança</p>
+
+  <div class="card" id="vLogin">
+    <h2>Entrar</h2>
+    <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
+    <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
+    <div class="err" id="lErr"></div>
+    <button class="pri" id="bLogin">Entrar</button>
+    <div class="row"><button class="link" id="goCad">Sou de outra força: pedir acesso</button><button class="link" id="goReset">Esqueci a senha</button></div>
+  </div>
+
+  <div class="card" id="vCad" hidden>
+    <h2>Pedido de acesso</h2>
+    <p class="mut" style="margin:0">Para policiais de outras forças de segurança. O pedido é conferido pela Guarda Municipal de Itajaí antes de liberar.</p>
+    <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
+    <label for="cForca">Força de segurança</label><select id="cForca"></select>
+    <div id="cOutraB" hidden><label for="cOutra">Qual?</label><input id="cOutra"></div>
+    <label for="cMat">Matrícula / RE</label><input id="cMat">
+    <label for="cUni">Unidade (batalhão, delegacia, unidade prisional…)</label><input id="cUni">
+    <label for="cTel">Telefone (com DDD)</label><input id="cTel" type="tel" inputmode="tel" autocomplete="tel">
+    <label for="cEmail">E-mail</label><input id="cEmail" type="email" autocomplete="email">
+    <label for="cSenha">Senha (mínimo 6 caracteres)</label><input id="cSenha" type="password" autocomplete="new-password">
+    <div class="termo"><b>Termo de responsabilidade</b><br>
+      Os dados dos Abordados são pessoais e de uso restrito ao serviço de segurança pública (Lei 13.709/2018 – LGPD). Cada consulta e cadastro fica registrado com o seu nome.
+      <label><input type="checkbox" id="cTermo"> Declaro que sou servidor ativo da força informada, que usarei o acesso só em serviço, não vou fotografar a tela, repassar dados ou fotos a terceiros nem usar fora das minhas atribuições.</label></div>
+    <div class="err" id="cErr"></div>
+    <button class="pri" id="bCad">Enviar pedido</button>
+    <button class="link" id="back1">Voltar ao login</button>
+  </div>
+
+  <div class="card" id="vReset" hidden>
+    <h2>Nova senha</h2>
+    <label for="rEmail">E-mail cadastrado</label><input id="rEmail" type="email">
+    <div class="err" id="rErr"></div>
+    <button class="pri" id="bReset">Enviar link de nova senha</button>
+    <button class="link" id="back2">Voltar ao login</button>
+  </div>
+
+  <div class="card" id="vWait" hidden>
+    <h2 id="wTit">Pedido enviado</h2>
+    <p id="wTxt"></p>
+    <button id="bSair1" style="width:100%">Sair</button>
+  </div>
+
+  <div class="card" id="vHome" hidden>
+    <div class="row" style="align-items:center"><h2 id="hNome" style="margin:0"></h2><span class="chip" id="hForca"></span></div>
+    <p class="mut" id="hVal" style="margin:4px 0 10px"></p>
+    <button class="ok" id="bAbd">Abordados (consultar e cadastrar)</button>
+    <p class="mut" style="margin:10px 0 0">Uso restrito ao serviço. Cada consulta fica registrada. O reconhecimento facial aparece dentro dos Abordados para quem foi autorizado.</p>
+    <button id="bSair2" style="width:100%;margin-top:14px">Sair</button>
+  </div>
+</div>
+
+<script src="erros.js?v=20261226b" charset="utf-8"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="comum.js?v=20261227b"></script>
+<script src="seguranca.js?v=20261227a" charset="utf-8"></script>
+<script src="abordados.js?v=20261227s" charset="utf-8"></script>
+<script src="reconhecimento.js?v=20261227f" charset="utf-8"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), esc = GMI.esc;
+const FB = GMI.iniciarFirebase ? GMI.iniciarFirebase() : null;
+if (!FB) { document.body.innerHTML = '<p style="color:#fff;padding:24px">Configuração pendente.</p>'; throw new Error("config"); }
+const { auth, db } = FB; let U = null, cadastrando = false;
+const telas = ["vLogin", "vCad", "vReset", "vWait", "vHome"];
+const mostra = id => telas.forEach(k => $("#" + k).hidden = k !== id);
+$("#cForca").innerHTML = '<option value="">Escolha…</option>' + Object.entries(GMI.FORCAS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+$("#cForca").onchange = () => $("#cOutraB").hidden = !["outra", "gm"].includes($("#cForca").value);
+$("#goCad").onclick = () => mostra("vCad"); $("#goReset").onclick = () => mostra("vReset");
+$("#back1").onclick = $("#back2").onclick = () => { if (auth.currentUser) GMI_SEG.sair(auth); else mostra("vLogin"); };
+$("#bSair1").onclick = $("#bSair2").onclick = () => GMI_SEG.sair(auth);
+const toast = t => alert(t);
+$("#bLogin").onclick = async () => { $("#lErr").textContent = "Entrando…"; try { await auth.signInWithEmailAndPassword($("#lEmail").value.trim(), $("#lSenha").value); } catch (e) { $("#lErr").textContent = GMI.erroAuth(e); } };
+$("#lSenha").onkeydown = e => { if (e.key === "Enter") $("#bLogin").click(); };
+$("#bReset").onclick = async () => { try { await auth.sendPasswordResetEmail($("#rEmail").value.trim()); $("#rErr").textContent = "Enviado. Confira o e-mail (e o spam)."; } catch (e) { $("#rErr").textContent = GMI.erroAuth(e); } };
+$("#bCad").onclick = async () => {
+  const v = id => $(id).value.trim(), err = $("#cErr"), fc = v("#cForca");
+  const nome = v("#cNome").replace(/\s+/g, " ").toUpperCase(), em = v("#cEmail"), pw = $("#cSenha").value;
+  if (nome.split(" ").length < 2) return err.textContent = "Informe o nome completo.";
+  if (!fc) return err.textContent = "Escolha a força de segurança.";
+  if (["outra", "gm"].includes(fc) && !v("#cOutra")) return err.textContent = "Informe qual força (ou de qual município).";
+  if (!v("#cMat")) return err.textContent = "Informe a matrícula / RE.";
+  if (!v("#cUni")) return err.textContent = "Informe a unidade.";
+  if (v("#cTel").replace(/\D/g, "").length < 10) return err.textContent = "Informe o telefone com DDD.";
+  if (!/^\S+@\S+\.\S+$/.test(em)) return err.textContent = "E-mail inválido.";
+  if (pw.length < 6) return err.textContent = "A senha precisa de pelo menos 6 caracteres.";
+  if (!$("#cTermo").checked) return err.textContent = "Marque o termo de responsabilidade.";
+  err.textContent = "Enviando…"; cadastrando = true;
+  try {
+    let user = auth.currentUser; if (!user) user = (await auth.createUserWithEmailAndPassword(em, pw)).user;
+    await db.collection("users").doc(user.uid).set({ nome, email: em, role: "pendente", externo: true, forca: fc, forcaOutra: ["outra", "gm"].includes(fc) ? v("#cOutra").slice(0, 80) : "",
+      matricula: v("#cMat").slice(0, 30), unidade: v("#cUni").slice(0, 120), telefone: v("#cTel").slice(0, 30), termoEm: Date.now(), criadoEm: Date.now() });
+    cadastrando = false; verifica(user);
+  } catch (e) { cadastrando = false; err.textContent = GMI.erroAuth(e); }
+};
+const forcaDe = u => (u.forca === "outra" || u.forca === "gm") && u.forcaOutra ? u.forcaOutra : (GMI.FORCAS[u.forca] || u.forca || "");
+async function verifica(user) {
+  try { const d = await db.collection("users").doc(user.uid).get({ source: "server" }); U = d.exists ? { uid: user.uid, ...d.data() } : null; } catch (e) { U = null; }
+  if (!U) { mostra("vCad"); $("#cErr").textContent = "Seu login existe, mas o pedido não foi concluído. Preencha e envie."; $("#cEmail").value = user.email || ""; return; }
+  if (!U.externo) { location.replace("index.html"); return; }   // guarda da GMI: usa o app normal
+  if (U.role === "pendente") { mostra("vWait"); $("#wTit").textContent = "Pedido enviado"; $("#wTxt").innerHTML = `Olá, ${esc(U.nome)}. Seu pedido de acesso (${esc(forcaDe(U))}) aguarda a conferência da Guarda Municipal de Itajaí. Você pode fechar esta página; quando for liberado, é só entrar de novo.`; return; }
+  if (!GMI.externoValido(U)) { mostra("vWait"); $("#wTit").textContent = U.role === "inativo" ? "Acesso desativado" : "Acesso vencido"; $("#wTxt").textContent = U.role === "inativo" ? "Seu acesso foi desativado. Procure a Guarda Municipal de Itajaí." : "O prazo do seu acesso terminou. Peça a renovação à Guarda Municipal de Itajaí."; return; }
+  mostra("vHome"); $("#hNome").textContent = U.nome || ""; $("#hForca").textContent = forcaDe(U);
+  const ms = U.externoAte && U.externoAte.toMillis ? U.externoAte.toMillis() : +U.externoAte || 0, ate = ms ? new Date(ms) : null; $("#hVal").textContent = ate ? "Acesso válido até " + ate.toLocaleDateString("pt-BR") + (U.reconhecimento ? " · com reconhecimento facial" : "") : "";
+  try { GMI_SEG.inatividade(auth, U); } catch (e) { }
+}
+$("#bAbd").onclick = () => { if (!GMI_ABORD || !GMI.pode(U, "abordados")) return; GMI_ABORD.abrir({ db, U, ME: U, S: null, toast }); };
+auth.onAuthStateChanged(u => { if (cadastrando) return; if (u) verifica(u); else { U = null; mostra("vLogin"); } });
+</script>
+</body>
+</html>
