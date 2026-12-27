@@ -142,3 +142,25 @@ Policiais de outras forças (Polícia Militar, Civil, Penal, PRF, PF, Guarda de 
 - **Foto principal:** a foto de frente da abordagem mais recente passa a ser a principal (a aparência muda), a não ser que esteja ruim (nota < 35 ou print de tela) ou que a principal tenha sido escolhida à mão. Antes a nova era comparada com a nota do reconhecimento da antiga (outra escala) e quase nunca entrava. O reconhecimento só troca a principal se ela for bem pior que a melhor (q > 1,5 × q atual + 8).
 - **Data e hora:** as barras e os dois-pontos entram sozinhos enquanto o GM digita (o teclado numérico do celular não tem "/" nem ":"); também aceita só os números (26122026, 2130).
 - **Abordado junto com:** botão "+ Ligar pessoa abordada junto" na ficha (procura pelo nome ou CPF e liga as duas fichas, `junto[].manual: true`, "ligado à mão"). Quem for citado pelo nome nas Observações e tiver cadastro aparece como sugestão, com o botão "Ligar" (nome com 3 palavras ou mais inteiro no texto, ou 2 palavras se só uma ficha tiver esse nome). Nada é ligado sozinho pelo texto, para não ligar homônimos.
+
+## Leitura mais limpa (27/12/2026)
+
+- **Leitura dos dados colados/importados:** rótulos do sistema que vinham grudados no valor de outro campo ("Masculino Estado Civil Solteiro", "PORTO ALEGRE-RS Grau de Instrução…", "… Data da Primeira Entrada …", "BARBA Profissão …") agora cortam o valor (`corta()` em `abordados.js`). Sexo vira "Masculino"/"Feminino".
+- **Importar do WhatsApp:** mensagem cujo "nome" não parece de pessoa (veículo apreendido, aviso, apreensão, com números ou uma palavra só) fica desmarcada, com o aviso. A foto principal segue a regra da mais recente.
+- **Arrumação da base já gravada:** Actions do GMI-APP › "Abordados – arrumar" (`diag/abordados-arrumar.mjs`). Em modo relatório só conta; em modo aplicar mescla duplicados (mesmo CPF, ou nome + nascimento) na ficha mais antiga, com a duplicada inteira em `lixeiraAbordados`, limpa os campos com rótulo grudado e manda nomes que não parecem de pessoa para "Fotos para conferir".
+
+## Nome social (27/12/2026)
+
+Campo `nomeSocial` (pessoa trans ou travesti, se usar): no cadastro, em "Corrigir dados pessoais" e lido do texto colado ("Nome Social"). Aparece na lista ao lado do nome e na ficha, e entra na busca (`nomeBusca`). O campo sexo continua seguindo o documento.
+
+## Retirar ficha (Adm, 27/12/2026)
+
+Na ficha, "🗑 Retirar ficha (erro)"; no painel "Para conferir", "🗑 Retirar ficha" nos avisos de nome. Pede motivo e confirmação. A função `abordadoFichaRemover` (GMI-APP; Adm com as duas etapas) guarda ficha, abordagens, fotos e biometria em `lixeiraAbordados` e registra em `abordadosAcessos` (`ficha_retirada`).
+
+## Alcunha só com o apelido (27/12/2026)
+
+A importação jogava no campo "Alcunha / nome falso" informação da abordagem. Agora `limpaAlcunha()` deixa só o apelido de verdade (1º trecho curto, sem frase nem "Não informado"/"Nome falso"); o texto original vai para as Observações ("Da importação (campo alcunha): …"). A base foi limpa pelo Actions do GMI-APP › "Abordados – limpar alcunhas": 542 de 585 alcunhas (380 ficaram vazias, 162 encurtadas), com o texto original levado para as Observações em 540.
+
+## Juntar fichas (Adm, 27/12/2026)
+
+Na ficha, "🔗 Juntar com outra ficha": procura a outra ficha (nome ou CPF), confirma o nome que fica (sugere o mais completo) e chama a função `abordadoJuntar` (GMI-APP; Adm com as duas etapas). A ficha aberta recebe abordagens, fotos, biometria, campos vazios, "abordado junto" e ocorrências; a outra vai inteira para `lixeiraAbordados`. Não junta fichas com CPF diferentes.

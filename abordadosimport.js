@@ -96,6 +96,7 @@
   }
   /* identificação de cada mensagem importada (data/hora + começo do texto): guardada na ficha (importWA) */
   const kwDe = c => "w" + c.t + "_" + String(c.texto || "").slice(0, 80).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36);
+  const NAO_PESSOA = /\b(VEICULO|APREENDID[OA]S?|MOTOCICLETA|CAMINHAO|BICICLETA|OCORRENCIA|BOLETIM|DROGAS?|ENTORPECENTES?|ARMA|FACA|DINHEIRO|CELULAR|APREENSAO|RECUPERAD[OA]|MANDADO|FLAGRANTE|DENUNCIA|AVISO|INFORME|ATENCAO|SEM NOME|NAO INFORMADO|DESCONHECIDO)\b/;
   const temDados = d => !!(d.nome && (d.cpf || d.nasc || (d.filiacao || []).length || d.rg || d.localNasc));
 
   /* ---------------- monta os candidatos ---------------- */
@@ -109,7 +110,9 @@
       pega(m);
       for (let j = i - 1; j >= 0 && m.t - M[j].t <= 180e3; j--) if (!M[j].texto.trim() || M[j].texto.length < 40) { if (temDados(dados(M[j].texto))) break; pega(M[j]); }
       for (let j = i + 1; j < M.length && M[j].t - m.t <= 180e3; j++) { if (temDados(dados(M[j].texto))) break; if (!M[j].texto.trim() || M[j].texto.length < 40) pega(M[j]); }
-      C.push({ k: C.length, t: m.t, autor: m.autor, texto: m.texto.slice(0, 1200), d, fotos: F.slice(0, 6), semMidia: m.semMidia, ok: true });
+      /* "nome" que não é de pessoa (ex.: "VEÍCULO APREENDIDO", aviso, apreensão): fica desmarcado, para conferir */
+      const naoPessoa = NAO_PESSOA.test(busca(d.nome)) || /\d/.test(d.nome || "") || busca(d.nome).split(" ").length < 2;
+      C.push({ k: C.length, t: m.t, autor: m.autor, texto: m.texto.slice(0, 1200), d, fotos: F.slice(0, 6), semMidia: m.semMidia, ok: !naoPessoa, naoPessoa });
     });
     // junta repetidos dentro do arquivo (mesmo CPF ou mesmo nome no mesmo dia): fica o mais completo, com as fotos dos dois
     const chave = c => c.d.cpf ? "cpf:" + c.d.cpf : "nome:" + busca(c.d.nome) + "|" + new Date(c.t).toDateString(), V = {};
@@ -210,7 +213,7 @@
               <div><label>RG</label><input type="text" data-imf="${c.k}|rg" value="${esc(c.d.rg || "")}"></div>
               <div><label>Local da abordagem</label><input type="text" data-imf="${c.k}|local" value="${esc(c.d.local || "")}"></div>
             </div>
-            <div class="mut" style="font-size:12px;margin-top:4px">${esc(dh(c.t))} · enviado por ${esc(c.autor)}${c.repetido ? ` · aparece ${c.repetido} vezes no arquivo (juntado)` : ""}${c.jaImportado ? ` · <b style="color:#15803d">já importado antes (não grava de novo)</b>` : ""}${c.existe ? ` · <b style="color:#b45309">já está nos Abordados: entra como nova abordagem na mesma ficha</b>` : ""}${c.gravado ? " · <b style='color:#15803d'>gravado</b>" : ""}</div>
+            <div class="mut" style="font-size:12px;margin-top:4px">${esc(dh(c.t))} · enviado por ${esc(c.autor)}${c.repetido ? ` · aparece ${c.repetido} vezes no arquivo (juntado)` : ""}${c.naoPessoa ? ` · <b style="color:#b91c1c">o nome não parece de pessoa: desmarcado, confira</b>` : ""}${c.jaImportado ? ` · <b style="color:#15803d">já importado antes (não grava de novo)</b>` : ""}${c.existe ? ` · <b style="color:#b45309">já está nos Abordados: entra como nova abordagem na mesma ficha</b>` : ""}${c.gravado ? " · <b style='color:#15803d'>gravado</b>" : ""}</div>
             <details><summary class="mut" style="cursor:pointer;font-size:12px">Ver a mensagem</summary><div style="white-space:pre-wrap;font-size:12.5px;background:#fff;border:1px solid #dfe5f2;border-radius:8px;padding:6px;margin-top:4px">${esc(c.texto)}</div></details>
           </div></div>`).join("")}
         <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px"><button class="b" id="imAnt" ${pag ? "" : "disabled"}>‹ Anterior</button><span class="mut">Página ${pag + 1} de ${np} · ${L.length} cadastro(s)</span><button class="b" id="imPro" ${pag < np - 1 ? "" : "disabled"}>Próxima ›</button></div>`;
@@ -258,12 +261,12 @@
           novas.forEach((x, i) => { const fr = ref.collection("fotos").doc(); if (x.hash) hs[fr.id] = x.hash; bt.set(fr, { uid, tipo: "frente", img: x.img, nota: x.nota, em: Date.now(), origem: "whatsapp", arquivo: x.arq });
             if (i === 0) { fotos.frente = fr.id; fotos.nota = x.nota; } else (fotos.outras = fotos.outras || []).push(fr.id); });
           bt.set(ref.collection("abordagens").doc(), { em: ts, uid, gm: c.autor, vtr: "", lat: null, lon: null, local: c.d.local || "", origem: "whatsapp", quando: c.t, relato: c.texto.slice(0, 1000) });
-          const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
-            rg: c.d.rg || (ant && ant.rg) || "", alcunha: c.d.alcunha || (ant && ant.alcunha) || "", filiacao: (c.d.filiacao || []).length ? c.d.filiacao : ((ant && ant.filiacao) || []),
+          const base = { nome, nomeBusca: busca(nome + " " + (c.d.alcunha || (ant && ant.alcunha) || "") + " " + ((ant && ant.nomeSocial) || "")), cpf: cpf || (ant && ant.cpf) || "", sexo: c.d.sexo || (ant && ant.sexo) || "", nasc: c.d.nasc || (ant && ant.nasc) || "", localNasc: c.d.localNasc || (ant && ant.localNasc) || "",
+            rg: c.d.rg || (ant && ant.rg) || "", alcunha: c.d.alcunha || (ant && ant.alcunha) || "", ...(c.d.obsExtra && !String((ant && ant.observacoes) || "").includes(c.d.obsExtra) ? { observacoes: [ant && ant.observacoes, c.d.obsExtra].filter(Boolean).join("\n") } : {}), filiacao: (c.d.filiacao || []).length ? c.d.filiacao : ((ant && ant.filiacao) || []),
             ultima: { em: c.t, local: c.d.local || "", lat: null, lon: null, vtr: "", gm: c.autor }, atualizadoPor: uid, atualizadoEm: ts };
           if (ant) {
             const f = { ...(ant.fotos || {}) }; const notaAnt = f.frente && GMI_ABORD.notaDe ? await GMI_ABORD.notaDe(db, ref.id, f.frente) : -1;
-            if (fotos.frente && (!f.frente || (!ant.fotosPrincipalManual && fotos.nota > notaAnt + 3))) { if (f.frente) (fotos.outras = fotos.outras || []).push(f.frente); f.frente = fotos.frente; }
+            if (fotos.frente && (!f.frente || (!ant.fotosPrincipalManual && fotos.nota >= 35 && c.t >= ((ant.ultima || {}).em || 0)))) { if (f.frente) (fotos.outras = fotos.outras || []).push(f.frente); f.frente = fotos.frente; }
             const anteriores = [fotos.frente, ...(fotos.outras || [])].filter(x => x && x !== f.frente);
             bt.update(ref, { ...base, ...Object.fromEntries(Object.entries(hs).map(([k, v]) => ["fotoHashes." + k, v])), importWA: FV().arrayUnion(kw), fotos: f, nAbordagens: FV().increment(1), ...(anteriores.length ? { fotosAnteriores: FV().arrayUnion(...anteriores) } : {}), ...(ant.ultima && ant.ultima.em > c.t ? { ultima: ant.ultima } : {}) });
           } else bt.set(ref, { ...base, fotos: { frente: fotos.frente || "" }, ...(fotos.outras ? { fotosAnteriores: fotos.outras } : {}), tatuagens: [], rosto: "", nAbordagens: 1, origem: "whatsapp", importWA: [kw], fotoHashes: hs, criadoPor: uid, criadoEm: ts, criadoNome: quem });

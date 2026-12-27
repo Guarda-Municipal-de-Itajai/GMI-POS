@@ -14,3 +14,7 @@ Mapa › botão **Estabelecimentos** (mostra/esconde) e **Gerenciar** (Supervis�
 
 ## Firestore
 `estabelecimentos/{id}`: `nome`, `tipo` (escola, cei, saude, social, predio, esporte, seguranca, outro), `lat`, `lon`, `endereco`, `bairro`, `telefone`, `horario`, `fonte`, `esfera`, `ativo`, `conferido`. Regras: leitura para ativos; criar/editar só gestor (exige nome e coordenadas); apagar não.
+
+## Retirados em 27/12/2026
+
+A pedido do Diretor Operacional, os 210 pontos (muitos errados) foram retirados do mapa pelo Actions do GMI-APP › "Estabelecimentos – retirar todos" e guardados em `lixeiraEstabelecimentos`. A camada e o aviso de proximidade ficam vazios até chegar a base com geolocalização da SETEC. Não rode "estab-baixar" de novo sem combinar.
