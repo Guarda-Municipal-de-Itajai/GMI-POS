@@ -33,6 +33,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |
 | `estatisticas.js` | Tela de Estatísticas da Central (brasão, indicadores com comparação, abas, filtros por setor/equipe/tipo, painel por setor × furtos, tema claro, relatório PDF e Excel). O Resumo semanal (`comando.js`) usa o mesmo visual (ver `ESTATISTICAS.md`) |
 | `setores.js` | Limites dos 5 setores da GMI (SMSP, 15/12/2026; bairros do OpenStreetMap): `GMI_SETORES.doPonto(lat, lon)` e a camada colorida do mapa da Central, com alerta de VTR fora do setor (refazer pelo Actions do GMI-APP › "Montar limites dos setores") |
+| `estabelecimentos.js` | Estabelecimentos municipais (escolas, CEIs, saúde, CRAS, prédios…) no mapa da Central e do app, com aviso de proximidade (100 m) no turno; Central › mapa › Gerenciar para conferir, editar e incluir. Dados só no Firestore (`estabelecimentos`), de fontes públicas pelo Actions do GMI-APP (ver `ESTABELECIMENTOS.md`) |
 | `dados.js` | Pontos de Observação por setor |
 | `config.js` | Identificação do projeto Firebase (pública; a proteção vem do login e das regras) |
 

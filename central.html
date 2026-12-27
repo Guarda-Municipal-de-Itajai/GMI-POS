@@ -397,6 +397,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="config.js"></script>
 <script src="dados.js?v=20261223a"></script>
 <script src="setores.js?v=20261226a"></script>
+<script src="estabelecimentos.js?v=20261226a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261226k"></script>
 <script src="seguranca.js?v=20261226c" charset="utf-8"></script>
@@ -581,7 +582,7 @@ function iniciar(){
  $("#tabGd").hidden=!GMI.pode(ME,"guardasLista")||!GMI.pode(ME,"pessoal");if(window.GMI_GD)GMI_GD.iniciar({db,ME});if(window.GMI_ROMU)GMI_ROMU.iniciar({db,ME});if(window.GMI_ARM)GMI_ARM.iniciar({db,ME});if(window.GMI_ALMOX)GMI_ALMOX.iniciar({db,ME});if(window.GMI_CMD)GMI_CMD.iniciar({db,ME});
  if(window.GMI_ERRP)GMI_ERRP.iniciar({db,ME});
  if(window.GMI_TERMO&&GMI.pode(ME,"termos139")){$("#tabT139").hidden=false;const T9=GMI_TERMO.central({db,ME,el:$("#t-t139")});$("#tabT139").addEventListener("click",()=>T9&&T9.recarregar())} // lista de guardas (guardas.js)
- $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer")||!GMI.pode(ME,"pessoal");if(window.GMI_CP)GMI_CP.iniciar({db,ME}); // composição da escala e "Montar pelo plantão" (composicao.js)
+ $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer")||!GMI.pode(ME,"pessoal");if(window.GMI_CP)GMI_CP.iniciar({db,ME});if(window.GMI_ESTAB&&!window._estabIni){window._estabIni=1;GMI_ESTAB.iniciar({db,map:window.GMI_MAP,ME,central:true})} // composição da escala e "Montar pelo plantão" (composicao.js)
  $("#tabHe").hidden=!GMI.podeHE(ME)||!GMI.pode(ME,"pessoal");if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,badge:"#nHe"}); // horas extras: vagas, confirmação e planilha (horasextras.js)
  $("#hData").onchange=loadHist;
  ouvirOco();ouvirMisHoje();setInterval(()=>{if(tab==="sup")renderSup()},30000);

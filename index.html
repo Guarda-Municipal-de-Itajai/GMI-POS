@@ -317,6 +317,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
 <script src="abordados.js?v=20261226l" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261226j" charset="utf-8"></script>
+<script src="estabelecimentos.js?v=20261226a" charset="utf-8"></script>
 <script src="fimplantao.js?v=20261226e" charset="utf-8"></script>
 <script>
 {
@@ -730,7 +731,7 @@ function preencheSetup(){
  if(!preencheSetup._ok){preencheSetup._ok=1;$("#fArea").onchange&&$("#fArea").onchange();$("#fArea2").onchange()}
  ouvirRoteiros();   // setor e área de POs começam combinando
  desenhaSelGM();
- listaNomesGM();ouvirEquipe();
+ listaNomesGM();ouvirEquipe();if(window.GMI_ESTAB&&!window._estabIni){window._estabIni=1;GMI_ESTAB.iniciar({db,map,ME:U,toast})}
  db.collection("config").doc("frota").get().then(x=>{if(x.exists&&Array.isArray(x.data().lista)&&x.data().lista.length){FROTA=x.data().lista.map(o=>[o.prefixo,o.placa]);try{localStorage.setItem("gmi_frota",JSON.stringify(FROTA))}catch(_){}const vv=$("#fVtr").value;$("#fVtr").innerHTML='<option value="">Selecione…</option>'+FROTA.map(([p,pl])=>`<option value="${esc(p)}">${p==="DESC"?"DESC (descaracterizada)":"VTR "+esc(p)} – ${esc(pl)}</option>`).join("")+'<option value="Sem VTR">Sem viatura</option>';$("#fVtr").value=vv}}).catch(()=>{});
 }
 /* lista de nomes dos GMs (config/nomesGM, montada pela Central a partir da lista de guardas): "GM nome de guerra" com o nome completo ao lado */
@@ -1799,7 +1800,7 @@ function saidaJ4Check(la,lo,now){
  if((j.saida.avisos||0)<3&&now-(j.saida.avisoT||0)>120000){j.saida.avisos++;j.saida.avisoT=now;save();avisoSaiJ4(j.cod);if(document.visibilityState==="visible")abrirSaiJ4();return}
  if((j.saida.avisos||0)>=3&&now-(j.saida.avisoT||0)>120000){j.saida.resp="sem resposta";save();$("#mSaiJ4").classList.remove("on");mudaStatus("J1","fim da "+j.cod+" sem resposta (saiu do local às "+hhmm(j.saida.t)+")");evento("j4_saida_sem_resposta",{cod:j.cod,desde:j.desde,saida:j.saida.t})}
 }
-function onFix(la,lo,acc,tFix){
+function onFix(la,lo,acc,tFix){try{if(S&&!S.fim&&window.GMI_ESTAB&&(acc||0)<80)GMI_ESTAB.perto(la,lo)}catch(_){}
  const now=Date.now();baseCheck(la,lo,now);paradaCheck(la,lo,now);saidaPoCheck(la,lo,now);saidaJ4Check(la,lo,now);
  // viatura parada: o GPS nativo manda posição toda hora; só processa a cada 15 s se não andou 10 m (mas mantém o envio à Central)
  if(NATIVO&&lastFix&&now-lastFixT<15000&&dist(lastFix[0],lastFix[1],la,lo)<10){
