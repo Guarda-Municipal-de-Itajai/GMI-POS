@@ -102,3 +102,10 @@ Depois de ler o arquivo, a importação escolhe em segundo plano a melhor foto d
 - Quem tem só essa autorização vê o botão Abordados no app e, na Central, a aba com os Abordados — **sem** as Ocorrências da ROMU e sem o reconhecimento facial.
 - Regras: `abordVer()` aceita `abordados == true`; as Ocorrências usam `romuVer()` (gestores, NIC e ROMU). A função da descrição automática aceita a autorização.
 - "ROMU (Abordados e Ocorrências)" continua dando tudo da ROMU.
+
+## Cadastro feito depois da abordagem (27/12/2026)
+
+Para quem fotografa na abordagem e cadastra depois, com calma:
+- **Fotos:** cada foto (frente, perfil, tatuagem) tem dois botões: 📷 abre a câmera; 🖼 escolhe da galeria (tatuagens: várias de uma vez).
+- **Local:** "📍 Localização automática" (padrão, GPS do aparelho) ou "✍ Digitar o endereço" (com "Procurar no mapa"; sem achar, fica só o texto). A abordagem grava `localDigitado: true`.
+- **Data e hora:** opcional; em branco = agora. Preenchida, a abordagem grava `quando` e `posterior: true`, e a ficha mostra "cadastrada depois, em …". Só a hora = hoje naquela hora; data no futuro é recusada.
