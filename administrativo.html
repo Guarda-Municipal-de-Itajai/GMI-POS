@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#001A67">
+<title>GMI – Área administrativa</title>
+<!-- Área administrativa no celular (28/12/2026): diretores (administrativo e operacional), Comandante e Adm (GMI.pode(ME,"administrativo")).
+     Reúne o que a Diretoria Administrativa usa no dia a dia sem abrir a Central: trocas de plantão, horas extras, audiências,
+     afastamentos e a escala do mês. Usa os mesmos módulos da Central (horasextras.js, audiencias.js, guardas.js), com as mesmas regras.
+     Montar a escala do mês continua na Central (computador). Nada de dados pessoais no repositório: tudo vem do Firestore. -->
+<style>
+:root{color-scheme:dark;--bg:#0f1626;--panel:#18223a;--card:#18223a;--ink:#eef2fb;--muted:#9aa6c2;--mut:#9aa6c2;--line:#26304a;--soft:#2a3655;--ok:#7ee2a0;--no:#ff8a8d;--navy:#9db4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+.app{max-width:760px;margin:0 auto;padding:0 14px 40px}
+header{background:#001A67;color:#F4F3EE;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:3px solid #F2C200}
+header .in{max-width:732px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:20px;margin:0;font-weight:800}
+header small{display:block;color:#C9D0E0;font-size:13px}
+header .bt{display:flex;gap:6px}
+button{font:600 16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);cursor:pointer}
+button.pri{background:#F2C200;color:#001A67}button.ok{background:#1f7a45;color:#fff}button.no{background:#6b1f24;color:#fff}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent;color:inherit;border:1px solid currentColor;min-height:40px;padding:0 12px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #F2C200;outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+h2{font-size:20px;margin:16px 0 6px}h3{font-size:17px;margin:14px 0 6px}
+.mut{color:var(--muted)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft)}
+.err{color:var(--no);min-height:0;margin:6px 0 0;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f;background:#0c1220;color:var(--ink);font-size:16px;font-family:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.row{display:flex;align-items:center}
+.hide{display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tw{overflow-x:auto}
+.abas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 4px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.abas button{min-height:52px;padding:4px 2px;font-size:12.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.abas button.on{background:#F2C200;color:#001A67}
+.abas .n{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#D92D20;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.abas .n:empty{display:none}
+.trc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+.trc.al{border:2px solid #EA580C}
+.modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}.box{background:var(--panel);width:100%;max-width:560px;border-radius:16px;padding:20px;margin:12px;max-height:92vh;overflow:auto}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <div><h1>Área administrativa</h1><small id="who">Guarda Municipal de Itajaí</small></div>
+ <div class="bt"><a href="index.html" id="lnkVoltar"><button class="ghost" type="button">Voltar</button></a><button class="ghost hide" id="bOut" type="button">Sair</button></div>
+</div></header>
+<main class="app">
+ <nav class="abas" aria-label="Partes da área administrativa">
+  <button type="button" data-ab="trc" class="on">Trocas<span class="n" id="nTrc"></span></button>
+  <button type="button" data-ab="he">Horas extras<span class="n" id="nHe"></span></button>
+  <button type="button" data-ab="aud">Audiências<span class="n" id="nAud"></span></button>
+  <button type="button" data-ab="gd">Guardas e afastam.</button>
+  <button type="button" data-ab="esc">Escala</button>
+ </nav>
+ <section id="t-trc"><p class="mut">Carregando…</p></section>
+ <section id="t-he" hidden></section>
+ <section id="t-aud" hidden></section>
+ <section id="t-gd" hidden></section>
+ <section id="t-esc" hidden>
+  <h2>Escala</h2>
+  <div class="card"><b>Escala do mês e quem trabalha hoje</b><p class="mut" style="margin:4px 0 10px">Plantões de cada guarda, calendário do mês e quem está de serviço hoje.</p><a href="escala.html"><button type="button" class="pri" style="width:100%">Abrir a escala</button></a></div>
+  <div class="card"><b>Montar e publicar o mês</b><p class="mut" style="margin:4px 0 0">A composição das equipes (duplas, trios, ciclos) é uma tabela grande: continua na Central, no computador (Pessoal › Escala). Mudar a escala é decisão do comando.</p></div>
+ </section>
+</main>
+
+<div class="modal on" id="mAuth"><div class="box">
+ <h3 style="margin:0">Área administrativa – GMI</h3><p class="mut" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
+ <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
+ <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
+ <div class="err" id="lErr"></div>
+ <div style="margin-top:12px"><button class="pri" id="bLogin" style="width:100%">Entrar</button></div>
+</div></div>
+
+<script src="erros.js?v=20261227b" charset="utf-8"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="comum.js?v=20261228b"></script>
+<script src="seguranca.js?v=20261227a" charset="utf-8"></script>
+<script src="horasextras.js?v=20261226d"></script>
+<script src="guardas.js?v=20261226c" charset="utf-8"></script>
+<script src="audiencias.js?v=20261228a" charset="utf-8"></script>
+<script>
+{
+const FB=GMI.iniciarFirebase();
+if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2></div>';throw new Error("config")}
+const {auth,db}=FB;
+const q=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dBR=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
+q("#bLogin").onclick=async()=>{q("#lErr").textContent="Entrando…";GMI.marcaLoginDia();try{await auth.signInWithEmailAndPassword(q("#lEmail").value.trim(),q("#lSenha").value)}catch(e){q("#lErr").textContent=GMI.erroAuth(e)}};
+q("#lSenha").onkeydown=e=>{if(e.key==="Enter")q("#bLogin").click()};
+q("#bOut").onclick=async()=>{await auth.signOut();location.reload()};
+let ME=null,aba="trc",foi=false,AU=null;
+function abre(k){aba=k;document.querySelectorAll("[data-ab]").forEach(b=>b.classList.toggle("on",b.dataset.ab===k));
+ ["trc","he","aud","gd","esc"].forEach(x=>q("#t-"+x).hidden=x!==k);
+ if(k==="he"&&window.GMI_HE)GMI_HE.render();if(k==="gd"&&window.GMI_GD)GMI_GD.render();if(k==="aud"&&AU)AU.recarregar();scrollTo(0,0)}
+document.querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>abre(b.dataset.ab));
+
+/* ---- Trocas de plantão: o GM pede, o colega aceita e o Diretor Administrativo (ou o Adm) aprova; os outros diretores acompanham ---- */
+const ST_TRC={pedida:"Aguardando o colega",aceita:"Aguardando aprovação",aprovada:"Aprovada",recusada:"Recusada pelo colega",negada:"Não aprovada",cancelada:"Cancelada"};
+let TRC=[],trcMsg="";
+function trcRender(){const el=q("#t-trc"),pode=GMI.dirAdm(ME),pend=TRC.filter(t=>t.status==="aceita"),outras=TRC.filter(t=>t.status!=="aceita");
+ const card=t=>`<div class="trc${t.status==="aceita"?" al":""}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.solicitante)}</b><span class="badge">${esc(ST_TRC[t.status]||t.status)}</span></div>
+  <div class="mut" style="font-size:14px">plantão de ${dBR(t.dataSol)}${t.turnoSol?" • "+esc(t.turnoSol):""}</div>
+  <div style="margin-top:4px">⇄ <b>${esc(t.colega)}</b> <span class="mut" style="font-size:14px">${t.dataCol?"plantão de "+dBR(t.dataCol):"só cobre (sem devolver)"}</span></div>
+  ${t.motivo?`<div class="mut" style="font-size:14px;margin-top:4px">Motivo: ${esc(t.motivo)}</div>`:""}${t.decididoPor?`<div class="mut" style="font-size:13px">por ${esc(t.decididoPor)}</div>`:""}
+  ${t.status==="aceita"&&pode?`<div class="g2" style="margin-top:8px"><button class="ok" data-trok="${esc(t.id)}">Aprovar</button><button class="no" data-trno="${esc(t.id)}">Não aprovar</button></div>`:""}</div>`;
+ el.innerHTML=`<h2>Trocas de plantão</h2><p class="mut" style="margin-top:0">O GM pede pelo app e o colega aceita. ${pode?"Você aprova ou não aqui.":"Só o Diretor Administrativo (ou o Adm) aprova; aqui você acompanha."}</p>
+  <div class="err">${esc(trcMsg)}</div><h3>Aguardando aprovação (${pend.length})</h3>${pend.length?pend.map(card).join(""):'<p class="mut">Nenhuma troca aguardando.</p>'}
+  <details><summary class="mut" style="cursor:pointer;padding:8px 0">Histórico (${outras.length})</summary>${outras.slice(0,60).map(card).join("")||'<p class="mut">Nenhuma ainda.</p>'}</details>`;
+ q("#nTrc").textContent=pode&&pend.length?pend.length:"";
+ el.querySelectorAll("[data-trok],[data-trno]").forEach(b=>b.onclick=async()=>{const ok=!!b.dataset.trok,id=b.dataset.trok||b.dataset.trno;
+  if(!ok&&!confirm("Não aprovar esta troca? Os dois GMs veem no app."))return;b.disabled=true;
+  try{await db.collection("trocasPlantao").doc(id).update({status:ok?"aprovada":"negada",decididoPor:ME.nome,decididoUid:ME.uid,decididoEm:Date.now()});trcMsg=ok?"Troca aprovada. Os dois GMs veem no app.":"Troca não aprovada."}
+  catch(e){trcMsg="Erro: "+(e.code||e.message);b.disabled=false}trcRender()})}
+
+auth.onAuthStateChanged(async u=>{
+ if(!u){q("#mAuth").classList.add("on");return}
+ const r=await GMI.lerPerfil(db,u.uid);
+ if(!r.ok){q("#mAuth").classList.add("on");q("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}
+ ME={...r.perfil,uid:u.uid};
+ if(!ME||!GMI.pode(ME,"administrativo")){q("#mAuth").classList.add("on");q("#lErr").textContent="A área administrativa é só para os diretores e o comando.";return}
+ if(!(await GMI_SEG.garantir(db,u,ME)))return;GMI_SEG.inatividade(auth,ME);
+ q("#mAuth").classList.remove("on");q("#bOut").classList.remove("hide");q("#who").textContent=`${ME.nome}${ME.matricula?" ("+ME.matricula+")":""}`;
+ if(foi)return;foi=true;
+ db.collection("trocasPlantao").orderBy("criadoEm","desc").limit(200).onSnapshot(s=>{TRC=s.docs.map(d=>({id:d.id,...d.data()}));trcRender()},e=>{q("#t-trc").innerHTML=`<p class="err">Sem acesso às trocas: ${esc(e.code||e.message)}</p>`});
+ if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,alvo:"#t-he",badge:"#nHe"});else q("#t-he").innerHTML='<p class="mut">Sem acesso às horas extras.</p>';
+ if(window.GMI_AUD&&GMI.pode(ME,"audiencias"))AU=GMI_AUD.central({db,ME,el:q("#t-aud")});else q("#t-aud").innerHTML='<p class="mut">Sem acesso às audiências.</p>';
+ if(window.GMI_GD&&GMI.pode(ME,"guardasLista"))GMI_GD.iniciar({db,ME});else q("#t-gd").innerHTML='<p class="mut">Sem acesso à lista de guardas.</p>';
+ const h=(location.hash||"").slice(1);if(["trc","he","aud","gd","esc"].includes(h))abre(h);
+});
+}
+</script>
+</body>
+</html>

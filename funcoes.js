@@ -18,7 +18,7 @@
     romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)", aud: "Audiências: intimações dos guardas, PDF e ciência"
   };
   const APP = [
-    ["Serviço", [["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"]]],
+    ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"]]],
     ["Ocorrências", [["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
     ["Minha vida funcional", [["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
     ["Apoio", [["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"]]]

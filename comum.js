@@ -90,6 +90,8 @@ window.GMI = (function () {
     termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
     audiencias: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    /* Área administrativa no app (administrativo.html, 28/12): diretores (administrativo e operacional), Comandante e Adm */
+    administrativo: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria", "comando"].includes(u.role)),
     /* erros do sistema (erros.js): só o Adm */
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão, NIC (inteligência) e os GMs marcados como ROMU (o Adm marca em Cadastros) */
