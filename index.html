@@ -47,6 +47,34 @@ main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bott
 .tile .tb{display:none;font-style:normal;margin-top:6px;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#eef1f7;color:#334;width:max-content;max-width:100%}
 .tile .tb.on{display:block}.tile .tb.al{background:#fee2e2;color:#b91c1c}.tile .tb.ok{background:#dcfce7;color:#166534}
 @media(min-width:640px){.menuG .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1000px){.menuG .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* tela inicial em grade (jan/2027): ícones grandes, 4 por linha, para usar com uma mão */
+.tiles.grade,.menuG .tiles.grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 6px}
+@media(min-width:640px){.tiles.grade,.menuG .tiles.grade{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.grade .tile{min-height:0;background:none;box-shadow:none;padding:2px;align-items:center;justify-content:flex-start;text-align:center;gap:6px;font-size:12.5px;font-weight:700;line-height:1.2;color:var(--ink);position:relative}
+.grade .tile .ti,.grade .tile>svg{width:62px;height:62px;flex:none;border-radius:20px;box-shadow:0 2px 10px rgba(0,26,103,.08)}
+.grade .tile>svg{padding:18px;background:var(--card);stroke:var(--navy)}.grade .tile .ti svg{width:28px;height:28px}
+.grade .tile small{font-size:11px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.menuG .grade .tile small{display:none}
+.grade .tile .tb{margin:4px auto 0;font-size:10.5px;padding:2px 6px;white-space:normal;line-height:1.25}
+.grade .tile.larga{grid-column:1/-1;min-height:64px;flex-direction:row;justify-content:space-between;align-items:center;text-align:left;padding:12px 14px;border-radius:18px;box-shadow:0 2px 10px rgba(0,26,103,.07);font-size:14px}
+.grade .tile.larga small{display:block;font-size:12px}
+.tile[data-act="aud"] .ti,.tile[data-act="aud"]>svg{color:#D97706;stroke:#D97706}.tile[data-act="leg"] .ti,.tile[data-act="leg"]>svg{color:#0E7490;stroke:#0E7490}
+#acRap:empty{display:none}#acRap .ar{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;margin:0 0 8px;border-radius:16px;background:var(--card);box-shadow:0 2px 10px rgba(0,26,103,.06);text-align:left;font-weight:700;font-size:14px;color:var(--ink)}
+#acRap .ar i{width:10px;height:10px;border-radius:50%;flex:none;background:#2563EB}#acRap .ar.al i{background:#EA580C}#acRap .ar span{flex:1}#acRap .ar b{color:var(--mut);font-weight:600}
+.mais{margin-top:14px}.mais>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;padding:8px 2px}.mais>summary::-webkit-details-marker{display:none}
+header .brasao{width:40px;height:40px;object-fit:contain;flex:none}
+header .top>div{min-width:0}header .top b,header .top small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menuG{padding-bottom:8px}#bemHome{margin-top:12px;padding-bottom:84px}
+#bTema{background:rgba(255,255,255,.12);color:#fff;width:40px;height:40px;min-height:0;padding:0;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+/* modo noturno: mesmo layout, fundo escuro (Início › botão da lua). Caixas com fundo claro fixo mantêm o texto escuro */
+body.noturno{--bg:#0B1226;--card:#141E3A;--ink:#EEF1F7;--mut:#9AA6C2;--line:#243055;--soft:#1E2A4C}
+body.noturno input,body.noturno select,body.noturno textarea{background:#0F1730;border-color:#2C3A66;color:var(--ink)}
+body.noturno #bnav{background:var(--card)}body.noturno #bnav button.on{color:#F2C200}
+body.noturno .tile .ti{background:#1E2A4C!important}body.noturno .grade .tile>svg{stroke:#C9D3F0}
+body.noturno button.link,body.noturno .back,body.noturno a{color:#9DB4FF}
+body.noturno .tip{background:#3a3210;color:#FDE68A}
+body.noturno [style*="background:#F"],body.noturno [style*="background:#f"],body.noturno [style*="background:#E"],body.noturno [style*="background:#e"],body.noturno [style*="background: #F"],body.noturno [style*="background: #f"]{color:#0F1830}
+body.noturno [style*="background:#F"] .mut,body.noturno [style*="background:#f"] .mut,body.noturno [style*="background:#E"] .mut,body.noturno [style*="background:#e"] .mut{color:#4B5568}
 .tag{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px}
 #bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
 #bnav button{background:none;min-height:54px;padding:4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);position:relative}
@@ -94,9 +122,11 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div id="app">
   <header>
     <div class="top">
+      <img class="brasao" src="img/brasao_gm.png" alt="">
       <div style="flex:1"><b id="hTit">GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
-      <span id="net">—</span><span id="gps">GPS desligado</span>
+      <button type="button" id="bTema" aria-label="Modo noturno" title="Modo noturno"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
     </div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span id="net">—</span><span id="gps">GPS desligado</span></div>
     <div id="fila" title="Toque para saber mais"></div>
     <div class="chips" id="hChips"></div>
   </header>
@@ -123,6 +153,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button data-sub="cur"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Meus cursos</button>
         <button data-sub="sug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg>Caixa de sugestões (anônima)</button>
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
+        <button id="bDigital" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.26 4"></path><path d="M14 13.1c0 2.4 0 6.4-1 8.9"></path><path d="M2 12a10 10 0 0 1 18-6"></path><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path><path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path></svg>Entrar com a digital<span class="sub" id="bDigitalSt"></span></button>
         <button id="bSairEu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 12h9M7 8l-4 4 4 4"></path></svg>Sair da conta</button>
       </div>
       <div class="view" id="euSub" hidden>
@@ -289,8 +320,11 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
-<script src="comum.js?v=20261227d"></script>
-<script src="novidades.js?v=20261227d" charset="utf-8"></script>
+<script src="comum.js?v=20261228a"></script>
+<script src="novidades.js?v=20261228a" charset="utf-8"></script>
+<script src="audiencias.js?v=20261228a" charset="utf-8"></script>
+<script src="legislacao.js?v=20261228a" charset="utf-8"></script>
+<script src="desbloqueio.js?v=20261228a" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="guardas.js?v=20261226c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
@@ -345,7 +379,8 @@ let me=null,meAcc=null,watch=null,wake=null,lastFix=null,lastFixT=0,cells={},nea
 function show(id){["aLogin","aCad","aReset","aWait"].forEach(k=>$("#"+k).hidden=k!==id);$("#mAuth").classList.add("on")}
 $("#goCad").onclick=()=>show("aCad");$("#goReset").onclick=()=>show("aReset");
 $("#backLogin1").onclick=$("#backLogin2").onclick=()=>{if(auth.currentUser)sair();else show("aLogin")};
-$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
+let loginSenha=false;
+$("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";loginSenha=true;try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
 $("#bCad").onclick=async()=>{
  const nome=$("#cNome").value.trim(),mat=$("#cMat").value.trim();let em=$("#cEmail").value.trim();const pw=$("#cSenha").value;
  if(nome.length<5||!mat){$("#cErr").textContent="Informe nome completo e matrícula.";return}
@@ -401,6 +436,10 @@ async function checkPerfil(user){
  if(!GMI.pode(U,"app")){show("aWait");$("#waitTxt").textContent="Seu acesso está desativado. Procure a Central.";return}
  if(!(await GMI_SEG.garantir(db,user,U)))return;if(GMI.avisoPermissoes)GMI.avisoPermissoes({...U,uid:user.uid});   // Adm com duas etapas: pede o código (seguranca.js)
  $("#mAuth").classList.remove("on");
+ try{localStorage.setItem("gmi_u",JSON.stringify({nome:U.nome||""}))}catch(_){}
+ if(window.GMI_DESB){if(loginSenha){GMI_DESB.senhaOk(user.uid);setTimeout(()=>GMI_DESB.oferecer(user,U.nome,toast),2500)}loginSenha=false;digitalMenu()}
+ if(window.GMI_AUD)GMI_AUD.ouvir(db,user.uid,()=>{try{if(view==="home"){if(S)renderHome();else atualizaTiles()}}catch(_){}});
+ if(window.GMI_LEIS)GMI_LEIS.preparar();
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
  {const g=GMI.pode(U,"central");for(const e of [$("#rCentral"),$("#mCentral"),$("#mSupEu")]){e.hidden=!g;e.style.display=g?"":"none"}}
  $("#mSupEu").onclick=abrirPainelSup;
@@ -424,7 +463,8 @@ function bemHtml(){return`<div class="card" id="bemCard" style="margin-bottom:12
  <div style="font-size:18px;font-weight:800;color:var(--navy,#001A67);margin:4px 0 10px;white-space:pre-line">${esc(msgSemana())}</div>
  <button class="sec" style="width:100%" data-psi="1">Preciso conversar com a psicóloga</button>
  <div class="mut" style="font-size:12.5px;margin-top:8px">Só a psicóloga recebe o seu pedido. Em crise, a qualquer hora: <b>CVV 188</b> • <b>SAMU 192</b>.</div></div>`}
-function bemNaHome(){const h=$("#v-home");if(!h||!U)return;let c=$("#bemHome");if(!c){c=document.createElement("div");c.id="bemHome";c.onclick=bemClique}c.innerHTML=bemHtml()+cursosAvisoHtml();const je=$("#jaEqCard");if(je){if(je.nextSibling!==c)je.after(c)}else if(h.firstChild!==c)h.insertBefore(c,h.firstChild)}
+function bemNaHome(){const h=$("#v-home");if(!h||!U)return;let c=$("#bemHome");if(!c){c=document.createElement("div");c.id="bemHome";c.onclick=bemClique}c.innerHTML=bemHtml()+cursosAvisoHtml();const ref=h.querySelector(".menuG")||h.querySelector(".tiles.grade");if(ref){if(ref.nextSibling!==c)ref.after(c);return}   // tela nova: mensagem da semana depois dos botões
+ const je=$("#jaEqCard");if(je){if(je.nextSibling!==c)je.after(c)}else if(h.firstChild!==c)h.insertBefore(c,h.firstChild)}
 function bemNoSetup(){const s=$("#st1");if(!s||!U)return;let c=$("#bemSetup");if(!c){c=document.createElement("div");c.id="bemSetup";c.onclick=bemClique;s.insertBefore(c,s.firstChild)}c.innerHTML=bemHtml()}
 function bemClique(e){if(e.target.closest("[data-psi]"))pedirPsicologa();const c=e.target.closest("[data-cur]");if(c)nav("eu","cur")}
 function pedirPsicologa(){let m=$("#mPsi");if(!m){m=document.createElement("div");m.className="modal";m.id="mPsi";document.body.appendChild(m)}
@@ -566,7 +606,11 @@ auth.onAuthStateChanged(user=>{
  if(cadastrando)return;
  let dia=null;try{dia=localStorage.getItem("gmi_login_dia")}catch(_){}
  const turnoAtivo=S&&S.turnoId&&!S.fim&&S.uid===user.uid;
- if(dia!==hoje()&&!turnoAtivo){auth.signOut();show("aLogin");$("#lErr").textContent="Login diário: entre novamente.";return}
+ if(dia!==hoje()&&!turnoAtivo){
+  /* desbloqueio com a digital (desbloqueio.js): no lugar da senha do dia, se ligado neste aparelho e a senha tiver menos de 7 dias */
+  if(window.GMI_DESB&&GMI_DESB.podeUsar(user.uid)){let nm="";try{nm=JSON.parse(localStorage.getItem("gmi_u")||"{}").nome||""}catch(_){}
+   GMI_DESB.tela(user,nm,ok=>{if(ok){try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}checkPerfil(user)}else{auth.signOut();show("aLogin");$("#lErr").textContent="Entre com o e-mail e a senha."}});return}
+  auth.signOut();show("aLogin");$("#lErr").textContent="Login diário: entre novamente.";return}
  checkPerfil(user);
 });
 
@@ -1040,9 +1084,11 @@ function semTurnoHtml(){
   abd:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>',t139:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',
   esc:'<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>',trc:'<path d="M7 7h11l-3-3M17 17H6l3 3"></path>',hex:'<circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path>',
   fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
-  ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>',nov:'<path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7L12 16l-5.6 4.1 2-7L3 8.9h6.6z"></path>'};
- const G=[["Serviço","g1",[["bol","Boletim do dia","ler e dar ciente"],["dbo","Diário de bordo","checklist da viatura"],["doc2","Normas e ordens","NGA, OS e POPs"],["avr","Registrar avaria","ficha da locadora"]]],
-  ["Ocorrências","g2",[GMI.pode(U,"abordados")?["abd","Abordados","cadastro e consulta"]:null,["t139","Mandado regime aberto","termo da OS 139"]]],
+  ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>',nov:'<path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7L12 16l-5.6 4.1 2-7L3 8.9h6.6z"></path>',
+  aud:'<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"></path>',leg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path>'};
+ /* até 12 botões à vista (3 grupos de 4); o resto fica em "Mais" */
+ const G=[["Serviço","g1",[["bol","Boletim do dia","ler e dar ciente"],["dbo","Diário de bordo","checklist da viatura"],["avr","Registrar avaria","ficha da locadora"],["aud","Audiências","intimações e ciência"]]],
+  ["Ocorrências e consulta","g2",[GMI.pode(U,"abordados")?["abd","Abordados","cadastro e consulta"]:null,["t139","Mandado regime aberto","termo da OS 139"],["leg","Legislação","CP, CTB e mais, sem internet"],["doc2","Normas e ordens","NGA, OS e POPs"]]],
   ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["fic","Minha ficha","dados de serviço"]]],
   ["Apoio","g4",[["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"],["nov","O que mudou","novidades do sistema"]]]];
  const eq=eqAtivas();
@@ -1053,7 +1099,9 @@ function semTurnoHtml(){
   <div class="row" style="gap:6px"><button class="ok" data-eqv2="${esc(g.id)}">Acompanhar o dia</button></div>${meuPapel(g).includes("Motorista")?`<div class="jaDb" data-vtr="${esc(g.vtr||"")}" data-gid="${esc(g.id)}" style="margin-top:10px"></div>`:""}`).join('<hr style="border:0;border-top:1px solid #e3e7ef;margin:12px 0">')}</div>`:"";
  return`${jaEq||`<div class="card hero"><h2 style="margin:0;font-size:20px">Sem turno iniciado</h2><p class="mut" style="margin:4px 0 12px">Você está usando o aplicativo sem registrar guarnição. O GPS não está gravando trajeto.</p><button class="pri" style="width:100%" data-act="iniT">Iniciar turno</button></div>`}
  
- <div class="menuG">${G.map(([t,c,L])=>{L=L.filter(x=>x&&funcOk(x[0]));return L.length?`<div class="mgT">${t}</div><div class="tiles ${c}">${L.map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`:""}).join("")}</div>`}
+ <div id="acRap"></div>
+ <div class="menuG">${G.map(([t,c,L],gi)=>{L=L.filter(x=>x&&funcOk(x[0]));if(!L.length)return"";const g=`<div class="tiles grade ${c}">${L.map(([a,n,sm])=>tile(a,svg(I[a]),n,sm)).join("")}</div>`;
+  return gi<3?`<div class="mgT">${t}</div>${g}`:`<details class="mais"${localStorage.getItem("gmi_mais")==="1"?" open":""}><summary>▸ Mais: ${t}</summary>${g}</details>`}).join("")}</div>`}
 /* interruptores das funções (config/funcoes, Central › Gestão › Funções do sistema): o que o Adm desligou some do app; o Adm vê apagado */
 function funcOk(a){return GMI.ligado("a:"+a)||(!!U&&U.role==="comando")}
 function filtraTiles(h){if(!h)return;h.querySelectorAll(".tile[data-act]").forEach(b=>{const a=b.dataset.act;if(!funcOk(a))b.remove();else b.classList.toggle("desl",!GMI.ligado("a:"+a))})}
@@ -1097,7 +1145,14 @@ function atualizaTiles(){clearTimeout(tilesT);tilesT=setTimeout(async()=>{if(S||
  try{const hoje=GMI.hoje(),q=await db.collection("horasextras").where("data",">=",hoje).get();let liv=0,conf=0;q.docs.forEach(d=>{const v=d.data();if(v.cancelada)return;const r=(v.res||{})[U.uid];if(r&&r.status==="confirmada")conf++;
    const oc=Object.values(v.res||{}).filter(x=>["pendente","confirmada"].includes(x.status)).length;if((+v.vagas||0)>oc&&!(r&&["pendente","confirmada"].includes(r.status)))liv++});
   put("hex",conf?conf+(conf>1?" reservas confirmadas":" reserva confirmada"):liv?liv+(liv>1?" vagas abertas":" vaga aberta"):"",conf?"ok":"")}catch(_){}
+ try{if(window.GMI_AUD){const r=GMI_AUD.resumo(U.uid);put("aud",r.pendentes?r.pendentes+" sem ciência":r.futuras?r.futuras+" marcada(s)":"",r.pendentes?"al":"")}}catch(_){}
+ acessoRapido();
 },300)}
+/* "Acesso rápido": só o que pede atenção agora (sai dos avisos dos botões); some quando não há nada */
+function acessoRapido(){const box=$("#acRap");if(!box)return;const L=[];const tb=k=>{const e=$("#tb_"+k);return e&&e.classList.contains("on")?{t:e.textContent,al:e.classList.contains("al")}:null};
+ const nomes={aud:"Audiência",bol:"Boletim",dbo:"Diário de bordo",trc:"Troca de plantão",esc:"Minha escala",hex:"Horas extras"};
+ for(const k of ["aud","bol","dbo","trc","esc","hex"]){const v=tb(k);if(v&&(v.al||k==="esc"))L.push(`<button type="button" class="ar${v.al?" al":""}" data-act="${k}"><i></i><span>${nomes[k]} <b>· ${esc(v.t)}</b></span><b>›</b></button>`)}
+ box.innerHTML=L.length?`<div class="mgT" style="margin-top:4px">Acesso rápido</div>`+L.slice(0,4).join(""):""}
 /* lembrete de plantão sem turno (fimplantao.js): cartão na tela inicial, janela uma vez por plantão e notificações agendadas */
 function lembretePlantao(){if(!window.GMI_FIMPL||!GMI_FIMPL.lembrete||!U)return;GMI_FIMPL.lembrete({db,U:()=>({...U,uid:(firebase.auth().currentUser||{}).uid||U.uid}),esc,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,
  temTurno:()=>!!(S&&!S.fim)||eqAtivas().length>0,iniciarTurno:()=>{if(!S||S.fim)sairSemTurno()},render:()=>{if(!S&&SEMT)GMI_FIMPL.cartaoLembrete($("#v-home"))}})}
@@ -1108,6 +1163,7 @@ function sairSemTurno(){const eq=eqAtivas();if(eq.length&&!confirm(`Você já es
 /* cautela no nome do GM também aparece no início sem turno */
 function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome");if(old)old.remove();const html=Object.values(ARMC).map(armCardHtml).join("")+almHtml();if(!html)return;const d=document.createElement("div");d.id="armHome";d.innerHTML=html;d.onclick=armClique;h.insertBefore(d,h.firstChild)}
 $("#bSemTurno").onclick=entrarSemTurno;
+$("#v-home").addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("mais"))try{localStorage.setItem("gmi_mais",e.target.open?"1":"0")}catch(_){}},true);
 $("#v-home").addEventListener("click",e=>{if(S)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;if(k==="nov"){if(window.GMI_NOV)GMI_NOV.abrir(U);return}
  if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados();else if(k==="hex")location.href="horasextras.html";else if(k==="ins")location.href="instrucao.html";else if(k==="psi")pedirPsicologa()});
 
@@ -1606,7 +1662,8 @@ function renderHome0(){
  else prox=`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PRÓXIMO PO</div><div style="font-size:17px;font-weight:800;margin:2px 0 10px">Nenhum PO pendente agora</div><button class="pri" style="width:100%" data-act="av">PO em outro local</button></div>`;
  const sa=stAtual(),j=JST[sa.cod]||JST.J1,min=Math.floor((Date.now()-sa.desde)/60000),alerta=j[2]&&min>j[2];
  const nb=BOLS.filter(naoLido).length;
- h.innerHTML=`<div class="card hero" style="display:flex;align-items:center;gap:16px">
+ const audR=window.GMI_AUD&&U?GMI_AUD.resumo(U.uid):{pendentes:0,futuras:0,proxima:null};
+ h.innerHTML=`${audR.pendentes?`<button type="button" class="card" data-act="aud" style="display:flex;align-items:center;gap:12px;text-align:left;border:2px solid #EA580C;padding:12px 14px"><span style="width:10px;height:10px;border-radius:50%;background:#EA580C;flex:none"></span><span style="flex:1;font-weight:700">${audR.pendentes>1?audR.pendentes+" audiências pedem":"Audiência pede"} sua ciência${audR.proxima?" · "+esc(audR.proxima.data.slice(8,10)+"/"+audR.proxima.data.slice(5,7)+" "+(audR.proxima.hora||"")):""}</span><span class="mut">›</span></button>`:""}<div class="card hero" style="display:flex;align-items:center;gap:16px">
    <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="${nume} de ${den} realizados"><circle cx="42" cy="42" r="34" fill="none" stroke="#E6EAF3" stroke-width="10"></circle><circle cx="42" cy="42" r="34" fill="none" stroke="#001A67" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(pct*C).toFixed(1)} ${C}" transform="rotate(-90 42 42)"></circle><text x="42" y="47" text-anchor="middle" font-size="17" font-weight="800" fill="#0F1830">${nume}/${den}</text></svg>
    <div style="flex:1"><div style="font-size:18px;font-weight:800">${tot?"POs do setor":"Missões do dia"}</div>
    <div class="mut" style="margin:2px 0 8px">${tot?`${tot-ok} pendente(s) · prioridade 23h–05h`:"serviço geral, sem roteiro fixo"}</div>
@@ -1614,8 +1671,8 @@ function renderHome0(){
   ${prox}
   ${pausasHTML()}
   ${tarefasHTML()}
-  <div class="tiles">
-   <button class="tile" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
+  <div class="tiles grade">
+   <button class="tile larga" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
    <button class="tile" data-act="rd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg><span>Cadastrar ronda<small>${(S.rondas||[]).length?(S.rondas||[]).length+" hoje":"rua e bairro pelo GPS"}</small></span></button>
    <button class="tile" data-act="avr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="16.5" cy="19" r="1.5"></circle><path d="M12 3v3M9 4l1 2M15 4l-1 2"></path></svg><span>Registrar avaria<small>ficha da locadora</small></span></button>
@@ -1623,14 +1680,28 @@ function renderHome0(){
    <button class="tile" data-act="t139"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path></svg><span>Mandado regime aberto<small>termo da OS 139</small></span></button>
    <button class="tile" data-act="dbo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path></svg><span>Diário de bordo<small>checklist da viatura</small></span></button>
    <button class="tile" data-act="bol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path></svg><span>Boletim<small style="${nb?"color:var(--no)":""}">${nb?nb+" não lido(s)":"em dia"}</small></span></button>
-   ${GMI.pode(U,"central")?'<button class="tile" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
+   ${GMI.pode(U,"central")?'<button class="tile larga" data-act="sup" style="grid-column:1/-1;min-height:64px;background:#001A67;color:#fff;flex-direction:row;align-items:center;gap:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C200" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg><span style="color:#fff">Painel da supervisão<small style="color:#c8d2ee">guarnições do turno, cumprido e atrasos</small></span></button>':""}
+   <button class="tile" data-act="aud"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"></path></svg><span>Audiências<small style="${audR.pendentes?"color:var(--no)":""}">${audR.pendentes?audR.pendentes+" sem ciência":audR.futuras?audR.futuras+" marcada(s)":"nenhuma"}</small></span></button>
+   <button class="tile" data-act="leg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path></svg><span>Legislação<small>sem internet</small></span></button>
    <button class="tile" data-act="rel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M9 4v16"></path></svg><span>Relatório do serviço<small>${S.track.length?cobertura(S.setor,S.track,S.po).km.toFixed(1)+" km":"—"}</small></span></button>
   </div>`;
 }
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="iniT"){sairSemTurno();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados()});
+ if(k==="iniT"){sairSemTurno();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="aud")abrirAudiencias();else if(k==="leg")abrirLeis()});
+/* audiências (audiencias.js) e legislação (legislacao.js) */
+function abrirAudiencias(){if(!window.GMI_AUD){toast("Atualize o app (feche e abra de novo).");return}GMI_AUD.abrir({db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}
+function abrirLeis(){if(!window.GMI_LEIS){toast("Atualize o app (feche e abra de novo).");return}GMI_LEIS.abrir({toast})}
+/* modo noturno: lembrado no aparelho */
+function aplicaTema(){let n=false;try{n=localStorage.getItem("gmi_tema")==="noite"}catch(_){}document.body.classList.toggle("noturno",n);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=n?"#0B1226":"#001A67";
+ const b=$("#bTema");if(b){b.setAttribute("aria-label",n?"Modo claro":"Modo noturno");b.title=n?"Modo claro":"Modo noturno";b.innerHTML=n?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>'}}
+$("#bTema").onclick=()=>{try{localStorage.setItem("gmi_tema",document.body.classList.contains("noturno")?"dia":"noite")}catch(_){}aplicaTema()};aplicaTema();
+/* Eu › Entrar com a digital (desbloqueio.js) */
+async function digitalMenu(){const b=$("#bDigital");if(!b||!window.GMI_DESB||!U)return;const uid=(firebase.auth().currentUser||{}).uid||U.uid;const on=GMI_DESB.ativo(uid);
+ if(!on&&!(await GMI_DESB.disponivel())){b.hidden=true;b.style.display="none";return}b.hidden=false;b.style.display="";$("#bDigitalSt").textContent=on?"ligado":"desligado";
+ b.onclick=async()=>{if(GMI_DESB.ativo(uid)){if(confirm("Desligar a entrada com a digital neste aparelho? A senha volta a ser pedida todo dia.")){GMI_DESB.desligar();toast("Digital desligada.")}}
+  else{const ok=await GMI_DESB.ativar(firebase.auth().currentUser,U.nome);toast(ok?"Pronto: amanhã é só tocar na digital.":"Não foi possível ligar a digital neste aparelho.")}digitalMenu()}}
 /* ROMU › Abordados (abordados.js): cadastro com fotos, GPS e descrição automática conferida pelo GM */
 function abrirAbordados(){if(!window.GMI_ABORD){toast("Atualize o app (feche e abra de novo).");return}if(!GMI.pode(U,"abordados"))return;GMI_ABORD.abrir({db,U,S:S&&!S.fim?S:null,toast,posAgora,ruaBairro})}
 /* mandado de prisão em regime aberto: Termo de Compromisso da OS 139 (mandado.js) */
