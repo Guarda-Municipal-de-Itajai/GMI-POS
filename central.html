@@ -229,9 +229,9 @@ h3{margin:12px 0 4px;font-size:15px}
         <div id="mList"></div>
       </div>
       <div id="vs-dbo" hidden>
-        <div class="card" id="dbAltCard" style="margin:6px 0 12px;border-left:4px solid #f59e0b"><h3 style="margin:0 0 4px">Alterações relatadas para verificar</h3><p class="mut" style="margin:0 0 8px;font-size:13px">Todo item com problema ou observação que o motorista relata no diário de bordo vem para cá. A Supervisão verifica e marca se precisa de correção.</p><div id="dbAlt"><p class="mut">Carregando…</p></div></div>
+        <div class="card" id="dbAltCard" style="margin:6px 0 12px;border-left:4px solid #f59e0b"><h3 style="margin:0 0 4px">Alterações relatadas para verificar</h3><p class="mut" style="margin:0 0 8px;font-size:13px">Todo item com problema, viatura suja (com as fotos, se houver) ou observação que o motorista relata no diário de bordo vem para cá. A Supervisão verifica e marca se precisa de correção.</p><div id="dbAlt"><p class="mut">Carregando…</p></div></div>
         <div class="card" id="dbSitCard" style="margin:6px 0 12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;flex:1">Situação dos diários de bordo</h3><label for="dbDia" style="margin:0">Dia</label><input id="dbDia" type="date" style="width:auto"><button class="sm" id="dbSitAt">Atualizar</button></div><div id="dbSit"><p class="mut">Carregando…</p></div></div>
-        <p class="mut" style="margin-top:4px">Checklist feito pelo motorista no aplicativo, na entrada e na saída do serviço (mesmo modelo do Google Forms). Itens RUIM, FALTANDO ou QUEIMADO aparecem em vermelho; "não preenchido" é quando o motorista optou por não fazer.</p>
+        <p class="mut" style="margin-top:4px">Checklist feito pelo motorista no aplicativo, na entrada e na saída do serviço (mesmo modelo do Google Forms). Itens RUIM, FALTANDO ou QUEIMADO e viatura SUJA aparecem em vermelho; "não preenchido" é quando o motorista optou por não fazer.</p>
         <div class="g3"><div><label for="dbDe">De</label><input id="dbDe" type="date"></div><div><label for="dbAte">Até</label><input id="dbAte" type="date"></div><div><label for="dbVtrF">VTR</label><select id="dbVtrF"><option value="">Todas</option></select></div></div>
         <div class="acts"><select id="dbFil" style="width:auto"><option value="">Todos os registros</option><option value="prob">Só com problema</option><option value="nao">Só não preenchidos</option><option value="pend">Só saídas pendentes</option></select><button id="dbCsv">Exportar planilha (CSV)</button></div>
         <div id="dbList"><p class="mut">Carregando…</p></div>
@@ -419,7 +419,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="romu.js?v=20261226d" charset="utf-8"></script>
 <script src="almoxarifado.js?v=20261224a" charset="utf-8"></script>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
-<script src="bordo.js?v=20261222b" charset="utf-8"></script>
+<script src="bordo.js?v=20261227a" charset="utf-8"></script>
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
 <script src="fimplantao.js?v=20261226e" charset="utf-8"></script>
@@ -1471,14 +1471,15 @@ function contaAlt(){const na=AVR.filter(a=>a.status==="nova").length,nb=altPende
  $("#nAvr").textContent=n||"";$("#nDbo").textContent=nb?`(${nb} a verificar)`:"";try{renderAlertas()}catch(_){}try{arrumaMenu();if(tab==="area")desenhaArea()}catch(_){}}
 function renderAlt(){const el=$("#dbAlt");if(!el)return;const P=altPendentes(),C=altCorrigir();
  const linha=(d,v)=>{const a=altTexto(d)||{p:[],o:""};return`<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>VTR ${esc(d.vtr||"")}</b><span class="mut" style="font-size:13px">${d.tipo==="saida"?"Saída":"Entrada"} • ${dataBR(d.data)} ${esc(d.hora||"")} • ${esc(d.nome||d.condutor||"")}${d.km?` • km ${esc(d.km)}`:""}</span></div>
-  ${a.p.length?`<div style="color:#fca5a5;font-size:13.5px;margin-top:2px">⚠ ${esc(a.p.join("; "))}</div>`:""}${a.o?`<div style="font-size:13.5px;margin-top:2px">${esc(a.o)}</div>`:""}
+  ${a.p.length?`<div style="color:#fca5a5;font-size:13.5px;margin-top:2px">⚠ ${esc(a.p.join("; "))}</div>`:""}${a.o?`<div style="font-size:13.5px;margin-top:2px">${esc(a.o)}</div>`:""}${(d.fotosSujeira||[]).length?`<div style="display:flex;gap:6px;margin-top:6px">${d.fotosSujeira.map((f,i)=>/^data:image\/jpeg;base64,/.test(f)?`<img src="${f}" alt="Foto da sujeira ${i+1}" data-altfoto style="width:72px;height:72px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--line)">`:"").join("")}</div>`:""}
   ${v?`<div class="mut" style="font-size:12.5px;margin-top:4px">Precisa de correção — marcado por ${esc(v.por||"")} em ${esc(new Date(v.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}${v.nota?`: ${esc(v.nota)}`:""}</div><div class="row" style="gap:6px;margin-top:6px"><button class="sm ok" data-altok="${esc(d.id)}" data-st="corrigido" style="width:auto">Corrigido</button></div>`
    :`<div class="row" style="gap:6px;margin-top:6px"><button class="sm" data-altok="${esc(d.id)}" data-st="corrigir" style="width:auto;background:#b45309;color:#fff">Precisa de correção</button><button class="sm sec" data-altok="${esc(d.id)}" data-st="ok" style="width:auto">Não precisa de correção</button></div>`}</div>`};
  const feitas=DBO.filter(d=>BVER[d.id]&&BVER[d.id].status!=="corrigir").slice(0,30);
  el.innerHTML=(P.length?P.map(d=>linha(d,null)).join(""):`<p class="mut" style="margin:0">Nenhuma alteração para verificar nos últimos ${ALT_DIAS} dias.</p>`)
   +(C.length?`<h4 style="margin:12px 0 0">Aguardando correção (${C.length})</h4>`+C.map(d=>linha(d,BVER[d.id])).join(""):"")
   +(feitas.length?`<details style="margin-top:10px"><summary class="mut">Já verificadas</summary>${feitas.map(d=>{const v=BVER[d.id];return`<p class="mut" style="font-size:12.5px;margin:4px 0">VTR ${esc(d.vtr||"")} • ${dataBR(d.data)} ${esc(d.hora||"")}: <b>${v.status==="ok"?"não precisa de correção":"corrigido"}</b> — ${esc(v.por||"")}${v.nota?` (${esc(v.nota)})`:""}</p>`}).join("")}</details>`:"")}
-$("#dbAlt").onclick=async e=>{const b=e.target.closest("[data-altok]");if(!b)return;const id=b.dataset.altok,st=b.dataset.st,d=DBO.find(x=>x.id===id);if(!d)return;
+$("#dbAlt").onclick=async e=>{const im=e.target.closest("[data-altfoto]");if(im){const w=window.open("","_blank");if(w){w.document.title="Foto da sujeira";w.document.body.style.cssText="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh";const i=w.document.createElement("img");i.src=im.src;i.style.cssText="max-width:100%;max-height:100vh";w.document.body.appendChild(i)}return}
+ const b=e.target.closest("[data-altok]");if(!b)return;const id=b.dataset.altok,st=b.dataset.st,d=DBO.find(x=>x.id===id);if(!d)return;
  const nota=prompt(st==="corrigir"?"O que será feito? (opcional, ex.: encaminhado à locadora)":st==="corrigido"?"Como foi corrigido? (opcional)":"Observação (opcional):","");if(nota===null)return;
  b.disabled=true;try{await db.collection("bordoVerif").doc(id).set({status:st,nota:String(nota||"").slice(0,300),por:ME.nome||ME.email||"",porUid:ME.uid,em:Date.now(),vtr:String(d.vtr||""),data:d.data||"",tipo:d.tipo||""})}catch(err){b.disabled=false;alert("Não salvou: "+(err.code||err.message))}};
 function ouvirDiario(){if(dboSub)return;dboSub=db.collection("diarioBordo").orderBy("criadoEm","desc").limit(500).onSnapshot(q=>{DBO=q.docs.map(x=>({id:x.id,...x.data()}));

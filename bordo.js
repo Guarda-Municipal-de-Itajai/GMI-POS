@@ -10,6 +10,7 @@ window.GMI_BORDO = (function () {
     { k: "iluminacao", t: "ILUMINAÇÃO", op: ["OK", "QUEIMADO"], itens: [["dianteiros", "FARÓIS DIANTEIROS"], ["traseiros", "FARÓIS TRASEIROS"]] }
   ];
   const CONDICAO = ["SUJA", "RAZOÁVEL", "LIMPA"];
+  const MAX_FS = 3;   // fotos da sujeira (reduzidas para 1024 px, guardadas no próprio registro)
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hojeL = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const dataBR = d => d ? String(d).split("-").reverse().join("/") : "";
@@ -31,6 +32,7 @@ window.GMI_BORDO = (function () {
     const r = [];
     if (!d || d.feito === false || d.tipo === "saida") return r;
     for (const G of GRUPOS) for (const [k, n] of G.itens) { const v = (d[G.k] || {})[k]; if (v && v === G.op[1]) r.push(n.replace(/ \(.*\)/, "") + ": " + v); }
+    if (d.condicao === "SUJA") r.push("LIMPEZA: VIATURA SUJA" + ((d.fotosSujeira || []).length ? ` (${d.fotosSujeira.length} foto${d.fotosSujeira.length > 1 ? "s" : ""})` : ""));   // a guarnição anterior deve entregar a viatura em condições de uso (NGA, art. 62)
     return r;
   }
   /* ---------- formulário em etapas (app): uma tela por vez, botões grandes, checklist com "tudo OK" ---------- */
@@ -94,7 +96,7 @@ window.GMI_BORDO = (function () {
   /* desenha o formulário em etapas. o = {vtrs:[[prefixo,placa]], nomes:[{g,n}], pre:{...}, kmAnterior, onFim(bool)} */
   function formulario(el, o) {
     css(); o = o || {}; const p = o.pre || {};
-    const st = { tipo: p.tipo || "entrada", data: p.data || "", hora: p.hora || "", turno: p.turno || "", vtr: p.vtr ? String(p.vtr) : "", setores: (p.setores || []).slice(), km: p.km || "", condicao: p.condicao || "", obs: p.obs || "", condutor: p.condutor || "", notas: {}, mudaQuando: false };
+    const st = { tipo: p.tipo || "entrada", data: p.data || "", hora: p.hora || "", turno: p.turno || "", vtr: p.vtr ? String(p.vtr) : "", setores: (p.setores || []).slice(), km: p.km || "", condicao: p.condicao || "", obs: p.obs || "", condutor: p.condutor || "", notas: {}, mudaQuando: false, fotosSujeira: (p.fotosSujeira || []).slice() };
     for (const G of GRUPOS) st[G.k] = Object.assign({}, p[G.k] || {});
     const placa = v => ((o.vtrs || []).find(x => String(x[0]) === v) || [])[1] || "";
     const vts = [...new Set((o.vtrs || []).map(v => String(v[0])).filter(Boolean).concat(st.vtr ? [st.vtr] : []))];
@@ -129,7 +131,9 @@ ${mau ? `<input class="nota" data-nota="${i}" placeholder="O que houve? (obrigat
     }
     function telaFinal() {
       const nomes = (o.nomes || []).slice(); if (st.condutor && !nomes.some(x => x.g === st.condutor)) nomes.unshift({ g: st.condutor, n: "" });
-      return `${st.tipo === "saida" ? "" : `<div class="dbl">Como está a limpeza da viatura?</div><div class="cond">${CONDICAO.map(c => { const C = COND[c]; return `<button type="button" data-cond="${c}" style="${st.condicao === c ? `border-color:${C[2]};background:${C[3]}` : ""}"><i style="background:${C[2]}"></i>${C[0]}<small>${C[1]}</small></button>`; }).join("")}</div>`}
+      return `${st.tipo === "saida" ? "" : `<div class="dbl">Como está a limpeza da viatura?</div><div class="cond">${CONDICAO.map(c => { const C = COND[c]; return `<button type="button" data-cond="${c}" style="${st.condicao === c ? `border-color:${C[2]};background:${C[3]}` : ""}"><i style="background:${C[2]}"></i>${C[0]}<small>${C[1]}</small></button>`; }).join("")}</div>${st.condicao === "SUJA" ? `<div class="dica" style="text-align:left;margin:4px 0 6px">Viatura suja é registrada como alteração e vai para a Supervisão. Se puder, tire foto da sujeira (até ${MAX_FS}).</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${st.fotosSujeira.length < MAX_FS ? `<label class="fsBt" style="flex:1;min-width:140px;text-align:center;padding:12px;border:2px dashed #94a3b8;border-radius:12px;font-weight:700;cursor:pointer">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-fsfoto hidden></label><label class="fsBt" style="flex:1;min-width:140px;text-align:center;padding:12px;border:2px dashed #94a3b8;border-radius:12px;font-weight:700;cursor:pointer">🖼 Da galeria<input type="file" accept="image/*" multiple data-fsfoto hidden></label>` : ""}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${st.fotosSujeira.map((f, i) => `<span style="position:relative;display:inline-block"><img src="${f}" alt="Foto da sujeira ${i + 1}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1"><button type="button" data-fstira="${i}" aria-label="Tirar foto ${i + 1}" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:13px;border:0;background:#b91c1c;color:#fff;font-weight:800;padding:0">✕</button></span>`).join("")}</div>` : ""}`}
 <div class="dbl">Condutor</div><select id="dbCondutor"><option value="">Escolha o condutor…</option>${nomes.map(x => `<option value="${esc(x.g)}"${st.condutor === x.g ? " selected" : ""}>${esc(x.g)}${x.n ? " – " + esc(x.n) : ""}</option>`).join("")}</select>
 <div class="dbl">${st.tipo === "saida" ? "Observações da viatura" : "Outras observações (opcional)"}</div><textarea id="dbObs" rows="3" placeholder="${st.tipo === "saida" ? "Itens faltantes ou defeitos percebidos no serviço" : "Algo mais sobre a viatura"}">${esc(st.obs)}</textarea>`;
     }
@@ -137,7 +141,7 @@ ${mau ? `<input class="nota" data-nota="${i}" placeholder="O que houve? (obrigat
       const d = coletar(), pr = []; if (st.tipo !== "saida") for (const G of GRUPOS) for (const [i] of G.itens) if (st[G.k][i] === G.op[1]) pr.push(`${NOMES[i][0]} (${ROT_OP[G.op[1]].toLowerCase()})`);
       const linha = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
       return `${st.tipo === "saida" ? "" : pr.length ? `<div class="selo no">⚠ ${pr.length === 1 ? "1 item com problema" : pr.length + " itens com problema"}: ${esc(pr.join("; "))}</div>` : '<div class="selo ok">✓ Checklist sem problemas</div>'}
-<div class="res">${linha("Registro", st.tipo === "saida" ? "Saída do serviço" : "Entrada no serviço")}${linha("Data e hora", `${dataBR(d.data)} ${esc(d.hora)}`)}${linha("Viatura", esc(d.vtr || "—"))}${linha("Quilometragem", d.km ? (+d.km).toLocaleString("pt-BR") + " km" : "—")}${linha("Turno", esc(d.turno || "—"))}${st.tipo === "saida" ? "" : linha("Setor", esc(d.setores.map(x => /^\d\d$/.test(x) ? "Setor " + (+x) : x).join(", ") || "—")) + linha("Limpeza", esc((COND[d.condicao] || [d.condicao || "—"])[0]))}${linha("Condutor", esc(d.condutor || "—"))}${d.obs ? linha("Observações", esc(d.obs)) : ""}</div>
+<div class="res">${linha("Registro", st.tipo === "saida" ? "Saída do serviço" : "Entrada no serviço")}${linha("Data e hora", `${dataBR(d.data)} ${esc(d.hora)}`)}${linha("Viatura", esc(d.vtr || "—"))}${linha("Quilometragem", d.km ? (+d.km).toLocaleString("pt-BR") + " km" : "—")}${linha("Turno", esc(d.turno || "—"))}${st.tipo === "saida" ? "" : linha("Setor", esc(d.setores.map(x => /^\d\d$/.test(x) ? "Setor " + (+x) : x).join(", ") || "—")) + linha("Limpeza", esc((COND[d.condicao] || [d.condicao || "—"])[0]) + (d.fotosSujeira && d.fotosSujeira.length ? ` (${d.fotosSujeira.length} foto${d.fotosSujeira.length > 1 ? "s" : ""})` : ""))}${linha("Condutor", esc(d.condutor || "—"))}${d.obs ? linha("Observações", esc(d.obs)) : ""}</div>
 <p class="dica" style="text-align:left;margin-top:10px">Confira os dados. Se algo estiver errado, toque em Voltar.</p>`;
     }
     function render() {
@@ -154,6 +158,11 @@ ${mau ? `<input class="nota" data-nota="${i}" placeholder="O que houve? (obrigat
       const cd = el.querySelector("#dbCondutor"); if (cd) cd.onchange = () => st.condutor = cd.value;
       const ob = el.querySelector("#dbObs"); if (ob) ob.oninput = () => st.obs = ob.value;
       el.querySelectorAll("[data-nota]").forEach(n => n.oninput = () => st.notas[n.dataset.nota] = n.value);
+      el.querySelectorAll("[data-fsfoto]").forEach(inp => inp.onchange = async () => {
+        const red = (window.GMI_AVARIA && GMI_AVARIA.reduzFoto) || null; if (!red) return;
+        for (const f of [...inp.files].slice(0, MAX_FS - st.fotosSujeira.length)) { try { st.fotosSujeira.push(await red(f, 1024)); } catch (_) { } }
+        render();
+      });
       el.scrollTop = 0; const box = el.closest(".box"); if (box) box.scrollTop = 0;
     }
     function errPasso(k) {
@@ -174,13 +183,15 @@ ${mau ? `<input class="nota" data-nota="${i}" placeholder="O que houve? (obrigat
       if (d.setor) { const i = st.setores.indexOf(d.setor); i < 0 ? st.setores.push(d.setor) : st.setores.splice(i, 1); render(); return; }
       if (d.it) { const [k, i, v] = d.it.split("|"); st[k][i] = v; render(); const n = el.querySelector(`[data-nota="${i}"]`); if (n && !n.value) n.focus(); return; }
       if (d.tudo) { const G = G_(d.tudo); for (const [i] of G.itens) { st[d.tudo][i] = G.op[0]; delete st.notas[i]; } passo++; render(); return; }
-      if (d.cond) { st.condicao = d.cond; render(); return; }
+      if (d.cond) { st.condicao = d.cond; if (d.cond !== "SUJA") st.fotosSujeira = []; render(); return; }
+      if (d.fstira !== undefined) { st.fotosSujeira.splice(+d.fstira, 1); render(); return; }
     };
     function coletar() {
       const det = [];
       const r = { tipo: st.tipo, data: st.data, hora: st.hora, turno: st.turno, vtr: st.vtr, setores: st.tipo === "saida" ? [] : st.setores.slice(), km: String(st.km || "").replace(/\D/g, ""), condicao: st.tipo === "saida" ? "" : st.condicao, condutor: st.condutor, feito: true };
       if (st.tipo !== "saida") for (const G of GRUPOS) { r[G.k] = {}; for (const [i] of G.itens) { r[G.k][i] = st[G.k][i] || ""; if (st[G.k][i] === G.op[1] && (st.notas[i] || "").trim()) det.push(`${NOMES[i][0]}: ${st.notas[i].trim()}`); } }
       r.obs = det.concat((st.obs || "").trim() ? [(st.obs || "").trim()] : []).join(" | ");
+      if (r.condicao === "SUJA" && st.fotosSujeira.length) r.fotosSujeira = st.fotosSujeira.slice(0, MAX_FS);
       if (det.length) r.notas = Object.fromEntries(Object.entries(st.notas).filter(([, v]) => (v || "").trim()));
       return r;
     }
