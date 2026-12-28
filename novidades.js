@@ -13,6 +13,7 @@
       ["abordados", "Abordados: toque na foto para ver grande. Sem internet, o cadastro fica guardado no aparelho e sobe sozinho quando a conexão voltar."],
       ["abordados", "Abordados: campo de nome social e ligação de quem foi abordado junto."],
       ["gestor", "Central: o menu agora fica em grupos (Operação, Pessoal e Gestão). Toque no título do grupo para recolher ou abrir."],
+      ["gestor", "Diário de bordo: todo item com problema ou observação relatado pelo motorista vira aviso para a Supervisão, que marca se precisa de correção (Viaturas › Diário de bordo)."],
       ["gestor", "Central › Cadastros: pedidos de acesso de policiais de outras forças (PM, PC, Polícia Penal…), aceitos pelo Adm por 1 ano."],
       ["adm", "Gestão › Funções do sistema: ligue e desligue cada aba da Central e cada botão do app, sem apagar nada."],
       ["adm", "Abordados: juntar fichas da mesma pessoa, retirar ficha ou foto feita por erro (vão para a lixeira por 90 dias) e conferir os avisos de rosto em duplicidade."],
