@@ -230,13 +230,22 @@
     m.addEventListener("click", e => { const f = e.target.closest("[data-imfoto]"); if (!f) return; const [k, i] = f.dataset.imfoto.split("|").map(Number), c = C.find(x => x.k === k);
       if (i > 0) { const [x] = c.fotos.splice(i, 1); c.fotos.unshift(x); c.escolheu = true; desenha(); } });
 
+    let gravando = false;   // uma gravação por vez: clicar de novo em "Gravar" enquanto grava criava a mesma ficha duas vezes (27/12/2026)
     async function gravar() {
-      const L = C.filter(c => c.ok && !c.gravado), uid = firebase.auth().currentUser.uid, quem = ME.nome || "";
+      if (gravando) { alert("A gravação já está em andamento. Aguarde terminar."); return; }
+      const L = C.filter(c => c.ok && !c.gravado && !c.gravandoAgora), uid = firebase.auth().currentUser.uid, quem = ME.nome || "";
+      if (!L.length) return;
       if (!confirm(`Gravar ${L.length} cadastro(s) nos Abordados?`)) return;
+      if (gravando) return; gravando = true;
+      const bG = $("#imGrav"); if (bG) { bG.disabled = true; bG.textContent = "Gravando…"; }
+      try { await gravarLista(L, uid, quem); } finally { gravando = false; L.forEach(c => delete c.gravandoAgora); }
+    }
+    async function gravarLista(L, uid, quem) {
       let n = 0, erros = 0, repet = 0, ultErro = "", semPermissao = false; const pr = () => $("#imProg") || { textContent: "", innerHTML: "" };
       const feitos = {};   // pessoas criadas nesta importação: a próxima menção vira nova abordagem na mesma ficha
       const chaveP = (cpf, nome, nasc) => cpf ? "c:" + cpf : "n:" + busca(nome) + (nasc ? "|" + nasc : "");
       for (const c of L) {
+        if (c.gravado || c.gravandoAgora) continue; c.gravandoAgora = true;
         try {
           const nome = String(c.d.nome || "").replace(/\s+/g, " ").trim().toUpperCase(); if (!nome) { c.ok = false; continue; }
           const cpf = so(c.d.cpf).length === 11 ? so(c.d.cpf) : "";
