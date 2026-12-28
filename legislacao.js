@@ -6,7 +6,7 @@
   "use strict";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const CACHE = "gmi-leis-v1", BASE = "leis/";
+  const CACHE = "gmi-leis-v2", BASE = "leis/";
   const PARADA = new Set(["de", "da", "do", "das", "dos", "com", "sem", "para", "por", "uma", "que", "art"]);
   const SIN = { embriaguez: ["alcool", "psicoativa"], bebado: ["alcool", "embriaguez"], bebida: ["alcool"], cnh: ["habilitacao", "permissao para dirigir"], carteira: ["habilitacao"],
     celular: ["telefonia celular", "telefone"], moto: ["motocicleta", "ciclomotor"], racha: ["disputa", "competicao"], droga: ["drogas", "entorpecente"], maconha: ["drogas"], trafico: ["traficar", "drogas"],
@@ -32,17 +32,21 @@
     carregando = (async () => {
       IDX = await pega("indice.json");
       let n = 0;
+      const falhas = [];
       await Promise.all(IDX.leis.map(async l => {
-        const d = await pega(l.k + ".json");
+        let d; try { d = await pega(l.k + ".json"); } catch (e) { falhas.push(l.k); return; }
         d.arts.forEach(a => { a.k = l.k; a._b = norm((a.t || "") + " " + a.x); });
         LEIS[l.k] = d; n++; if (prog) prog(n, IDX.leis.length);
       }));
+      IDX.leis = IDX.leis.filter(l => LEIS[l.k]);   // mostra as que vieram; as outras tentam de novo na próxima abertura
+      if (!IDX.leis.length) throw new Error("nenhuma lei");
+      if (falhas.length) carregando = null;
       return IDX;
     })();
     carregando.catch(() => { carregando = null; });
     return carregando;
   }
-  const curto = { cp: "Código Penal", ctb: "CTB", drogas: "Drogas", desarm: "Desarmamento", lcp: "Contravenções", eca: "ECA", mpenha: "Maria da Penha", abuso: "Abuso de Autoridade", guardas: "Estatuto das Guardas" };
+  const curto = { cp: "Código Penal", ctb: "CTB", drogas: "Drogas", desarm: "Desarmamento", lcp: "Contravenções", eca: "ECA", mpenha: "Maria da Penha", abuso: "Abuso de Autoridade", egm: "Estatuto das Guardas" };
 
   function buscar() {
     const leis = IDX ? IDX.leis.filter(l => !filtro || filtro === l.k || (filtro === "fav")) : [];
