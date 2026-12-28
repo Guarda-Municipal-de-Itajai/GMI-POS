@@ -7,6 +7,7 @@
     { id: 202701, data: "janeiro de 2027", titulo: "Sistema organizado para 2027", itens: [
       ["todos", "Menu mais enxuto: as funções que não estão em uso foram escondidas. Se precisar de alguma, fale com a Diretoria."],
       ["todos", "Manuais novos: “Primeiro turno no app”, “Supervisão na Central” e “Acesso externo”, com a Diretoria."],
+      ["todos", "Diário de bordo: viatura recebida suja agora é registrada como alteração para a Supervisão, e dá para anexar até 3 fotos da sujeira. Entregue a viatura em condições para a próxima guarnição (NGA, art. 62)."],
       ["abordados", "Abordados: a foto pode vir da câmera ou da galeria."],
       ["abordados", "Abordados: localização automática pelo GPS ou digitada, e cadastro feito depois da abordagem, com a data e a hora em que ela aconteceu."],
       ["abordados", "Abordados: “Ler de um print da consulta” preenche nome, CPF, nascimento, sexo e filiação. Confira sempre antes de salvar."],
