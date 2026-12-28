@@ -404,7 +404,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261228a"></script>
-<script src="novidades.js?v=20261228b" charset="utf-8"></script>
+<script src="novidades.js?v=20261228c" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261226c"></script>
@@ -450,6 +450,17 @@ function ondeParada(p,t){const B=window.GMI_BASE;if(B&&GMI.dist(B.lat,B.lon,p.la
 function stParada(p,H){const meio=(p.ini+p.fim)/2;let x=null;for(const h of (H||[]).slice().sort((a,b)=>a.t-b.t))if(h.t<=meio)x=h;return x?x.cod+" "+((JST[x.cod]||[])[0]||"")+(x.local?" – "+x.local:""):""}
 /* não contam como parada: a base, as pausas de J4/J12 previstas no roteiro e o tempo em J4/J12 (GMI.janelasPausa) */
 function prepParadas(pts,t,H){const Lp=GMI.janelasPausa(t,H);return paradasDe(pts).map(p=>{const tira=GMI.minPausa(p.ini,p.fim,Lp);return{...p,min:Math.round(p.min-tira),tirado:Math.round(tira),onde:ondeParada(p,t),st:stParada(p,H)}}).filter(p=>p.onde!=="Base"&&p.min>=PAR_MIN)}
+/* clique na viatura no mapa: compartilhar a localização pelo WhatsApp (link do Google Maps e do Mapas da Apple) */
+function popVtr(id){const t=T[id],d=t&&t.d||{},L0=d.last||{};if(L0.lat==null)return"Sem posição.";
+ const la=(+L0.lat).toFixed(6),lo=(+L0.lon).toFixed(6),g=`https://www.google.com/maps/search/?api=1&query=${la},${lo}`,a=`https://maps.apple.com/?ll=${la},${lo}&q=${encodeURIComponent("VTR "+(d.viatura||""))}`;
+ const msg=`📍 Localização da VTR ${d.viatura||""} – GMI${L0.t?` (posição das ${hhmm(L0.t)})`:""}\n\nAbrir no Google Maps:\n${g}\n\nAbrir no Mapas (iPhone):\n${a}`;
+ const w=document.createElement("div");w.innerHTML=`<b>VTR ${esc(d.viatura||"")}</b><div class="mut" style="font-size:12px;margin:2px 0 8px">${L0.t?"posição das "+hhmm(L0.t)+(Date.now()-L0.t>5*60e3?` (há ${Math.round((Date.now()-L0.t)/60e3)} min)`:""):""}</div>
+  <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}" style="display:block;text-align:center;background:#25D366;color:#fff;padding:8px 10px;border-radius:8px;font-weight:700;text-decoration:none">Compartilhar no WhatsApp</a>
+  <button type="button" style="width:100%;margin-top:6px">Copiar link</button>`;
+ const reg=()=>{try{db.collection("eventos").add({tipo:"loc_compartilhada",turnoId:id,uid:ME.uid,nome:ME.nome+" (Central)",matricula:ME.matricula||"",viatura:d.viatura||"",t:Date.now(),data:hoje()}).catch(()=>{})}catch(_){}};
+ w.querySelector("a").onclick=reg;
+ w.querySelector("button").onclick=async e=>{reg();try{await navigator.clipboard.writeText(msg);e.target.textContent="Copiado ✓"}catch(_){prompt("Copie o texto:",msg)}};
+ return w}
 function marcaParadas(layer,par,cor,vtr){par.forEach((p,i)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,15],html:`<div class="parMk" style="border-color:${cor}">${p.min}′</div>`})}).bindTooltip(`VTR ${esc(vtr)} • parada ${i+1}: ${hhmm(p.ini)}–${hhmm(p.fim)} (${p.min} min) • ${esc(p.onde)}${p.st?" • "+esc(p.st):""}`).addTo(layer))}
 function tabParadas(L2){return`<table><thead><tr><th>VTR</th><th>Horário</th><th>Tempo</th><th>Onde</th><th>Status J</th><th></th></tr></thead><tbody>${L2.map(p=>`<tr style="${p.onde==="fora de PO"?"background:rgba(245,158,11,.12)":""}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${corVtr(p.vtr)};margin-right:5px"></span><b>${esc(p.vtr)}</b></td><td>${hhmm(p.ini)}–${hhmm(p.fim)}</td><td><b>${p.min} min</b></td><td>${esc(p.onde)}</td><td>${esc(p.st||"—")}</td><td><button class="sm" data-parv="${p.lat},${p.lon}">Ver</button></td></tr>`).join("")}</tbody></table>`}
 const FB=GMI.iniciarFirebase();
@@ -633,7 +644,7 @@ function renderVtrs(){renderSinal();legTrajeto();
   const {Q,km}=semPO?cobTrilha(pts):cobertura(d.setor,pts,P),mx=Math.max(1,...Object.values(Q).map(q=>q.m));
   const fr=semPO?Object.entries(Q).sort((a,b)=>a[1].m-b[1].m)[0]:Object.entries(Q).filter(([,q])=>q.t).sort((a,b)=>(a[1].f/a[1].t)-(b[1].f/b[1].t)||a[1].m-b[1].m)[0];
   if(d.last){const ll=[d.last.lat,d.last.lon];
-   if(!T[id].mk){T[id].mk=L.marker(ll,{icon:iconeVtr(id,0)}).addTo(liveLayer);T[id].mk.on("click",()=>focaCartao(id))}
+   if(!T[id].mk){T[id].mk=L.marker(ll,{icon:iconeVtr(id,0)}).addTo(liveLayer);T[id].mk.bindPopup(()=>popVtr(id),{maxWidth:260});T[id].mk.on("click",()=>focaCartao(id))}
    else T[id].mk.setLatLng(ll)}
   return`<div class="vt${stale?" stale":""}" data-id="${id}" style="border-left-color:${COR[d.setor]||"#fff"}">
    <h4>VTR ${esc(d.viatura)} ${STB[id]?(()=>{const i=stInfo(STB[id]);return`<span class="badge" style="background:${i.j[1]};color:#111" title="${esc(i.j[0])}">${i.cod} ${i.min}min</span>${i.loc?`<span class="locdest" style="font-size:13px">${esc(i.loc)}</span>`:""}`})():""}<span class="badge" style="background:${COR[d.setor]||"#fff"};color:#111">${esc(s.nome)}</span>${stale?(d.segundoPlano?`<span class="badge" style="background:#b45309">TELA BLOQUEADA desde ${hhmm(d.ocultoEm||d.lastSeen)}</span>`:`<span class="badge" style="background:var(--no)">SEM SINAL ${ago(d.lastSeen)}</span>`):`<span class="badge" style="background:#1f6f4a">online</span>`}${PLAT[d.plataforma]?`<span class="badge" style="background:${d.plataforma==="app"?"#1f6f4a":"#2a3655"}" title="Por onde a guarnição está conectada">${PLAT[d.plataforma]}</span>`:""}</h4>

@@ -94,7 +94,7 @@ body.noturno [style*="background:#F"] .mut,body.noturno [style*="background:#f"]
 #near span{flex:1;font-weight:700}
 #bSOS{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:900;width:60px;height:60px;min-height:0;padding:0;border-radius:50%;background:#dc2626;color:#fff;font:900 15px/1 system-ui,sans-serif;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none}
 #bSOS svg{position:absolute;left:-9px;top:-9px;width:72px;height:72px;transform:rotate(-90deg);pointer-events:none}
-#bSOS circle{fill:none;stroke:#dc2626;stroke-width:4;stroke-dasharray:100;stroke-dashoffset:100}#bSOS.seg circle{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}#bSOS.seg{transform:scale(1.08)}
+#bSOS circle{fill:none;stroke:#dc2626;stroke-width:4;stroke-dasharray:100;stroke-dashoffset:100}#bSOS.seg circle{transition:stroke-dashoffset 2s linear;stroke-dashoffset:0}#bSOS.seg{transform:scale(1.08)}
 .modal{position:fixed;inset:0;background:rgba(15,24,48,.45);z-index:1000;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .full{align-items:center}.full .box{border-radius:24px;margin:12px}
@@ -322,7 +322,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261228a"></script>
-<script src="novidades.js?v=20261228b" charset="utf-8"></script>
+<script src="novidades.js?v=20261228c" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261228b" charset="utf-8"></script>
@@ -489,14 +489,14 @@ function pedirPsicologa(){let m=$("#mPsi");if(!m){m=document.createElement("div"
    $("#psiFim").onclick=()=>m.classList.remove("on")}
   catch(e){$("#psiErr").innerHTML="Sem internet agora. Tente de novo em instantes ou ligue para o CVV 188.";b.disabled=false}}}
 
-/* ---------- Emergência: segurar 3 s → Central e Supervisão recebem com a localização; depois áudio de 10 s ---------- */
+/* ---------- Emergência: segurar 2 s → Central e Supervisão recebem com a localização; depois áudio de 10 s ---------- */
 let sosT=null,sosId=null,sosPos=null,sosRec=null,sosSub=null;
-function sosBotao(){if($("#bSOS")||!U)return;const b=document.createElement("button");b.id="bSOS";b.type="button";b.setAttribute("aria-label","Emergência: segure 3 segundos para pedir ajuda");
+function sosBotao(){if($("#bSOS")||!U)return;const b=document.createElement("button");b.id="bSOS";b.type="button";b.setAttribute("aria-label","Emergência: segure 2 segundos para pedir ajuda");
  b.innerHTML='<span>SOS</span><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" pathLength="100"></circle></svg>';document.body.appendChild(b);
  const solta=()=>{b.classList.remove("seg");clearTimeout(sosT);sosT=null};
- b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("seg");try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}sosT=setTimeout(()=>{solta();dispararSOS()},3000)});
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("seg");try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}sosT=setTimeout(()=>{solta();dispararSOS()},2000)});
  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,solta));
- b.addEventListener("click",()=>{if(!sosT)toast("Segure o botão SOS por 3 segundos para pedir ajuda.")})}
+ b.addEventListener("click",()=>{if(!sosT)toast("Segure o botão SOS por 2 segundos para pedir ajuda.")})}
 function posAgora(){return new Promise(r=>{const rec=lastFix&&lastFixT&&Date.now()-lastFixT<120000?{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2],t:lastFixT}:null;
  if(!navigator.geolocation){r(rec||(lastFix?{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2],t:lastFixT}:null));return}
  let ok=false;const fim=v=>{if(ok)return;ok=true;r(v)};setTimeout(()=>fim(rec||(lastFix?{lat:lastFix[0],lon:lastFix[1],acc:lastFix[2],t:lastFixT}:null)),6000);
