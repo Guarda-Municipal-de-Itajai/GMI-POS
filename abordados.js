@@ -247,6 +247,10 @@
         <label>Rosto (para retrato falado) <span class="ia" id="abRoIa" hidden>sugerido pela IA · confira</span></label><textarea id="abRo" rows="5"></textarea>
         <div id="abTatsD"></div>
       </div>
+      <div class="cd"><b>Informações criminais (SC)</b> <span class="mut">(opcional: cole o relatório de consulta da pessoa no SISP)</span>
+        ${pessoaId ? '<p class="mut" style="margin:4px 0">Se colar, substitui as informações que já estão na ficha.</p>' : ""}
+        <textarea id="abNSispT" rows="4" placeholder="Copie a lista de registros (APF, BO…) e cole aqui"></textarea>
+        <button class="b" id="abNSispL" type="button" style="margin-top:6px">Ler relatório</button><div id="abNSispP"></div></div>
       <div class="cd"><b>Observações</b> <span class="mut">(opcional: comportamento, veículo, com quem estava, informações de inteligência…)</span><textarea id="abObs" rows="3" maxlength="2000"></textarea></div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#0b1b3f;font-weight:500"><input type="checkbox" id="abConf" style="width:22px;height:22px;flex:none;margin-top:1px"> Conferi os dados, as fotos e as descrições.</label>
       <div class="err" id="abErr"></div>
@@ -272,6 +276,16 @@
         procuraCPF();
       } catch (x) { st.innerHTML = '<span style="color:#b91c1c">Não consegui ler o print (' + esc(x.message || x) + '). Cole o texto ou tente de novo com internet.</span>'; }
     };
+    /* SISP no cadastro novo e na nova abordagem (28/12): mesma leitura da ficha; só é guardado ao salvar o cadastro */
+    $("#abNSispL").onclick = () => { const P = $("#abNSispP"), t = $("#abNSispT").value; F.sisp = null;
+      if (!t.trim()) { P.innerHTML = ""; return; }
+      const lido = sispLer(t, $("#abNome").value);
+      if (!lido.total) { P.innerHTML = '<p class="err">Não achei registros no texto colado. Copie a lista inteira do SISP (com "Registro", "Data da Abertura"…).</p>'; return; }
+      F.sisp = lido;
+      P.innerHTML = `${lido.alvoConfere || !$("#abNome").value.trim() ? "" : '<p class="err">⚠ O nome do relatório não parece o do cadastro. Confira antes de salvar.</p>'}
+        <p class="mut" style="margin:6px 0 2px">${lido.total} registro(s) lidos; ${lido.itens.length} como autor ou suspeito${lido.adol ? ` (${lido.adol} como adolescente ficaram de fora – ECA)` : ""}. Vai junto ao salvar o cadastro. Só data, tipo e fatos são guardados; nomes de outras pessoas não.</p>
+        ${sispHtml({ itens: lido.itens, por: U.nome || "", em: Date.now() }).replace(/<div class="mut" style="font-size:12px[^]*?<\/div><\/div>$/, "</div>")}`; };
+    $("#abNSispT").oninput = () => { if (F.sisp) { F.sisp = null; $("#abNSispP").innerHTML = '<p class="mut">Texto alterado: toque em "Ler relatório" de novo.</p>'; } };
     $("#abLer").onclick = () => { const d = ler($("#abCol").value), n = Object.keys(d).length; $("#abLerMsg").textContent = n ? n + " campo(s) lido(s). Confira abaixo." : "Não reconheci os dados. Copie com os rótulos (Nome, Sexo, Data de Nascimento…)."; if (n) { preenche(d); procuraCPF(); } };
     let jaId = pessoaId || null;
     if (pessoaId) (async () => { try { const x = (await db.collection("abordados").doc(pessoaId).get()).data() || {};
@@ -369,6 +383,8 @@
           filiacao: $("#abFil").value.split(/\n/).map(limpa).filter(Boolean), rosto: limpa($("#abRo").value),
           ...(String($("#abObs").value || "").trim() ? { observacoes: String($("#abObs").value).trim().slice(0, 2000) } : {}), rostoIA: F.rostoIA || "", iaModelo: (F.ia && F.ia.modelo) || "",
           ultima: { em: F.quando || Date.now(), local: F.local || "", lat: ab.lat, lon: ab.lon, vtr: ab.vtr, gm: ab.gm }, atualizadoPor: uid, atualizadoEm: ts };
+        if (!F.sisp && $("#abNSispT").value.trim()) { $("#abNSispL").click(); }
+        if (F.sisp) dados.sisp = { itens: F.sisp.itens, total: F.sisp.total, em: Date.now(), por: U.nome || "", porUid: uid };
         if (jaId) {
           const ant = (await ref.get()).data() || {}, upd = { ...dados, nAbordagens: FV().increment(1), tatuagens: (ant.tatuagens || []).concat(tats) };
           for (const k of ["sexo", "nasc", "localNasc", "rg", "alcunha", "rosto"]) if (!upd[k]) delete upd[k];

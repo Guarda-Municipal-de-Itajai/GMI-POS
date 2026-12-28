@@ -177,7 +177,7 @@ As fotos dos Abordados passam a ficar no Firebase Storage (`abordados/{ficha}/{f
 
 ## Informações criminais de SC (28/12/2026)
 
-Na ficha, "Colar relatório do SISP": o GM ou a Central cola a consulta da pessoa no SISP e o app lê os registros (APF, BO, TC…).
+Na ficha, "Colar relatório do SISP": o GM ou a Central cola a consulta da pessoa no SISP e o app lê os registros (APF, BO, TC…). Também dá para colar no cadastro novo e na nova abordagem (seção "Informações criminais (SC)", opcional): vai junto ao salvar e, na ficha que já existe, substitui o relatório anterior.
 Ficam guardados só os registros em que a pessoa da consulta aparece como **autor, suspeito ou conduzido**: data, tipo e fatos
 (o enquadramento legal vira o nome do crime, ex.: "Furto (CP art. 155)"). Não são guardados nomes de vítimas, testemunhas ou
 outros envolvidos, nem os registros como vítima ou comunicante. Registros como **adolescente** ficam de fora (ECA, art. 143).
