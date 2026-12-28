@@ -23,7 +23,8 @@
   }
   const ativo = uid => { const d = ler(); return !!d && d.uid === uid; };
   const vencido = d => !d || !d.senhaEm || Date.now() - d.senhaEm > DIAS * 864e5;
-  const podeUsar = uid => { const d = ler(); return !!d && d.uid === uid && !vencido(d); };
+  const vtr = () => { try { return localStorage.getItem("gmi_vtrcel") === "1"; } catch (_) { return false; } };   // celular da viatura (viatura.js): sem digital
+  const podeUsar = uid => { const d = ler(); return !vtr() && !!d && d.uid === uid && !vencido(d); };
 
   async function conferir() {
     const d = ler(); if (!d) return false;
@@ -89,7 +90,7 @@
   }
   /* depois do login com senha: oferece uma vez (se o aparelho tiver digital/rosto) */
   async function oferecer(user, nome, toast) {
-    try { if (ativo(user.uid) || localStorage.getItem(RECUSA) === user.uid) return; } catch (_) { }
+    try { if (vtr() || ativo(user.uid) || localStorage.getItem(RECUSA) === user.uid) return; } catch (_) { }
     if (!(await disponivel())) return;
     let m = document.getElementById("mDesbOf"); if (!m) { m = document.createElement("div"); m.className = "modal"; m.id = "mDesbOf"; document.body.appendChild(m); }
     m.innerHTML = `<div class="box" style="max-width:420px;text-align:center">

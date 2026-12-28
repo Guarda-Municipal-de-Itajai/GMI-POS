@@ -4,12 +4,13 @@
 (function () {
   "use strict";
   const NOV = [
-    { id: 202702, data: "janeiro de 2027", titulo: "Tela inicial nova", itens: [
+    { id: 202703, data: "janeiro de 2027", titulo: "Tela inicial nova", itens: [
       ["todos", "Tela inicial nova: ícones grandes, 4 por linha, fáceis de tocar com uma mão. O que pede atenção agora aparece em “Acesso rápido”."],
       ["todos", "Modo noturno: toque na lua no alto da tela para usar o fundo escuro à noite (toque no sol para voltar)."],
       ["todos", "Audiências: as intimações para audiência chegam no app, com aviso no celular e o PDF da intimação. Toque em “Confirmar ciência”. Na véspera chega outro aviso."],
       ["todos", "Legislação: Código Penal, CTB, Lei de Drogas, Estatuto do Desarmamento, Contravenções, ECA, Maria da Penha, Abuso de Autoridade e Estatuto das Guardas, com busca por palavra ou artigo. Funciona sem internet."],
       ["todos", "Entrar com a digital: em vez de digitar a senha todo dia, toque na digital (ou use o rosto do celular). A senha volta a ser pedida a cada 7 dias. Ligue em Eu › Entrar com a digital (no aplicativo, depois de atualizar)."],
+      ["gestor", "Celular da viatura: no celular que fica na viatura, a Supervisão liga Eu › Celular da viatura. Cada GM entra com a própria conta, a digital fica desligada e o app sai da conta sozinho 5 min depois de encerrar o turno (ou após 30 min sem uso, sem turno)."],
       ["gestor", "Central › Pessoal › Audiências: cadastre a intimação do guarda (com o PDF) e acompanhe quem já confirmou a ciência."]
     ] },
     { id: 202701, data: "janeiro de 2027", titulo: "Sistema organizado para 2027", itens: [

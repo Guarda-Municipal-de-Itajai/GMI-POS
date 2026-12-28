@@ -154,6 +154,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button data-sub="sug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg>Caixa de sugestões (anônima)</button>
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
         <button id="bDigital" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.26 4"></path><path d="M14 13.1c0 2.4 0 6.4-1 8.9"></path><path d="M2 12a10 10 0 0 1 18-6"></path><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path><path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path></svg>Entrar com a digital<span class="sub" id="bDigitalSt"></span></button>
+        <button id="bVtrCel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>Celular da viatura<span class="sub" id="bVtrCelSt"></span></button>
         <button id="bSairEu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 12h9M7 8l-4 4 4 4"></path></svg>Sair da conta</button>
       </div>
       <div class="view" id="euSub" hidden>
@@ -321,10 +322,11 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261228a"></script>
-<script src="novidades.js?v=20261228a" charset="utf-8"></script>
+<script src="novidades.js?v=20261228b" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
-<script src="desbloqueio.js?v=20261228a" charset="utf-8"></script>
+<script src="desbloqueio.js?v=20261228b" charset="utf-8"></script>
+<script src="viatura.js?v=20261228a" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="guardas.js?v=20261226c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
@@ -437,7 +439,7 @@ async function checkPerfil(user){
  if(!(await GMI_SEG.garantir(db,user,U)))return;if(GMI.avisoPermissoes)GMI.avisoPermissoes({...U,uid:user.uid});   // Adm com duas etapas: pede o código (seguranca.js)
  $("#mAuth").classList.remove("on");
  try{localStorage.setItem("gmi_u",JSON.stringify({nome:U.nome||""}))}catch(_){}
- if(window.GMI_DESB){if(loginSenha){GMI_DESB.senhaOk(user.uid);setTimeout(()=>GMI_DESB.oferecer(user,U.nome,toast),2500)}loginSenha=false;digitalMenu()}
+ if(window.GMI_DESB){if(loginSenha){GMI_DESB.senhaOk(user.uid);if(!(window.GMI_VTRCEL&&GMI_VTRCEL.ativo()))setTimeout(()=>GMI_DESB.oferecer(user,U.nome,toast),2500)}loginSenha=false;digitalMenu()}
  if(window.GMI_AUD)GMI_AUD.ouvir(db,user.uid,()=>{try{if(view==="home"){if(S)renderHome();else atualizaTiles()}}catch(_){}});
  if(window.GMI_LEIS)GMI_LEIS.preparar();
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
@@ -608,7 +610,7 @@ auth.onAuthStateChanged(user=>{
  const turnoAtivo=S&&S.turnoId&&!S.fim&&S.uid===user.uid;
  if(dia!==hoje()&&!turnoAtivo){
   /* desbloqueio com a digital (desbloqueio.js): no lugar da senha do dia, se ligado neste aparelho e a senha tiver menos de 7 dias */
-  if(window.GMI_DESB&&GMI_DESB.podeUsar(user.uid)){let nm="";try{nm=JSON.parse(localStorage.getItem("gmi_u")||"{}").nome||""}catch(_){}
+  if(window.GMI_DESB&&GMI_DESB.podeUsar(user.uid)&&!(window.GMI_VTRCEL&&GMI_VTRCEL.ativo())){let nm="";try{nm=JSON.parse(localStorage.getItem("gmi_u")||"{}").nome||""}catch(_){}
    GMI_DESB.tela(user,nm,ok=>{if(ok){try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}checkPerfil(user)}else{auth.signOut();show("aLogin");$("#lErr").textContent="Entre com o e-mail e a senha."}});return}
   auth.signOut();show("aLogin");$("#lErr").textContent="Login diário: entre novamente.";return}
  checkPerfil(user);
@@ -796,7 +798,7 @@ function desenhaNomesGM(){desenhaSelGM();const vistos=new Set(),op=[];for(const 
 function listaNomesGM(){desenhaNomesGM();db.collection("config").doc("nomesGM").get().then(x=>{if(!x.exists)return;NOMESGM=x.data().lista||[];try{localStorage.setItem("gmi_nomesgm",JSON.stringify(NOMESGM))}catch(_){}desenhaNomesGM();ouvirEquipe();
   desenhaSelGM()}).catch(()=>{})}
 function nomesRecentes(){try{return JSON.parse(localStorage.getItem("gmi_nomes")||"[]")}catch(_){return[]}}
-function guardaNomes(L){try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
+function guardaNomes(L){if(window.GMI_VTRCEL&&GMI_VTRCEL.ativo())return;try{const r=[...new Set(L.filter(Boolean).concat(nomesRecentes()))].slice(0,40);localStorage.setItem("gmi_nomes",JSON.stringify(r))}catch(_){}}
 /* ---------- alterar a guarnição durante o turno (ex.: atividade física -> setor) ---------- */
 /* opções montadas direto dos dados: com o serviço retomado (app reaberto) o cadastro inicial não é preenchido */
 const areasHTML=vazio=>(vazio?`<option value="">${vazio}</option>`:"")+(window.GMI_AREAS||[]).map(x=>`<option value="${esc(x)}">${esc(window.GMI_AREA_ROTULO?GMI_AREA_ROTULO(x):x)}</option>`).join("");
@@ -1559,7 +1561,8 @@ async function encerrarTurno(quando){vigiaDesarma();try{window.GMI_FIMPL&&GMI_FI
  await flush(true);S.fim=quando||Date.now();save();stopGps();evento("turno_fim",quando?{automatico:true}:{});
  if(S.gu)db.collection("guarnicoes").doc(S.turnoId).set({encerrada:true,fim:S.fim},{merge:true}).catch(()=>{});
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
- syncTurno({status:"encerrado",fim:S.fim});refresh()}
+ syncTurno({status:"encerrado",fim:S.fim});refresh();
+ if(window.GMI_VTRCEL&&GMI_VTRCEL.ativo())setTimeout(()=>GMI_VTRCEL.aposEncerrar(sair,()=>!!filaAviso()),1500)}   // celular da viatura: sai da conta (viatura.js)
 /* ---------- fila sem internet: registros e trajeto guardados no celular aguardando envio ---------- */
 const T0FILA=Date.now();const FILA={n:0,ini:new Map(),ant:true,traj:0,tinha:false,seq:0};
 (function(){try{const fs=firebase.firestore,emb=(proto,nome)=>{const o=proto[nome];if(!o||o.__fila)return;const f=function(...a){const p=o.apply(this,a),id=++FILA.seq;FILA.ini.set(id,Date.now());const fim=()=>FILA.ini.delete(id);p.then(fim,fim);return p};f.__fila=1;proto[nome]=f};
@@ -1697,8 +1700,16 @@ function abrirLeis(){if(!window.GMI_LEIS){toast("Atualize o app (feche e abra de
 function aplicaTema(){let n=false;try{n=localStorage.getItem("gmi_tema")==="noite"}catch(_){}document.body.classList.toggle("noturno",n);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=n?"#0B1226":"#001A67";
  const b=$("#bTema");if(b){b.setAttribute("aria-label",n?"Modo claro":"Modo noturno");b.title=n?"Modo claro":"Modo noturno";b.innerHTML=n?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>'}}
 $("#bTema").onclick=()=>{try{localStorage.setItem("gmi_tema",document.body.classList.contains("noturno")?"dia":"noite")}catch(_){}aplicaTema()};aplicaTema();
+/* Eu › Celular da viatura (viatura.js): Supervisão ou acima liga/desliga neste aparelho */
+function vtrMenu(){const b=$("#bVtrCel");if(!b||!window.GMI_VTRCEL)return;const on=GMI_VTRCEL.ativo(),pode=U&&GMI.nivel(U.role)<=4;
+ b.style.display=on||pode?"":"none";$("#bVtrCelSt").textContent=on?"ligado":"desligado";
+ b.onclick=()=>{if(!pode){toast(on?"Este é o celular da viatura: ao encerrar o turno o app sai da sua conta. Só a Supervisão muda isso.":"Só a Supervisão liga este modo.");return}
+  if(on){if(confirm("Desligar o modo celular da viatura neste aparelho?")){GMI_VTRCEL.ligar(false);toast("Modo celular da viatura desligado.")}}
+  else if(confirm("Marcar este aparelho como CELULAR DA VIATURA?\n\nCada GM entra com a própria conta; a digital fica desligada; ao encerrar o turno o app sai da conta sozinho em 5 min; sem turno, sai depois de 30 min sem uso.")){GMI_VTRCEL.ligar(true);toast("Pronto: este é o celular da viatura.")}
+  vtrMenu();digitalMenu()}}
+if(window.GMI_VTRCEL)GMI_VTRCEL.vigiar(()=>!!(S&&S.turnoId&&!S.fim),()=>!!U,sair,()=>!!filaAviso());
 /* Eu › Entrar com a digital (desbloqueio.js) */
-async function digitalMenu(){const b=$("#bDigital");if(!b||!window.GMI_DESB||!U)return;const uid=(firebase.auth().currentUser||{}).uid||U.uid;const on=GMI_DESB.ativo(uid);
+async function digitalMenu(){vtrMenu();const b=$("#bDigital");if(!b||!window.GMI_DESB||!U)return;if(window.GMI_VTRCEL&&GMI_VTRCEL.ativo()){b.hidden=true;b.style.display="none";return}const uid=(firebase.auth().currentUser||{}).uid||U.uid;const on=GMI_DESB.ativo(uid);
  if(!on&&!(await GMI_DESB.disponivel())){b.hidden=true;b.style.display="none";return}b.hidden=false;b.style.display="";$("#bDigitalSt").textContent=on?"ligado":"desligado";
  b.onclick=async()=>{if(GMI_DESB.ativo(uid)){if(confirm("Desligar a entrada com a digital neste aparelho? A senha volta a ser pedida todo dia.")){GMI_DESB.desligar();toast("Digital desligada.")}}
   else{const ok=await GMI_DESB.ativar(firebase.auth().currentUser,U.nome);toast(ok?"Pronto: amanhã é só tocar na digital.":"Não foi possível ligar a digital neste aparelho.")}digitalMenu()}}
