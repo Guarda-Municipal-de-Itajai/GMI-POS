@@ -1,0 +1,63 @@
+/* GMI – "O que mudou": novidades do sistema, mostradas uma vez a cada versão (no app e na Central) e sempre que a pessoa
+   tocar em "O que mudou". Cada item diz para quem é: todos, quem tem os Abordados, gestores (Central) ou o Adm.
+   Para uma versão nova: acrescente um bloco NO INÍCIO de NOV (id novo, maior que o anterior). Sem nomes nem dados pessoais. */
+(function () {
+  "use strict";
+  const NOV = [
+    { id: 202701, data: "janeiro de 2027", titulo: "Sistema organizado para 2027", itens: [
+      ["todos", "Menu mais enxuto: as funções que não estão em uso foram escondidas. Se precisar de alguma, fale com a Diretoria."],
+      ["todos", "Manuais novos: “Primeiro turno no app”, “Supervisão na Central” e “Acesso externo”, com a Diretoria."],
+      ["todos", "Diário de bordo: viatura recebida suja agora é registrada como alteração para a Supervisão, e dá para anexar até 3 fotos da sujeira. Entregue a viatura em condições para a próxima guarnição (NGA, art. 62)."],
+      ["abordados", "Abordados: a foto pode vir da câmera ou da galeria."],
+      ["abordados", "Abordados: localização automática pelo GPS ou digitada, e cadastro feito depois da abordagem, com a data e a hora em que ela aconteceu."],
+      ["abordados", "Abordados: “Ler de um print da consulta” preenche nome, CPF, nascimento, sexo e filiação. Confira sempre antes de salvar."],
+      ["abordados", "Abordados: toque na foto para ver grande. Sem internet, o cadastro fica guardado no aparelho e sobe sozinho quando a conexão voltar."],
+      ["abordados", "Abordados: campo de nome social e ligação de quem foi abordado junto."],
+      ["gestor", "Central: o menu agora fica em grupos (Operação, Pessoal e Gestão). Toque no título do grupo para recolher ou abrir."],
+      ["gestor", "Diário de bordo: todo item com problema ou observação relatado pelo motorista vira aviso para a Supervisão, que marca se precisa de correção (Viaturas › Diário de bordo)."],
+      ["gestor", "Central › Cadastros: pedidos de acesso de policiais de outras forças (PM, PC, Polícia Penal…), aceitos pelo Adm por 1 ano."],
+      ["adm", "Gestão › Funções do sistema: ligue e desligue cada aba da Central e cada botão do app, sem apagar nada."],
+      ["adm", "Abordados: juntar fichas da mesma pessoa, retirar ficha ou foto feita por erro (vão para a lixeira por 90 dias) e conferir os avisos de rosto em duplicidade."],
+      ["adm", "Login em duas etapas: “Lembrar este aparelho por 24 horas”."]
+    ] }
+  ];
+  const CHAVE = "gmi_nov_visto";
+  function paraMim(q, U) {
+    if (q === "todos") return true;
+    if (!U) return false;
+    if (q === "abordados") return GMI.pode(U, "abordados");
+    if (q === "gestor") return GMI.pode(U, "central");
+    if (q === "adm") return U.role === "comando";
+    return false;
+  }
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function blocos(U, todos) {
+    return NOV.map(b => ({ ...b, itens: b.itens.filter(([q]) => paraMim(q, U)).map(x => x[1]) })).filter(b => b.itens.length).slice(0, todos ? 99 : 1);
+  }
+  function abrir(U, o) {
+    o = o || {}; const B = blocos(U, true); if (!B.length) return;
+    let ov = document.getElementById("novOv"); if (ov) ov.remove();
+    ov = document.createElement("div"); ov.id = "novOv";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,10,40,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+    const escuro = !!o.escuro;
+    ov.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="novT" style="max-width:520px;width:100%;max-height:86vh;overflow:auto;border-radius:18px;padding:18px 18px 14px;background:${escuro ? "#0f1b3d" : "#fff"};color:${escuro ? "#e6ecff" : "#0b1533"};box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${escuro ? "#F2C200" : "#001A67"}">O QUE MUDOU</div>
+      ${B.map((b, i) => `<h2 id="${i ? "" : "novT"}" style="margin:6px 0 2px;font-size:19px">${esc(b.titulo)}</h2><div style="font-size:12.5px;opacity:.7;margin-bottom:6px">${esc(b.data)}</div>
+        <ul style="margin:0 0 12px;padding-left:20px;line-height:1.45;font-size:14.5px">${b.itens.map(t => `<li style="margin:5px 0">${esc(t)}</li>`).join("")}</ul>`).join('<hr style="border:0;border-top:1px solid rgba(127,127,127,.25);margin:10px 0">')}
+      <button type="button" id="novOk" style="width:100%;padding:12px;border:0;border-radius:12px;background:#001A67;color:#fff;font-weight:700;font-size:15px">Entendi</button></div>`;
+    document.body.appendChild(ov);
+    const fecha = () => { try { localStorage.setItem(CHAVE, String(NOV[0].id)); } catch (_) { } ov.remove(); };
+    ov.querySelector("#novOk").onclick = fecha; ov.addEventListener("click", e => { if (e.target === ov) fecha(); });
+  }
+  /* mostra sozinho uma vez por versão (o "Entendi" grava a versão vista neste aparelho) */
+  function talvez(U, o) {
+    let v = 0; try { v = parseInt(localStorage.getItem(CHAVE) || "0", 10) || 0; } catch (_) { }
+    if (v >= NOV[0].id) return false;
+    if (!blocos(U, false).length) return false;
+    /* espera as outras janelas da entrada (duas etapas do Adm, avisos de permissão) fecharem antes de abrir */
+    const ocupado = () => [...document.querySelectorAll("#segM, .segM, #mAuth.on, .modal.on, [role=dialog]")].some(e => e.id !== "novOv" && e.getClientRects().length > 0 && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden");
+    let n = 0; const tenta = () => { if (ocupado() && n++ < 200) { setTimeout(tenta, 1500); return; } abrir(U, o); };
+    setTimeout(tenta, (o && o.espera) || 1200); return true;
+  }
+  window.GMI_NOV = { NOV, abrir, talvez, blocos };
+})();
