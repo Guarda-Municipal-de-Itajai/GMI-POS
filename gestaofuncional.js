@@ -1,5 +1,5 @@
 /* GMI – Gestão funcional (28/12/2026). Central › Pessoal › "Gestão funcional": a ficha funcional de cada guarda, gerida pelos diretores.
-   Por enquanto só o Adm (GMI.pode(ME,"gestaoFuncional")); as funcionalidades entram aos poucos, a pedido do comando.
+   Adm, Comandante e diretores (GMI.pode(ME,"gestaoFuncional")); as funcionalidades entram aos poucos, a pedido do comando.
    A lista de guardas vem de guardas/{matricula} (guardas.js) e os afastamentos de afastamentos/{id}: aqui só são mostrados.
    Firestore (só atrás do login; nada disto vai para o repositório – o repositório é público):
      fichaFuncional/{matricula}: { admissao:"AAAA-MM-DD", turma, escolaridade, lotacao, atualizadoPor, atualizadoUid, atualizadoEm }
@@ -88,7 +88,7 @@
     if (!C) return;
     if (!C.el.querySelector(".gf")) {
       C.el.innerHTML = `<style>${CSS}</style><div class="gf"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1"><h2>Gestão funcional</h2>
-        <div class="mut">Ficha funcional de cada guarda. Por enquanto só o Adm vê; os dados ficam só no sistema, atrás do login.</div></div></div>
+        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div></div>
         <div class="bar"><div style="flex:2"><label for="gfQ">Buscar</label><input id="gfQ" placeholder="Nome, nome de guerra ou matrícula"></div>
         <div><label for="gfOrd">Ordenar por</label><select id="gfOrd"><option value="nome">Nome</option><option value="matricula">Matrícula</option><option value="admissao">Data de admissão</option></select></div>
         <div><label for="gfComp">Comportamento</label><select id="gfComp"><option value="">Todos</option>${COMPORT.map(c => `<option>${c}</option>`).join("")}</select></div></div>

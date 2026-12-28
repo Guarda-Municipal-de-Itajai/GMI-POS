@@ -12,7 +12,7 @@
       ["todos", "Entrar com a digital: em vez de digitar a senha todo dia, toque na digital (ou use o rosto do celular). A senha volta a ser pedida a cada 7 dias. Ligue em Eu › Entrar com a digital (no aplicativo, depois de atualizar)."],
       ["todos", "SOS mais rápido: agora basta segurar o botão SOS por 2 segundos."],
       ["gestor", "Mapa da Central: clique na viatura e toque em “Compartilhar no WhatsApp”. Quem receber abre a posição no Google Maps ou no Mapas do iPhone."],
-      ["adm", "Gestão funcional (Central › Pessoal): ficha funcional de cada guarda, com comportamento, formação, cursos, qualificações, portarias, exames, afastamentos, designações, elogios e punições; imprimir e PDF. Por enquanto só o Adm."],
+      ["gestor", "Gestão funcional (Central › Pessoal, para o comando e os diretores): ficha funcional de cada guarda, com comportamento, formação, cursos, qualificações, portarias, exames, afastamentos, designações, elogios e punições; imprimir e PDF."],
       ["gestor", "Área administrativa no app (diretores e comando): trocas de plantão, horas extras, audiências, afastamentos e a escala do mês, no celular. Fica no primeiro botão da tela inicial."],
       ["gestor", "Celular da viatura: no celular que fica na viatura, a Supervisão liga Eu › Celular da viatura. Cada GM entra com a própria conta, a digital fica desligada e o app sai da conta sozinho 5 min depois de encerrar o turno (ou após 30 min sem uso, sem turno)."],
       ["gestor", "Central › Pessoal › Audiências: cadastre a intimação do guarda (com o PDF) e acompanhe quem já confirmou a ciência."]
