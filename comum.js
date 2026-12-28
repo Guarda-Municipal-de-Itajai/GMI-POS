@@ -122,7 +122,14 @@ window.GMI = (function () {
       cache.set(path, p); try { const u = await p; cache.set(path, u); return u; } catch (e) { cache.delete(path); throw e; }
     }
     /* completa fd.img a partir do Storage quando a foto já não está no banco */
-    async function preencher(fd) { if (fd && !fd.img && fd.path) { try { fd.img = await baixar(fd.path); } catch (e) { } } return fd; }
+    async function preencher(fd) {
+      if (fd && !fd.img && fd.path) {
+        for (let t = 0; t < 2 && !fd.img; t++) { try { fd.img = await baixar(fd.path); delete fd.erro; } catch (e) { fd.erro = e.message || String(e); if (!t) await new Promise(r => setTimeout(r, 800)); } }
+        /* 28/12: antes a falha sumia em silêncio e a ficha mostrava "sem foto"; agora fica registrada (sem dados da pessoa) */
+        if (!fd.img && window.GMI_ERR) GMI_ERR.registra("Foto do Storage não carregou (" + fd.erro + ")", "FOTOS");
+      }
+      return fd;
+    }
     /* grava a foto no Storage; sem internet (ou se falhar), devolve a foto para ficar no banco como antes */
     async function guardar(ficha, fid, dataUrl) { if (!navigator.onLine) return { img: dataUrl }; try { return { path: await subir(`abordados/${ficha}/${fid}.jpg`, dataUrl) }; } catch (e) { console.warn("Storage:", e.message); return { img: dataUrl }; } }
     return { subir, baixar, preencher, guardar, BUCKET: B };
