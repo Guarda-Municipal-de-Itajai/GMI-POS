@@ -10,6 +10,8 @@
   const CH = "gmi_desb", RECUSA = "gmi_desb_nao", DIAS = 7;
   const ler = () => { try { return JSON.parse(localStorage.getItem(CH) || "null"); } catch (_) { return null; } };
   const grava = v => { try { if (v) localStorage.setItem(CH, JSON.stringify(v)); else localStorage.removeItem(CH); } catch (_) { } };
+  /* o plugin nativo da versão do APK expõe internalAuthenticate (o authenticate é do pacote JS, que o app não carrega) – 28/12 */
+  const autentica = (N, o) => { const f = N.authenticate || N.internalAuthenticate; if (typeof f !== "function") throw new Error("plugin da digital sem a função de autenticar"); return f.call(N, o); };
   const nativo = () => { const C = window.Capacitor || {}; if (!(C.isNativePlatform && C.isNativePlatform())) return null; return (C.Plugins && C.Plugins.BiometricAuthNative) || null; };
   const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const deB64 = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -30,7 +32,7 @@
     const d = ler(); if (!d) return false;
     if (d.modo === "nativo") {
       const N = nativo(); if (!N) return false;
-      try { await N.authenticate({ reason: "Desbloquear o GMI", cancelTitle: "Usar a senha", allowDeviceCredential: true, androidTitle: "GMI – Guarda Municipal de Itajaí", androidSubtitle: "Confirme que é você", androidConfirmationRequired: false }); return true; }
+      try { await autentica(N, { reason: "Desbloquear o GMI", cancelTitle: "Usar a senha", allowDeviceCredential: true, androidTitle: "GMI – Guarda Municipal de Itajaí", androidSubtitle: "Confirme que é você", androidConfirmationRequired: false }); return true; }
       catch (_) { return false; }
     }
     try {
@@ -50,7 +52,7 @@
     motivoErro = "";
     const N = nativo();
     if (N) {
-      try { await N.authenticate({ reason: "Ligar o desbloqueio com a digital no GMI", cancelTitle: "Cancelar", allowDeviceCredential: true, androidTitle: "Desbloqueio com a digital", androidSubtitle: "Confirme que é você" }); }
+      try { await autentica(N, { reason: "Ligar o desbloqueio com a digital no GMI", cancelTitle: "Cancelar", allowDeviceCredential: true, androidTitle: "Desbloqueio com a digital", androidSubtitle: "Confirme que é você" }); }
       catch (e) { motivoErro = explica(e); return false; }
       grava({ uid: user.uid, modo: "nativo", senhaEm: Date.now() }); return true;
     }
