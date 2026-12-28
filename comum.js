@@ -91,6 +91,8 @@ window.GMI = (function () {
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
     audiencias: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* Área administrativa no app (administrativo.html, 28/12): diretores (administrativo e operacional), Comandante e Adm */
+    /* Gestão funcional (gestaofuncional.js, 28/12): ficha funcional dos guardas. Por enquanto só o Adm; depois os diretores (mudar aqui e nas regras: gfVer) */
+    gestaoFuncional: u => u.role === "comando",
     administrativo: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria", "comando"].includes(u.role)),
     /* erros do sistema (erros.js): só o Adm */
     erros: u => u.role === "comando",
