@@ -15,7 +15,7 @@
     doc: "Normas, POPs e documentos", gd: "Lista de guardas, cargos e afastamentos", cp: "Composição da escala e publicação em Minha escala", he: "Vagas de horas extras, confirmação e planilha",
     cad: "Aprovação de cadastros e perfis", hist: "Trajetos e eventos de dias anteriores", est: "Indicadores, painéis e relatórios", oco: "Furtos e roubos no mapa",
     res: "Resumo semanal do comando", sug: "Sugestões anônimas da tropa", trc: "Pedidos de troca de plantão", cur: "Cursos obrigatórios e quem já fez", err: "Erros registrados nos aparelhos",
-    romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)", aud: "Audiências: intimações dos guardas, PDF e ciência"
+    romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)", aud: "Audiências: intimações dos guardas, PDF e ciência", gf: "Gestão funcional: ficha funcional dos guardas (comando e diretores)"
   };
   const APP = [
     ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"]]],
