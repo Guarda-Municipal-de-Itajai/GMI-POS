@@ -174,3 +174,13 @@ Na ficha, "🔗 Juntar com outra ficha": procura a outra ficha (nome ou CPF), co
 
 As fotos dos Abordados passam a ficar no Firebase Storage (`abordados/{ficha}/{foto}.jpg`, região São Paulo). O documento da foto guarda `path` no lugar de `img`. O app grava e baixa pelo login (`GMI.FOTOS` em `comum.js`: REST do Storage com o token do usuário), **sem link público**; as regras do Storage (GMI-APP `firebase/storage.rules`, com testes) liberam as mesmas pessoas dos Abordados (Adm, Coordenação, Diretoria, Supervisão, NIC, ROMU/autorizados e externos aceitos), só criação de imagem até 3 MB, sem sobrescrever nem apagar. Sem internet, a foto nova fica no banco (`img`) como antes. Foto antiga com `img` continua valendo. Migração: Actions do GMI-APP › "Fotos – levar para o Storage" (copiar → `path` com o `img` mantido; tirar-do-banco → apaga o `img` só quando o arquivo confere, com OK do Diretor Operacional).
 - **Sem internet:** o cadastro fica guardado no aparelho (fila do banco, que sobrevive a fechar o app) e sobe sozinho quando a conexão volta, com as fotos dentro do documento (`img`). Todo dia o Actions "Fotos – levar para o Storage" copia essas fotos para o Storage.
+
+## Informações criminais de SC (28/12/2026)
+
+Na ficha, "Colar relatório do SISP": o GM ou a Central cola a consulta da pessoa no SISP e o app lê os registros (APF, BO, TC…).
+Ficam guardados só os registros em que a pessoa da consulta aparece como **autor, suspeito ou conduzido**: data, tipo e fatos
+(o enquadramento legal vira o nome do crime, ex.: "Furto (CP art. 155)"). Não são guardados nomes de vítimas, testemunhas ou
+outros envolvidos, nem os registros como vítima ou comunicante. Registros como **adolescente** ficam de fora (ECA, art. 143).
+Se o nome do relatório não parece o da ficha, o app avisa antes de salvar. Fica só no Firestore, em `abordados/{id}.sisp`.
+
+No cadastro do abordado, a data e a hora já vêm preenchidas com o momento do cadastro; o GM altera se a abordagem foi antes.

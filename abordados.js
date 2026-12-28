@@ -240,7 +240,7 @@
         <div class="abModo" style="margin-top:6px"><button class="b on" id="abModoG" type="button">📍 Localização automática</button><button class="b" id="abModoE" type="button">✍ Digitar o endereço</button></div>
         <div id="abBoxG"><div id="abGps" class="mut" style="margin-top:6px">Pegando a localização…</div><button class="b" id="abGpsN" style="margin-top:6px">Pegar de novo</button></div>
         <div id="abBoxE" style="display:none"><label>Endereço da abordagem</label><input type="text" id="abEnd" placeholder="Rua, número, bairro"><button class="b" id="abEndB" style="margin-top:6px">Procurar no mapa</button> <span class="mut" id="abEndM"></span></div>
-        <label>Data e hora <span class="mut" style="font-weight:400">(só se o cadastro for feito depois; em branco = agora)</span></label><div style="display:flex;gap:6px"><input type="text" id="abDia" placeholder="dd/mm/aaaa" inputmode="numeric"><input type="text" id="abHora" placeholder="hh:mm" style="max-width:90px" inputmode="numeric"></div></div>`}
+        <label>Data e hora <span class="mut" style="font-weight:400">(já vem com agora; altere se a abordagem foi antes)</span></label><div style="display:flex;gap:6px"><input type="text" id="abDia" placeholder="dd/mm/aaaa" inputmode="numeric"><input type="text" id="abHora" placeholder="hh:mm" style="max-width:90px" inputmode="numeric"></div></div>`}
       <div class="cd"><b>4. Descrição</b>
         <p class="mut" style="margin:4px 0">A descrição automática sugere o texto das tatuagens e do rosto. <b>Confira e corrija</b> antes de salvar.</p>
         <button class="b pri" id="abIa">Gerar descrição</button> <span class="mut" id="abIaMsg"></span>
@@ -289,6 +289,8 @@
     const mascara = (el, fmt) => { if (!el) return; el.setAttribute("inputmode", "numeric"); el.addEventListener("input", () => { const d = el.value.replace(/\D/g, ""); el.value = fmt(d); }); };
     mascara($("#abDia"), d => d.slice(0, 8).replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2})\/(\d{2})(\d)/, "$1/$2/$3"));
     mascara($("#abHora"), d => d.slice(0, 4).replace(/^(\d{2})(\d)/, "$1:$2"));
+    /* data e hora já preenchidas com o momento do cadastro (28/12); o GM altera se a abordagem foi antes */
+    { const h = new Date(), p2 = n => String(n).padStart(2, "0"); if (!$("#abDia").value) $("#abDia").value = `${p2(h.getDate())}/${p2(h.getMonth() + 1)}/${h.getFullYear()}`; if (!$("#abHora").value) $("#abHora").value = `${p2(h.getHours())}:${p2(h.getMinutes())}`; }
     foto("#abFr", "frente", "#abFrV"); foto("#abPe", "perfil", "#abPeV"); foto("#abFrG", "frente", "#abFrV"); foto("#abPeG", "perfil", "#abPeV");
     function desenhaTats() {
       $("#abTats").innerHTML = F.tats.length ? F.tats.map((t, i) => `<div class="tat"><div class="im"><img src="${t.img}" alt=""></div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-tl="${i}" value="${esc(t.local)}" placeholder="ex.: antebraço direito"><button class="b" data-tx="${i}" style="margin-top:6px;min-height:34px;font-size:13px">Remover</button></div></div>`).join("") : "Nenhuma foto de tatuagem.";
@@ -458,6 +460,46 @@
     const off = db.collection("abordados").orderBy("atualizadoEm", "desc").limit(1000).onSnapshot(s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); TODOS = L; desenha(); }, e => { ls.innerHTML = `<div class="err" style="color:#b91c1c">Sem acesso: ${esc(e.code || e.message)}</div>`; });
     return off;
   }
+  /* Informações criminais de SC (28/12): o GM ou a Central cola o relatório de consulta do SISP e o sistema guarda só os registros
+     em que esta pessoa aparece como autor, suspeito ou conduzido: data, tipo e fatos. Nomes de vítimas, testemunhas e outros
+     envolvidos NÃO são guardados (LGPD), nem os registros como vítima/comunicante. Registros como adolescente (ECA, art. 143) ficam de fora.
+     Fica só no Firestore, na própria ficha (abordados/{id}.sisp). */
+  const SISP_PAPEL = /\b(AUTOR|CONDUZIDO|SUSPEITO|INDICIADO|AUTUADO|INVESTIGADO)\b/, SISP_ADOL = /ADOLESCENTE/;
+  const SISP_ART = { "CP": { 121: "Homicídio", 129: "Lesão corporal", 147: "Ameaça", 148: "Sequestro e cárcere privado", 150: "Violação de domicílio", 155: "Furto", 157: "Roubo", 158: "Extorsão", 163: "Dano", 171: "Estelionato", 180: "Receptação", 213: "Estupro", 217: "Estupro de vulnerável", 288: "Associação criminosa", 299: "Falsidade ideológica", 307: "Falsa identidade", 329: "Resistência", 330: "Desobediência", 331: "Desacato" },
+    "Lei de Drogas": { 28: "Posse de droga para uso", 33: "Tráfico de drogas", 35: "Associação para o tráfico" }, "Maria da Penha": { 24: "Descumprimento de medida protetiva" },
+    "Desarmamento": { 12: "Posse irregular de arma", 14: "Porte ilegal de arma", 16: "Arma de uso restrito" }, "CTB": { 303: "Lesão corporal no trânsito", 305: "Fuga do local do acidente", 306: "Embriaguez ao volante", 308: "Racha", 309: "Dirigir sem habilitação" }, "Contravenções": { 21: "Vias de fato", 42: "Perturbação do sossego" } };
+  const SISP_LEI = [[/2\.?848|Código Penal/i, "CP"], [/11\.?343/, "Lei de Drogas"], [/11\.?340/, "Maria da Penha"], [/10\.?826/, "Desarmamento"], [/9\.?503/, "CTB"], [/3\.?688/, "Contravenções"], [/8\.?069/, "ECA"]];
+  function sispTipo(h) { const b = busca(h); return /PRISAO EM FLAGRANTE/.test(b) ? "Prisão em flagrante" : /TERMO CIRCUNSTANCIADO/.test(b) ? "TC" : /INQUERITO/.test(b) ? "Inquérito" : /MANDADO/.test(b) ? "Mandado" : /BO\b|BOLETIM/.test(b) ? "BO" : String(h).trim().slice(0, 40); }
+  function sispEnq(l) { const m = String(l).match(/Art\.?\s*(\d+[-A-Z]*)\s*(.*)$/i); if (!m) return null; const lei = (SISP_LEI.find(([re]) => re.test(m[2])) || [])[1] || "";
+    const nome = lei && SISP_ART[lei] ? SISP_ART[lei][parseInt(m[1], 10)] : ""; return nome ? nome + ` (${lei} art. ${m[1]})` : (lei ? `${lei} art. ${m[1]}` : `art. ${m[1]}`); }
+  /* lê o texto colado: cada registro tem o tipo, "Registro", "Data da Abertura", "Unidade", "Envolvidos" e "Fatos Ocorridos" ou "Enquadramento Legal" */
+  function sispLer(txt, nomeFicha) {
+    const L = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean), regs = [];
+    for (let i = 0; i < L.length; i++) if (/^Registro$/i.test(L[i]) && i > 0) regs.push(i);
+    const E = regs.map((r, k) => { const fim = k + 1 < regs.length ? regs[k + 1] - 1 : L.length, B = L.slice(r, fim), e = { tipo: sispTipo(L[r - 1]), data: "", env: [], fatos: [] };
+      let sec = ""; for (let j = 1; j < B.length; j++) { const l = B[j];
+        if (/^Data da Abertura$/i.test(l)) { sec = "data"; continue; } if (/^Unidade$/i.test(l)) { sec = "un"; continue; } if (/^Envolvidos$/i.test(l)) { sec = "env"; continue; }
+        if (/^(Fatos Ocorridos|Enquadramento Legal)$/i.test(l)) { sec = "fat"; continue; } if (/^\d{1,3}$/.test(l)) continue;
+        if (sec === "data" && !e.data) { const m = l.match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) e.data = `${m[3]}-${m[2]}-${m[1]}`; }
+        else if (sec === "env") { const m = l.match(/^(.+?)\s*\((.*)\)\s*$/); if (m) e.env.push({ nome: busca(m[1]), papel: busca(m[2]) }); }
+        else if (sec === "fat") { const f = /^Crime,|Art\.?\s*\d/i.test(l) ? sispEnq(l) : l; if (f && !e.fatos.includes(f)) e.fatos.push(f); } }
+      return e; });
+    /* quem é a pessoa da consulta: o nome que aparece em mais registros, conferido com o da ficha */
+    const cont = {}; E.forEach(e => new Set(e.env.map(v => v.nome)).forEach(n => cont[n] = (cont[n] || 0) + 1));
+    const tok = n => busca(n).split(" ").filter(t => t.length > 2), nf = tok(nomeFicha);
+    const pareceFicha = n => { const t = tok(n); if (!t.length || !nf.length) return false; return t[0] === nf[0] && t[t.length - 1] === nf[nf.length - 1]; };
+    const alvo = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0] || "", ehAlvo = n => n === alvo || (pareceFicha(n) && pareceFicha(alvo));
+    let adol = 0; const itens = [];
+    E.forEach(e => { const me = e.env.filter(v => ehAlvo(v.nome)); if (!me.length) return; const papel = me.map(v => v.papel).join(" ");
+      if (SISP_ADOL.test(papel)) { adol++; return; } if (!SISP_PAPEL.test(papel)) return;
+      const p = /CONDUZIDO/.test(papel) ? "conduzido" : /SUSPEITO/.test(papel) ? "suspeito" : "autor";
+      const it = { data: e.data, tipo: e.tipo, fatos: e.fatos.slice(0, 8), papel: p }; if (!itens.some(o => o.data === it.data && o.tipo === it.tipo && o.fatos.join() === it.fatos.join())) itens.push(it); });
+    itens.sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    return { itens, total: E.length, alvoConfere: pareceFicha(alvo), adol };
+  }
+  const sispHtml = S => !S || !(S.itens || []).length ? `<p class="mut" style="margin:2px 0 6px">Nenhum registro como autor ou suspeito${S ? " no último relatório colado" : ""}.</p>`
+    : `<div style="margin:4px 0 6px">${S.itens.map(i => `<div style="padding:5px 0;border-bottom:1px solid rgba(127,127,127,.2)"><b>${esc(i.data ? i.data.split("-").reverse().join("/") : "sem data")}</b> · ${esc(i.tipo)}${i.papel !== "autor" ? ` <span class="mut">(${esc(i.papel)})</span>` : ""}<div>${esc((i.fatos || []).join("; ") || "fato não informado")}</div></div>`).join("")}
+      <div class="mut" style="font-size:12px;margin-top:4px">Relatório do SISP colado por ${esc(S.por || "")} em ${esc(dh(S.em))}. Confira sempre no sistema oficial.</div></div>`;
   async function ficha(ctx, id) {
     const { db } = ctx; const m = modal("abFicha"); m.innerHTML = `<div class="bx"><div class="top"><h2>Carregando…</h2><button class="b" id="abFx">Fechar</button></div></div>`;
     const fecha = () => { m.hidden = true; m.innerHTML = ""; }; m.querySelector("#abFx").onclick = fecha;
@@ -491,6 +533,10 @@
         <div id="abFJunB" class="cd" style="display:none"><label style="margin-top:0">Procure a outra ficha da mesma pessoa (nome ou CPF)</label><input type="text" id="abFJunQ" placeholder="Nome ou CPF"><div id="abFJunR"></div></div>` : ""}
         ${RET ? `<button class="b" id="abFRet" style="min-height:32px;font-size:13px;margin:4px 0 4px 6px;color:#b91c1c">🗑 Retirar ficha (erro)</button>` : ""}
         <div id="abFDup"></div>
+        <h3>Informações criminais (SC)</h3><div id="abSispV">${sispHtml(x.sisp)}</div>
+        <button class="b" id="abSispB" style="min-height:32px;font-size:13px">📋 ${x.sisp ? "Atualizar" : "Colar"} relatório do SISP</button>
+        <div id="abSispBox" class="cd" style="display:none"><label style="margin-top:0">Cole aqui o relatório de consulta da pessoa no SISP</label><textarea id="abSispT" rows="6" placeholder="Copie a lista de registros (APF, BO…) e cole aqui"></textarea>
+          <button class="b" id="abSispL" style="margin-top:6px">Ler</button><div id="abSispP"></div></div>
         <h3>Observações</h3><textarea id="abFObs" rows="4" maxlength="4000" placeholder="Informações sobre a pessoa (comportamento, veículos, com quem anda, locais…)">${esc(x.observacoes || "")}</textarea>
         <h3>Rosto (para retrato falado)</h3><textarea id="abFRo" rows="5">${esc(x.rosto)}</textarea>
         <h3>Tatuagens</h3>${(x.tatuagens || []).length ? x.tatuagens.map((t, i) => `<div class="tat"><div><div class="im">${im(t.fid)}</div>${tira(t.fid)}</div><div style="flex:1"><label style="margin-top:0">Parte do corpo</label><input type="text" data-fl="${i}" value="${esc(t.local)}"><label>Descrição</label><textarea data-fd="${i}" rows="3">${esc(t.descricao)}</textarea></div></div>`).join("") : '<div class="mut">Nenhuma.</div>'}
@@ -507,6 +553,19 @@
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      { let lido = null; const bx = m.querySelector("#abSispBox");
+        m.querySelector("#abSispB").onclick = () => { bx.style.display = bx.style.display === "none" ? "" : "none"; };
+        m.querySelector("#abSispL").onclick = () => { const P = m.querySelector("#abSispP"); lido = sispLer(m.querySelector("#abSispT").value, x.nome);
+          if (!lido.total) { P.innerHTML = '<p class="err">Não achei registros no texto colado. Copie a lista inteira do SISP (com "Registro", "Data da Abertura"…).</p>'; return; }
+          P.innerHTML = `${lido.alvoConfere ? "" : '<p class="err">⚠ O nome do relatório não parece o desta ficha. Confira antes de salvar.</p>'}
+            <p class="mut" style="margin:6px 0 2px">${lido.total} registro(s) lidos; ${lido.itens.length} como autor ou suspeito${lido.adol ? ` (${lido.adol} como adolescente ficaram de fora – ECA)` : ""}. Só data, tipo e fatos são guardados; nomes de outras pessoas não.</p>
+            ${sispHtml({ itens: lido.itens, por: EU.nome || "", em: Date.now() }).replace(/<div class="mut" style="font-size:12px[^]*?<\/div><\/div>$/, "</div>")}
+            <button class="b ok" id="abSispS" style="margin-top:6px">Salvar na ficha</button>`;
+          m.querySelector("#abSispS").onclick = async e => { e.target.disabled = true; e.target.textContent = "Salvando…";
+            const S = { itens: lido.itens, total: lido.total, em: Date.now(), por: EU.nome || "", porUid: firebase.auth().currentUser.uid };
+            try { await ref.update({ sisp: S, atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: Date.now() }); x.sisp = S;
+              m.querySelector("#abSispV").innerHTML = sispHtml(S); bx.style.display = "none"; m.querySelector("#abSispT").value = ""; P.innerHTML = ""; registra(db, "edicao", id); }
+            catch (err) { e.target.disabled = false; e.target.textContent = "Salvar na ficha"; alert("Não foi possível salvar: " + (err.code || err.message)); } }; }; }
       comZoom(m);
       /* juntar duas fichas da mesma pessoa (Adm): esta fica e recebe a outra; o nome que fica é o mais completo (dá para trocar) */
       const bj = m.querySelector("#abFJun"); if (bj) {
@@ -713,5 +772,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { limpaAlcunha, zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
+  window.GMI_ABORD = { sispLer, limpaAlcunha, zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
 })();
