@@ -647,8 +647,8 @@
   function avisosDup(ctx, box) {
     const { db } = ctx; if (offDup) offDup();
     offDup = db.collection("abordadosAlertas").where("status", "==", "aberto").onSnapshot(s => {
-      /* avisos antigos (critério solto) com semelhança abaixo de 0,55 não aparecem mais; continuam guardados */
-      const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.criterio === 2 || a.d <= 0.38).sort((a, b) => a.d - b.d);
+      /* avisos antigos (critério solto) com semelhança abaixo de 0,62 não aparecem mais (continuam guardados), salvo se o nome for igual nos dois lados */
+      const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.criterio === 2 || a.d <= 0.38 || (a.nomeA && a.nomeA === a.nomeB)).sort((a, b) => a.d - b.d);
       const sem = a => Math.round((1 - a.d) * 100) / 100;
       box.innerHTML = `<div style="border:2px solid #d97706;background:rgba(217,119,6,.08);border-radius:12px;padding:10px;margin:0 0 8px">
         <b style="color:#b45309">⚠ Rosto igual em cadastros diferentes: ${L.length}</b> <button type="button" id="abDupV" style="margin-left:8px;border:0;border-radius:8px;padding:5px 10px;cursor:pointer">Verificar todos agora</button><span id="abDupMsg" class="mt" style="margin-left:6px"></span>
