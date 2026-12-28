@@ -248,7 +248,7 @@
         <div id="abTatsD"></div>
       </div>
       <div class="cd"><b>Informações criminais (SC)</b> <span class="mut">(opcional: cole o relatório de consulta da pessoa no SISP)</span>
-        ${pessoaId ? '<p class="mut" style="margin:4px 0">Se colar, substitui as informações que já estão na ficha.</p>' : ""}
+        ${pessoaId ? '<p class="mut" style="margin:4px 0">Se colar, entram só os registros novos; o que já está na ficha não se repete.</p>' : ""}
         <textarea id="abNSispT" rows="4" placeholder="Copie a lista de registros (APF, BO…) e cole aqui"></textarea>
         <button class="b" id="abNSispL" type="button" style="margin-top:6px">Ler relatório</button><div id="abNSispP"></div></div>
       <div class="cd"><b>Observações</b> <span class="mut">(opcional: comportamento, veículo, com quem estava, informações de inteligência…)</span><textarea id="abObs" rows="3" maxlength="2000"></textarea></div>
@@ -390,6 +390,7 @@
           for (const k of ["sexo", "nasc", "localNasc", "rg", "alcunha", "rosto"]) if (!upd[k]) delete upd[k];
           if (upd.observacoes && ant.observacoes) upd.observacoes = (ant.observacoes + "\n\n" + new Date().toLocaleDateString("pt-BR") + ": " + upd.observacoes).slice(-4000);
           if (!upd.filiacao.length) delete upd.filiacao;
+          if (upd.sisp) { const J = sispJunta(ant.sisp, upd.sisp); upd.sisp = { ...upd.sisp, itens: J.itens, total: Math.max(upd.sisp.total || 0, (ant.sisp && ant.sisp.total) || 0) }; }
           /* foto principal: a da abordagem mais recente passa a ser a principal (a aparência muda com o tempo), a não ser que esteja ruim
              (nota < 35 ou print de tela) ou que a principal tenha sido escolhida à mão. Antes a nova era comparada com a nota do reconhecimento
              da antiga (outra escala) e quase nunca entrava. A que sair vai para as anteriores. */
@@ -513,6 +514,10 @@
     itens.sort((a, b) => String(b.data).localeCompare(String(a.data)));
     return { itens, total: E.length, alvoConfere: pareceFicha(alvo), adol };
   }
+  /* junta o relatório colado com o que já está na ficha: o que já consta não duplica, só entra o que é novo (28/12) */
+  const sispChave = it => [it.data || "", it.tipo || "", (it.fatos || []).join("|")].join("#");
+  function sispJunta(ant, lido) { const ja = new Set(((ant && ant.itens) || []).map(sispChave)), novos = (lido.itens || []).filter(it => !ja.has(sispChave(it)));
+    const itens = [...((ant && ant.itens) || []), ...novos].sort((a, b) => String(b.data).localeCompare(String(a.data))); return { itens, novos: novos.length }; }
   const sispHtml = S => !S || !(S.itens || []).length ? `<p class="mut" style="margin:2px 0 6px">Nenhum registro como autor ou suspeito${S ? " no último relatório colado" : ""}.</p>`
     : `<div style="margin:4px 0 6px">${S.itens.map(i => `<div style="padding:5px 0;border-bottom:1px solid rgba(127,127,127,.2)"><b>${esc(i.data ? i.data.split("-").reverse().join("/") : "sem data")}</b> · ${esc(i.tipo)}${i.papel !== "autor" ? ` <span class="mut">(${esc(i.papel)})</span>` : ""}<div>${esc((i.fatos || []).join("; ") || "fato não informado")}</div></div>`).join("")}
       <div class="mut" style="font-size:12px;margin-top:4px">Relatório do SISP colado por ${esc(S.por || "")} em ${esc(dh(S.em))}. Confira sempre no sistema oficial.</div></div>`;
@@ -574,11 +579,11 @@
         m.querySelector("#abSispL").onclick = () => { const P = m.querySelector("#abSispP"); lido = sispLer(m.querySelector("#abSispT").value, x.nome);
           if (!lido.total) { P.innerHTML = '<p class="err">Não achei registros no texto colado. Copie a lista inteira do SISP (com "Registro", "Data da Abertura"…).</p>'; return; }
           P.innerHTML = `${lido.alvoConfere ? "" : '<p class="err">⚠ O nome do relatório não parece o desta ficha. Confira antes de salvar.</p>'}
-            <p class="mut" style="margin:6px 0 2px">${lido.total} registro(s) lidos; ${lido.itens.length} como autor ou suspeito${lido.adol ? ` (${lido.adol} como adolescente ficaram de fora – ECA)` : ""}. Só data, tipo e fatos são guardados; nomes de outras pessoas não.</p>
-            ${sispHtml({ itens: lido.itens, por: EU.nome || "", em: Date.now() }).replace(/<div class="mut" style="font-size:12px[^]*?<\/div><\/div>$/, "</div>")}
+            <p class="mut" style="margin:6px 0 2px">${lido.total} registro(s) lidos; ${lido.itens.length} como autor ou suspeito${lido.adol ? ` (${lido.adol} como adolescente ficaram de fora – ECA)` : ""}; <b>${sispJunta(x.sisp, lido).novos} novo(s)</b> (o que já está na ficha não se repete). Só data, tipo e fatos são guardados; nomes de outras pessoas não.</p>
+            ${!sispJunta(x.sisp, lido).novos ? '<p class="mut" style="margin:2px 0 6px">Nada novo: todos esses registros já estão na ficha.</p>' : sispHtml({ itens: lido.itens.filter(it => !((x.sisp && x.sisp.itens) || []).some(o => sispChave(o) === sispChave(it))), por: EU.nome || "", em: Date.now() }).replace(/<div class="mut" style="font-size:12px[^]*?<\/div><\/div>$/, "</div>")}
             <button class="b ok" id="abSispS" style="margin-top:6px">Salvar na ficha</button>`;
           m.querySelector("#abSispS").onclick = async e => { e.target.disabled = true; e.target.textContent = "Salvando…";
-            const S = { itens: lido.itens, total: lido.total, em: Date.now(), por: EU.nome || "", porUid: firebase.auth().currentUser.uid };
+            const J = sispJunta(x.sisp, lido), S = { itens: J.itens, total: Math.max(lido.total, (x.sisp && x.sisp.total) || 0), em: Date.now(), por: EU.nome || "", porUid: firebase.auth().currentUser.uid };
             try { await ref.update({ sisp: S, atualizadoPor: firebase.auth().currentUser.uid, atualizadoEm: Date.now() }); x.sisp = S;
               m.querySelector("#abSispV").innerHTML = sispHtml(S); bx.style.display = "none"; m.querySelector("#abSispT").value = ""; P.innerHTML = ""; registra(db, "edicao", id); }
             catch (err) { e.target.disabled = false; e.target.textContent = "Salvar na ficha"; alert("Não foi possível salvar: " + (err.code || err.message)); } }; }; }
