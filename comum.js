@@ -88,6 +88,8 @@ window.GMI = (function () {
   const PERM_FN = { guardasImportar: u => dirAdm(u), cargos: u => dirAdm(u),
     /* termos da OS 139 (dados da pessoa abordada): Supervisão, Coordenação, Diretoria e Adm; nem a Central nem o NIC */
     termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
+    audiencias: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* erros do sistema (erros.js): só o Adm */
     erros: u => u.role === "comando",
     /* ROMU › Abordados: Adm, Coordenação, Diretoria, Supervisão, NIC (inteligência) e os GMs marcados como ROMU (o Adm marca em Cadastros) */

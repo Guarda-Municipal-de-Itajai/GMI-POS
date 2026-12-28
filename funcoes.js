@@ -15,11 +15,11 @@
     doc: "Normas, POPs e documentos", gd: "Lista de guardas, cargos e afastamentos", cp: "Composição da escala e publicação em Minha escala", he: "Vagas de horas extras, confirmação e planilha",
     cad: "Aprovação de cadastros e perfis", hist: "Trajetos e eventos de dias anteriores", est: "Indicadores, painéis e relatórios", oco: "Furtos e roubos no mapa",
     res: "Resumo semanal do comando", sug: "Sugestões anônimas da tropa", trc: "Pedidos de troca de plantão", cur: "Cursos obrigatórios e quem já fez", err: "Erros registrados nos aparelhos",
-    romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)"
+    romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)", aud: "Audiências: intimações dos guardas, PDF e ciência"
   };
   const APP = [
-    ["Serviço", [["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"]]],
-    ["Ocorrências", [["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"]]],
+    ["Serviço", [["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"]]],
+    ["Ocorrências", [["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
     ["Minha vida funcional", [["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
     ["Apoio", [["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"]]]
   ];
