@@ -38,11 +38,20 @@
       return !!r;
     } catch (_) { return false; }
   }
+  /* motivo da última falha ao ligar (28/12): sai junto da mensagem, para saber o que houve em cada aparelho */
+  let motivoErro = "";
+  const explica = e => { const n = (e && (e.name || e.code)) || "", m = String((e && e.message) || "");
+    if (/NotAllowed|cancel/i.test(n + m)) return "cancelado ou o tempo acabou";
+    if (/NotSupported|not supported|indispon|unavailable|no biometr|not enrolled|none enrolled/i.test(n + m)) return "o celular não tem digital ou rosto cadastrado, ou o navegador não aceita";
+    if (/Security/i.test(n)) return "o navegador bloqueou (abra pelo endereço oficial do GMI)";
+    if (/InvalidState/i.test(n)) return "já existe uma digital ligada para esta conta neste aparelho";
+    return (n || "erro") + (m ? ": " + m.slice(0, 80) : ""); };
   async function ativar(user, nome) {
+    motivoErro = "";
     const N = nativo();
     if (N) {
       try { await N.authenticate({ reason: "Ligar o desbloqueio com a digital no GMI", cancelTitle: "Cancelar", allowDeviceCredential: true, androidTitle: "Desbloqueio com a digital", androidSubtitle: "Confirme que é você" }); }
-      catch (_) { return false; }
+      catch (e) { motivoErro = explica(e); return false; }
       grava({ uid: user.uid, modo: "nativo", senhaEm: Date.now() }); return true;
     }
     try {
@@ -51,9 +60,9 @@
         user: { id: new TextEncoder().encode(user.uid).slice(0, 64), name: user.email || nome || "GMI", displayName: nome || "GMI" },
         pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none" } });
-      if (!c) return false;
+      if (!c) { motivoErro = "o aparelho não respondeu"; return false; }
       grava({ uid: user.uid, modo: "web", cred: b64(c.rawId), senhaEm: Date.now() }); return true;
-    } catch (_) { return false; }
+    } catch (e) { motivoErro = explica(e); return false; }
   }
   const desligar = () => grava(null);
   /* login com senha deu certo: renova os 7 dias */
@@ -101,7 +110,7 @@
       <p class="mut" style="font-size:12px;margin:10px 0 0">Dá para ligar ou desligar depois em Eu › Entrar com a digital.</p></div>`;
     m.classList.add("on");
     m.querySelector("#dOfN").onclick = () => { try { localStorage.setItem(RECUSA, user.uid); } catch (_) { } m.classList.remove("on"); };
-    m.querySelector("#dOfS").onclick = async () => { const ok = await ativar(user, nome); m.classList.remove("on"); if (toast) toast(ok ? "Pronto: amanhã é só tocar na digital." : "Não foi possível ligar a digital neste aparelho."); };
+    m.querySelector("#dOfS").onclick = async () => { const ok = await ativar(user, nome); m.classList.remove("on"); if (toast) toast(ok ? "Pronto: amanhã é só tocar na digital." : "Não foi possível ligar a digital neste aparelho" + (motivoErro ? " (" + motivoErro + ")." : ".")); };
   }
-  window.GMI_DESB = { disponivel, ativo, podeUsar, conferir, ativar, desligar, senhaOk, tela, oferecer };
+  window.GMI_DESB = { motivo: () => motivoErro, disponivel, ativo, podeUsar, conferir, ativar, desligar, senhaOk, tela, oferecer };
 })();

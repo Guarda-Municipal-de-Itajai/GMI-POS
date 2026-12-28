@@ -325,7 +325,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="novidades.js?v=20261228c" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
-<script src="desbloqueio.js?v=20261228b" charset="utf-8"></script>
+<script src="desbloqueio.js?v=20261228c" charset="utf-8"></script>
 <script src="viatura.js?v=20261228a" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="guardas.js?v=20261226c"></script>
@@ -354,7 +354,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261227a" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
-<script src="abordados.js?v=20261227w" charset="utf-8"></script>
+<script src="abordados.js?v=20261228a" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261227g" charset="utf-8"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="fimplantao.js?v=20261226e" charset="utf-8"></script>
@@ -1721,7 +1721,7 @@ if(window.GMI_VTRCEL)GMI_VTRCEL.vigiar(()=>!!(S&&S.turnoId&&!S.fim),()=>!!U,sair
 async function digitalMenu(){vtrMenu();const b=$("#bDigital");if(!b||!window.GMI_DESB||!U)return;if(window.GMI_VTRCEL&&GMI_VTRCEL.ativo()){b.hidden=true;b.style.display="none";return}const uid=(firebase.auth().currentUser||{}).uid||U.uid;const on=GMI_DESB.ativo(uid);
  if(!on&&!(await GMI_DESB.disponivel())){b.hidden=true;b.style.display="none";return}b.hidden=false;b.style.display="";$("#bDigitalSt").textContent=on?"ligado":"desligado";
  b.onclick=async()=>{if(GMI_DESB.ativo(uid)){if(confirm("Desligar a entrada com a digital neste aparelho? A senha volta a ser pedida todo dia.")){GMI_DESB.desligar();toast("Digital desligada.")}}
-  else{const ok=await GMI_DESB.ativar(firebase.auth().currentUser,U.nome);toast(ok?"Pronto: amanhã é só tocar na digital.":"Não foi possível ligar a digital neste aparelho.")}digitalMenu()}}
+  else{const ok=await GMI_DESB.ativar(firebase.auth().currentUser,U.nome);toast(ok?"Pronto: amanhã é só tocar na digital.":"Não foi possível ligar a digital neste aparelho"+(GMI_DESB.motivo&&GMI_DESB.motivo()?" ("+GMI_DESB.motivo()+").":"."))}digitalMenu()}}
 /* ROMU › Abordados (abordados.js): cadastro com fotos, GPS e descrição automática conferida pelo GM */
 function abrirAbordados(){if(!window.GMI_ABORD){toast("Atualize o app (feche e abra de novo).");return}if(!GMI.pode(U,"abordados"))return;GMI_ABORD.abrir({db,U,S:S&&!S.fim?S:null,toast,posAgora,ruaBairro})}
 /* mandado de prisão em regime aberto: Termo de Compromisso da OS 139 (mandado.js) */

@@ -399,7 +399,7 @@
   const fazMini = src => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = 96; c.height = 120; const g = c.getContext("2d"), k = Math.max(96 / i.width, 120 / i.height), w = i.width * k, h = i.height * k; g.drawImage(i, (96 - w) / 2, (120 - h) / 3, w, h); ok(c.toDataURL("image/jpeg", 0.72)); }; i.onerror = () => ok(""); i.src = src; });
   async function avatar(db, id, fid, el) {
     if (!fid) return; const k = id + "/" + fid;
-    try { if (!AV[k]) AV[k] = (await GMI.FOTOS.preencher((await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data())).img; if (el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }
+    try { if (!AV[k]) AV[k] = (await GMI.FOTOS.preencher((await db.collection("abordados").doc(id).collection("fotos").doc(fid).get()).data())).img; if (AV[k] && el && el.isConnected) el.innerHTML = `<img src="${AV[k]}" alt="">`; } catch (e) { }   // foto sem imagem (ex.: Storage indisponível): não põe src="undefined"
   }
   /* ---------------- ligar à mão "abordado junto com" (e sugerir quem foi citado nas observações) ---------------- */
   let TODOS = null;
@@ -467,7 +467,7 @@
         db.collection("ocorrenciasRomu").where("abordadoIds", "array-contains", id).limit(100).get().catch(() => null)]);
       const ocs = oc ? oc.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.data).localeCompare(String(a.data))) : [];
       const x = d0.data() || {}, FT = {}; fs.docs.forEach(f => FT[f.id] = f.data()); await Promise.all(Object.values(FT).map(GMI.FOTOS.preencher));
-      const im = fid => FT[fid] ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : (fid && fid === (x.fotos || {}).frente && x.mini ? `<img src="${x.mini}" alt="" style="width:100%;height:100%;object-fit:cover" title="miniatura (sem internet)">` : "sem foto");
+      const im = fid => FT[fid] && FT[fid].img ? `<img src="${FT[fid].img}" alt="" style="width:100%;height:100%;object-fit:cover">` : (fid && fid === (x.fotos || {}).frente && x.mini ? `<img src="${x.mini}" alt="" style="width:100%;height:100%;object-fit:cover" title="miniatura (sem internet)">` : "sem foto");
       const EU = ctx.ME || ctx.U || {}, RET = GMI.pode(EU, "abordadosFotoRetirar");   // só o Adm retira foto errada
       let CONF = {}; try { if (GMI.pode(EU, "reconhecimento") || RET) { const cd = (await db.collection("abordadosConferir").doc(id).get()).data(); ((cd && cd.itens) || []).forEach(it => { if (it.status === "aberto") CONF[it.fid] = it.motivo; }); } } catch (e) { }
       const tira = fid => (fid && CONF[fid] ? `<div style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:2px">⚠ ${esc(CONF[fid])}</div>` : "") + (RET && fid && FT[fid] ? `<button class="b" data-ftira="${esc(fid)}" style="min-height:28px;font-size:11.5px;width:100%;margin-top:2px;color:#b91c1c">🗑 Retirar foto</button>` : "");
@@ -615,22 +615,26 @@
       const nomeOk = n => { const b = busca(n); return b.split(" ").length >= 2 && !NAOP.test(b) && !/\d/.test(b); };
       const vivos = L.slice(0, 40).filter(x => existe[x.a] !== false && !(x.tipo === "nome" && nomeOk(nomes[x.a])));
       if (!vivos.length) { box.innerHTML = ""; return; }
+      const grupos = Object.values(vivos.reduce((o, x) => ((o[x.a] = o[x.a] || []).push(x), o), {}));
       box.innerHTML = `<div style="border:2px solid #b91c1c;background:rgba(185,28,28,.06);border-radius:12px;padding:10px;margin:0 0 8px">
-        <b style="color:#b91c1c">⚠ Para conferir: ${vivos.length}</b> <span class="mt">foto que não parece da mesma pessoa da ficha, rosto de outro sexo ou nome estranho/incompleto (verificação automática – confira; para corrigir o nome, abra a ficha)</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${vivos.map(x => `<div style="width:150px;background:#fff;border-radius:10px;padding:6px;font-size:12px;color:#0b1b3f">
-          ${imgs[x.a + "/" + x.fid] ? `<img src="${imgs[x.a + "/" + x.fid]}" alt="" data-zoom style="width:100%;height:150px;object-fit:cover;border-radius:8px">` : `<div style="width:100%;height:150px;border-radius:8px;background:#eef2f9;display:flex;align-items:center;justify-content:center;color:#5b6884">sem foto</div>`}
-          <a href="#" data-cfa="${esc(x.a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[x.a] || x.a)}</a><div>${esc(x.motivo || "")}</div>
-          <button type="button" data-cfok="${esc(x.a)}|${x.i}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%">Está certo</button>
-          ${RET && x.tipo === "nome" ? `<button type="button" data-cfret="${esc(x.a)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar ficha</button>` : ""}
-          ${RET && imgs[x.a + "/" + x.fid] ? `<button type="button" data-cftira="${esc(x.a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar foto</button>` : ""}</div>`).join("")}</div></div>`;
+        <b style="color:#b91c1c">⚠ Para conferir: ${grupos.length} ficha(s)</b> <span class="mt">foto que não parece da mesma pessoa da ficha, rosto de outro sexo ou nome estranho/incompleto (verificação automática – confira; para corrigir o nome, abra a ficha)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${grupos.map(G => { const a = G[0].a, F = G.filter(x => x.fid && imgs[a + "/" + x.fid]), mot = [...new Set(G.map(x => x.motivo || ""))].filter(Boolean);
+          /* uma ficha por cartão (28/12): as fotos lado a lado, para comparar de uma vez */
+          return `<div style="width:${F.length > 1 ? 306 : 150}px;background:#fff;border-radius:10px;padding:6px;font-size:12px;color:#0b1b3f">
+          <div style="display:flex;gap:6px">${F.length ? F.map(x => `<div style="flex:1;min-width:0"><img src="${imgs[a + "/" + x.fid]}" alt="" data-zoom style="width:100%;height:150px;object-fit:cover;border-radius:8px">
+            ${RET ? `<button type="button" data-cftira="${esc(a)}|${esc(x.fid)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar esta foto</button>` : ""}</div>`).join("")
+            : `<div style="width:100%;height:150px;border-radius:8px;background:#eef2f9;display:flex;align-items:center;justify-content:center;color:#5b6884">sem foto</div>`}</div>
+          <a href="#" data-cfa="${esc(a)}" style="font-weight:700;display:block;margin-top:3px">${esc(nomes[a] || a)}</a><div>${esc(mot.join(" · "))}</div>
+          <button type="button" data-cfok="${esc(a)}|${G.map(x => x.i).join(",")}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%">Está certo</button>
+          ${RET && G.some(x => x.tipo === "nome") ? `<button type="button" data-cfret="${esc(a)}" style="border:0;border-radius:8px;padding:5px 6px;margin-top:4px;cursor:pointer;width:100%;color:#b91c1c">🗑 Retirar ficha</button>` : ""}</div>`; }).join("")}</div></div>`;
       comZoom(box);
       box.querySelectorAll("[data-cfret]").forEach(x => x.onclick = async () => { const a = x.dataset.cfret;
         const motivo = prompt(`Retirar a ficha inteira de "${nomes[a] || ""}"? Vai para a lixeira (dá para recuperar). Motivo:`, "cadastro feito por erro (não é pessoa)"); if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }
         x.disabled = true; x.textContent = "Retirando…";
         try { await chamar("abordadoFichaRemover", { abordado: a, motivo: motivo.trim() }); } catch (e) { x.disabled = false; x.textContent = "🗑 Retirar ficha"; alert("Não foi possível: " + (e.message || e.code)); } });
       box.querySelectorAll("[data-cfa]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.cfa); });
-      box.querySelectorAll("[data-cfok]").forEach(x => x.onclick = async () => { const [a, i] = x.dataset.cfok.split("|"); x.disabled = true;
-        try { const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).slice(); if (it[+i]) it[+i] = { ...it[+i], status: "ok", por: EU.nome || "", em2: Date.now() };
+      box.querySelectorAll("[data-cfok]").forEach(x => x.onclick = async () => { const [a, is] = x.dataset.cfok.split("|"); x.disabled = true;
+        try { const r = db.collection("abordadosConferir").doc(a), d = (await r.get()).data() || {}, it = (d.itens || []).slice(); is.split(",").forEach(i => { if (it[+i]) it[+i] = { ...it[+i], status: "ok", por: EU.nome || "", em2: Date.now() }; });
           await r.update({ itens: it, status: it.some(z => z.status === "aberto") ? "aberto" : "ok", por: EU.nome || "", porUid: firebase.auth().currentUser.uid, em2: Date.now() }); } catch (e) { x.disabled = false; alert("Não foi possível: " + (e.code || e.message)); } });
       box.querySelectorAll("[data-cftira]").forEach(x => x.onclick = async () => { const [a, fid] = x.dataset.cftira.split("|");
         const motivo = prompt("Retirar esta foto da ficha? Ela vai para a lixeira (dá para recuperar). Motivo:", "foto de outra pessoa"); if (motivo == null) return; if (motivo.trim().length < 3) { alert("Escreva o motivo."); return; }
