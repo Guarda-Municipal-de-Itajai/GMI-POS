@@ -123,7 +123,7 @@ window.GMI = (function () {
       const d = document.createElement("div"); d.id = "gmiNovaVer"; d.setAttribute("role", "alert");
       d.style.cssText = "position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#001A67;color:#fff;border:2px solid #F2C200;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto";
       d.innerHTML = '<span style="flex:1">Há uma atualização do sistema GMI.</span><button type="button" style="background:#F2C200;color:#001A67;border:0;border-radius:10px;padding:10px 14px;font:800 14px system-ui;min-height:44px">Atualizar agora</button>';
-      d.querySelector("button").onclick = () => { try { sessionStorage.setItem("gmi_atualizou", "1"); } catch (_) { } location.replace(location.pathname + "?v=" + Date.now() + location.hash); };
+      d.querySelector("button").onclick = () => { try { sessionStorage.setItem("gmi_atualizou", "1"); } catch (_) { } const q = new URLSearchParams(location.search); q.set("v", Date.now()); location.replace(location.pathname + "?" + q.toString() + location.hash); };
       document.body.appendChild(d);
     };
     const ver = async () => { try { const r = await fetch("versao.json?" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json(); if (j && j.web && String(j.web) > String(minha)) faixa(); } catch (_) { } };

@@ -116,6 +116,13 @@ h3{margin:12px 0 4px;font-size:15px}
 #t-vtr #vForm:not([hidden]){position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(760px,100%);margin:0;border-radius:0;border:0;border-left:1px solid var(--line);overflow:auto;padding:22px 24px 40px;box-shadow:-20px 0 50px #0008;background:var(--card)}
 #t-vtr .frCfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1100px}@media(max-width:900px){#t-vtr .frCfg{grid-template-columns:1fr}}
 #t-vtr #vs-avr > .g2{max-width:720px}#t-vtr .frCfg .card{margin:0}#t-vtr .frCfg h3{margin:0 0 2px}#t-vtr .frCfg .ds{color:var(--mut);font-size:13px;margin:0 0 6px}
+#mArea{position:fixed;inset:0;z-index:90;background:#0b1222;overflow:auto;display:flex;justify-content:center;padding:56px 24px}
+#mArea .arBox{width:100%;max-width:1180px;text-align:center}#mArea h2{margin:4px 0 6px;font-size:32px}#mArea .arK{margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+#mArea .arG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:900px){#mArea .arG{grid-template-columns:1fr}}
+#mArea .arC{display:flex;flex-direction:column;gap:10px;text-align:left;background:#131d36;border:1px solid #22304f;border-radius:18px;padding:26px;min-height:240px;color:var(--ink);font-weight:400}
+#mArea .arC:hover{border-color:var(--gold)}#mArea .arC b{font-size:24px}#mArea .arC span{color:var(--mut);font-size:14.5px;line-height:1.5;flex:1}
+#mArea .arC i{font-style:normal;display:flex;align-items:center;justify-content:center;height:46px;border-radius:12px;background:#22304f;font-weight:800}#mArea .arC:first-child i{background:var(--gold);color:#001A67}
+#mArea .arL{display:inline-flex;gap:10px;align-items:center;margin-top:24px;color:#c9d3ee;font-size:14px}#mArea .arL input{width:18px;height:18px}
 #wrap.full{grid-template-columns:0px minmax(0,1fr)}#wrap.full #map{visibility:hidden}#wrap.full #side{border:0}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
 .stc{border:1px solid var(--line);border-radius:14px;padding:10px;background:#141d33;border-top-width:6px}
@@ -152,6 +159,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div><b id="hTitulo">Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
   <span id="clock"></span><a id="lnkModo" href="comando.html" hidden><button id="bModo">Comando</button></a><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
 </header>
+<div id="mArea" hidden></div>
 <div id="shell">
 <nav id="menu" class="tabs" aria-label="Menu da Central">
   <div id="menuVis"></div>
@@ -517,14 +525,27 @@ if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Config
 const {auth,db}=FB;
 /* aberto de dentro do app da guarnição (Painel da supervisão): só o painel e o mapa, sem menu */
 const EMBED=new URLSearchParams(location.search).get("embed");if(EMBED)document.body.classList.add("embed");
-/* 29/12/2026: dois links. central.html = só a operação (Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas);
-   comando.html (abre esta página com ?modo=comando) = Pessoal, Gestão, Área do Supervisor e ROMU, para Adm, Comandante, diretores,
-   Coordenação e Supervisão. O Agora existe nos dois. As permissões de cada aba continuam as mesmas (vis). */
-const MODO=new URLSearchParams(location.search).get("modo")==="comando"?"comando":"central";
-const OPER=new Set(["agora","vivo","st","gu","pos","ron","os","doc"]);
-const noModo=t=>!!EMBED||t==="agora"||t==="area"||(MODO==="central"?OPER.has(t):!OPER.has(t));
-if(MODO==="comando"){document.title="GMI – Comando";try{history.replaceState(null,"","comando.html"+location.hash)}catch(_){}
-}
+/* 29/12/2026: link único com três áreas (a mesma página, ?modo=…). As permissões de cada aba continuam as mesmas (vis):
+   central    = operação (Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas) – o operador só tem esta;
+   supervisao = fiscalização: Agora, Ao vivo (mapa e localização), Status, Guarnições e a Área do Supervisor;
+   comando    = Agora, Pessoal, Gestão e ROMU.
+   Sem ?modo, quem tem mais de uma área escolhe na entrada (lembra a escolha neste computador, se marcar).
+   comando.html e supervisao.html abrem direto na área. */
+const QS=new URLSearchParams(location.search),MODO_Q=QS.get("modo");
+const MODO=["comando","supervisao"].includes(MODO_Q)?MODO_Q:"central";
+const OPER=new Set(["agora","vivo","st","gu","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","area","sup","rot","o135","vtr","arm","alm","t139","bol"]);
+const noModo=t=>!!EMBED||t==="agora"||(MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
+const AREAS_UI={central:["Central","Operação ao vivo: mapa, status das viaturas, guarnições do dia, POs e rondas, ordens de serviço."],
+ supervisao:["Supervisão","Fiscalização: mapa e localização das viaturas, status, guarnições e a Área do Supervisor (frota, armamento, almoxarifado, roteiros, OS 135, termos OS 139, boletim)."],
+ comando:["Comando","Pessoal e gestão: guardas, escala, horas extras, trocas, audiências, gestão funcional, estatísticas e ROMU."]};
+function escolherArea(){const box=$("#mArea");if(!box)return;
+ box.innerHTML=`<div class="arBox"><p class="arK">Sistema GMI</p><h2>Onde você vai trabalhar agora?</h2><p class="mut" style="margin:0 0 22px">Aparecem só as áreas do seu perfil.</p>
+  <div class="arG">${Object.entries(AREAS_UI).map(([k,[n,d]])=>`<button type="button" class="arC" data-area="${k}"><b>${n}</b><span>${d}</span><i>Entrar ${k==="central"?"na Central":k==="comando"?"no Comando":"na Supervisão"}</i></button>`).join("")}</div>
+  <label class="arL"><input type="checkbox" id="arLemb"> Abrir direto nesta área da próxima vez neste computador</label></div>`;
+ box.hidden=false;
+ box.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{const k=b.dataset.area;try{if($("#arLemb").checked)localStorage.gmiArea=k;else localStorage.removeItem("gmiArea")}catch(_){}
+  if(k==="central"){box.hidden=true;try{history.replaceState(null,"","central.html?modo=central"+location.hash)}catch(_){}return}location.href="central.html?modo="+k})}
+if(MODO!=="central"){document.title="GMI – "+AREAS_UI[MODO][0];try{history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+location.hash)}catch(_){}}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
 const nomeSetor=k=>(SET[k]||{}).nome||(String(k).startsWith("rot:")?"Roteiro do dia":k?k:"Qualquer setor");
 const setorTxt=g=>[g&&g.setor,g&&g.setor2].filter(Boolean).join(" e ");
@@ -573,12 +594,16 @@ auth.onAuthStateChanged(async u=>{
  const r=await GMI.lerPerfil(db,u.uid);
  if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}   // erro de leitura não tira ninguém da conta
  ME=r.perfil;
- if(MODO==="comando"&&ME&&!GMI.pode(ME,"comandoPainel")){$("#mAuth").classList.add("on");$("#lErr").innerHTML='O link do Comando é para o Adm, o Comandante, os diretores, a Coordenação e a Supervisão. <a href="central.html" style="color:#F2C200">Abrir a Central</a>';return}
+ if(MODO!=="central"&&ME&&!GMI.pode(ME,"comandoPainel")){$("#mAuth").classList.add("on");$("#lErr").innerHTML=`A área ${AREAS_UI[MODO][0]} é para o Adm, o Comandante, os diretores, a Coordenação e a Supervisão. <a href="central.html?modo=central" style="color:#F2C200">Abrir a Central</a>`;return}
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
  if(!(await GMI_SEG.garantir(db,u,ME)))return;GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
  GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;
- if(MODO==="comando"){$("#hTitulo").textContent="Comando – Guarda Municipal de Itajaí";$("#lnkModo").href="central.html";$("#bModo").textContent="Central";$("#lnkModo").hidden=false;$("#lnkModo").target="gmi_central"}
- else if(GMI.pode(ME,"comandoPainel")&&!EMBED){$("#lnkModo").href="comando.html";$("#bModo").textContent="Comando";$("#lnkModo").hidden=false;$("#lnkModo").target="gmi_comando"}$("#tabCad").hidden=!isCentral()||!GMI.pode(ME,"pessoal");$("#tabOco").hidden=!GMI.pode(ME,"furtos");$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabVtr").hidden=!podeRot();if(podeRot()){ouvirAvarias();ouvirDiario();ouvirBordoVerif();ouvirDiario()}$("#tabO135").hidden=!podeRot();
+ if(GMI.pode(ME,"comandoPainel")&&!EMBED){
+  /* entrada única: sem ?modo, escolhe a área (ou vai para a lembrada); dentro de cada área, "Trocar de área" volta à escolha */
+  let lemb="";try{lemb=localStorage.gmiArea||""}catch(_){}
+  if(!MODO_Q&&!QS.get("escolher")&&AREAS_UI[lemb]&&lemb!=="central"){location.replace("central.html?modo="+lemb+location.hash);return}
+  if(!MODO_Q){escolherArea();}
+  $("#hTitulo").textContent=AREAS_UI[MODO][0]+" – Guarda Municipal de Itajaí";$("#lnkModo").href="central.html?escolher=1";$("#bModo").textContent="Trocar de área";$("#lnkModo").hidden=false;$("#lnkModo").removeAttribute("target")}$("#tabCad").hidden=!isCentral()||!GMI.pode(ME,"pessoal");$("#tabOco").hidden=!GMI.pode(ME,"furtos");$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabVtr").hidden=!podeRot();if(podeRot()){ouvirAvarias();ouvirDiario();ouvirBordoVerif();ouvirDiario()}$("#tabO135").hidden=!podeRot();
  const bSup=document.querySelector('#menu [data-t="sup"]');if(bSup)bSup.hidden=ME.role==="central";   // Painel do supervisor: não aparece para o perfil Central
  $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${GMI.rotulo(ME.role)}`;
  /* Adm: botão do login em duas etapas; enquanto não ativar, pergunta uma vez por sessão do navegador */
