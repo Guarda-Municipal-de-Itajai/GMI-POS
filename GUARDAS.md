@@ -19,6 +19,7 @@ Cadastro funcional de todos os guardas, importado da planilha "Dados Guardas Mun
 - **Importar:** só o Diretor Administrativo (`users.funcao = "diretor_adm"`) e o Adm (`GMI.dirAdm`). Ele mantém o quadro de guardas atualizado.
 - **Por que duas coleções:** o Firestore não restringe a leitura campo a campo, então o que não é de serviço fica num documento separado.
 - **Dados pessoais não entram** (decisão do comando, 13/12/2026): filiação, endereço, telefone particular, data de nascimento, escolaridade e validade da CNH ficam fora do app, para todos os perfis. O conversor nem lê essas colunas.
+- **Exceção – Gestão funcional** (pedido do Comandante, 28/12/2026): a **maior escolaridade** é registrada na ficha funcional (`fichaFuncional/{matricula}`, `gestaofuncional.js`), que só o Adm, o Comandante e os diretores administrativo e operacional veem. Ela não vem da planilha (o conversor continua sem ler a coluna): é digitada na própria ficha e não aparece em nenhuma outra tela.
 
 As permissões estão em `PERM` no `comum.js` (`guardasLista`, `guardasFicha`, `guardasImportar`). Ver `HIERARQUIA.md`.
 
