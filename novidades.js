@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202707, data: "dezembro de 2026", titulo: "Passar o comando", itens: [
+      ["todos", "Passar o comando: o comandante que sai mais cedo vai em Eu › Relatório › Passar o comando, escolhe quem assume e fala o código de 6 números. O colega toca em Assumir o comando no app dele, digita o código e o serviço continua no celular dele (trajeto, POs, missões e relatório), sem encerrar."],
+      ["todos", "Serviço encerrado: a tela inicial agora mostra todos os botões logo abaixo do aviso de encerramento."]
+    ] },
     { id: 202706, data: "janeiro de 2027", titulo: "Tela inicial nova", itens: [
       ["todos", "Tela inicial nova: ícones grandes, 4 por linha, fáceis de tocar com uma mão. O que pede atenção agora aparece em “Acesso rápido”."],
       ["todos", "Modo noturno: toque na lua no alto da tela para usar o fundo escuro à noite (toque no sol para voltar)."],

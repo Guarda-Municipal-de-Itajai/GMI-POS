@@ -312,6 +312,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
+<div class="modal" id="mPass"><div class="box" id="mPassBox"></div></div>
 <div class="modal" id="mConf"><div class="box"><p id="confTxt" style="white-space:pre-line;font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
 
 <script src="erros.js?v=20261227b" charset="utf-8"></script>
@@ -322,7 +323,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261228g"></script>
-<script src="novidades.js?v=20261228f" charset="utf-8"></script>
+<script src="novidades.js?v=20261228g" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261228e" charset="utf-8"></script>
@@ -592,6 +593,83 @@ async function ofereceRetomar(){
  confirmar(`Você tem um serviço em andamento: VTR ${t.viatura}, iniciado às ${hhmm(t.inicio)} em outro aparelho. Continuar esse serviço neste aparelho?`,()=>retomarServico(t))}
 /* visita à base registrada por outro aparelho (turnos.naBase): passa a valer neste, para a saída ser registrada aqui */
 function baseDeRemoto(nb){const sr=!!nb.semResposta;return{ent:nb.ent,mot:nb.mot||null,txt:nb.txt||"",avisos:nb.mot||sr?3:1,avisoT:Date.now(),auto:sr,remoto:true}}
+/* ---------- Passar o comando (28/12/2026) ----------
+   O comandante que sai mais cedo passa o serviço inteiro (trajeto, POs, missões, relatório) para outro GM da guarnição, sem encerrar.
+   1) O comandante escolhe quem assume (Eu › Relatório › Passar o comando); o app gera um código de 6 números, válido por 30 min,
+      guardado só no turno (que só o dono e a Central leem). Na guarnição (que os membros leem) fica só o aviso, sem o código.
+   2) O app de quem foi escolhido mostra "Assumir o comando"; ele digita o código que o comandante falou. As regras conferem o código
+      e passam o turno para ele; o app dele retoma o serviço (GPS incluído) e atualiza a guarnição (ele vira o comandante).
+   3) O app do comandante vê o aceite, para o GPS e volta para a tela inicial, sem encerrar o serviço. */
+const PASS_MIN=30;
+function passarComando(){
+ if(!S||S.fim)return;const g=S.gu||{};
+ const nomes=[g.motorista,...(g.patrulheiros||[])].filter(Boolean).filter((n,i,a)=>a.indexOf(n)===i&&GMI.chaveNome(n)!==GMI.chaveNome(g.comandante));
+ const box=$("#mPassBox");
+ if(!nomes.length){box.innerHTML=`<h3 style="margin:0 0 6px">Passar o comando</h3><p class="mut">A guarnição não tem outro GM cadastrado. Inclua o colega na guarnição (Início › Alterar guarnição) ou encerre o serviço.</p><div class="row"><button id="psX">Fechar</button></div>`;$("#psX").onclick=()=>$("#mPass").classList.remove("on");$("#mPass").classList.add("on");return}
+ box.innerHTML=`<h3 style="margin:0 0 6px">Passar o comando</h3><p class="mut" style="margin:0 0 10px">Quem vai assumir o serviço da VTR ${esc(S.viatura)}? O serviço continua (trajeto, POs, missões e relatório) no celular dele, e você sai da guarnição.</p>
+  ${nomes.map((n,i)=>`<button class="pri" data-psn="${i}" style="width:100%;margin-bottom:6px">${esc(n)}</button>`).join("")}<div class="row"><button id="psX">Cancelar</button></div>`;
+ $("#psX").onclick=()=>$("#mPass").classList.remove("on");
+ box.querySelectorAll("[data-psn]").forEach(b=>b.onclick=()=>gerarPassagem(nomes[+b.dataset.psn]));
+ $("#mPass").classList.add("on");
+}
+async function gerarPassagem(para){
+ const cod=String(Math.floor(100000+Math.random()*900000)),agora=Date.now(),ate=agora+PASS_MIN*60000;
+ const base={para,paraChave:GMI.chaveNome(para),deUid:U.uid,deNome:U.nome,em:agora,ate};
+ try{await db.collection("turnos").doc(S.turnoId).set({passagem:{...base,codigo:cod}},{merge:true});
+  await db.collection("guarnicoes").doc(S.turnoId).set({passagem:base},{merge:true});}
+ catch(e){toast("Não foi possível iniciar a passagem: "+(e.code||e.message));return}
+ S.passagem={...base,codigo:cod};save();evento("passagem_comando",{para});mostraCodigo();
+}
+function mostraCodigo(){
+ const p=S&&S.passagem;if(!p)return;const box=$("#mPassBox"),vencido=Date.now()>p.ate;
+ box.innerHTML=`<h3 style="margin:0 0 6px">Passar o comando para ${esc(p.para)}</h3>
+  ${vencido?`<p class="err">O código venceu. Gere outro.</p>`:`<p class="mut" style="margin:0">Fale este código para ${esc(p.para)}:</p>
+  <div style="font-size:40px;font-weight:800;letter-spacing:.18em;text-align:center;margin:10px 0;color:var(--navy,#001A67)">${esc(p.codigo)}</div>
+  <p class="mut" style="margin:0 0 10px">Ele abre o app GMI (Início) e toca em <b>Assumir o comando</b>. Vale até ${hhmm(p.ate)}. Quando ele assumir, este celular para o GPS e volta para a tela inicial, sem encerrar o serviço.</p>`}
+  <div class="row"><button id="psFe">Fechar</button><button class="no" id="psCa">Cancelar a passagem</button>${vencido?`<button class="pri" id="psNv">Gerar outro</button>`:""}</div>`;
+ $("#psFe").onclick=()=>$("#mPass").classList.remove("on");
+ $("#psCa").onclick=async()=>{try{await db.collection("turnos").doc(S.turnoId).set({passagem:null},{merge:true});await db.collection("guarnicoes").doc(S.turnoId).set({passagem:null},{merge:true})}catch(_){}delete S.passagem;save();$("#mPass").classList.remove("on");toast("Passagem do comando cancelada.")};
+ const nv=$("#psNv");if(nv)nv.onclick=()=>gerarPassagem(p.para);
+ $("#mPass").classList.add("on");
+}
+/* comandante: o colega assumiu → para o GPS e sai do serviço neste aparelho (o serviço continua no celular dele) */
+function comandoPassado(p){
+ if(!S||S.fim)return;const vtr=S.viatura;
+ try{stopGps()}catch(_){}if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}if(meuStSub){meuStSub();meuStSub=null}
+ try{localStorage.removeItem(KEY)}catch(_){}S=null;try{trackLine.setLatLngs([]);poLayer.clearLayers()}catch(_){}
+ $("#mPass").classList.remove("on");$("#sCmt").textContent=`${U.nome} (${U.matricula})`;preencheSetup();fillIni();passoSet(1);entrarSemTurno();
+ confirmar(`${p.aceitoPor||p.para} assumiu o comando da VTR ${vtr}. O serviço continua no celular dele; o GPS deste celular foi desligado.`,()=>{});
+}
+/* quem foi escolhido: avisa e pede o código */
+const passVistas=new Set();
+function passagensParaMim(){const me=new Set(minhasChaves().map(k=>k.split("|")[1]));return EQ.filter(g=>g.passagem&&!g.passagem.aceitoEm&&g.passagem.ate>Date.now()&&me.has(g.passagem.paraChave)&&g.passagem.deUid!==(U&&U.uid))}
+function checaPassagem(){
+ const L=passagensParaMim();renderPassCard(L);
+ for(const g of L){const k=g.id+"|"+g.passagem.em;if(passVistas.has(k))continue;passVistas.add(k);
+  confirmar(`${g.passagem.deNome||"O comandante"} quer passar para você o comando da VTR ${g.vtr||""}. Assumir o serviço neste celular?\n\nPeça a ele o código de 6 números.`,()=>assumirComando(g.id));break}
+}
+function renderPassCard(L){const h=$("#v-home");if(!h)return;let c=$("#passCard");if(!L.length){if(c)c.remove();return}
+ if(!c){c=document.createElement("div");c.id="passCard";c.className="card hero";c.style.border="2px solid #EA580C";h.prepend(c)}
+ c.innerHTML=L.map(g=>`<div style="font-size:12px;font-weight:800;color:#EA580C;letter-spacing:.04em">PASSAGEM DE COMANDO</div><h2 style="margin:4px 0 4px;font-size:19px">VTR ${esc(g.vtr||"—")}</h2><p class="mut" style="margin:0 0 10px">${esc(g.passagem.deNome||"O comandante")} quer passar o serviço para você (até ${hhmm(g.passagem.ate)}).</p><button class="pri" style="width:100%" data-assumir="${esc(g.id)}">Assumir o comando</button>`).join("");
+ c.querySelectorAll("[data-assumir]").forEach(b=>b.onclick=e=>{e.stopPropagation();assumirComando(b.dataset.assumir)})}
+async function assumirComando(id){
+ const g=EQ.find(x=>x.id===id);if(!g||!g.passagem){toast("A passagem não está mais disponível.");return}
+ if(S&&!S.fim){toast("Você já tem um serviço aberto neste celular. Encerre-o antes de assumir outro.");return}
+ const cod=String(prompt(`Código que ${g.passagem.deNome||"o comandante"} falou (6 números):`)||"").replace(/\D/g,"");if(!cod)return;
+ if(cod.length!==6){toast("O código tem 6 números.");return}
+ try{await db.collection("turnos").doc(id).update({uid:U.uid,comandante:U.nome,matricula:U.matricula||"",codigoInformado:cod,assumidoEm:Date.now(),assumidoDe:g.passagem.deNome||""})}
+ catch(e){toast(/permission/i.test(e.code||e.message)?"Código errado ou vencido. Confira com o comandante.":"Não foi possível assumir: "+(e.code||e.message));return}
+ try{const d=await db.collection("turnos").doc(id).get(),t={id,...d.data()},gu={...(t.guarnicao||{})};
+  const para=g.passagem.para;gu.comandante=para;gu.patrulheiros=(gu.patrulheiros||[]).filter(n=>GMI.chaveNome(n)!==GMI.chaveNome(para));
+  const gms=[gu.motorista&&("Motorista: "+gu.motorista),...gu.patrulheiros.map(n=>"Patrulheiro: "+n)].filter(Boolean).join("\n");
+  await db.collection("turnos").doc(id).set({guarnicao:gu,gms,passagem:null},{merge:true});
+  await db.collection("guarnicoes").doc(id).set({comandante:para,patrulheiros:gu.patrulheiros,membros:GMI.membrosGu(gu,g.data||hoje()),uid:U.uid,
+   passagem:{...g.passagem,aceitoEm:Date.now(),aceitoPor:U.nome,aceitoUid:U.uid}},{merge:true});
+  if(S&&S.fim){try{localStorage.removeItem(KEY)}catch(_){}S=null}
+  await retomarServico({...t,guarnicao:gu,gms});evento("comando_assumido",{de:g.passagem.deNome||""});
+  const pc=$("#passCard");if(pc)pc.remove();toast(`Você assumiu o comando da VTR ${t.viatura}.`);
+ }catch(e){toast("Assumiu, mas houve um erro ao carregar o serviço: "+(e.code||e.message)+". Feche e abra o app.");console.error("assumir comando: "+(e.code||e.message))}
+}
 async function retomarServico(t){
  const tr=await db.collection("turnos").doc(t.id).collection("trilha").get().catch(()=>null),track=[];
  if(tr)tr.docs.forEach(x=>(x.data().pts||[]).forEach(p=>track.push([p.lat,p.lon,p.t])));track.sort((a,b)=>a[2]-b[2]);
@@ -706,7 +784,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-28h";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-28i";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -990,7 +1068,7 @@ function ouvirEquipe(){
  if(eqSub)eqSub();eqKeys=kk;
  eqSub=db.collection("guarnicoes").where("membros","array-contains-any",ks).onSnapshot(sn=>{
   EQ=sn.docs.map(d=>({id:d.id,...d.data()})).filter(g=>meuPapel(g).length).sort((a,b)=>(b.t||0)-(a.t||0));
-  renderEquipe();checaDiario();armAtualiza();if(!S&&SEMT){renderHome();desenhaMeuDba();const pc=$("#plCard");if(pc&&eqAtivas().length)pc.remove();const ml=$("#mPlLemb");if(ml&&eqAtivas().length)ml.classList.remove("on")}if(eqAtivas().length&&window.GMI_FIMPL&&GMI_FIMPL.turnoIniciado)GMI_FIMPL.turnoIniciado()},()=>{});
+  renderEquipe();checaDiario();armAtualiza();checaPassagem();if(!S&&SEMT){renderHome();desenhaMeuDba();const pc=$("#plCard");if(pc&&eqAtivas().length)pc.remove();const ml=$("#mPlLemb");if(ml&&eqAtivas().length)ml.classList.remove("on")}if(eqAtivas().length&&window.GMI_FIMPL&&GMI_FIMPL.turnoIniciado)GMI_FIMPL.turnoIniciado()},()=>{});
  if(!MEU_NG&&!ouvirEquipe.ng){ouvirEquipe.ng=1;db.collection("guardas").where("uid","==",U.uid).limit(1).get().then(q=>{if(!q.empty){MEU_NG=q.docs[0].data().nomeGuerra||"";if(MEU_NG)ouvirEquipe()}}).catch(()=>{})}
 }
 const eqAtivas=()=>EQ.filter(g=>!g.encerrada&&!g.fim&&!(S&&!S.fim&&S.turnoId===g.id));
@@ -1522,12 +1600,12 @@ function renderRel(){
  $("#t-rel").innerHTML=`<pre id="relPre"></pre>
  <div class="row noprint"><button class="pri" id="rCopy">Copiar texto</button><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener"><button style="width:100%" class="ok">Enviar no WhatsApp</button></a></div>
  <div class="row noprint"><button id="rPrint">Imprimir / salvar PDF</button></div>
- <div class="row noprint">${S.fim?`<button class="no" id="rNovo">Sair e liberar o aparelho</button>`:`<button class="no" id="rEnd">Encerrar serviço</button>`}</div>
+ <div class="row noprint">${S.fim?`<button class="no" id="rNovo">Sair e liberar o aparelho</button>`:`<button id="rPass">Passar o comando</button><button class="no" id="rEnd">Encerrar serviço</button>`}</div>
  <p class="mut">${S.fim?"Serviço encerrado e enviado à Central.":"Os dados são enviados à Central automaticamente durante o turno."}</p>`;
  $("#relPre").textContent=t;
  $("#rCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione e copie o texto"}};
  $("#rPrint").onclick=()=>window.print();
- const e=$("#rEnd");if(e)e.onclick=pedirEncerrar;
+ const e=$("#rEnd");if(e)e.onclick=pedirEncerrar;const rp=$("#rPass");if(rp)rp.onclick=passarComando;
  const n=$("#rNovo");if(n)n.onclick=()=>confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta? Envie o relatório antes, se necessário.",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()});
 }
 /* novo serviço sem sair do app: limpa o turno encerrado e abre o cadastro da guarnição */
@@ -1545,7 +1623,7 @@ function ouvirMeuTurno(){
  if(meuTurnoSub){meuTurnoSub();meuTurnoSub=null}
  if(!S||!S.turnoId||S.fim)return;const id=S.turnoId;
  if(meuStSub){meuStSub();meuStSub=null}
- meuStSub=db.collection("guarnicoes").doc(id).onSnapshot(d=>{const g=d&&d.data&&d.data();if(g&&S&&S.turnoId===id&&(g.cautelaArm||null)!==(S.cautelaArm||null)){S.cautelaArm=g.cautelaArm||null;save();armAtualiza()}if(!g||!S||S.turnoId!==id||S.fim||!g.status)return;   // status mudado pela Central
+ meuStSub=db.collection("guarnicoes").doc(id).onSnapshot(d=>{const g=d&&d.data&&d.data();if(g&&g.passagem&&g.passagem.aceitoEm&&g.passagem.deUid===U.uid&&S&&S.turnoId===id&&!S.fim){comandoPassado(g.passagem);return}if(g&&S&&S.turnoId===id&&(g.cautelaArm||null)!==(S.cautelaArm||null)){S.cautelaArm=g.cautelaArm||null;save();armAtualiza()}if(!g||!S||S.turnoId!==id||S.fim||!g.status)return;   // status mudado pela Central
   const s=stAtual();if(/\(Central\)$/.test(String((g.stHist||[]).slice(-1)[0]?.por||""))&&(g.statusDesde||0)>(s.desde||0)&&g.status!==s.cod){S.status={cod:g.status,desde:g.statusDesde,obs:g.statusObs||"",local:g.statusLocal||""};S.stHist=g.stHist||S.stHist;save();renderSt();refresh();toast(`A Central mudou o status para ${g.status}.`)}},()=>{});
  meuTurnoSub=db.collection("turnos").doc(id).onSnapshot(d=>{const x=d&&d.data&&d.data();
   if(x&&S&&S.turnoId===id&&!S.fim&&S.base&&x.naBase===null&&(x.baseVisitas||[]).some(v=>v.central&&v.ent===S.base.ent)){   // a Central registrou a saída da base
