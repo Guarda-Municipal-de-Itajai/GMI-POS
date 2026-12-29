@@ -116,7 +116,7 @@ h3{margin:12px 0 4px;font-size:15px}
 #t-vtr #vForm:not([hidden]){position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(760px,100%);margin:0;border-radius:0;border:0;border-left:1px solid var(--line);overflow:auto;padding:22px 24px 40px;box-shadow:-20px 0 50px #0008;background:var(--card)}
 #t-vtr .frCfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1100px}@media(max-width:900px){#t-vtr .frCfg{grid-template-columns:1fr}}
 #t-vtr #vs-avr > .g2{max-width:720px}#t-vtr .frCfg .card{margin:0}#t-vtr .frCfg h3{margin:0 0 2px}#t-vtr .frCfg .ds{color:var(--mut);font-size:13px;margin:0 0 6px}
-#mArea{position:fixed;inset:0;z-index:90;background:#0b1222;overflow:auto;display:flex;justify-content:center;padding:56px 24px}
+#mArea[hidden]{display:none}#mArea{position:fixed;inset:0;z-index:90;background:#0b1222;overflow:auto;display:flex;justify-content:center;padding:56px 24px}
 #mArea .arBox{width:100%;max-width:1180px;text-align:center}#mArea h2{margin:4px 0 6px;font-size:32px}#mArea .arK{margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
 #mArea .arG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:900px){#mArea .arG{grid-template-columns:1fr}}
 #mArea .arC{display:flex;flex-direction:column;gap:10px;text-align:left;background:#131d36;border:1px solid #22304f;border-radius:18px;padding:26px;min-height:240px;color:var(--ink);font-weight:400}
@@ -458,8 +458,8 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229f"></script>
-<script>const VERSAO_PAG="2026-12-29f";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229f" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-29g";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229g" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261226c"></script>
@@ -469,7 +469,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="errospainel.js?v=20261225a" charset="utf-8"></script>
 <script src="funcoes.js?v=20261229a" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
-<script src="gestaofuncional.js?v=20261228b" charset="utf-8"></script>
+<script src="gestaofuncional.js?v=20261229e" charset="utf-8"></script>
 <script src="agora.js?v=20261229f" charset="utf-8"></script>
 <script src="abordados.js?v=20261228e" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
@@ -482,7 +482,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
 <script src="fimplantao.js?v=20261226e" charset="utf-8"></script>
-<script src="horasextras.js?v=20261226d" charset="utf-8"></script>
+<script src="horasextras.js?v=20261229e" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;

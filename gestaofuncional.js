@@ -63,7 +63,7 @@
 .gf .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gf .err{color:#b91c1c;font-size:13px;min-height:0}
 .gf .vazio{padding:30px;text-align:center;color:#5b6884}`;
 
-  let C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome" }, ouvindo = false;
+  let ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome" }, ouvindo = false;
   const ini = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
   const tag = c => c ? `<span class="tag" style="background:${COR_C[c] || "#5b6884"}">${esc(c)}</span>` : `<span class="mut" style="font-size:12px">sem classificação</span>`;
   const ultimo = (regs, k) => regs.filter(r => r.secao === k && !r.retirado).sort((a, b) => String(b.data || b.inicio || "").localeCompare(String(a.data || a.inicio || "")) || (b.criadoEm || 0) - (a.criadoEm || 0))[0];
@@ -73,6 +73,7 @@
     if (ouvindo) return; ouvindo = true;
     C.db.collection("guardas").onSnapshot(s => { G = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, e => { C.el.innerHTML = `<p class="err" style="padding:12px">Sem acesso à lista de guardas: ${esc(e.code || e.message)}</p>`; });
     C.db.collection("fichaFuncional").onSnapshot(s => { FICHAS = {}; s.forEach(d => FICHAS[d.id] = d.data()); render(); }, e => console.error("fichaFuncional: " + (e.code || e.message)));
+    C.db.collection("config").doc("antiguidade").onSnapshot(d => { ANT = d.exists ? d.data() : { lista: {} }; if (!ANT.lista) ANT.lista = {}; renderCards(); if (sel) renderFicha(); renderAnt(); }, () => { });
     C.db.collection("afastamentos").onSnapshot(s => { AFS = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCards(); if (sel) renderFicha(); }, () => { });
   }
   function lista() {
@@ -81,21 +82,57 @@
     return G.filter(g => !AFS.some(a => a.matricula === g.id && a.tipo === "exonerado" && !a.cancelado && a.inicio && a.inicio <= h))
       .filter(g => !q || semAc(g.nome + " " + (g.nomeGuerra || "") + " " + g.id).includes(q))
       .filter(g => !filtro.comp || compDe(g.id) === filtro.comp)
-      .sort((a, b) => filtro.ord === "admissao" ? String((FICHAS[a.id] || {}).admissao || "9").localeCompare(String((FICHAS[b.id] || {}).admissao || "9"))
+      .sort((a, b) => filtro.ord === "antiguidade" ? (antPos(a.id) || 9999) - (antPos(b.id) || 9999) : filtro.ord === "admissao" ? String((FICHAS[a.id] || {}).admissao || "9").localeCompare(String((FICHAS[b.id] || {}).admissao || "9"))
         : filtro.ord === "matricula" ? String(a.id).localeCompare(String(b.id), "pt", { numeric: true }) : String(a.nome || "").localeCompare(String(b.nome || ""), "pt"));
+  }
+  /* ---------- Lista de antiguidade (29/12/2026): a posição de cada guarda pela matrícula, em config/antiguidade { lista: {matrícula: posição} }.
+     Importada aqui do PDF ou do texto da planilha; os nomes do arquivo só aparecem na conferência e não são gravados.
+     Usada no desempate das horas extras contingenciais (horasextras.js). */
+  const antPos = mat => +(ANT.lista || {})[String(mat).replace(/\D/g, "")] || 0;
+  const PDFJS = new URL("lib/pdfjs/pdf.min.mjs", location.href).href, PDFJS_W = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
+  let pdfjsP = null;
+  const pdfjs = () => pdfjsP || (pdfjsP = import(PDFJS).then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS_W; return m; }));
+  async function textoPDF(buf) { const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise; let t = "";
+    for (let p = 1; p <= Math.min(doc.numPages, 20); p++) { const tc = await (await doc.getPage(p)).getTextContent(); for (const it of tc.items) t += it.str + (it.hasEOL ? "\n" : " "); t += "\n"; } return t; }
+  /* cada linha: posição, nome e matrícula (6 a 8 dígitos); a posição é o primeiro número da linha */
+  function lerAnt(txt) { const out = [], vistos = new Set();
+    String(txt || "").split(/\n+/).forEach(l => { const m = l.trim().match(/^(\d{1,3})\s+(.+?)\s+(\d{6,8})(?:\s|$)/); if (!m) return; const pos = +m[1], mat = m[3];
+      if (!pos || vistos.has(mat)) return; vistos.add(mat); out.push({ pos, nome: m[2].replace(/\s+/g, " ").trim(), mat }); });
+    return out.sort((a, b) => a.pos - b.pos); }
+  function renderAnt() {
+    const box = C && C.el.querySelector("#gfAnt"); if (!box || box.hidden) return;
+    const n = Object.keys(ANT.lista || {}).length, conhecidos = new Set(G.map(g => String(g.id)));
+    let h = `<h2 style="font-size:17px">Lista de antiguidade</h2><p class="mut" style="margin:2px 0 10px">${n ? `${n} guardas na lista, atualizada em ${new Date(ANT.em || 0).toLocaleDateString("pt-BR")}${ANT.por ? " por " + esc(ANT.por) : ""}.` : "Nenhuma lista cadastrada ainda."} Usada no desempate das horas extras contingenciais. Ficam gravadas só a matrícula e a posição.</p>
+      <div class="bar" style="margin:0"><div><label for="gfAntF">Arquivo (PDF da planilha)</label><input id="gfAntF" type="file" accept="application/pdf,.pdf"></div><div style="flex:2"><label for="gfAntT">ou cole o texto (posição, nome e matrícula por linha)</label><textarea id="gfAntT" rows="2"></textarea></div><button type="button" class="pri" id="gfAntL">Ler</button></div><div class="err" id="gfAntE"></div>`;
+    if (antPrev) { const fora = antPrev.filter(x => !conhecidos.has(x.mat));
+      h += `<p style="margin:10px 0 6px"><b>${antPrev.length} guardas lidos.</b> ${fora.length ? `<span style="color:#b45309">${fora.length} matrícula(s) não estão na lista de guardas (confira):</span>` : "Todas as matrículas estão na lista de guardas."}</p>
+        <div style="max-height:320px;overflow:auto;border:1px solid #dde3ef;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">${antPrev.map(x => `<tr style="border-bottom:1px solid #eef1f7${conhecidos.has(x.mat) ? "" : ";background:#fff7e6"}"><td style="padding:5px 8px;width:50px"><b>${x.pos}º</b></td><td style="padding:5px 8px">${esc(x.nome)}</td><td style="padding:5px 8px">${esc(x.mat)}</td></tr>`).join("")}</table></div>
+        <div style="display:flex;gap:6px;margin-top:10px"><button type="button" class="pri" id="gfAntS">Salvar esta lista</button><button type="button" id="gfAntC">Cancelar</button></div>`; }
+    box.innerHTML = h;
+    const $ = q => box.querySelector(q);
+    $("#gfAntL").onclick = async () => { $("#gfAntE").textContent = "Lendo…";
+      try { const f = $("#gfAntF").files[0]; const txt = (f ? await textoPDF(await f.arrayBuffer()) : "") + "\n" + $("#gfAntT").value; const L = lerAnt(txt);
+        if (!L.length) { $("#gfAntE").textContent = "Não achei linhas com posição, nome e matrícula."; return; } antPrev = L; renderAnt(); }
+      catch (e) { $("#gfAntE").textContent = "Não foi possível ler: " + (e.message || e); } };
+    if ($("#gfAntC")) $("#gfAntC").onclick = () => { antPrev = null; renderAnt(); };
+    if ($("#gfAntS")) $("#gfAntS").onclick = async e => { e.target.disabled = true; const lista = {}; antPrev.forEach(x => lista[x.mat] = x.pos);
+      try { await C.db.collection("config").doc("antiguidade").set({ lista, total: antPrev.length, em: Date.now(), por: C.ME.nome || "", porUid: C.ME.uid });
+        antPrev = null; renderAnt(); } catch (err) { $("#gfAntE").textContent = "Não foi possível salvar: " + (err.code || err.message); e.target.disabled = false; } };
   }
   function render() {
     if (!C) return;
     if (!C.el.querySelector(".gf")) {
       C.el.innerHTML = `<style>${CSS}</style><div class="gf"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1"><h2>Gestão funcional</h2>
-        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div></div>
+        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div><button type="button" id="gfAntB">Lista de antiguidade</button></div>
+        <div id="gfAnt" hidden style="background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px;margin-top:10px"></div>
         <div class="bar"><div style="flex:2"><label for="gfQ">Buscar</label><input id="gfQ" placeholder="Nome, nome de guerra ou matrícula"></div>
-        <div><label for="gfOrd">Ordenar por</label><select id="gfOrd"><option value="nome">Nome</option><option value="matricula">Matrícula</option><option value="admissao">Data de admissão</option></select></div>
+        <div><label for="gfOrd">Ordenar por</label><select id="gfOrd"><option value="nome">Nome</option><option value="matricula">Matrícula</option><option value="admissao">Data de admissão</option><option value="antiguidade">Antiguidade</option></select></div>
         <div><label for="gfComp">Comportamento</label><select id="gfComp"><option value="">Todos</option>${COMPORT.map(c => `<option>${c}</option>`).join("")}</select></div></div>
         <div class="lay"><div class="lista"><div class="mut" id="gfN" style="margin-bottom:6px"></div><div class="cards" id="gfCards"></div></div><div id="gfFicha"><div class="ficha vazio">Escolha um guarda para abrir a ficha funcional.</div></div></div></div>`;
       const q = C.el.querySelector("#gfQ"); q.oninput = () => { filtro.q = q.value; renderCards(); };
       C.el.querySelector("#gfOrd").onchange = e => { filtro.ord = e.target.value; renderCards(); };
       C.el.querySelector("#gfComp").onchange = e => { filtro.comp = e.target.value; renderCards(); };
+      C.el.querySelector("#gfAntB").onclick = () => { const b = C.el.querySelector("#gfAnt"); b.hidden = !b.hidden; renderAnt(); };
     }
     renderCards(); if (sel) renderFicha();
   }
@@ -103,7 +140,7 @@
     const L = lista(), box = C.el.querySelector("#gfCards"); if (!box) return;
     C.el.querySelector("#gfN").textContent = `${L.length} guarda(s)`;
     box.innerHTML = L.length ? L.map(g => { const f = FICHAS[g.id] || {}; return `<button type="button" class="gcard${sel === g.id ? " on" : ""}" data-gf="${esc(g.id)}"><div class="av">${esc(ini(g.nome))}</div>
-      <div style="min-width:0"><b>${esc(g.nome || "")}</b><div class="mut" style="font-size:12px">Matrícula ${esc(g.id)}${f.admissao ? " · adm. " + dBr(f.admissao) : ""}</div>${tag(f.comportamento)}</div></button>`; }).join("")
+      <div style="min-width:0"><b>${esc(g.nome || "")}</b><div class="mut" style="font-size:12px">Matrícula ${esc(g.id)}${antPos(g.id) ? " · " + antPos(g.id) + "º na antiguidade" : ""}${f.admissao ? " · adm. " + dBr(f.admissao) : ""}</div>${tag(f.comportamento)}</div></button>`; }).join("")
       : `<div class="vazio">Nenhum guarda encontrado.</div>`;
     box.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => abrir(b.dataset.gf));
   }
@@ -137,7 +174,7 @@
     const nReg = s => s.leitura ? afs.length : REGS.filter(r => r.secao === s.k && !r.retirado).length;
     return `<div class="cab"><div class="av g">${esc(ini(g.nome))}</div><div style="flex:1;min-width:0"><h2 style="font-size:19px">${esc(g.nome || "")}</h2>
       <div class="mut" style="margin-bottom:8px">${g.nomeGuerra ? "GM " + esc(g.nomeGuerra) + " · " : ""}Matrícula ${esc(g.id)}${g.cargo ? " · " + esc(g.cargo) : ""}</div>
-      <div class="info"><div><span>Admissão</span><b>${dBr(f.admissao) || "—"}</b></div><div><span>Turma</span><b>${esc(f.turma || "—")}</b></div>
+      <div class="info"><div><span>Antiguidade</span><b>${antPos(g.id) ? antPos(g.id) + "º" : "—"}</b></div><div><span>Admissão</span><b>${dBr(f.admissao) || "—"}</b></div><div><span>Turma</span><b>${esc(f.turma || "—")}</b></div>
       <div><span>Maior escolaridade</span><b>${esc(f.escolaridade || "—")}</b></div><div><span>Comportamento</span>${tag(f.comportamento)}</div>
       ${f.lotacao ? `<div><span>Lotação</span><b>${esc(f.lotacao)}</b></div>` : ""}</div></div></div>
       ${impressao ? "" : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" id="gfEd">✏ Editar dados</button><button type="button" class="pri" id="gfImp">🖨 Imprimir</button><button type="button" class="ouro" id="gfPdf">Exportar PDF</button></div>

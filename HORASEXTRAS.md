@@ -76,7 +76,7 @@ Se o nome não estiver em nenhuma escala (administrativo, por exemplo), o app av
   - Fatores: seg a qui **×1**; sexta a partir das 19h **×3**; sábado, domingo, feriado e ponto facultativo **×3**.
   - Falta e período incompleto não pontuam.
   - A classificação ordena a confirmação das **contingenciais**.
-  - Desempate pela antiguidade: **pendente** (lista a ser enviada pelo Diretor Operacional).
+  - Desempate pela lista de antiguidade (`config/antiguidade`, importada em Gestão funcional › Lista de antiguidade; só matrícula e posição). Quem não está na lista fica depois.
 - **Feriados e pontos facultativos:** feriados nacionais, Sexta-feira Santa, Corpus Christi e os pontos facultativos do **Decreto nº 13.964/2026** (Carnaval, Quarta de Cinzas até 13h, véspera de Tiradentes, após Corpus Christi, Dia do Servidor, vésperas de Natal e Ano Novo).
   - Para outros anos: `config/heFeriados` = `{ datas: { "AAAA-MM-DD": "nome" }, ate: { "AAAA-MM-DD": "13:00" } }`.
 - **Art. 42, contingenciais** (feriados e pontos facultativos):

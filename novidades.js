@@ -7,6 +7,9 @@
     { id: 202712, data: "dezembro de 2026", titulo: "Central, Supervisão e Comando", itens: [
       ["gestor", "Central em três áreas, num link só: depois de entrar, quem tem mais de uma escolhe Central (operação), Supervisão (fiscalização: mapa e localização das viaturas, status, guarnições e Área do Supervisor) ou Comando (Pessoal, Gestão e ROMU). Dá para marcar para abrir direto na mesma área. O botão Trocar de área, no topo, volta à escolha. O operador da Central entra direto na Central."]
     ] },
+    { id: 202711, data: "dezembro de 2026", titulo: "Antiguidade", itens: [
+      ["gestor", "Lista de antiguidade: o comando e os diretores importam a lista (PDF da planilha ou texto) em Gestão funcional › Lista de antiguidade. Ela desempata a classificação das horas extras contingenciais e aparece na ficha de cada guarda."]
+    ] },
     { id: 202710, data: "dezembro de 2026", titulo: "Check-up do celular", itens: [
       ["todos", "Check-up do celular: logo depois de iniciar o serviço, o app do Android confere localização ligada, \"permitir o tempo todo\", notificações, bateria sem restrição e economia de energia. Se faltar algo, mostra o que corrigir com um botão. Também em Eu › Diagnóstico › Fazer o check-up."],
       ["gestor", "Agora: aparece a VTR cujo celular ficou com pendência no check-up, com o que falta."],
