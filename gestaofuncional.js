@@ -98,10 +98,10 @@
 
   function ouvir() {
     if (ouvindo) return; ouvindo = true;
-    C.db.collection("guardas").onSnapshot(s => { G = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, e => { C.el.innerHTML = `<p class="err" style="padding:12px">Sem acesso à lista de guardas: ${esc(e.code || e.message)}</p>`; });
+    C.db.collection("guardas").onSnapshot(s => { G = s.docs.map(d => ({ id: d.id, ...d.data() })); gOk = true; sincAnt(); render(); }, e => { C.el.innerHTML = `<p class="err" style="padding:12px">Sem acesso à lista de guardas: ${esc(e.code || e.message)}</p>`; });
     C.db.collection("fichaFuncional").onSnapshot(s => { FICHAS = {}; s.forEach(d => FICHAS[d.id] = d.data()); render(); }, e => console.error("fichaFuncional: " + (e.code || e.message)));
-    C.db.collection("config").doc("antiguidade").onSnapshot(d => { ANT = d.exists ? d.data() : { lista: {} }; if (!ANT.lista) ANT.lista = {}; renderCards(); if (sel) renderFicha(); renderAnt(); }, () => { });
-    C.db.collection("afastamentos").onSnapshot(s => { AFS = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCards(); if (sel) renderFicha(); }, () => { });
+    C.db.collection("config").doc("antiguidade").onSnapshot(d => { ANT = d.exists ? d.data() : { lista: {} }; if (!ANT.lista) ANT.lista = {}; antOk = true; sincAnt(); renderCards(); if (sel) renderFicha(); renderAnt(); }, () => { });
+    C.db.collection("afastamentos").onSnapshot(s => { AFS = s.docs.map(d => ({ id: d.id, ...d.data() })); afsOk = true; sincAnt(); renderCards(); if (sel) renderFicha(); }, () => { });
   }
   const ehExo = (mat, h) => AFS.some(a => a.matricula === mat && a.tipo === "exonerado" && !a.cancelado && a.inicio && a.inicio <= (h || hojeIso()));
   function lista() {
@@ -117,6 +117,24 @@
      Importada aqui do PDF ou do texto da planilha; os nomes do arquivo só aparecem na conferência e não são gravados.
      Usada no desempate das horas extras contingenciais (horasextras.js). */
   const antPos = mat => +(ANT.lista || {})[String(mat).replace(/\D/g, "")] || 0;
+  /* numeração sem buracos (29/12/2026): exonerados e quem não está na lista de guardas ficam fora, e os demais são
+     renumerados de 1 até o último, na ordem da lista importada. "original" guarda a posição do PDF para refazer a conta
+     quando alguém for exonerado depois (ou a exoneração for cancelada). */
+  let afsOk = false, gOk = false, antOk = false, antGravando = false;
+  function renumerar(orig) {
+    const ids = new Set(G.map(g => String(g.id))), h = hojeIso(), out = {};
+    Object.entries(orig || {}).filter(([m]) => ids.has(m) && !ehExo(m, h)).sort((a, b) => a[1] - b[1]).forEach(([m], i) => { out[m] = i + 1; });
+    return out;
+  }
+  const mesma = (a, b) => { const ka = Object.keys(a || {}), kb = Object.keys(b || {}); return ka.length === kb.length && ka.every(k => +a[k] === +b[k]); };
+  function sincAnt() {
+    if (!afsOk || !gOk || !antOk || antGravando || !C || !G.length || !GMI.pode(C.ME, "gestaoFuncional")) return;
+    const base = ANT.original || ANT.lista; if (!base || !Object.keys(base).length) return;
+    const nova = renumerar(base); if (mesma(nova, ANT.lista) && ANT.original) return;
+    antGravando = true;
+    C.db.collection("config").doc("antiguidade").set({ lista: nova, original: base, total: Object.keys(nova).length, em: Date.now(), por: C.ME.nome || "", porUid: C.ME.uid })
+      .catch(() => { }).finally(() => { antGravando = false; });
+  }
   const PDFJS = new URL("lib/pdfjs/pdf.min.mjs", location.href).href, PDFJS_W = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
   let pdfjsP = null;
   const pdfjs = () => pdfjsP || (pdfjsP = import(PDFJS).then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS_W; return m; }));
@@ -130,11 +148,11 @@
   function renderAnt() {
     const box = C && C.el.querySelector("#gfAnt"); if (!box || box.hidden) return;
     const n = Object.keys(ANT.lista || {}).length, conhecidos = new Set(G.map(g => String(g.id)));
-    let h = `<h2 style="font-size:17px">Lista de antiguidade</h2><p class="mut" style="margin:2px 0 10px">${n ? `${n} guardas na lista, atualizada em ${new Date(ANT.em || 0).toLocaleDateString("pt-BR")}${ANT.por ? " por " + esc(ANT.por) : ""}.` : "Nenhuma lista cadastrada ainda."} Usada no desempate das horas extras contingenciais. Ficam gravadas só a matrícula e a posição.</p>
+    let h = `<h2 style="font-size:17px">Lista de antiguidade</h2><p class="mut" style="margin:2px 0 10px">${n ? `${n} guardas na lista (numerados de 1 a ${n}, sem os exonerados), atualizada em ${new Date(ANT.em || 0).toLocaleDateString("pt-BR")}${ANT.por ? " por " + esc(ANT.por) : ""}.` : "Nenhuma lista cadastrada ainda."} Usada no desempate das horas extras contingenciais. Ficam gravadas só a matrícula e a posição.</p>
       <div class="bar" style="margin:0"><div><label for="gfAntF">Arquivo (PDF da planilha)</label><input id="gfAntF" type="file" accept="application/pdf,.pdf"></div><div style="flex:2"><label for="gfAntT">ou cole o texto (posição, nome e matrícula por linha)</label><textarea id="gfAntT" rows="2"></textarea></div><button type="button" class="pri" id="gfAntL">Ler</button></div><div class="err" id="gfAntE"></div>`;
-    if (antPrev) { const fora = antPrev.filter(x => !conhecidos.has(x.mat));
-      h += `<p style="margin:10px 0 6px"><b>${antPrev.length} guardas lidos.</b> ${fora.length ? `<span style="color:#b45309">${fora.length} matrícula(s) não estão na lista de guardas (confira):</span>` : "Todas as matrículas estão na lista de guardas."}</p>
-        <div style="max-height:320px;overflow:auto;border:1px solid #dde3ef;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">${antPrev.map(x => `<tr style="border-bottom:1px solid #eef1f7${conhecidos.has(x.mat) ? "" : ";background:#fff7e6"}"><td style="padding:5px 8px;width:50px"><b>${x.pos}º</b></td><td style="padding:5px 8px">${esc(x.nome)}</td><td style="padding:5px 8px">${esc(x.mat)}</td></tr>`).join("")}</table></div>
+    if (antPrev) { const fora = antPrev.filter(x => !conhecidos.has(x.mat)), nv = (() => { const o = {}; antPrev.forEach(x => o[x.mat] = x.pos); return renumerar(o); })(), nExo = antPrev.filter(x => conhecidos.has(x.mat) && ehExo(x.mat)).length;
+      h += `<p style="margin:10px 0 6px"><b>${antPrev.length} guardas lidos.</b> ${fora.length ? `<span style="color:#b45309">${fora.length} matrícula(s) não estão na lista de guardas (confira):</span>` : "Todas as matrículas estão na lista de guardas."} ${nExo ? `${nExo} exonerado(s) ficam fora.` : ""} <b>A numeração fica de 1 a ${Object.keys(nv).length}, sem pular.</b></p>
+        <div style="max-height:320px;overflow:auto;border:1px solid #dde3ef;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">${antPrev.map(x => `<tr style="border-bottom:1px solid #eef1f7${conhecidos.has(x.mat) ? "" : ";background:#fff7e6"}"><td style="padding:5px 8px;width:50px"><b>${nv[x.mat] ? nv[x.mat] + "º" : "—"}</b></td><td style="padding:5px 8px">${esc(x.nome)}</td><td style="padding:5px 8px">${esc(x.mat)}</td><td style="padding:5px 8px;color:#5b6884">${nv[x.mat] ? "" : ehExo(x.mat) ? "exonerado: fica fora" : "fora da lista de guardas"}</td></tr>`).join("")}</table></div>
         <div style="display:flex;gap:6px;margin-top:10px"><button type="button" class="pri" id="gfAntS">Salvar esta lista</button><button type="button" id="gfAntC">Cancelar</button></div>`; }
     box.innerHTML = h;
     const $ = q => box.querySelector(q);
@@ -143,8 +161,8 @@
         if (!L.length) { $("#gfAntE").textContent = "Não achei linhas com posição, nome e matrícula."; return; } antPrev = L; renderAnt(); }
       catch (e) { $("#gfAntE").textContent = "Não foi possível ler: " + (e.message || e); } };
     if ($("#gfAntC")) $("#gfAntC").onclick = () => { antPrev = null; renderAnt(); };
-    if ($("#gfAntS")) $("#gfAntS").onclick = async e => { e.target.disabled = true; const lista = {}; antPrev.forEach(x => lista[x.mat] = x.pos);
-      try { await C.db.collection("config").doc("antiguidade").set({ lista, total: antPrev.length, em: Date.now(), por: C.ME.nome || "", porUid: C.ME.uid });
+    if ($("#gfAntS")) $("#gfAntS").onclick = async e => { e.target.disabled = true; const original = {}; antPrev.forEach(x => original[x.mat] = x.pos); const lista = renumerar(original);
+      try { await C.db.collection("config").doc("antiguidade").set({ lista, original, total: Object.keys(lista).length, em: Date.now(), por: C.ME.nome || "", porUid: C.ME.uid });
         antPrev = null; renderAnt(); } catch (err) { $("#gfAntE").textContent = "Não foi possível salvar: " + (err.code || err.message); e.target.disabled = false; } };
   }
   function render() {

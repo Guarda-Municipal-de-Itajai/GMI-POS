@@ -12,7 +12,8 @@
       ["gestor", "Telas que não usam o mapa (Pessoal, Gestão, Viaturas, Armamento, Almoxarifado, Boletim, Termos) abrem em tela cheia, sem o mapa ocupando metade da tela."]
     ] },
     { id: 202718, data: "dezembro de 2026", titulo: "Exonerados em lista à parte", itens: [
-      ["gestor", "Guardas e Gestão funcional: os exonerados saíram da lista principal e ficam numa lista própria (link \"exonerado(s) em lista à parte\")."]
+      ["gestor", "Guardas e Gestão funcional: os exonerados saíram da lista principal e ficam numa lista própria (link \"exonerado(s) em lista à parte\")."],
+      ["gestor", "Lista de antiguidade sem buracos: exonerados e quem não está na lista de guardas ficam fora, e a numeração vai de 1 até o último, refeita sozinha quando alguém é exonerado."]
     ] },
     { id: 202717, data: "dezembro de 2026", titulo: "Relatório mensal e audiências repetidas", itens: [
       ["gestor", "Relatório mensal: no dia 1º o Comando recebe o aviso e o relatório do mês passado (comparado com o mês anterior, com PDF) aparece no Agora e em Resumo e relatório."],
