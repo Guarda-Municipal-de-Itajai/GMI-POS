@@ -149,6 +149,7 @@
     const box = C && C.el.querySelector("#gfAnt"); if (!box || box.hidden) return;
     const n = Object.keys(ANT.lista || {}).length, conhecidos = new Set(G.map(g => String(g.id)));
     let h = `<h2 style="font-size:17px">Lista de antiguidade</h2><p class="mut" style="margin:2px 0 10px">${n ? `${n} guardas na lista (numerados de 1 a ${n}, sem os exonerados), atualizada em ${new Date(ANT.em || 0).toLocaleDateString("pt-BR")}${ANT.por ? " por " + esc(ANT.por) : ""}.` : "Nenhuma lista cadastrada ainda."} Usada no desempate das horas extras contingenciais. Ficam gravadas só a matrícula e a posição.</p>
+      ${n ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px"><button type="button" class="pri" id="gfAntV">Ver e imprimir a lista atual (1 a ${n})</button></div>` : ""}
       <div class="bar" style="margin:0"><div><label for="gfAntF">Arquivo (PDF da planilha)</label><input id="gfAntF" type="file" accept="application/pdf,.pdf"></div><div style="flex:2"><label for="gfAntT">ou cole o texto (posição, nome e matrícula por linha)</label><textarea id="gfAntT" rows="2"></textarea></div><button type="button" class="pri" id="gfAntL">Ler</button></div><div class="err" id="gfAntE"></div>`;
     if (antPrev) { const fora = antPrev.filter(x => !conhecidos.has(x.mat)), nv = (() => { const o = {}; antPrev.forEach(x => o[x.mat] = x.pos); return renumerar(o); })(), nExo = antPrev.filter(x => conhecidos.has(x.mat) && ehExo(x.mat)).length;
       h += `<p style="margin:10px 0 6px"><b>${antPrev.length} guardas lidos.</b> ${fora.length ? `<span style="color:#b45309">${fora.length} matrícula(s) não estão na lista de guardas (confira):</span>` : "Todas as matrículas estão na lista de guardas."} ${nExo ? `${nExo} exonerado(s) ficam fora.` : ""} <b>A numeração fica de 1 a ${Object.keys(nv).length}, sem pular.</b></p>
@@ -160,6 +161,7 @@
       try { const f = $("#gfAntF").files[0]; const txt = (f ? await textoPDF(await f.arrayBuffer()) : "") + "\n" + $("#gfAntT").value; const L = lerAnt(txt);
         if (!L.length) { $("#gfAntE").textContent = "Não achei linhas com posição, nome e matrícula."; return; } antPrev = L; renderAnt(); }
       catch (e) { $("#gfAntE").textContent = "Não foi possível ler: " + (e.message || e); } };
+    if ($("#gfAntV")) $("#gfAntV").onclick = imprimirAnt;
     if ($("#gfAntC")) $("#gfAntC").onclick = () => { antPrev = null; renderAnt(); };
     if ($("#gfAntS")) $("#gfAntS").onclick = async e => { e.target.disabled = true; const original = {}; antPrev.forEach(x => original[x.mat] = x.pos); const lista = renumerar(original);
       try { await C.db.collection("config").doc("antiguidade").set({ lista, original, total: Object.keys(lista).length, em: Date.now(), por: C.ME.nome || "", porUid: C.ME.uid });
@@ -306,6 +308,20 @@
     });
   }
   /* Imprimir / PDF: abre a ficha numa janela própria, com todas as seções abertas; "Exportar PDF" é a mesma tela com "Salvar como PDF" na impressão */
+  /* lista de antiguidade atual (numeração de 1 a N, sem exonerados), com nome, nome de guerra e matrícula, para conferir e imprimir */
+  function imprimirAnt() {
+    const w = window.open("", "_blank"); if (!w) { alert("Libere as janelas (pop-ups) deste site para imprimir."); return; }
+    const gm = new Map(G.map(g => [String(g.id), g])), L = Object.entries(ANT.lista || {}).sort((a, b) => a[1] - b[1]);
+    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lista de antiguidade – GMI</title><style>
+      body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b1b3f}.topo{background:#001A67;color:#fff;padding:14px 18px;border-bottom:4px solid #F2C200;display:flex;justify-content:space-between;align-items:center}
+      .topo b{font-size:20px}.topo span{color:#F2C200;font-weight:700}table{border-collapse:collapse;width:calc(100% - 36px);margin:14px 18px;font-size:13px}th,td{border-bottom:1px solid #dde3ef;padding:6px 8px;text-align:left}
+      th{background:#eef2fa}td:first-child{font-weight:800;width:48px}.rod{margin:0 18px 14px;font-size:11px;color:#5b6884}@page{margin:12mm}</style></head><body>
+      <div class="topo"><div><b>Lista de antiguidade</b><br><span>Guarda Municipal de Itajaí</span></div><div style="font-size:12px;text-align:right">Documento restrito<br>${new Date().toLocaleString("pt-BR")}</div></div>
+      <table><thead><tr><th>Nº</th><th>Nome</th><th>Nome de guerra</th><th>Matrícula</th></tr></thead><tbody>
+      ${L.map(([m, p]) => { const g = gm.get(m) || {}; return `<tr><td>${p}º</td><td>${esc(g.nome || "")}</td><td>${esc(g.nomeGuerra || "")}</td><td>${esc(m)}</td></tr>`; }).join("")}</tbody></table>
+      <div class="rod">${L.length} guardas, numerados de 1 a ${L.length}; exonerados e quem não está na lista de guardas ficam fora. Emitido por ${esc(C.ME.nome || "")} pelo Sistema GMI. Uso restrito ao serviço.</div></body></html>`);
+    w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) { } }, 400);
+  }
   function imprimir(g, f, pdf) {
     const w = window.open("", "_blank"); if (!w) { alert("Libere as janelas (pop-ups) deste site para imprimir."); return; }
     w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha funcional – matrícula ${esc(g.id)}</title><style>${CSS}
