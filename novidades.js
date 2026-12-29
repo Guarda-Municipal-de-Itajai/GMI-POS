@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202710, data: "dezembro de 2026", titulo: "Check-up do celular", itens: [
+      ["todos", "Check-up do celular: logo depois de iniciar o serviço, o app do Android confere localização ligada, \"permitir o tempo todo\", notificações, bateria sem restrição e economia de energia. Se faltar algo, mostra o que corrigir com um botão. Também em Eu › Diagnóstico › Fazer o check-up."],
+      ["gestor", "Agora: aparece a VTR cujo celular ficou com pendência no check-up, com o que falta."]
+    ] },
     { id: 202709, data: "dezembro de 2026", titulo: "Frota", itens: [
       ["gestor", "Viaturas (Área do Supervisor) de cara nova: tela cheia com os números da frota (em uso, em manutenção, avarias abertas, diário a verificar, lavação vencida), abas, um cartão por viatura com busca e filtro de situação, e a ficha da viatura abrindo ao lado."]
     ] },

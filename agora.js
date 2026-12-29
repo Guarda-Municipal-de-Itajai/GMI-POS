@@ -54,6 +54,10 @@
       const gr = b.classList.contains("no") ? 0 : b.classList.contains("w") ? 1 : 2;
       R.push({ gr, cls: gr === 0 ? "no" : gr === 1 ? "w" : "", t: b.textContent, s: b.title && b.title !== "Ver no mapa" ? b.title : "", bt: b.dataset.vtr ? "Ver no mapa" : "Abrir", f: acao(b.dataset.vtr, b.dataset.ir, b.dataset.vs) });
     });
+    /* 1b) check-up do celular com pendência (o guarda tocou em "Continuar mesmo assim" ou ainda não corrigiu): todos veem, é operação */
+    const CKN = { gps: "localização desligada", sempre: "localização não está \"o tempo todo\"", notif: "notificações bloqueadas", bat: "bateria com restrição", eco: "economia de energia ligada" };
+    Object.keys(T).forEach(id => { const d = T[id].d || {}, c = d.checkup; if (!c || c.ok !== false || !(c.faltam || []).length || d.fim) return;
+      R.push({ gr: 1, cls: "w", t: `VTR ${d.viatura}: celular com pendência no check-up`, s: "Falta: " + c.faltam.map(k => CKN[k] || k).join(", ") + ". O GPS pode parar com a tela bloqueada.", bt: "Ver no mapa", f: acao(id) }); });
     if (!operador()) {
       /* 2) pessoal e gestão: só as abas que a pessoa já vê, com o contador de pendências */
       abasPessoal().forEach(t => { if (!vis(t)) return; const x = badgeN(t); if (!x.v) return;
