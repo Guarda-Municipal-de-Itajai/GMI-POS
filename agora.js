@@ -49,7 +49,8 @@
     /* 1) operação: os chips da Central, do mais grave (vermelho) ao menos */
     document.querySelectorAll("#alertas button").forEach((b, i) => {
       const op = b.dataset.vtr || ["sup", "st", "vivo"].includes(b.dataset.ir);
-      if (b.dataset.ir === "vivo" && b.classList.contains("ok")) return;   // "N VTRs em serviço" já está nos números
+      if (b.dataset.ir === "vivo" && b.classList.contains("ok")) return;
+      if (b.dataset.ir === "vivo" && /^\s*0\s/.test(b.textContent)) return;   // "0 VTRs em serviço" não é pendência   // "N VTRs em serviço" já está nos números
       if (!op && operador()) return;                                        // operador: só a operação
       if (b.dataset.ir && abasPessoal().includes(b.dataset.ir)) return;     // já aparece pelo contador da aba (não repete)
       const gr = b.classList.contains("no") ? 0 : b.classList.contains("w") ? 1 : 2;

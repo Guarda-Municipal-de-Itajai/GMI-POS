@@ -14,7 +14,7 @@
     rot: "Roteiros fixos e roteiro por viatura", o135: "OS 135: viatura e Opção A ou B de cada setor", os: "Ordens de serviço e distribuição em missões", bol: "Boletim da semana e ciência da tropa",
     doc: "Normas, POPs e documentos", gd: "Lista de guardas, cargos e afastamentos", cp: "Composição da escala e publicação em Minha escala", he: "Vagas de horas extras, confirmação e planilha",
     cad: "Aprovação de cadastros e perfis", hist: "Trajetos e eventos de dias anteriores", est: "Indicadores, painéis e relatórios", oco: "Furtos e roubos no mapa",
-    res: "Resumo semanal do comando", sug: "Sugestões anônimas da tropa", trc: "Pedidos de troca de plantão", cur: "Cursos obrigatórios e quem já fez", err: "Erros registrados nos aparelhos",
+    res: "Resumo semanal e relatório mensal do comando", sug: "Sugestões anônimas da tropa", trc: "Pedidos de troca de plantão", cur: "Cursos obrigatórios e quem já fez", err: "Erros registrados nos aparelhos",
     romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)", aud: "Audiências: intimações dos guardas, PDF e ciência", agora: "Agora: tela inicial com o que pede ação (cada um vê só o que já tem acesso)", gf: "Gestão funcional: ficha funcional dos guardas (comando e diretores)"
   };
   const APP = [
