@@ -64,6 +64,12 @@
       abasPessoal().forEach(t => { if (!vis(t)) return; const x = badgeN(t); if (!x.v) return;
         R.push({ gr: 2, cls: "", t: `${nomeT(t)}: ${x.v} ${x.v > 1 ? "pendências" : "pendência"}`, s: "", bt: "Abrir", f: () => irPara(t) }); });
     }
+    /* 2b) relatório mensal: do dia 1º ao dia 7, para quem vê o Resumo (Comando) */
+    if (!operador() && vis("res") && new Date().getDate() <= 7) {
+      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+      const nm = d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+      R.push({ gr: 2, cls: "", t: `Relatório mensal de ${nm} pronto`, s: "Números do mês passado comparados com o mês anterior, com PDF.", bt: "Abrir", f: () => { irPara("res"); setTimeout(() => { const b = document.getElementById("rsMes"); if (b) b.click(); }, 120); } });
+    }
     /* 3) celulares desatualizados em serviço: Adm e Supervisão */
     if (veCelulares() && (VER.web || VER.apk)) {
       const des = Object.keys(T).map(id => ({ id, d: T[id].d })).filter(({ d }) => d && d.diag && ((VER.web && d.diag.v && String(d.diag.v) < VER.web) || (VER.apk && +d.diag.apk > 0 && +d.diag.apk < VER.apk)));
@@ -91,7 +97,7 @@
       const d = T[id].d, semS = agora - (d.lastSeen || 0) > STALE, i = STB[id] ? stInfo(STB[id]) : null;
       return `<div class="agv"><b>VTR ${esc(d.viatura)}</b><span>${esc(d.guarnicao && d.guarnicao.tipo || "")}${d.setor ? " · " + esc(d.setor) : ""}${semS ? " · sem sinal " + esc(ago(d.lastSeen)) : ""}</span>
         <em style="color:${semS ? "#ff8a8d" : i ? i.j[1] : "#7ee2a0"}">${semS ? "sem sinal" : i ? esc(i.cod) : "J1"}</em><button type="button" data-agv="${esc(id)}" aria-label="Ver a VTR ${esc(d.viatura)} no mapa">Mapa</button></div>`; }).join("");
-    const atalhos = [["gu", "Guarnições do dia"], ["os", "Ordens de serviço"], ["bol", "Boletim do dia"], ["st", "Status das guarnições"], ["hist", "Histórico"], ["res", "Resumo semanal"]].filter(([t]) => vis(t)).slice(0, 6);
+    const atalhos = [["gu", "Guarnições do dia"], ["os", "Ordens de serviço"], ["bol", "Boletim do dia"], ["st", "Status das guarnições"], ["hist", "Histórico"], ["res", "Resumo e relatório"]].filter(([t]) => vis(t)).slice(0, 6);
     el.innerHTML = `<div class="ag"><div class="top"><h1>Agora</h1><span class="mut" style="font-size:14px">${esc(dia)} · ${esc(hora)} · atualiza sozinho</span></div>
       <div class="kp"><div><div class="l">VTRs em serviço</div><div class="v">${ids.length}</div><div class="l" style="color:${comSinal < ids.length ? "#ff8a8d" : "#7ee2a0"}">${comSinal} transmitindo GPS</div></div>
         <div><div class="l">Guardas nas guarnições</div><div class="v">${gms}</div><div class="l">nas VTRs em serviço</div></div>

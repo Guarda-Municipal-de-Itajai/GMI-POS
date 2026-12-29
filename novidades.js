@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202717, data: "dezembro de 2026", titulo: "Relatório mensal e audiências repetidas", itens: [
+      ["gestor", "Relatório mensal: no dia 1º o Comando recebe o aviso e o relatório do mês passado (comparado com o mês anterior, com PDF) aparece no Agora e em Resumo e relatório."],
+      ["gestor", "Audiências: se o fórum mandar a mesma intimação de novo (mesmo processo, dia e hora), o sistema avisa e não cadastra repetido; só inclui os guardas que ainda não estavam nela."]
+    ] },
     { id: 202716, data: "dezembro de 2026", titulo: "Abre sem internet", itens: [
       ["todos", "O app fica guardado no celular: sem sinal, ele abre normalmente e o que for registrado vai para a Central quando a internet voltar. Com internet, sempre pega a versão mais nova."]
     ] },

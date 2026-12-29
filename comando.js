@@ -38,12 +38,19 @@ window.GMI_CMD = (function () {
      Mesmo visual das Estatísticas (estatisticas.js): cabeçalho com o brasão, indicadores comparados com a semana anterior,
      resumo escrito, cartões por assunto, tema claro e relatório em PDF com capa. */
   let RS = null;
+  const ANT = () => RS && RS.mes ? "o mês anterior" : "a semana anterior", NA = () => RS && RS.mes ? "no mês" : "na semana", TIT = () => RS && RS.mes ? "Relatório mensal" : "Resumo semanal";
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  function mesPassado() { const d = new Date(hoje() + "T12:00:00"); d.setDate(1); d.setMonth(d.getMonth() - 1); const de = d.toISOString().slice(0, 10), f = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12); return [de, f.toISOString().slice(0, 10)]; }
+  function nomeMes(de, ate) { const a = new Date(de + "T12:00:00"), b = new Date(ate + "T12:00:00"), f = new Date(a.getFullYear(), a.getMonth() + 1, 0, 12);
+    return a.getDate() === 1 && b.toISOString().slice(0, 10) === f.toISOString().slice(0, 10) ? MESES[a.getMonth()] + " de " + a.getFullYear() : ""; }
   function resumoUI() {
     const de = addD(hoje(), -7), ate = addD(hoje(), -1);
-    $("#t-res").innerHTML = `<h2>Resumo semanal</h2><p class="mut" style="margin-top:0">Para o Comando: o que aconteceu na semana, em números, comparado com a semana anterior.</p>
+    $("#t-res").innerHTML = `<h2>Resumo semanal e relatório mensal</h2><p class="mut" style="margin-top:0">Para o Comando: o que aconteceu no período, em números, comparado com o período anterior. No dia 1º chega o aviso do relatório do mês passado.</p>
     <div class="g2"><div><label for="rsDe">De</label><input id="rsDe" type="date" value="${de}"></div><div><label for="rsAte">Até</label><input id="rsAte" type="date" value="${ate}"></div></div>
-    <div class="acts"><button class="pri" id="rsGerar">Gerar resumo</button></div><div class="err" id="rsErr"></div><div id="rsOut"></div>`;
+    <div class="acts"><button class="pri" id="rsGerar">Gerar resumo</button><button id="rsMes">Relatório do mês passado</button></div><div class="err" id="rsErr"></div><div id="rsOut"></div>`;
     $("#rsGerar").onclick = gerarResumo;
+    $("#rsMes").onclick = () => { const [a, b] = mesPassado(); $("#rsDe").value = a; $("#rsAte").value = b; gerarResumo(); };
+    if (/[?&]relatorio=mes/.test(location.search)) setTimeout(() => { const b = $("#tabRes"); if (b && !b.hidden) b.click(); $("#rsMes").click(); }, 400);   // link do aviso do dia 1º
   }
   async function dadosResumo(de, ate) {
     const dias = []; for (let d = de; d <= ate; d = addD(d, 1)) dias.push(d);
@@ -58,9 +65,12 @@ window.GMI_CMD = (function () {
     const de = $("#rsDe").value, ate = $("#rsAte").value; if (!de || !ate || de > ate) { msg("#rsErr", "Confira as datas."); return }
     msg("#rsErr", "Gerando…");
     const nd = Math.round((new Date(ate + "T12:00:00") - new Date(de + "T12:00:00")) / 864e5) + 1;
-    const [A, P] = await Promise.all([dadosResumo(de, ate), dadosResumo(addD(de, -nd), addD(de, -1))]);
+    const mes = nomeMes(de, ate);
+    let pde = addD(de, -nd), pate = addD(de, -1);
+    if (mes) { const d = new Date(de + "T12:00:00"); d.setMonth(d.getMonth() - 1); pde = d.toISOString().slice(0, 10); }   // mês inteiro: compara com o mês anterior inteiro
+    const [A, P] = await Promise.all([dadosResumo(de, ate), dadosResumo(pde, pate)]);
     let o135 = []; try { o135 = (await Promise.all(A.dias.map(d => db.collection("roteiros").doc("os135|" + d).get()))).map((x, i) => [A.dias[i], x.exists ? x.data() : null]) } catch (e) { }
-    RS = { A, P, o135 }; desenhaResumo(); msg("#rsErr", "", true);
+    RS = { A, P, o135, mes }; desenhaResumo(); msg("#rsErr", "", true);
   }
   function desenhaResumo() {
     if (!RS || !window.GMI_EST) return; GMI_EST.estilo();
@@ -71,13 +81,13 @@ window.GMI_CMD = (function () {
   }
   const per = A => A.de === A.ate ? dBR(A.de) : `${dBR(A.de)} a ${dBR(A.ate)}`;
   function cabResumo(A) {
-    return `<div class="evh"><img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí"><div class="sp"><h2>Resumo semanal</h2><p>Guarda Municipal de Itajaí • ${per(A)} • comparado com ${per(RS.P)}</p></div>
+    return `<div class="evh"><img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí"><div class="sp"><h2>${TIT()}</h2><p>Guarda Municipal de Itajaí • ${per(A)} • comparado com ${per(RS.P)}</p></div>
       <button id="rsTema">${GMI_EST.claro() ? "Tema escuro" : "Tema claro"}</button><button class="pri" id="rsPdf">Relatório PDF</button></div>`;
   }
   function dl2(a, b, pontos) {
     if (b == null || a == null) return `<i class="eeq">sem comparação</i>`;
-    if (!b) return a ? `<i class="eup">▲ novo na semana</i>` : `<i class="eeq">= semana anterior</i>`;
-    const p = Math.round((a - b) / b * 100); return p === 0 ? `<i class="eeq">= semana anterior</i>` : `<i class="${p > 0 ? "eup" : "edn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% sobre a semana anterior</i>`;
+    if (!b) return a ? `<i class="eup">▲ novo no período</i>` : `<i class="eeq">= ${ANT()}</i>`;
+    const p = Math.round((a - b) / b * 100); return p === 0 ? `<i class="eeq">= ${ANT()}</i>` : `<i class="${p > 0 ? "eup" : "edn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% sobre ${ANT()}</i>`;
   }
   const nf = v => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   function barras(rows, cor) { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([l, v, t]) => `<div class="br"><span>${l}</span><div class="bt"><i style="width:${v / mx * 100}%;background:${cor || "var(--e-acc)"}"></i></div><span>${t != null ? t : v}</span></div>`).join("") }
@@ -91,13 +101,13 @@ window.GMI_CMD = (function () {
     const cv30 = CUR.filter(c => c.validade && diasAte(c.validade) >= 0 && diasAte(c.validade) <= 30).length, cvenc = CUR.filter(c => c.validade && diasAte(c.validade) < 0).length;
     const sugN = SUG.filter(s => s.semana >= semanaDe(A.de) && s.semana <= semanaDe(A.ate)).length, nOc = (A.oco || []).length;
     const vts = Object.keys(vt).filter(v => vt[v].turnos).length;
-    let txt = `Na semana de ${per(A)}, ${vts} viatura${vts === 1 ? " fez" : "s fizeram"} ${A.T.length} turno${A.T.length === 1 ? "" : "s"}, ${vts === 1 ? "patrulhou" : "patrulharam"} ${nf(A.km)} km e ${vts === 1 ? "concluiu" : "concluíram"} ${A.po} PO${A.po === 1 ? "" : "s"}, com ${A.abord} abordage${A.abord === 1 ? "m" : "ns"} e ${A.ron} ronda${A.ron === 1 ? "" : "s"} cadastrada${A.ron === 1 ? "" : "s"}.`;
-    if (P.po || P.km) { const d = P.po ? Math.round((A.po - P.po) / P.po * 100) : null; if (d) txt += ` São ${Math.abs(d)}% ${d > 0 ? "a mais" : "a menos"} POs que na semana anterior.` }
+    let txt = `${RS.mes ? "Em " + RS.mes : "Na semana de " + per(A)}, ${vts} viatura${vts === 1 ? " fez" : "s fizeram"} ${A.T.length} turno${A.T.length === 1 ? "" : "s"}, ${vts === 1 ? "patrulhou" : "patrulharam"} ${nf(A.km)} km e ${vts === 1 ? "concluiu" : "concluíram"} ${A.po} PO${A.po === 1 ? "" : "s"}, com ${A.abord} abordage${A.abord === 1 ? "m" : "ns"} e ${A.ron} ronda${A.ron === 1 ? "" : "s"} cadastrada${A.ron === 1 ? "" : "s"}.`;
+    if (P.po || P.km) { const d = P.po ? Math.round((A.po - P.po) / P.po * 100) : null; if (d) txt += ` São ${Math.abs(d)}% ${d > 0 ? "a mais" : "a menos"} POs que ${ANT()}.` }
     txt += emg ? ` Houve ${emg} acionamento${emg === 1 ? "" : "s"} do SOS.` : " Nenhum SOS foi acionado.";
     if (nOc) txt += ` Foram registrados ${nOc} furto${nOc === 1 ? "" : "s"} e roubo${nOc === 1 ? "" : "s"} no sistema.`;
     if (cvenc) txt += ` ${cvenc} curso${cvenc === 1 ? " obrigatório está vencido" : "s obrigatórios estão vencidos"}.`;
     const atn = [];
-    if (emg) atn.push(["", `<b>${emg} SOS acionado${emg === 1 ? "" : "s"}</b> na semana.`]);
+    if (emg) atn.push(["", `<b>${emg} SOS acionado${emg === 1 ? "" : "s"}</b> ${NA()}.`]);
     if (A.nao) atn.push(["w", `<b>${A.nao} PO${A.nao === 1 ? "" : "s"} não realizado${A.nao === 1 ? "" : "s"}</b>.`]);
     if (A.par) atn.push(["w", `<b>${A.par} alerta${A.par === 1 ? "" : "s"} de viatura parada fora de PO</b>.`]);
     if (cvenc) atn.push(["", `<b>${cvenc} curso${cvenc === 1 ? "" : "s"} obrigatório${cvenc === 1 ? "" : "s"} vencido${cvenc === 1 ? "" : "s"}</b>${cv30 ? ` e ${cv30} vencendo em 30 dias` : ""}.`]); else if (cv30) atn.push(["w", `<b>${cv30} curso${cv30 === 1 ? "" : "s"} vencendo nos próximos 30 dias</b>.`]);
@@ -110,10 +120,10 @@ window.GMI_CMD = (function () {
         <div><small>abordagens</small><b>${A.abord}</b>${dl2(A.abord, P.abord)}</div>
         <div><small>SOS acionados</small><b>${emg}</b>${dl2(emg, P.emg ? P.emg.length : 0)}</div></div>
       <div class="ch"><span><b>${A.T.length}</b> turnos</span><span><b>${vts}</b> viaturas</span><span><b>${A.ron}</b> rondas</span><span><b>${A.nao}</b> POs não realizados</span><span><b>${A.par}</b> paradas fora de PO</span><span><b>${nOc}</b> furtos e roubos registrados</span></div>
-      <div class="cd"><h4>Resumo da semana</h4><p class="rs">${txt}</p></div>
-      <div class="g2"><div class="cd"><h4>Por viatura</h4>${L.length ? `<table><thead><tr><th>VTR</th><th>Turnos</th><th>km</th><th>POs</th><th>Rondas</th><th>Paradas</th></tr></thead><tbody>${L.map(([v, x]) => `<tr><td><b>${esc(v)}</b></td><td>${x.turnos}</td><td>${nf(x.km)}</td><td>${x.po}</td><td>${x.ron}</td><td>${x.par}</td></tr>`).join("")}</tbody></table>` : `<p class="vazio">Sem turnos na semana.</p>`}</div>
-      <div class="cd"><h4>Pontos de atenção</h4>${atn.length ? atn.map(([c, t]) => `<div class="al ${c}">${t}</div>`).join("") : `<p class="vazio">Nada fora do normal na semana.</p>`}</div></div>
-      <div class="g2"><div class="cd"><h4>Furtos e roubos registrados</h4>${nOc ? (S ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">Por setor</p>` + barras([1, 2, 3, 4, 5].map(k => [`<span style="color:${S.COR[k]}">${k} · ${S.NOME[k]}</span>`, ocS[k]]), "#ef4444") : "") + `<p class="mut" style="margin:8px 0 4px;font-size:12.5px">Por bairro</p>` + barras(Object.entries(ocB).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, k]) => [esc(b), k]), "#f59e0b") : `<p class="vazio">Nenhum registro na semana.</p>`}</div>
+      <div class="cd"><h4>Resumo ${RS.mes ? "do mês" : "da semana"}</h4><p class="rs">${txt}</p></div>
+      <div class="g2"><div class="cd"><h4>Por viatura</h4>${L.length ? `<table><thead><tr><th>VTR</th><th>Turnos</th><th>km</th><th>POs</th><th>Rondas</th><th>Paradas</th></tr></thead><tbody>${L.map(([v, x]) => `<tr><td><b>${esc(v)}</b></td><td>${x.turnos}</td><td>${nf(x.km)}</td><td>${x.po}</td><td>${x.ron}</td><td>${x.par}</td></tr>`).join("")}</tbody></table>` : `<p class="vazio">Sem turnos ${NA()}.</p>`}</div>
+      <div class="cd"><h4>Pontos de atenção</h4>${atn.length ? atn.map(([c, t]) => `<div class="al ${c}">${t}</div>`).join("") : `<p class="vazio">Nada fora do normal ${NA()}.</p>`}</div></div>
+      <div class="g2"><div class="cd"><h4>Furtos e roubos registrados</h4>${nOc ? (S ? `<p class="mut" style="margin:0 0 4px;font-size:12.5px">Por setor</p>` + barras([1, 2, 3, 4, 5].map(k => [`<span style="color:${S.COR[k]}">${k} · ${S.NOME[k]}</span>`, ocS[k]]), "#ef4444") : "") + `<p class="mut" style="margin:8px 0 4px;font-size:12.5px">Por bairro</p>` + barras(Object.entries(ocB).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, k]) => [esc(b), k]), "#f59e0b") : `<p class="vazio">Nenhum registro ${NA()}.</p>`}</div>
       <div class="cd"><h4>Viaturas e pessoal</h4><table><tbody>
         <tr><td>Diários de bordo: entradas / saídas</td><td><b>${A.dbo ? A.dbo.filter(d => d.tipo === "entrada").length : "—"} / ${A.dbo ? A.dbo.filter(d => d.tipo === "saida").length : "—"}</b></td></tr>
         <tr><td>Saídas fechadas automaticamente</td><td><b>${A.dbo ? A.dbo.filter(d => d.auto).length : "—"}</b></td></tr>
@@ -131,11 +141,11 @@ window.GMI_CMD = (function () {
     let ASS = null; try { ASS = window.GMI_EST && GMI_EST.assinaturas ? await GMI_EST.assinaturas(db) : null } catch (e) { }
     const br = new URL("img/brasao_gm.png", location.href).href, A = RS.A;
     w.document.open();
-    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Resumo semanal – GMI – ${esc(per(A))}</title><style>@page{size:A4 portrait;margin:12mm}body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:0;color:#0b1b3f;-webkit-print-color-adjust:exact;print-color-adjust:exact}${GMI_EST.css()}
+    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${TIT()} – GMI – ${esc(per(A))}</title><style>@page{size:A4 portrait;margin:12mm}body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:0;color:#0b1b3f;-webkit-print-color-adjust:exact;print-color-adjust:exact}${GMI_EST.css()}
       .estv{padding:0!important;background:#fff!important}.estv .cd,.estv .kp>div{break-inside:avoid}.estv .g2{grid-template-columns:1fr 1fr}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:1px solid #dbe1ee;padding:3px 5px;text-align:left}th{background:#eef2f9}
       .topo{display:flex;align-items:center;gap:12px;border-bottom:3px solid #F2C200;padding-bottom:8px;margin-bottom:10px}.topo img{width:16mm}.topo h1{font-size:16pt;color:#001A67;margin:0}.topo p{margin:2px 0 0;color:#55627d}
       .ass{margin-top:18mm;display:flex;justify-content:space-around;text-align:center}.ass div{border-top:1px solid #0b1b3f;width:65mm;padding-top:2mm;font-size:9.5pt}</style></head><body>
-      <div class="topo"><img src="${br}" alt=""><div><h1>Guarda Municipal de Itajaí – Resumo semanal</h1><p>${esc(per(A))} • comparado com ${esc(per(RS.P))} • gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome || "")}</p></div></div>
+      <div class="topo"><img src="${br}" alt=""><div><h1>Guarda Municipal de Itajaí – ${TIT()}</h1><p>${esc(per(A))} • comparado com ${esc(per(RS.P))} • gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome || "")}</p></div></div>
       <div class="estv claro">${corpoResumo(true)}${ASS ? GMI_EST.assHTML(ASS) : '<div class="ass"><div>Diretor Operacional</div><div>Comandante da Guarda Municipal</div></div>'}</div>
       <script>setTimeout(()=>print(),600)<\/script></body></html>`);
     w.document.close();

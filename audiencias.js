@@ -196,9 +196,20 @@
         const nG = (r.nomes || []).length - fora.length; if (nG) lidos.push(nG + " guarda(s)");
         renderForm();
         el.querySelector("#afAM").innerHTML = `Arquivo: ${esc(a.name)} (${Math.round(a.size / 1024)} KB). ${lidos.length ? `<b style="color:#22c55e">Preenchido pelo PDF: ${esc(lidos.join(", "))}.</b> Confira antes de cadastrar.` : "Não achei os dados no PDF; preencha à mão."}${fora.length ? `<br><span style="color:#fb923c">Não encontrado na lista de usuários: ${esc(fora.join(", "))}. Selecione abaixo, se for guarda.</span>` : ""}${r.data && r.data < hojeIso() ? `<br><span style="color:#fb923c">A data do PDF (${esc(dataBr(r.data))}) já passou.</span>` : ""}`;
+        avisoRep();
       }
+      /* o fórum às vezes manda a mesma intimação várias vezes: mesmo processo, dia e hora (não cancelada) = repetida */
+      const soDig = x => String(x || "").replace(/\D/g, "");
+      const repetidas = () => !soDig(f.processo) ? [] : A.filter(a => !a.cancelada && a.data === f.data && a.hora === f.hora && soDig(a.processo) === soDig(f.processo));
+      const avisoRep = () => { const R = repetidas(), E = el.querySelector("#afE"); if (!R.length || !E) return;
+        const ja = new Set(R.flatMap(a => a.uids || [])), novos = [...sel].filter(u => !ja.has(u));
+        E.innerHTML = `<b style="color:#f59e0b">Esta audiência já está cadastrada</b> (mesmo processo, dia e hora) para ${esc(R.flatMap(a => (a.gms || []).map(g => g.nome)).join(", ") || "outros guardas")}. `
+          + (sel.size && !novos.length ? "Os guardas marcados já foram avisados: não precisa cadastrar de novo." : novos.length ? "Ao cadastrar, só os guardas que ainda não estão nela serão incluídos." : ""); };
       el.querySelector("#afS").onclick = async () => {
         lê(); const E = el.querySelector("#afE"), b = el.querySelector("#afS");
+        { const R = repetidas(); if (R.length) { const ja = new Set(R.flatMap(a => a.uids || [])), novos = [...sel].filter(u => !ja.has(u));
+          if (sel.size && !novos.length) { avisoRep(); return; }
+          if (novos.length < sel.size) { if (!confirm("Esta audiência já está cadastrada para parte dos guardas marcados. Cadastrar só para os que ainda não foram avisados?")) return; sel = new Set(novos); } } }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data) || f.data < hojeIso()) { E.textContent = "Informe a data (hoje ou depois)."; return; }
         if (!/^\d{2}:\d{2}$/.test(f.hora)) { E.textContent = "Informe a hora."; return; }
         if (f.juizo.trim().length < 3) { E.textContent = "Informe o juízo ou a vara."; return; }
