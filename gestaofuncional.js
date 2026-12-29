@@ -90,7 +90,7 @@
 .gf .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gf .err{color:#b91c1c;font-size:13px;min-height:0}
 .gf .vazio{padding:30px;text-align:center;color:#5b6884}`;
 
-  let ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome" }, ouvindo = false;
+  let ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome", exo: false }, ouvindo = false;
   const ini = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
   const tag = c => c ? `<span class="tag" style="background:${COR_C[c] || "#5b6884"}">${esc(c)}</span>` : `<span class="mut" style="font-size:12px">sem classificação</span>`;
   const ultimo = (regs, k) => regs.filter(r => r.secao === k && !r.retirado).sort((a, b) => String(b.data || b.inicio || "").localeCompare(String(a.data || a.inicio || "")) || (b.criadoEm || 0) - (a.criadoEm || 0))[0];
@@ -103,10 +103,11 @@
     C.db.collection("config").doc("antiguidade").onSnapshot(d => { ANT = d.exists ? d.data() : { lista: {} }; if (!ANT.lista) ANT.lista = {}; renderCards(); if (sel) renderFicha(); renderAnt(); }, () => { });
     C.db.collection("afastamentos").onSnapshot(s => { AFS = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCards(); if (sel) renderFicha(); }, () => { });
   }
+  const ehExo = (mat, h) => AFS.some(a => a.matricula === mat && a.tipo === "exonerado" && !a.cancelado && a.inicio && a.inicio <= (h || hojeIso()));
   function lista() {
     const q = semAc(filtro.q).trim();
     const h = hojeIso();
-    return G.filter(g => !AFS.some(a => a.matricula === g.id && a.tipo === "exonerado" && !a.cancelado && a.inicio && a.inicio <= h))
+    return G.filter(g => ehExo(g.id, h) === !!filtro.exo)   // exonerados: lista à parte
       .filter(g => !q || semAc(g.nome + " " + (g.nomeGuerra || "") + " " + g.id).includes(q))
       .filter(g => !filtro.comp || (filtro.comp === "__venc" ? alertasVenc(FICHAS[g.id]).length > 0 : compDe(g.id) === filtro.comp))
       .sort((a, b) => filtro.ord === "antiguidade" ? (antPos(a.id) || 9999) - (antPos(b.id) || 9999) : filtro.ord === "admissao" ? String((FICHAS[a.id] || {}).admissao || "9").localeCompare(String((FICHAS[b.id] || {}).admissao || "9"))
@@ -165,8 +166,12 @@
   }
   function renderCards() {
     const L = lista(), box = C.el.querySelector("#gfCards"); if (!box) return;
-    const nV = G.filter(g => alertasVenc(FICHAS[g.id]).length).length, nX = G.filter(g => alertasVenc(FICHAS[g.id]).some(x => x.vencido)).length;
+    const GA = G.filter(g => !ehExo(g.id)), nV = GA.filter(g => alertasVenc(FICHAS[g.id]).length).length, nX = GA.filter(g => alertasVenc(FICHAS[g.id]).some(x => x.vencido)).length;
     C.el.querySelector("#gfN").innerHTML = `${L.length} guarda(s)${nV ? ` · <a href="#" id="gfVencL" style="color:${nX ? "#b91c1c" : "#b45309"};font-weight:700">${nV} com vencimento${nX ? ` (${nX} vencido${nX > 1 ? "s" : ""})` : ""}</a>` : ""}`;
+    const nE = G.filter(g => ehExo(g.id)).length;
+    if (nE || filtro.exo) { const a = document.createElement("a"); a.href = "#"; a.id = "gfExoL"; a.style.cssText = "margin-left:8px;font-weight:700;color:#5b6884";
+      a.textContent = filtro.exo ? "← voltar para a lista principal" : `${nE} exonerado(s) em lista à parte`; a.onclick = e => { e.preventDefault(); filtro.exo = !filtro.exo; renderCards(); };
+      const n = C.el.querySelector("#gfN"); if (filtro.exo) n.innerHTML = `<b>Exonerados</b> · ${L.length} guarda(s) `; n.appendChild(a); }
     const vl = C.el.querySelector("#gfVencL"); if (vl) vl.onclick = e => { e.preventDefault(); filtro.comp = "__venc"; C.el.querySelector("#gfComp").value = "__venc"; renderCards(); };
     const tb = document.querySelector('#tabGf .n'); if (tb) { tb.textContent = nV || ""; tb.classList.toggle("r", !!nX); }   // o contador da aba vai para o Agora
     box.innerHTML = L.length ? L.map(g => { const f = FICHAS[g.id] || {}; return `<button type="button" class="gcard${sel === g.id ? " on" : ""}" data-gf="${esc(g.id)}">${avatar(g, f)}

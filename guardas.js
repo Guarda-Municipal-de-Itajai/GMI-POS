@@ -151,18 +151,19 @@ window.GMI_GD = (function () {
     const q = (document.querySelector("#gdBusca") || {}).value || "";
     const n = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const sit = p => situacaoEm(AFS, p.matricula, dia);
-    const todos = Object.values(PUBS);
-    const L = todos.filter(p => (!q || n(p.nome + " " + p.nomeGuerra + " " + p.matricula).includes(n(q)))
-        && (!filtro || (filtro === "_af" ? sit(p) : filtro === "_esc" ? !sit(p) : filtro === "_sem" ? !p.cargo : filtro === "_24" ? (onde(p.matricula) || {}).regime === "24x72" : filtro === "_12" ? (onde(p.matricula) || {}).regime === "12x12x12x60" : filtro === "_fora" ? !onde(p.matricula) : p.cargo === filtro)))
+    const exo = p => { const a = sit(p); return !!a && a.tipo === "exonerado"; };   // exonerados ficam numa lista à parte
+    const EXO = Object.values(PUBS).filter(exo), todos = Object.values(PUBS).filter(p => !exo(p));
+    const L = (filtro === "_exo" ? EXO : todos).filter(p => (!q || n(p.nome + " " + p.nomeGuerra + " " + p.matricula).includes(n(q)))
+        && (!filtro || filtro === "_exo" || (filtro === "_af" ? sit(p) : filtro === "_esc" ? !sit(p) : filtro === "_sem" ? !p.cargo : filtro === "_24" ? (onde(p.matricula) || {}).regime === "24x72" : filtro === "_12" ? (onde(p.matricula) || {}).regime === "12x12x12x60" : filtro === "_fora" ? !onde(p.matricula) : p.cargo === filtro)))
       .sort((a, b) => String(a.nomeGuerra || a.nome).localeCompare(b.nomeGuerra || b.nome));
     const tot = todos.length, lig = todos.filter(p => p.uid).length, af = todos.filter(sit).length;
     const cols = 8 + (pode("guardasFicha") || podeAf() ? 1 : 0);
     t.innerHTML = `${pode("guardasImportar") ? cardImport() + cardNomes() : ""}
-     <div class="card"><h3 style="margin-top:0">Guardas (${tot})</h3>
+     <div class="card"><h3 style="margin-top:0">${filtro === "_exo" ? `Exonerados (${EXO.length})` : `Guardas (${tot})`}</h3>
      <div class="g3"><div><label for="gdDia">Situação em</label><input type="date" id="gdDia" value="${esc(dia)}"></div>
-      <div><label for="gdFiltro">Mostrar</label><select id="gdFiltro"><option value="">Todos</option><option value="_esc">Na escala</option><option value="_af">Afastados</option><option value="_sem">Sem cargo definido</option><option value="_24">Escala 24x72</option><option value="_12">Escala 12x12x12x60</option><option value="_fora">Fora da escala</option>${Object.entries(CARGOS).map(([k, v]) => `<option value="${k}">Cargo: ${esc(v)}</option>`).join("")}</select></div>
+      <div><label for="gdFiltro">Mostrar</label><select id="gdFiltro"><option value="">Todos</option><option value="_esc">Na escala</option><option value="_af">Afastados</option><option value="_sem">Sem cargo definido</option><option value="_24">Escala 24x72</option><option value="_12">Escala 12x12x12x60</option><option value="_fora">Fora da escala</option><option value="_exo">Exonerados (lista à parte)</option>${Object.entries(CARGOS).map(([k, v]) => `<option value="${k}">Cargo: ${esc(v)}</option>`).join("")}</select></div>
       <div><label for="gdBusca">Buscar</label><input id="gdBusca" placeholder="Nome, nome de guerra ou matrícula" value="${esc(q)}"></div></div>
-     <p class="mut">${dBR(dia)}: <b>${tot - af}</b> na escala, <b>${af}</b> afastado(s). ${lig} com conta no app.${pode("guardasFicha") ? "" : " A ficha completa é dos níveis 1 a 3."}</p>
+     <p class="mut">${dBR(dia)}: <b>${tot - af}</b> na escala, <b>${af}</b> afastado(s). ${lig} com conta no app.${EXO.length ? ` <a href="#" id="gdExo">${filtro === "_exo" ? "Voltar para a lista principal" : `${EXO.length} exonerado(s) em lista à parte`}</a>` : ""}${pode("guardasFicha") ? "" : " A ficha completa é dos níveis 1 a 3."}</p>
      ${tot ? `<table><thead><tr><th>Nome de guerra</th><th class="hide-m">Nome</th><th>Matrícula</th><th>Cargo</th><th>Escala</th><th>Situação</th><th class="hide-m">Tel. funcional</th><th class="hide-m">Sangue</th>${cols > 8 ? "<th></th>" : ""}</tr></thead><tbody>
      ${L.map(p => `<tr><td><b>${esc(p.nomeGuerra || "—")}</b>${p.uid ? ` <span class="mut" title="Tem conta no app">●</span>` : ""}</td><td class="hide-m">${esc(p.nome || "")}</td><td>${esc(p.matricula)}</td>
        <td>${pode("cargos") ? `<select data-gdc="${esc(p.matricula)}" aria-label="Cargo"><option value="">—</option>${Object.entries(CARGOS).map(([k, v]) => `<option value="${k}"${p.cargo === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
@@ -175,6 +176,7 @@ window.GMI_GD = (function () {
     const b = document.querySelector("#gdBusca");
     b.oninput = () => { const pos = b.selectionStart; render(); const nb = document.querySelector("#gdBusca"); nb.focus(); nb.setSelectionRange(pos, pos); };
     document.querySelector("#gdFiltro").value = filtro;
+    { const x = document.querySelector("#gdExo"); if (x) x.onclick = e => { e.preventDefault(); filtro = filtro === "_exo" ? "" : "_exo"; render(); }; }
     document.querySelector("#gdFiltro").onchange = e => { filtro = e.target.value; render(); };
     document.querySelector("#gdDia").onchange = e => { dia = e.target.value || GMI.hoje(); render(); };
     t.onclick = clique; t.onchange = mudanca; const f = t.querySelector("#gdFile"); if (f) f.onchange = arquivo; const fn = t.querySelector("#gdNomesF"); if (fn) fn.onchange = arquivoNomes;
