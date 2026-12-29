@@ -126,7 +126,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       <div style="flex:1"><b id="hTit">GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
       <button type="button" id="bTema" aria-label="Modo noturno" title="Modo noturno"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
     </div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span id="net">—</span><span id="gps">GPS desligado</span></div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span id="net">—</span><span id="gps">Buscando GPS…</span></div>
     <div id="fila" title="Toque para saber mais"></div>
     <div class="chips" id="hChips"></div>
   </header>
@@ -785,7 +785,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29s";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29t";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1999,7 +1999,7 @@ function onFix(la,lo,acc,tFix){try{if(S&&!S.fim&&window.GMI_ESTAB&&(acc||0)<80)G
   return}
  if(lastFixT&&now-lastFixT>GAP){if(watch==="gn")sincNativo(lastFixT,now);else registraGap(lastFixT,now)}
  lastFix=[la,lo,Math.round(acc)];lastFixT=now;S.lastT=now;vigiaArma();
- $("#gps").textContent=`GPS ±${Math.round(acc)} m`;$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
+ $("#gps").textContent=acc>100?`GPS fraco ±${Math.round(acc)} m`:`GPS ±${Math.round(acc)} m`;$("#gps").title=acc>100?"Sem sinal dos satélites: posição aproximada pela rede. Deixe o celular perto do para-brisa.":"";$("#gps").style.background=acc<=30?"#1fa463":acc<=80?"#b8860b":"#e5484d";
  if($("#mAv").classList.contains("on"))$("#avPos").textContent=`Posição atual: ±${Math.round(acc)} m de precisão.`;
  if(!me){me=L.circleMarker([la,lo],{radius:8,color:"#fff",weight:3,fillColor:"#3b82f6",fillOpacity:1}).addTo(map);meAcc=L.circle([la,lo],{radius:acc,weight:0,fillOpacity:.12}).addTo(map);map.setView([la,lo],16)}
  else{me.setLatLng([la,lo]);meAcc.setLatLng([la,lo]).setRadius(acc)}
