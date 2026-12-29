@@ -785,7 +785,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29x";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29y";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -815,7 +815,7 @@ function renderSt(){
 $("#stBtn").onclick=()=>{
  stModo="";$("#stOk").hidden=true;
  const st=stAtual();$("#stObs").value="";$("#stObs").placeholder="Ex.: missão determinada pela Central";$("#stObs").style.borderColor="";
- $("#stOps").innerHTML=Object.entries(JST).filter(([k])=>k!=="NB").map(([k,[n,cor]])=>`<button data-j="${k}" style="width:100%;margin:4px 0;text-align:left;background:${k===st.cod?cor:"#EEF1F7"};color:${k===st.cod?"#111":"var(--ink)"};border-left:0"><b>${k}</b> – ${esc(n)}${k===st.cod?(st.local?" – "+esc(st.local):"")+" (atual)":""}</button>`).join("");
+ $("#stOps").innerHTML=Object.entries(JST).filter(([k])=>k!=="NB").map(([k,[n,cor]])=>`<button data-j="${k}" style="width:100%;margin:4px 0;text-align:left;background:${k===st.cod?cor:"#EEF1F7"};color:#0B1B3F;border-left:0"><b>${k}</b> – ${esc(n)}${k===st.cod?(st.local?" – "+esc(st.local):"")+" (atual)":""}</button>`).join("");
  $("#mSt").classList.add("on")};
 $("#stX").onclick=()=>{$("#stObs").blur();$("#mSt").classList.remove("on")};
 /* Confirmar (e a tecla OK do teclado): J2 com o texto digitado (nº do CAD ou local) e J13 com o nome da operação. 29/12/2026: o botão da lista ficava atrás do teclado */
@@ -847,7 +847,7 @@ $("#stOps").onclick=e=>{
   mudaStatus("J2",v==="outro"?"":txt,{local:v==="outro"?txt:v});$("#mSt").classList.remove("on");return}
  const b=e.target.closest("[data-j]");if(!b)return;const cod=b.dataset.j,ant=stAtual();if(cod===ant.cod&&!$("#stObs").value.trim()){$("#mSt").classList.remove("on");return}
  if(cod==="J2"){   // missão específica: local pré-definido (vai para as estatísticas)
-  $("#stOps").innerHTML='<p style="margin:4px 0"><b>J2 – Missão específica ou ocorrência.</b> Ocorrência do CAD ou para onde a guarnição vai?</p><button data-j2="Ocorrência (CAD)" style="width:100%;margin:3px 0 8px;text-align:left;background:#3b82f6;color:#fff;border-left:0"><b>Ocorrência (CAD)</b> – nº do CAD no campo abaixo, se quiser</button>'+(window.GMI_J2_LOCAIS||[]).map(x=>`<button data-j2="${esc(x)}" style="width:100%;margin:3px 0;text-align:left;background:#DCE8FD;color:#0B2A6B;border-left:0">${esc(x)}</button>`).join("")+'<button data-j2="outro" style="width:100%;margin:3px 0;text-align:left;background:#EEF1F7;color:var(--ink);border-left:0"><b>Outro local</b> (escreva no campo abaixo)</button>';
+  $("#stOps").innerHTML='<p style="margin:4px 0"><b>J2 – Missão específica ou ocorrência.</b> Ocorrência do CAD ou para onde a guarnição vai?</p><button data-j2="Ocorrência (CAD)" style="width:100%;margin:3px 0 8px;text-align:left;background:#3b82f6;color:#fff;border-left:0"><b>Ocorrência (CAD)</b> – nº do CAD no campo abaixo, se quiser</button>'+(window.GMI_J2_LOCAIS||[]).map(x=>`<button data-j2="${esc(x)}" style="width:100%;margin:3px 0;text-align:left;background:#DCE8FD;color:#0B2A6B;border-left:0">${esc(x)}</button>`).join("")+'<button data-j2="outro" style="width:100%;margin:3px 0;text-align:left;background:#EEF1F7;color:#0B1B3F;border-left:0"><b>Outro local</b> (escreva no campo abaixo)</button>';
   $("#stObs").placeholder="Nº do CAD, outro local ou observação (sem nomes)";stModo="J2";$("#stOk").hidden=false;return}
  if(cod==="J13"){   // em operação: o nome da operação é obrigatório (vai para a Central e para as estatísticas)
   const txt=$("#stObs").value.trim();
