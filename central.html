@@ -122,8 +122,12 @@ h3{margin:12px 0 4px;font-size:15px}
 #mArea .arC{display:flex;flex-direction:column;gap:10px;text-align:left;background:#131d36;border:1px solid #22304f;border-radius:18px;padding:26px;min-height:240px;color:var(--ink);font-weight:400}
 #mArea .arC:hover{border-color:var(--gold)}#mArea .arC b{font-size:24px}#mArea .arC span{color:var(--mut);font-size:14.5px;line-height:1.5;flex:1}
 #mArea .arC i{font-style:normal;display:flex;align-items:center;justify-content:center;height:46px;border-radius:12px;background:#22304f;font-weight:800}#mArea .arC:first-child i{background:var(--gold);color:#001A67}
+#mArea .arN{align-self:flex-start;font-size:13px;font-weight:800;border-radius:99px;padding:4px 12px;background:#22304f;color:#c9d3ee}#mArea .arN.r{background:#3a1420;color:#ffb3b5}#mArea .arN.w{background:#2a2110;color:var(--gold)}
 #mArea .arL{display:inline-flex;gap:10px;align-items:center;margin-top:24px;color:#c9d3ee;font-size:14px}#mArea .arL input{width:18px;height:18px}
-#wrap.full{grid-template-columns:0px minmax(0,1fr)}#wrap.full #map{visibility:hidden}#wrap.full #side{border:0}
+#wrap.full{grid-template-columns:0px minmax(0,1fr)}
+/* mapa em outra janela (TV / segundo monitor): só o mapa, ao vivo */
+body.soMapa #shell{grid-template-columns:minmax(0,1fr)}body.soMapa #menu,body.soMapa #side{display:none}body.soMapa #wrap{grid-template-columns:minmax(0,1fr)!important}
+body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visibility:hidden}#wrap.full #side{border:0}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
 .stc{border:1px solid var(--line);border-radius:14px;padding:10px;background:#141d33;border-top-width:6px}
 .stc.al{box-shadow:0 0 0 2px var(--no) inset;animation:pisca 1.6s infinite}
@@ -157,7 +161,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <button id="bMenu" aria-label="Abrir menu">☰</button>
   <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
   <div><b id="hTitulo">Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
-  <span id="clock"></span><a id="lnkModo" href="comando.html" hidden><button id="bModo">Comando</button></a><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
+  <span id="clock"></span><button id="bMapaJ" class="hbt" hidden title="Abre só o mapa ao vivo numa janela própria, para a TV ou o segundo monitor">Mapa em outra janela</button><a id="lnkModo" href="comando.html" hidden><button id="bModo">Comando</button></a><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
 </header>
 <div id="mArea" hidden></div>
 <div id="shell">
@@ -446,7 +450,7 @@ h3{margin:12px 0 4px;font-size:15px}
   <div class="acts"><button class="ok" id="mnSalvar">Salvar</button><button id="mnEmail">E-mail à locadora</button><button id="mnImp">Imprimir protocolo</button><button class="no" id="mnDel">Excluir</button><button id="mnX">Fechar</button></div>
 </div></div>
 <div class="modal" id="mAvV"><div class="box" style="max-width:860px;max-height:94vh;overflow:auto"><img id="avvImg" alt="Ficha de avarias" style="width:100%;background:#fff;border:1px solid #888"><div id="avvFotos" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div><div class="acts"><button id="avvX">Fechar</button></div></div></div>
-<div id="busca"><div class="box"><input id="buscaI" placeholder="Tela, VTR (ex.: 5116) ou guarnição" autocomplete="off"><div id="buscaR" style="margin-top:8px;max-height:50vh;overflow:auto"></div></div></div>
+<div id="busca"><div class="box"><input id="buscaI" placeholder="Tela, VTR, guarnição, guarda ou abordado (nome ou CPF)" autocomplete="off"><p class="mut" style="font-size:12px;margin:6px 2px 0">Atalhos: G e depois A (Agora), M (Mapa), U (Guarnições), S (Status), E (Escala), F (Frota). ? mostra todos.</p><div id="buscaR" style="margin-top:8px;max-height:50vh;overflow:auto"></div></div></div>
 <script src="erros.js?v=20261227b" charset="utf-8"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -458,8 +462,8 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229f"></script>
-<script>const VERSAO_PAG="2026-12-29i";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229i" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-29j";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229j" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261226c"></script>
@@ -469,7 +473,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="errospainel.js?v=20261225a" charset="utf-8"></script>
 <script src="funcoes.js?v=20261229a" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229i" charset="utf-8"></script>
-<script src="gestaofuncional.js?v=20261229h" charset="utf-8"></script>
+<script src="gestaofuncional.js?v=20261229j" charset="utf-8"></script>
 <script src="agora.js?v=20261229f" charset="utf-8"></script>
 <script src="abordados.js?v=20261228e" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
@@ -533,19 +537,31 @@ const EMBED=new URLSearchParams(location.search).get("embed");if(EMBED)document.
    comando.html e supervisao.html abrem direto na área. */
 const QS=new URLSearchParams(location.search),MODO_Q=QS.get("modo");
 const MODO=["comando","supervisao"].includes(MODO_Q)?MODO_Q:"central";
+const SO_MAPA=QS.get("mapa")==="1";if(SO_MAPA)document.body.classList.add("soMapa");
 const OPER=new Set(["agora","vivo","st","gu","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","area","sup","rot","o135","vtr","arm","alm","t139","bol"]);
 const noModo=t=>!!EMBED||t==="agora"||(MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
 const AREAS_UI={central:["Central","Operação ao vivo: mapa, status das viaturas, guarnições do dia, POs e rondas, ordens de serviço."],
  supervisao:["Supervisão","Fiscalização: mapa e localização das viaturas, status, guarnições e a Área do Supervisor (frota, armamento, almoxarifado, roteiros, OS 135, termos OS 139, boletim)."],
  comando:["Comando","Pessoal e gestão: guardas, escala, horas extras, trocas, audiências, gestão funcional, estatísticas e ROMU."]};
+/* contadores dos cartões da escolha de área: o que está pendente em cada uma (pelos mesmos contadores das abas, só as que a pessoa vê) */
+function arContar(){try{
+ const visP=t=>{const b=ob(t);return !!b&&!b.hidden&&(GMI.ligado("c:"+t)||admVe())},soma=L=>L.filter(visP).reduce((n,t)=>n+badgeN(t).v,0);
+ const ids=Object.keys(T||{}),sem=ids.filter(id=>Date.now()-(T[id].d.lastSeen||0)>STALE).length;
+ const todos=[...document.querySelectorAll("#menu [data-t]")].map(b=>b.dataset.t);
+ const sup=soma([...FISC].filter(t=>!["agora","vivo","st","gu","area"].includes(t))),cmd=soma(todos.filter(t=>t!=="agora"&&!OPER.has(t)&&!FISC.has(t)));
+ const put=(k,txt,cl)=>{const e=document.getElementById("arN_"+k);if(e){e.textContent=txt;e.className="arN "+(cl||"")}};
+ put("central",sem?`${sem} VTR sem sinal`:`${ids.length} VTR${ids.length===1?"":"s"} em serviço`,sem?"r":"");
+ put("supervisao",sup?`${sup} pendência${sup>1?"s":""}`:"Nada pendente",sup?"w":"");
+ put("comando",cmd?`${cmd} pendência${cmd>1?"s":""}`:"Nada pendente",cmd?"w":"");
+}catch(_){}}
 function escolherArea(){const box=$("#mArea");if(!box)return;
  box.innerHTML=`<div class="arBox"><p class="arK">Sistema GMI</p><h2>Onde você vai trabalhar agora?</h2><p class="mut" style="margin:0 0 22px">Aparecem só as áreas do seu perfil.</p>
-  <div class="arG">${Object.entries(AREAS_UI).map(([k,[n,d]])=>`<button type="button" class="arC" data-area="${k}"><b>${n}</b><span>${d}</span><i>Entrar ${k==="central"?"na Central":k==="comando"?"no Comando":"na Supervisão"}</i></button>`).join("")}</div>
+  <div class="arG">${Object.entries(AREAS_UI).map(([k,[n,d]])=>`<button type="button" class="arC" data-area="${k}"><span class="arN" id="arN_${k}">…</span><b>${n}</b><span>${d}</span><i>Entrar ${k==="central"?"na Central":k==="comando"?"no Comando":"na Supervisão"}</i></button>`).join("")}</div>
   <label class="arL"><input type="checkbox" id="arLemb"> Abrir direto nesta área da próxima vez neste computador</label></div>`;
- box.hidden=false;
+ box.hidden=false;arContar();const iv=setInterval(()=>{if(box.hidden){clearInterval(iv);return}arContar()},2000);
  box.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{const k=b.dataset.area;try{if($("#arLemb").checked)localStorage.gmiArea=k;else localStorage.removeItem("gmiArea")}catch(_){}
   if(k==="central"){box.hidden=true;try{history.replaceState(null,"","central.html?modo=central"+location.hash)}catch(_){}return}location.href="central.html?modo="+k})}
-if(MODO!=="central"){document.title="GMI – "+AREAS_UI[MODO][0];try{history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+location.hash)}catch(_){}}
+if(MODO!=="central"&&!SO_MAPA){document.title="GMI – "+AREAS_UI[MODO][0];try{history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+location.hash)}catch(_){}}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
 const nomeSetor=k=>(SET[k]||{}).nome||(String(k).startsWith("rot:")?"Roteiro do dia":k?k:"Qualquer setor");
 const setorTxt=g=>[g&&g.setor,g&&g.setor2].filter(Boolean).join(" e ");
@@ -598,7 +614,9 @@ auth.onAuthStateChanged(async u=>{
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
  if(!(await GMI_SEG.garantir(db,u,ME)))return;GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
  GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;
- if(GMI.pode(ME,"comandoPainel")&&!EMBED){
+ if(!EMBED&&!SO_MAPA&&MODO!=="comando"){$("#bMapaJ").hidden=false;$("#bMapaJ").onclick=()=>window.open("central.html?modo="+MODO+"&mapa=1","gmi_mapa","popup,width=1400,height=850")}
+ if(SO_MAPA){document.title="GMI – Mapa ao vivo";$("#hTitulo").textContent="Mapa ao vivo – Guarda Municipal de Itajaí";setTimeout(()=>{irPara("vivo");map.invalidateSize()},700)}
+ if(GMI.pode(ME,"comandoPainel")&&!EMBED&&!SO_MAPA){
   /* entrada única: sem ?modo, escolhe a área (ou vai para a lembrada); dentro de cada área, "Trocar de área" volta à escolha */
   let lemb="";try{lemb=localStorage.gmiArea||""}catch(_){}
   if(!MODO_Q&&!QS.get("escolher")&&AREAS_UI[lemb]&&lemb!=="central"){location.replace("central.html?modo="+lemb+location.hash);return}
@@ -823,19 +841,39 @@ $("#alertas").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.d
 setInterval(renderAlertas,30000);
 $("#bMenu").onclick=()=>$("#menu").classList.toggle("on");
 let buscaSel=0;
-function abrirBusca(){$("#busca").classList.add("on");$("#buscaI").value="";buscaSel=0;buscaRender();setTimeout(()=>$("#buscaI").focus(),30)}
+function abrirBusca(){buscaGuardas();BG_ABORD=[];bgQ="";$("#busca").classList.add("on");$("#buscaI").value="";buscaSel=0;buscaRender();setTimeout(()=>$("#buscaI").focus(),30)}
+/* 29/12: a busca também acha guardas (vai para a Gestão funcional ou a lista de guardas, se a pessoa as vê nesta área)
+   e abordados (nome ou CPF; só quem tem acesso aos Abordados e na área em que eles aparecem) */
+let BG_GUARDAS=null,BG_ABORD=[],bgT=null,bgQ="";
+const semAcB=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function buscaGuardas(){if(BG_GUARDAS||!(vis("gf")||vis("gd")))return;BG_GUARDAS=[];db.collection("guardas_pub").get().then(sn=>{BG_GUARDAS=sn.docs.map(d=>({mat:d.id,...d.data()}));buscaRender()}).catch(()=>{})}
+function buscaAbordados(q){if(!(GMI.pode(ME,"abordados")&&vis("romu")&&window.GMI_ABORD))return;clearTimeout(bgT);const d=q.replace(/\D/g,""),t=semAcB(q).toUpperCase().replace(/\s+/g," ").trim();
+ if(q===bgQ)return;bgQ=q;BG_ABORD=[];if(d.length<11&&t.replace(/[^A-Z]/g,"").length<4){buscaRender();return}
+ bgT=setTimeout(async()=>{try{const L=[];if(d.length===11)(await db.collection("abordados").where("cpf","==",d).limit(5).get()).forEach(x=>L.push({id:x.id,...x.data()}));
+  else(await db.collection("abordados").where("nomeBusca",">=",t).where("nomeBusca","<=",t+"\uf8ff").limit(6).get()).forEach(x=>L.push({id:x.id,...x.data()}));
+  if(bgQ===q){BG_ABORD=L;buscaRender()}}catch(_){}},350)}
 function buscaItens(){const q=$("#buscaI").value.trim().toLowerCase(),r=[];
- document.querySelectorAll("#menu button").forEach(b=>{if(b.hidden)return;const n=b.querySelector("span").textContent;if(!q||n.toLowerCase().includes(q))r.push({t:"Tela: "+n,f:()=>b.click()})});
+ document.querySelectorAll("#menu button").forEach(b=>{if(b.hidden)return;const sp=b.querySelector("span");if(!sp)return;const n=sp.textContent;if(!q||n.toLowerCase().includes(q))r.push({t:"Tela: "+n,f:()=>b.click()})});
  Object.keys(T).forEach(id=>{const d=T[id].d,n=`VTR ${d.viatura} · ${cmtG(d)} · ${d.comandante||""}${d.guarnicao?" · "+d.guarnicao.tipo:""}`;if(q&&n.toLowerCase().includes(q))r.push({t:n,f:()=>verVtr(id)})});
- return r.slice(0,12)}
+ if(q.length>=3&&BG_GUARDAS){const k=semAcB(q);BG_GUARDAS.filter(g=>semAcB(g.nome+" "+(g.nomeGuerra||"")+" "+g.mat).includes(k)).slice(0,5).forEach(g=>r.push({t:`Guarda: ${g.nome}${g.nomeGuerra?" (GM "+g.nomeGuerra+")":""} · matrícula ${g.mat}`,f:()=>{if(vis("gf")){irPara("gf");setTimeout(()=>window.GMI_GF&&GMI_GF.abrir&&GMI_GF.abrir(g.mat),300)}else irPara("gd")}}))}
+ BG_ABORD.forEach(a=>r.push({t:`Abordado: ${a.nome||"(sem nome)"}${a.alcunha?" “"+a.alcunha+"”":""}${a.cpf?" · CPF "+String(a.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4"):""}`,f:()=>GMI_ABORD.ficha({db,ME,central:true},a.id)}));
+ return r.slice(0,14)}
 function buscaRender(){const r=buscaItens();buscaSel=Math.min(buscaSel,Math.max(0,r.length-1));$("#buscaR").innerHTML=r.length?r.map((x,i)=>`<button data-i="${i}" class="${i===buscaSel?"sel":""}">${esc(x.t)}</button>`).join(""):'<p class="mut">Nada encontrado.</p>'}
 function buscaIr(i){const r=buscaItens()[i];$("#busca").classList.remove("on");if(r)r.f()}
-$("#buscaI").oninput=()=>{buscaSel=0;buscaRender()};
+$("#buscaI").oninput=()=>{buscaSel=0;buscaAbordados($("#buscaI").value.trim());buscaRender()};
 $("#buscaI").onkeydown=e=>{const n=buscaItens().length;if(e.key==="ArrowDown"){buscaSel=Math.min(n-1,buscaSel+1);buscaRender();e.preventDefault()}else if(e.key==="ArrowUp"){buscaSel=Math.max(0,buscaSel-1);buscaRender();e.preventDefault()}else if(e.key==="Enter")buscaIr(buscaSel);else if(e.key==="Escape")$("#busca").classList.remove("on")};
 $("#buscaR").onclick=e=>{const b=e.target.closest("button");if(b)buscaIr(+b.dataset.i)};
 $("#busca").onclick=e=>{if(e.target.id==="busca")$("#busca").classList.remove("on")};
 $("#bBusca").onclick=()=>{if(ME)abrirBusca()};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&ME){e.preventDefault();abrirBusca()}});
+/* atalhos de teclado (29/12): G e depois a letra; ? mostra a lista. Não valem enquanto se digita num campo */
+const ATALHOS={a:["agora","Agora"],m:["vivo","Mapa ao vivo"],u:["gu","Guarnições do dia"],s:["st","Status das VTRs"],p:["pos","POs e Rondas"],o:["os","Ordens de serviço"],e:["cp","Escala e Horas extras"],f:["vtr","Frota"],h:["hist","Histórico"],g:["gf","Gestão funcional"],r:["romu","ROMU"]};
+let atG=0;
+document.addEventListener("keydown",e=>{if(!ME||e.ctrlKey||e.metaKey||e.altKey)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;if(document.querySelector(".modal.on")||$("#busca").classList.contains("on"))return;
+ const k=e.key.toLowerCase();
+ if(k==="?"){e.preventDefault();alert("Atalhos (G e depois a letra):\n"+Object.entries(ATALHOS).filter(([,[t]])=>vis(t)).map(([l,[,n]])=>"G "+l.toUpperCase()+"  "+n).join("\n")+"\n\nCtrl+K  Buscar");return}
+ if(k==="g"&&!atG){atG=Date.now();return}
+ if(atG&&Date.now()-atG<1500){atG=0;const a=ATALHOS[k];if(a&&vis(a[0])){e.preventDefault();irPara(a[0])}return}atG=0});
 const PLAT={app:"App Android",navegador:"Navegador",iphone:"iPhone",computador:"Computador"};
 $("#vtrs").addEventListener("click",async e=>{const b=e.target.closest("[data-enc]");if(!b)return;e.stopPropagation();
  const teste=b.dataset.teste==="1";

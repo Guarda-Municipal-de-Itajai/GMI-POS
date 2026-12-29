@@ -249,5 +249,5 @@
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) { } }, 400);
   }
   function central(ctx) { C = ctx; if (!C || !C.el) return null; ouvir(); render(); return { recarregar: render }; }
-  window.GMI_GF = { central, SEC };
+  window.GMI_GF = { central, SEC, abrir: mat => { if (C) abrir(String(mat)); } };
 })();

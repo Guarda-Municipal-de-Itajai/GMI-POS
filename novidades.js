@@ -4,6 +4,12 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202714, data: "dezembro de 2026", titulo: "Central mais rápida", itens: [
+      ["gestor", "Escolha de área com contadores: cada cartão (Central, Supervisão, Comando) mostra o que está pendente antes de entrar."],
+      ["gestor", "Busca (Ctrl+K) agora acha também guardas (abre a ficha funcional) e abordados pelo nome ou CPF (só para quem tem acesso)."],
+      ["gestor", "Atalhos de teclado: G e depois a letra (A Agora, M Mapa, U Guarnições, S Status, F Frota, E Escala…). A tecla ? mostra todos."],
+      ["gestor", "Mapa em outra janela: botão no topo da Central e da Supervisão abre só o mapa ao vivo, para a TV ou o segundo monitor."]
+    ] },
     { id: 202713, data: "dezembro de 2026", titulo: "Audiências pelo PDF", itens: [
       ["gestor", "Audiências: ao anexar o ofício do eproc em PDF, o sistema preenche sozinho a data, a hora, a vara, o local, o número do processo, os guardas intimados e o ID e a senha da videoconferência. É só conferir e cadastrar."]
     ] },
