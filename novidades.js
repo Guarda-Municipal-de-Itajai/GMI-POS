@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202713, data: "dezembro de 2026", titulo: "Audiências pelo PDF", itens: [
+      ["gestor", "Audiências: ao anexar o ofício do eproc em PDF, o sistema preenche sozinho a data, a hora, a vara, o local, o número do processo, os guardas intimados e o ID e a senha da videoconferência. É só conferir e cadastrar."]
+    ] },
     { id: 202712, data: "dezembro de 2026", titulo: "Central, Supervisão e Comando", itens: [
       ["gestor", "Central em três áreas, num link só: depois de entrar, quem tem mais de uma escolhe Central (operação), Supervisão (fiscalização: mapa e localização das viaturas, status, guarnições e Área do Supervisor) ou Comando (Pessoal, Gestão e ROMU). Dá para marcar para abrir direto na mesma área. O botão Trocar de área, no topo, volta à escolha. O operador da Central entra direto na Central."]
     ] },

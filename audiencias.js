@@ -97,6 +97,26 @@
   }
 
   /* ---------------- Central: cadastro e acompanhamento ---------------- */
+  /* Leitura da intimação em PDF (29/12/2026): ofício do eproc/TJSC. Lê no próprio computador (pdf.js do site) e preenche o
+     formulário: processo, vara, data e hora, local, guardas destinatários (pelo nome, entre os usuários do app) e a observação
+     com o ID e a senha da videoconferência, quando houver. Quem cadastra confere antes de salvar. */
+  const PDFJS = new URL("lib/pdfjs/pdf.min.mjs", location.href).href, PDFJS_W = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
+  let pdfjsP = null;
+  const pdfjs = () => pdfjsP || (pdfjsP = import(PDFJS).then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS_W; return m; }));
+  async function textoPdf(arq) { const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await arq.arrayBuffer()), isEvalSupported: false }).promise; let t = "";
+    for (let p = 1; p <= Math.min(doc.numPages, 6); p++) { const tc = await (await doc.getPage(p)).getTextContent(); for (const it of tc.items) t += it.str + (it.hasEOL ? "\n" : " "); t += "\n"; } return t; }
+  function lerIntimacao(txt) {
+    const T = String(txt || "").replace(/[ \t]+/g, " "), U = T.replace(/\s+/g, " "), r = {};
+    let m = U.match(/(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/); if (m) r.processo = m[1];
+    m = U.match(/Juiz\(?a?\)? de Direito d[ao]s?\s+(.+?),\s/i) || U.match(/(\d+[ªº]?\s*Vara [^,]+?(?:da Comarca de [A-Za-zÀ-ÿ ]+?))(?=\s+Rua|\s+Av|\s+-|,|$)/i); if (m) r.juizo = m[1].trim();
+    m = U.match(/DATA E HORA DA AUDI[ÊE]NCIA:?\s*(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/i) || U.match(/audi[êe]ncia[^.]{0,80}?(\d{2})\/(\d{2})\/(\d{4})[^.]{0,20}?(\d{2})[:h](\d{2})/i);
+    if (m) { r.data = `${m[3]}-${m[2]}-${m[1]}`; r.hora = `${m[4]}:${m[5]}`; }
+    m = U.match(/LOCAL:\s*(.+?)(?:\.\s*WhatsApp|\s+OBSERVA[ÇC][ÃA]O|\s+Fica autorizada|$)/i); if (m) r.local = m[1].replace(/\s*-\s*SC,?\s*\d{5}-?\s*\d{3}/, "").trim().slice(0, 160);
+    m = U.match(/DESTINAT[ÁA]RIOS?:\s*(.+?)\s+DATA E HORA/i); if (m) r.nomes = m[1].split(/\s*,\s*|\s+e\s+/i).map(x => x.trim()).filter(x => x.length > 4);
+    const id = U.match(/\bID:\s*([\d ]{6,30}?)\s+SENHA:\s*(\S+)/i), video = /videoconfer[êe]ncia/i.test(U);
+    if (video) r.obs = "Videoconferência autorizada" + (id ? ` (Teams: ID ${id[1].trim()}, senha ${id[2]})` : "") + "; link no PDF.";
+    return r;
+  }
   function central(cx) {
     const { db, ME, el } = cx; if (!el) return null;
     let A = [], USERS = [], ver = "prox", form = null, offC = null, sel = new Set(), busca = "";
@@ -151,7 +171,7 @@
           <label>Participação<select id="afT">${["Testemunha", "Condutor da ocorrência", "Vítima", "Informante", "Outra"].map(t => `<option ${t === f.papel ? "selected" : ""}>${t}</option>`).join("")}</select></label>
         </div>
         <label style="display:block;max-width:900px;margin-top:10px">Observação (opcional)<input id="afO" value="${esc(f.obs)}" placeholder="Ex.: comparecer fardado; levar documento"></label>
-        <label style="display:block;max-width:900px;margin-top:10px">Intimação em PDF (opcional, até 6 MB)<input type="file" id="afA" accept="application/pdf,.pdf"></label>
+        <label style="display:block;max-width:900px;margin-top:10px">Intimação em PDF (opcional, até 6 MB). <b>Anexe primeiro:</b> o sistema lê o ofício e preenche os campos e os guardas sozinho.<input type="file" id="afA" accept="application/pdf,.pdf"></label>
         <div class="mut" id="afAM" style="font-size:13px">${f.arq ? "Arquivo: " + esc(f.arq.name) + " (" + Math.round(f.arq.size / 1024) + " KB)" : ""}</div>
         <h3 style="margin:14px 0 6px">Guarda(s) intimado(s) <span class="mut" style="font-size:13px">${sel.size} selecionado(s)</span></h3>
         <input id="afB" placeholder="Buscar pelo nome ou matrícula" value="${esc(busca)}" style="max-width:420px">
@@ -159,11 +179,24 @@
         <div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;max-width:620px">${USERS.length ? lista.map(u => `<label style="display:flex;gap:8px;align-items:center;padding:4px 6px;cursor:pointer"><input type="checkbox" data-afu="${esc(u.uid)}" ${sel.has(u.uid) ? "checked" : ""} style="width:auto"> ${esc(u.nome)}${u.matricula ? ` <span class="mut" style="font-size:12px">${esc(u.matricula)}</span>` : ""}</label>`).join("") || '<p class="mut">Ninguém com esse nome.</p>' : '<p class="mut">Carregando a lista…</p>'}</div>
         <div class="row" style="gap:8px;margin-top:14px"><button class="ok" id="afS" style="width:auto">Cadastrar e avisar</button><button id="afC" style="width:auto">Voltar</button><span id="afE" style="align-self:center;color:#f87171"></span></div>`;
       const lê = () => { f.data = el.querySelector("#afD").value; f.hora = el.querySelector("#afH").value; f.juizo = el.querySelector("#afJ").value; f.local = el.querySelector("#afL").value; f.processo = el.querySelector("#afP").value; f.papel = el.querySelector("#afT").value; f.obs = el.querySelector("#afO").value; };
-      el.querySelector("#afA").onchange = e => { lê(); const a = e.target.files[0]; if (a && a.size > MAX_PDF) { alert("O PDF passa de 6 MB. Reduza o arquivo (ou digitalize em qualidade menor) e tente de novo."); e.target.value = ""; return; } f.arq = a || null; el.querySelector("#afAM").textContent = a ? "Arquivo: " + a.name + " (" + Math.round(a.size / 1024) + " KB)" : ""; };
+      el.querySelector("#afA").onchange = e => { lê(); const a = e.target.files[0]; if (a && a.size > MAX_PDF) { alert("O PDF passa de 6 MB. Reduza o arquivo (ou digitalize em qualidade menor) e tente de novo."); e.target.value = ""; return; } f.arq = a || null; el.querySelector("#afAM").textContent = a ? "Arquivo: " + a.name + " (" + Math.round(a.size / 1024) + " KB) – lendo…" : "";
+        if (a) preencherDoPdf(a); };
       const bb = el.querySelector("#afB"); bb.oninput = () => { lê(); busca = bb.value; const p = bb.selectionStart; renderForm(); const n = el.querySelector("#afB"); n.focus(); n.setSelectionRange(p, p); };
       el.querySelectorAll("[data-afu]").forEach(c => c.onchange = () => { lê(); if (c.checked) sel.add(c.dataset.afu); else sel.delete(c.dataset.afu); renderForm(); });
       el.querySelectorAll("[data-afrm]").forEach(c => c.onclick = () => { lê(); sel.delete(c.dataset.afrm); renderForm(); });
       el.querySelector("#afC").onclick = () => { form = null; render(); };
+      async function preencherDoPdf(a) {
+        let r; try { r = lerIntimacao(await textoPdf(a)); } catch (e) { el.querySelector("#afAM").textContent = "Arquivo: " + a.name + " (não deu para ler o texto; preencha à mão)"; return; }
+        const lidos = [], fora = [];
+        if (r.data && r.data >= hojeIso()) { f.data = r.data; lidos.push("data"); } if (r.hora) { f.hora = r.hora; lidos.push("hora"); }
+        if (r.juizo) { f.juizo = r.juizo; lidos.push("vara"); } if (r.local) { f.local = r.local; lidos.push("local"); } if (r.processo) { f.processo = r.processo; lidos.push("processo"); }
+        if (r.obs && !f.obs) { f.obs = r.obs; lidos.push("videoconferência"); }
+        (r.nomes || []).forEach(n => { const k = semAc(n).toLowerCase().trim(), u = USERS.find(x => semAc(x.nome).toLowerCase().trim() === k) || USERS.find(x => { const a1 = semAc(x.nome).toLowerCase().split(/\s+/), b1 = k.split(/\s+/); return a1[0] === b1[0] && a1[a1.length - 1] === b1[b1.length - 1]; });
+          if (u) sel.add(u.uid); else fora.push(n); });
+        const nG = (r.nomes || []).length - fora.length; if (nG) lidos.push(nG + " guarda(s)");
+        renderForm();
+        el.querySelector("#afAM").innerHTML = `Arquivo: ${esc(a.name)} (${Math.round(a.size / 1024)} KB). ${lidos.length ? `<b style="color:#22c55e">Preenchido pelo PDF: ${esc(lidos.join(", "))}.</b> Confira antes de cadastrar.` : "Não achei os dados no PDF; preencha à mão."}${fora.length ? `<br><span style="color:#fb923c">Não encontrado na lista de usuários: ${esc(fora.join(", "))}. Selecione abaixo, se for guarda.</span>` : ""}${r.data && r.data < hojeIso() ? `<br><span style="color:#fb923c">A data do PDF (${esc(dataBr(r.data))}) já passou.</span>` : ""}`;
+      }
       el.querySelector("#afS").onclick = async () => {
         lê(); const E = el.querySelector("#afE"), b = el.querySelector("#afS");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data) || f.data < hojeIso()) { E.textContent = "Informe a data (hoje ou depois)."; return; }
