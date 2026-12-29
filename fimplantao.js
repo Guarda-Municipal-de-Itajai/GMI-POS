@@ -143,8 +143,17 @@ window.GMI_FIMPL = (function () {
     m.querySelector("#plIni").onclick = () => { m.remove(); LC.iniciarTurno(); };
     m.querySelector("#plDep").onclick = () => m.remove();
   }
+  /* 29/12: fora do plantão, a tela inicial mostra o próximo plantão e a próxima hora extra confirmada (da escala e das reservas) */
+  function cartaoProximo(el) {
+    const m = locMin(Date.now()), prox = LJ.filter(j => j[0] > m).slice(0, 2); const old = el.querySelector("#plProx"); if (old) old.remove(); if (!prox.length) return;
+    const c = document.createElement("div"); c.className = "card"; c.id = "plProx"; c.style.cssText = "display:flex;gap:12px;align-items:center;padding:12px 14px";
+    const falta = j => { const d = j[0] - m, h = Math.floor(d / 60); return h >= 48 ? `em ${Math.round(h / 24)} dias` : h >= 1 ? `em ${h} h${d % 60 ? " " + (d % 60) + " min" : ""}` : `em ${d} min`; };
+    c.innerHTML = `<div style="font-size:26px" aria-hidden="true">📅</div><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:var(--mut,#5b6884);letter-spacing:.04em">PRÓXIMO${prox.length > 1 ? "S" : ""} NA SUA ESCALA</div>
+      ${prox.map(j => `<div style="font-weight:700;margin-top:2px">${LC.esc(txtPl(j))} <span class="mut" style="font-weight:500;font-size:13px">(${falta(j)})</span></div>`).join("")}</div>`;
+    el.prepend(c);
+  }
   function cartaoLembrete(el) {
-    if (!LC || LC.temTurno() || !el) return; const j = plantaoAgora(); if (!j) return;
+    if (!LC || LC.temTurno() || !el) return; const j = plantaoAgora(); if (!j) { cartaoProximo(el); return; } { const o = el.querySelector("#plProx"); if (o) o.remove(); }
     const c = document.createElement("div"); c.className = "card"; c.id = "plCard"; c.style.cssText = "border:2px solid #d97706;background:#FFF7E6";
     c.innerHTML = `<div style="font-size:12px;font-weight:800;color:#b45309">VOCÊ ESTÁ DE PLANTÃO</div><div style="font-size:16px;font-weight:800;margin:2px 0">${LC.esc(txtPl(j))}</div>
       <div class="mut" style="font-size:13px;margin-bottom:8px">Inicie o turno para o GPS gravar o trajeto.</div><button style="width:100%" data-plini="1">Iniciar turno</button>`;
