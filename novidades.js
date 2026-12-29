@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202708, data: "dezembro de 2026", titulo: "Agora", itens: [
+      ["gestor", "Central: nova tela inicial \"Agora\", com os números do momento, o que pede ação (do mais urgente ao menos) e a situação de cada viatura. Cada um vê só os avisos do que já tem acesso; o operador da Central vê só a operação. O mapa ao vivo está logo abaixo, no menu."]
+    ] },
     { id: 202707, data: "dezembro de 2026", titulo: "Passar o comando", itens: [
       ["todos", "Passar o comando: o comandante que sai mais cedo vai em Eu › Relatório › Passar o comando, escolhe quem assume e fala o código de 6 números. O colega toca em Assumir o comando no app dele, digita o código e o serviço continua no celular dele (trajeto, POs, missões e relatório), sem encerrar."],
       ["todos", "Serviço encerrado: a tela inicial agora mostra todos os botões logo abaixo do aviso de encerramento."]
