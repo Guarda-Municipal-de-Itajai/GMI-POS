@@ -128,6 +128,7 @@ h3{margin:12px 0 4px;font-size:15px}
 /* mapa em outra janela (TV / segundo monitor): só o mapa, ao vivo */
 body.soMapa #shell{grid-template-columns:minmax(0,1fr)}body.soMapa #menu,body.soMapa #side{display:none}body.soMapa #wrap{grid-template-columns:minmax(0,1fr)!important}
 body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visibility:hidden}#wrap.full #side{border:0}
+@media(max-width:900px){#wrap.full{grid-template-columns:1fr;grid-template-rows:auto}#wrap.full #map{display:none}}   /* celular: tela cheia sem o espaço do mapa (29/12/2026) */
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
 .stc{border:1px solid var(--line);border-radius:14px;padding:10px;background:#141d33;border-top-width:6px}
 .stc.al{box-shadow:0 0 0 2px var(--no) inset;animation:pisca 1.6s infinite}
@@ -462,7 +463,7 @@ body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visi
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229r"></script>
-<script>const VERSAO_PAG="2026-12-29v";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2026-12-29w";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20261229v" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
