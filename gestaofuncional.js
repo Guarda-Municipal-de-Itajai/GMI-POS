@@ -79,7 +79,7 @@
 .gf .ficha{background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px}
 .gf .lista{position:sticky;top:8px;max-height:calc(100vh - 130px);overflow:auto;padding:3px}@media(max-width:1000px){.gf .lista{position:static;max-height:none}}
 .gf .cab{display:flex;gap:14px;align-items:flex-start}.gf .info{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;flex:1}
-.gf .info div span{display:block;font-size:12px;color:#5b6884}.gf .info div b{color:#0b1b3f}
+.gf .info div span:not(.tag){display:block;font-size:12px;color:#5b6884}.gf .info div .tag{display:inline-block;color:#fff;font-size:12px}.gf .info div b{color:#0b1b3f}
 .gf .res{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.gf .res div{flex:1;min-width:130px;border-radius:10px;padding:8px 10px;background:#eef2fb}
 .gf .res span{display:block;font-size:12px;color:#5b6884}
 .gf details{border:1px solid #dde3ef;border-radius:10px;margin-top:8px;background:#fff}
