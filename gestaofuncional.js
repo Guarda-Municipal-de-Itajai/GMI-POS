@@ -40,7 +40,7 @@
 .gf label{display:block;font-size:12px;font-weight:700;color:#5b6884;margin:8px 0 3px}
 .gf button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 14px;background:#e6ebf5;color:#001A67;cursor:pointer;min-height:38px}
 .gf button.pri{background:#001A67;color:#fff}.gf button.ouro{background:#F2C200;color:#001A67}.gf button.no{color:#b91c1c}
-.gf .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}.gf .bar>div{flex:1;min-width:140px}
+.gf .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0;height:auto;overflow:visible;background:none;border-radius:0}.gf .bar>div{flex:1;min-width:140px}
 .gf .lay{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
 @media(max-width:1000px){.gf .lay{grid-template-columns:1fr}}
 .gf .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
