@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202709, data: "dezembro de 2026", titulo: "Frota", itens: [
+      ["gestor", "Viaturas (Área do Supervisor) de cara nova: tela cheia com os números da frota (em uso, em manutenção, avarias abertas, diário a verificar, lavação vencida), abas, um cartão por viatura com busca e filtro de situação, e a ficha da viatura abrindo ao lado."]
+    ] },
     { id: 202708, data: "dezembro de 2026", titulo: "Agora", itens: [
       ["gestor", "Central: nova tela inicial \"Agora\", com os números do momento, o que pede ação (do mais urgente ao menos) e a situação de cada viatura. Cada um vê só os avisos do que já tem acesso; o operador da Central vê só a operação. O mapa ao vivo está logo abaixo, no menu."]
     ] },
