@@ -66,6 +66,7 @@ Perfis em `users/{uid}.role`, em hierarquia (ver `HIERARQUIA.md`): 1. `comando` 
 6. **Teste antes do push.** A `main` vai direto para o ar e é usada pelas viaturas em serviço.
 7. **Não apagar** coleções do Firestore, usuários ou arquivos sem combinar.
 8. **Função nova:** entra no interruptor (Central › Gestão › Funções do sistema; botão do app vai na lista `APP` do `funcoes.js`) e ganha uma linha em "O que mudou" (`novidades.js`). Ver `FUNCOES.md`.
+9. **Ao publicar mudança nas páginas:** aumente `"web"` no `versao.json` e a versão da página (`VERSAO_APP` no `index.html`, `VERSAO_PAG` nas outras), com o mesmo valor (ex.: `2026-12-29a`). Quem estiver com a página antiga aberta vê a faixa "Atualizar agora" (`GMI.vigiarVersao` em `comum.js`). Sem isso, o app do Android, que fica aberto por dias, não pega a versão nova.
 
 ## Escala (`escala.html`)
 

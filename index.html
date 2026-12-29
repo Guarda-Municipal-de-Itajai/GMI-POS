@@ -321,7 +321,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
-<script src="comum.js?v=20261228e"></script>
+<script src="comum.js?v=20261228g"></script>
 <script src="novidades.js?v=20261228f" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
@@ -706,7 +706,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-28a";
+const VERSAO_APP="2026-12-28g";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1767,7 +1767,8 @@ function faixaAtualizar(){if($("#upd"))return;const d=document.createElement("di
  d.innerHTML=`<span style="flex:1">Há uma versão nova do aplicativo GMI, que mantém o GPS ativo com a tela bloqueada. Baixe e instale por cima (não precisa desinstalar); depois abra o GMI de novo.</span><a href="${APK_URL}" style="background:#001A67;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;white-space:nowrap">Atualizar</a><button aria-label="Fechar" style="background:none;border:0;font-size:20px;color:#111" onclick="this.parentNode.remove()">✕</button>`;document.body.appendChild(d)}
 if(NATIVO){
  if(!GN)setTimeout(faixaAtualizar,1500);
- else GN.info().then(i=>{GNI=i;fetch("apk.json?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{if(j&&j.versionCode&&+i.versionCode<+j.versionCode)faixaAtualizar()}).catch(()=>{})}).catch(()=>{});
+ else{const apkVer=()=>GN.info().then(i=>{GNI=i;fetch("apk.json?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{if(j&&j.versionCode&&+i.versionCode<+j.versionCode)faixaAtualizar()}).catch(()=>{})}).catch(()=>{});
+  apkVer();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")apkVer()})}   // também quando o app volta para a tela (antes só ao abrir)
 }
 if(NATIVO){BG=pluginNativo("BackgroundGeolocation");
  if(!BG){const C=window.Capacitor||{};DIAG.bgErro="plugin de GPS não encontrado no app (disponíveis: "+Object.keys(C.Plugins||{}).join(", ")+")"}}

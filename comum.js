@@ -110,6 +110,24 @@ window.GMI = (function () {
   function externoValido(u) { if (!u || u.role !== "externo" || u.externo !== true) return false; const a = u.externoAte; const ms = a && a.toMillis ? a.toMillis() : +a || 0; return ms > Date.now(); }
   /* Fotos dos Abordados no Storage (27/12/2026): o app grava e baixa com o login (cabeçalho Authorization), sem link público.
      As regras do Storage conferem as mesmas pessoas dos Abordados. Foto antiga ainda no banco (campo img) continua valendo. */
+  /* Aviso de versão nova do site (28/12/2026). O app do Android fica aberto em segundo plano por dias (o GPS segura) e a página
+     nunca recarrega sozinha: as atualizações não chegavam. Cada página informa a sua versão; o versao.json (sem cache) diz a mais nova.
+     Ao abrir, a cada 10 min e sempre que o app volta para a tela, confere; se houver nova, mostra a faixa "Atualizar agora".
+     Ao publicar: aumente "web" no versao.json e a versão da página (VERSAO_APP no index.html, VERSAO_PAG nas outras). */
+  function vigiarVersao(minha) {
+    if (vigiarVersao.ok || !minha) return; vigiarVersao.ok = true;
+    const faixa = () => {
+      if (document.getElementById("gmiNovaVer")) return;
+      const d = document.createElement("div"); d.id = "gmiNovaVer"; d.setAttribute("role", "alert");
+      d.style.cssText = "position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#001A67;color:#fff;border:2px solid #F2C200;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto";
+      d.innerHTML = '<span style="flex:1">Há uma atualização do sistema GMI.</span><button type="button" style="background:#F2C200;color:#001A67;border:0;border-radius:10px;padding:10px 14px;font:800 14px system-ui;min-height:44px">Atualizar agora</button>';
+      d.querySelector("button").onclick = () => { try { sessionStorage.setItem("gmi_atualizou", "1"); } catch (_) { } location.replace(location.pathname + "?v=" + Date.now() + location.hash); };
+      document.body.appendChild(d);
+    };
+    const ver = async () => { try { const r = await fetch("versao.json?" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json(); if (j && j.web && String(j.web) > String(minha)) faixa(); } catch (_) { } };
+    ver(); setInterval(ver, 10 * 60000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ver(); });
+  }
   const FOTOS = (() => {
     const B = "gmi-pos.firebasestorage.app", API = "https://firebasestorage.googleapis.com/v0/b/" + B + "/o", cache = new Map();
     const tk = async () => "Firebase " + await firebase.auth().currentUser.getIdToken();
@@ -265,6 +283,6 @@ window.GMI = (function () {
     try { db.collection("config").doc("funcoes").onSnapshot(d => { const x = (d && d.exists) ? (d.data() || {}) : {}; FUNC.dados = x; FUNC.desl = new Set(Array.isArray(x.desligadas) ? x.desligadas : []); FUNC.cbs.forEach(f => { try { f(x); } catch (_) { } }); }, () => { }); } catch (_) { }
   }
   const funcoesDados = () => FUNC.dados || {};
-  return { ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  return { vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();
