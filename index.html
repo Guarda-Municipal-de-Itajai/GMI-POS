@@ -785,7 +785,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29t";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29u";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1848,7 +1848,7 @@ function pluginNativo(n){const C=window.Capacitor||{};if(C.Plugins&&C.Plugins[n]
 const GN=NATIVO?(((window.Capacitor||{}).Plugins||{}).GmiNativo||null):null;let GNI=null;
 const APK_URL="https://raw.githubusercontent.com/Guarda-Municipal-de-Itajai/GMI-POS/main/GMI.apk";   // outro endereço: o app abre no Chrome, que baixa o arquivo
 function faixaAtualizar(){if($("#upd"))return;const d=document.createElement("div");d.id="upd";d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:9999;background:#F2C200;color:#111;padding:10px 12px;font:600 14px system-ui;box-shadow:0 2px 8px #0004;display:flex;gap:10px;align-items:center";
- d.innerHTML=`<span style="flex:1">Há uma versão nova do aplicativo GMI, que mantém o GPS ativo com a tela bloqueada. Baixe e instale por cima (não precisa desinstalar); depois abra o GMI de novo.</span><a href="${APK_URL}" style="background:#001A67;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;white-space:nowrap">Atualizar</a><button aria-label="Fechar" style="background:none;border:0;font-size:20px;color:#111" onclick="this.parentNode.remove()">✕</button>`;document.body.appendChild(d)}
+ d.innerHTML=`<span style="flex:1">Nova versão do aplicativo GMI, com GPS mais preciso. Toque em Atualizar e depois em Instalar (instala por cima, sem perder nada); depois abra o GMI de novo.</span><a href="${APK_URL}" style="background:#001A67;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;white-space:nowrap">Atualizar</a><button aria-label="Fechar" style="background:none;border:0;font-size:20px;color:#111" onclick="this.parentNode.remove()">✕</button>`;document.body.appendChild(d)}
 if(NATIVO){
  if(!GN)setTimeout(faixaAtualizar,1500);
  else{const apkVer=()=>GN.info().then(i=>{GNI=i;fetch("apk.json?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{if(j&&j.versionCode&&+i.versionCode<+j.versionCode)faixaAtualizar()}).catch(()=>{})}).catch(()=>{});
@@ -2038,7 +2038,7 @@ async function checkupItens(){
 async function checkupCelular(forcar){
  if(!S||S.fim||!GN||watch!=="gn")return;const L=await checkupItens(),faltam=L.filter(x=>!x.ok).map(x=>x.k);
  db.collection("turnos").doc(S.turnoId).set({checkup:{ok:!faltam.length,faltam,em:Date.now(),dispensado:!!S.checkupDisp&&!!faltam.length}},{merge:true}).catch(()=>{});
- if(!faltam.length){if($("#mCheck").classList.contains("on"))mostraCheckup(L);return}
+ if(!faltam.length){if(forcar||$("#mCheck").classList.contains("on"))mostraCheckup(L);return}   // pelo botão: mostra também quando está tudo certo
  if(forcar||!S.checkupDisp)mostraCheckup(L);
 }
 function mostraCheckup(L){
@@ -2046,6 +2046,7 @@ function mostraCheckup(L){
  box.innerHTML=`<h3 style="margin:0 0 4px">Check-up do celular</h3><p class="mut" style="margin:0 0 10px">${falta?`Para a Central ver a viatura com a tela bloqueada, corrija ${falta===1?"o item":"os itens"} em vermelho. O app confere de novo sozinho.`:"Tudo certo: o GPS vai funcionar com a tela bloqueada."}</p>
   ${L.map((x,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #e5e9f2"><span aria-hidden="true" style="font-weight:800;color:${x.ok?"#15803d":"#b91c1c"};font-size:18px;line-height:1.2">${x.ok?"✓":"✗"}</span>
    <div style="flex:1"><b>${esc(x.t)}</b>${x.ok?"":`<div class="mut" style="font-size:13px">${esc(x.d)}</div>`}</div>${!x.ok&&x.f?`<button class="pri" data-ckf="${i}" style="min-height:40px">Corrigir</button>`:""}</div>`).join("")}
+  ${lastFix&&lastFix[2]>100?`<div style="background:#FEF3C7;border-radius:10px;padding:9px 10px;margin-top:8px;font-size:13.5px"><b>GPS fraco agora (±${lastFix[2]} m).</b> O celular não está recebendo os satélites e usa a posição pela rede. Deixe-o perto do para-brisa (fora do bolso e do porta-luvas) e, em Configurações › Localização, ligue "Precisão da localização do Google".</div>`:""}
   <div class="row" style="margin-top:12px">${falta?`<button id="ckDisp">Continuar mesmo assim</button><button class="pri" id="ckDe">Conferir de novo</button>`:`<button class="pri" id="ckFim">Fechar</button>`}</div>`;
  box.querySelectorAll("[data-ckf]").forEach(b=>b.onclick=()=>{try{L[+b.dataset.ckf].f()}catch(_){toast("Abra Configurações › Apps › GMI")}});
  const fecha=()=>{$("#mCheck").classList.remove("on");clearInterval(checkupIv);checkupIv=null};
