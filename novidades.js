@@ -8,7 +8,8 @@
       ["todos", "Status J13 – Em operação: ao escolher, escreva qual é a operação (ex.: Operação Verão). A Central vê o nome da operação ao lado do status."]
     ] },
     { id: 202719, data: "dezembro de 2026", titulo: "Área da Supervisão mais direta", itens: [
-      ["gestor", "Na área Supervisão, as telas da antiga Área do Supervisor estão direto no menu, em grupos (Acompanhar o turno, Material e viaturas, Documentos), sem a tela intermediária. O Agora traz atalhos da Supervisão."]
+      ["gestor", "Na área Supervisão, as telas da antiga Área do Supervisor estão direto no menu, em grupos (Acompanhar o turno, Material e viaturas, Documentos), sem a tela intermediária. O Agora traz atalhos da Supervisão."],
+      ["gestor", "Telas que não usam o mapa (Pessoal, Gestão, Viaturas, Armamento, Almoxarifado, Boletim, Termos) abrem em tela cheia, sem o mapa ocupando metade da tela."]
     ] },
     { id: 202718, data: "dezembro de 2026", titulo: "Exonerados em lista à parte", itens: [
       ["gestor", "Guardas e Gestão funcional: os exonerados saíram da lista principal e ficam numa lista própria (link \"exonerado(s) em lista à parte\")."]

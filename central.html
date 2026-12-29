@@ -462,8 +462,8 @@ body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visi
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229r"></script>
-<script>const VERSAO_PAG="2026-12-29r";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229r" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-29s";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229s" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -593,6 +593,8 @@ function noRoteiro(d,la,lo){const st=SET[d.setor]||{},P=d.pos||{},g=d.guarnicao|
  const os=[g.setor,g.setor2].map(x=>SET[A[x]]).filter(Boolean).flatMap(x=>x.pos||[]);   // POs da OS 135 do setor da guarnição (o Centro tem POs na Fazenda)
  const pts=[...(st.pos||[]),...(st.comp||[]),...os].map(x=>[x[2],x[3]]).concat(Object.values(d.extras||{}).map(x=>[x.lat,x.lon]));
  return pts.some(([a,b])=>a!=null&&b!=null&&GMI.dist(+a,+b,la,lo)<=150)}
+/* telas que não usam o mapa abrem em tela cheia (29/12/2026): pessoal, gestão, material e documentos; o mapa fica para Ao vivo, POs, rondas, roteiros, status e estatísticas */
+const SEM_MAPA=["agora","gf","vtr","gd","cp","he","trc","cur","aud","res","sug","msg","err","fn","cad","arm","alm","t139","bol","romu","area"];
 function foraSetor(id){const t=T[id];if(!t||!window.GMI_SETORES)return null;const d=t.d||{},g=d.guarnicao||{},meus=[g.setor,g.setor2].filter(x=>GMI_SETORES.num(x));
  const p=t.mk?t.mk.getLatLng():d.last?{lat:d.last.lat,lng:d.last.lon}:null;if(!meus.length||!p){t.foraDesde=0;return null}
  const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)||d.naBase||GMI.pertoBase(p.lat,p.lng,150)||noRoteiro(d,p.lat,p.lng)){t.foraDesde=0;return{meus,aqui,fora:false}}   // na base (ou nos arredores) não conta
@@ -636,7 +638,7 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="agora";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hidden)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["agora","res","sug","trc","cur","msg","err","fn","romu","area","vivo","sup","st","pos","ron","gu","vtr","arm","alm","t139","aud","gf","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);$("#alertas").style.display=tab==="agora"?"none":"";{const w=$("#wrap"),f=tab==="gf"||tab==="agora"||tab==="vtr";if(f||w.dataset.gf){w.classList.toggle("full",f);w.dataset.gf=f?"1":"";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}}   /* Gestão funcional: tela cheia (sem o mapa) */if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["agora","res","sug","trc","cur","msg","err","fn","romu","area","vivo","sup","st","pos","ron","gu","vtr","arm","alm","t139","aud","gf","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);$("#alertas").style.display=tab==="agora"?"none":"";{const w=$("#wrap"),f=SEM_MAPA.includes(tab);if(f||w.dataset.gf){w.classList.toggle("full",f);w.dataset.gf=f?"1":"";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}}   if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
  histLayer.clearLayers();if(tab!=="o135")o5Sai();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
  if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx());if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="romu"&&window.GMI_ROMU)GMI_ROMU.render();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
 
