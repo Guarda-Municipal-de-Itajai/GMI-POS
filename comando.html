@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GMI – Comando</title>
+<!-- Link do Comando (29/12/2026): abre a mesma página da Central no modo Comando (Pessoal, Gestão, Área do Supervisor e ROMU).
+     A Central (central.html) fica só com a operação. A lógica e as permissões estão no central.html (MODO). -->
+<script>location.replace("central.html?modo=comando"+(location.search?"&"+location.search.slice(1):"")+location.hash)</script>
+<meta http-equiv="refresh" content="0;url=central.html?modo=comando">
+</head>
+<body style="background:#0f1626;color:#eef2fb;font-family:system-ui,sans-serif;padding:24px">Abrindo o Comando… <a href="central.html?modo=comando" style="color:#F2C200">toque aqui se não abrir</a>.</body>
+</html>

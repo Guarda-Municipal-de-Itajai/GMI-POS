@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202712, data: "dezembro de 2026", titulo: "Comando e Central", itens: [
+      ["gestor", "Dois links: a Central (central.html) fica só com a operação (Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas). O novo link do Comando (comando.html) tem Pessoal, Gestão, Área do Supervisor e ROMU, para o Adm, o Comandante, os diretores, a Coordenação e a Supervisão. O botão no topo troca de um para o outro."]
+    ] },
     { id: 202710, data: "dezembro de 2026", titulo: "Check-up do celular", itens: [
       ["todos", "Check-up do celular: logo depois de iniciar o serviço, o app do Android confere localização ligada, \"permitir o tempo todo\", notificações, bateria sem restrição e economia de energia. Se faltar algo, mostra o que corrigir com um botão. Também em Eu › Diagnóstico › Fazer o check-up."],
       ["gestor", "Agora: aparece a VTR cujo celular ficou com pendência no check-up, com o que falta."],

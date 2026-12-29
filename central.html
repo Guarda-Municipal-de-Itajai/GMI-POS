@@ -149,8 +149,8 @@ h3{margin:12px 0 4px;font-size:15px}
 <header>
   <button id="bMenu" aria-label="Abrir menu">☰</button>
   <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
-  <div><b>Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
-  <span id="clock"></span><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
+  <div><b id="hTitulo">Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
+  <span id="clock"></span><a id="lnkModo" href="comando.html" hidden><button id="bModo">Comando</button></a><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
 </header>
 <div id="shell">
 <nav id="menu" class="tabs" aria-label="Menu da Central">
@@ -449,9 +449,9 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
-<script src="comum.js?v=20261228g"></script>
-<script>const VERSAO_PAG="2026-12-29d";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229d" charset="utf-8"></script>
+<script src="comum.js?v=20261229f"></script>
+<script>const VERSAO_PAG="2026-12-29f";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229f" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261226c"></script>
@@ -462,7 +462,7 @@ h3{margin:12px 0 4px;font-size:15px}
 <script src="funcoes.js?v=20261229a" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="gestaofuncional.js?v=20261228b" charset="utf-8"></script>
-<script src="agora.js?v=20261229c" charset="utf-8"></script>
+<script src="agora.js?v=20261229f" charset="utf-8"></script>
 <script src="abordados.js?v=20261228e" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
 <script src="abordadosimport.js?v=20261227g" charset="utf-8"></script>
@@ -517,6 +517,14 @@ if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Config
 const {auth,db}=FB;
 /* aberto de dentro do app da guarnição (Painel da supervisão): só o painel e o mapa, sem menu */
 const EMBED=new URLSearchParams(location.search).get("embed");if(EMBED)document.body.classList.add("embed");
+/* 29/12/2026: dois links. central.html = só a operação (Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas);
+   comando.html (abre esta página com ?modo=comando) = Pessoal, Gestão, Área do Supervisor e ROMU, para Adm, Comandante, diretores,
+   Coordenação e Supervisão. O Agora existe nos dois. As permissões de cada aba continuam as mesmas (vis). */
+const MODO=new URLSearchParams(location.search).get("modo")==="comando"?"comando":"central";
+const OPER=new Set(["agora","vivo","st","gu","pos","ron","os","doc"]);
+const noModo=t=>!!EMBED||t==="agora"||t==="area"||(MODO==="central"?OPER.has(t):!OPER.has(t));
+if(MODO==="comando"){document.title="GMI – Comando";try{history.replaceState(null,"","comando.html"+location.hash)}catch(_){}
+}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
 const nomeSetor=k=>(SET[k]||{}).nome||(String(k).startsWith("rot:")?"Roteiro do dia":k?k:"Qualquer setor");
 const setorTxt=g=>[g&&g.setor,g&&g.setor2].filter(Boolean).join(" e ");
@@ -565,9 +573,12 @@ auth.onAuthStateChanged(async u=>{
  const r=await GMI.lerPerfil(db,u.uid);
  if(!r.ok){$("#mAuth").classList.add("on");$("#lErr").textContent="Não foi possível carregar seu perfil (sem conexão?). Tentando de novo…";setTimeout(()=>location.reload(),4000);return}   // erro de leitura não tira ninguém da conta
  ME=r.perfil;
+ if(MODO==="comando"&&ME&&!GMI.pode(ME,"comandoPainel")){$("#mAuth").classList.add("on");$("#lErr").innerHTML='O link do Comando é para o Adm, o Comandante, os diretores, a Coordenação e a Supervisão. <a href="central.html" style="color:#F2C200">Abrir a Central</a>';return}
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
  if(!(await GMI_SEG.garantir(db,u,ME)))return;GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
- GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;$("#tabCad").hidden=!isCentral()||!GMI.pode(ME,"pessoal");$("#tabOco").hidden=!GMI.pode(ME,"furtos");$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabVtr").hidden=!podeRot();if(podeRot()){ouvirAvarias();ouvirDiario();ouvirBordoVerif();ouvirDiario()}$("#tabO135").hidden=!podeRot();
+ GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;
+ if(MODO==="comando"){$("#hTitulo").textContent="Comando – Guarda Municipal de Itajaí";$("#lnkModo").href="central.html";$("#bModo").textContent="Central";$("#lnkModo").hidden=false;$("#lnkModo").target="gmi_central"}
+ else if(GMI.pode(ME,"comandoPainel")&&!EMBED){$("#lnkModo").href="comando.html";$("#bModo").textContent="Comando";$("#lnkModo").hidden=false;$("#lnkModo").target="gmi_comando"}$("#tabCad").hidden=!isCentral()||!GMI.pode(ME,"pessoal");$("#tabOco").hidden=!GMI.pode(ME,"furtos");$("#tabEst").hidden=!GMI.pode(ME,"estatisticas");$("#tabBol").hidden=!GMI.podeBoletim(ME);$("#tabRot").hidden=!podeRot();$("#tabVtr").hidden=!podeRot();if(podeRot()){ouvirAvarias();ouvirDiario();ouvirBordoVerif();ouvirDiario()}$("#tabO135").hidden=!podeRot();
  const bSup=document.querySelector('#menu [data-t="sup"]');if(bSup)bSup.hidden=ME.role==="central";   // Painel do supervisor: não aparece para o perfil Central
  $("#who").textContent=`${ME.nome} (${ME.matricula}) • ${GMI.rotulo(ME.role)}`;
  /* Adm: botão do login em duas etapas; enquanto não ativar, pergunta uma vez por sessão do navegador */
@@ -715,7 +726,7 @@ const MENU_G=[["Operação",[["agora"],["vivo"],["st"],["gu"],["pos","ron","POs 
 let RECOL=new Set();try{RECOL=new Set(JSON.parse(localStorage.gmiMenuRecol||"[]"))}catch(_){}
 const ob=t=>document.querySelector(`#mzbox [data-t="${t}"]`);
 const admVe=()=>!!ME&&ME.role==="comando";
-const vis=t=>{const b=ob(t);return !!b&&!b.hidden&&(GMI.ligado("c:"+t)||admVe())};   // função desligada (funcoes.js): some para todos, menos para o Adm
+const vis=t=>{const b=ob(t);return !!b&&!b.hidden&&noModo(t)&&(GMI.ligado("c:"+t)||admVe())};   // função desligada (funcoes.js): some para todos, menos para o Adm
 const desl=t=>!GMI.ligado("c:"+t);
 const nomeT=t=>{const b=ob(t);return b?(b.querySelector("span")||{}).textContent||t:t};
 const badgeN=t=>{const b=ob(t),n=b&&b.querySelector(".n");const v=n?parseInt(n.textContent,10):NaN;return{v:isNaN(v)?0:v,r:!!(n&&n.classList.contains("r")),txt:n?n.textContent:""}};
@@ -760,7 +771,7 @@ map.on("zoomend",arrumaVtrs);
 function verVtr(id){if(EMBED){const t=T[id];if(t&&t.d.last){map.setView([t.d.last.lat,t.d.last.lon],16);window.scrollTo({top:0,behavior:"smooth"});$("#map").scrollIntoView({behavior:"smooth"})}return}irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
  setTimeout(()=>{const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.style.outline="2px solid var(--gold)";setTimeout(()=>c.style.outline="",2500)}},120)}
 /* contexto para o Agora (agora.js): o que a Central já calcula, sem regra nova de permissão */
-const agCtx=()=>({T,STB,stInfo,vis,badgeN,nomeT,MENU_G,irPara,verVtr,ME,ago,SET,STALE,mostraVSub:typeof mostraVSub==="function"?mostraVSub:null});
+const agCtx=()=>({MODO,T,STB,stInfo,vis,badgeN,nomeT,MENU_G,irPara,verVtr,ME,ago,SET,STALE,mostraVSub:typeof mostraVSub==="function"?mostraVSub:null});
 function renderAlertas(){
  if(!ME)return;
  const ABAND=12*3600000,agora=Date.now(),todos=Object.keys(T),ids=todos.filter(id=>agora-(T[id].d.lastSeen||T[id].d.inicio||0)<=ABAND);

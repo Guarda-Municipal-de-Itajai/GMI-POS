@@ -93,6 +93,8 @@ window.GMI = (function () {
     /* Área administrativa no app (administrativo.html, 28/12): diretores (administrativo e operacional), Comandante e Adm */
     /* Gestão funcional (gestaofuncional.js, 28/12): ficha funcional dos guardas. Adm, Comandante e diretores (administrativo e operacional); igual às regras (gfVer) */
     gestaoFuncional: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),
+    /* link do Comando (comando.html, 29/12): Pessoal, Gestão, Área do Supervisor e ROMU */
+    comandoPainel: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     administrativo: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria", "comando"].includes(u.role)),
     /* erros do sistema (erros.js): só o Adm */
     erros: u => u.role === "comando",
