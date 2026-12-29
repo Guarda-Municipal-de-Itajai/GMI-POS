@@ -38,7 +38,7 @@
   /* abas de pessoal e gestão: as dos grupos Pessoal e Gestão do menu (MENU_G), menos as do mapa */
   function abasPessoal() {
     const L = [];
-    MENU_G.filter(([gt]) => gt === "Pessoal" || gt === "Gestão").forEach(([, itens]) => itens.forEach(g => (g.length > 2 ? g.slice(0, -1) : g).forEach(t => { if (t !== "AREA" && !["hist", "est"].includes(t)) L.push(t); })));
+    MENU_G.filter(([gt]) => gt !== "Operação" && gt !== "ROMU").forEach(([, itens]) => itens.forEach(g => (g.length > 2 ? g.slice(0, -1) : g).forEach(t => { if (t !== "AREA" && !["hist", "est", "sup"].includes(t)) L.push(t); })));
     return L;
   }
   /* a ação do chip, sem depender do botão (que a Central redesenha a cada 30 s) */
@@ -98,7 +98,7 @@
       const d = T[id].d, semS = agora - (d.lastSeen || 0) > STALE, i = STB[id] ? stInfo(STB[id]) : null;
       return `<div class="agv"><b>VTR ${esc(d.viatura)}</b><span>${esc(d.guarnicao && d.guarnicao.tipo || "")}${d.setor ? " · " + esc(d.setor) : ""}${semS ? " · sem sinal " + esc(ago(d.lastSeen)) : ""}</span>
         <em style="color:${semS ? "#ff8a8d" : i ? i.j[1] : "#7ee2a0"}">${semS ? "sem sinal" : i ? esc(i.cod) : "J1"}</em><button type="button" data-agv="${esc(id)}" aria-label="Ver a VTR ${esc(d.viatura)} no mapa">Mapa</button></div>`; }).join("");
-    const atalhos = [["gu", "Guarnições do dia"], ["os", "Ordens de serviço"], ["bol", "Boletim do dia"], ["st", "Status das guarnições"], ["hist", "Histórico"], ["res", "Resumo e relatório"]].filter(([t]) => vis(t)).slice(0, 6);
+    const atalhos = (MODO === "supervisao" ? [["sup", "Painel do supervisor"], ["rot", "Roteiro do dia"], ["vtr", "Viaturas"], ["arm", "Armamento"], ["alm", "Almoxarifado"], ["bol", "Boletim"]] : [["gu", "Guarnições do dia"], ["os", "Ordens de serviço"], ["bol", "Boletim do dia"], ["st", "Status das guarnições"], ["hist", "Histórico"], ["res", "Resumo e relatório"]]).filter(([t]) => vis(t)).slice(0, 6);
     el.innerHTML = `<div class="ag"><div class="top"><h1>Agora</h1><span class="mut" style="font-size:14px">${esc(dia)} · ${esc(hora)} · atualiza sozinho</span></div>
       <div class="kp"><div><div class="l">VTRs em serviço</div><div class="v">${ids.length}</div><div class="l" style="color:${comSinal < ids.length ? "#ff8a8d" : "#7ee2a0"}">${comSinal} transmitindo GPS</div></div>
         <div><div class="l">Guardas nas guarnições</div><div class="v">${gms}</div><div class="l">nas VTRs em serviço</div></div>
