@@ -312,6 +312,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
+<div class="modal" id="mCheck"><div class="box" id="mCheckBox"></div></div>
 <div class="modal" id="mPass"><div class="box" id="mPassBox"></div></div>
 <div class="modal" id="mConf"><div class="box"><p id="confTxt" style="white-space:pre-line;font-weight:600"></p><div class="row"><button id="confNo">Cancelar</button><button class="no" id="confYes">Confirmar</button></div></div></div>
 
@@ -323,7 +324,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261228g"></script>
-<script src="novidades.js?v=20261229b" charset="utf-8"></script>
+<script src="novidades.js?v=20261229d" charset="utf-8"></script>
 <script src="audiencias.js?v=20261228a" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261228e" charset="utf-8"></script>
@@ -784,7 +785,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29b";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29d";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1702,7 +1703,7 @@ function renderDiag(){
   ${NATIVO&&S&&!S.fim?`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><b style="color:${DIAG.fundoN?"var(--ok)":"var(--mut,#667)"}">${DIAG.fundoN?"✓":"?"}</b><span style="flex:1">Posições com a tela bloqueada: ${DIAG.fundoN}${DIAG.fundoT?" · última "+hhmm(DIAG.fundoT):""}<br><span class="mut">${DIAG.fundoN?"O GPS em segundo plano funcionou neste celular.":"Bloqueie a tela por 5 min e volte aqui. Se continuar 0, o Android está parando o GMI."}</span></span></div>`:""}
   ${ok(!DIAG.erro,"Envio à Central"+(DIAG.envioT?": último pelo modo nativo "+ag(DIAG.envioT):""),(DIAG.erro?DIAG.erro+" às "+hhmm(DIAG.erroT):"")+(DIAG.tokT?(DIAG.erro?" • ":"")+"acesso renovado pelo app às "+hhmm(DIAG.tokT):""))}
   ${NATIVO&&S&&!S.fim?'<button class="pri" id="bReGps" style="margin-top:12px;width:100%">Reiniciar o GPS</button>':""}
-  ${NATIVO?'<button id="bCfgApp" style="margin-top:8px;width:100%">Abrir configurações do GMI (bateria e permissões)</button><p class="mut" style="font-size:12.5px;margin:6px 2px 0">Em Bateria, escolha <b>Sem restrições</b>. Samsung: também em Configurações › Bateria › Limites de uso em segundo plano › <b>Apps que nunca entram em suspensão</b>. Xiaomi: ative <b>Início automático</b>. Deixe a economia de energia desligada durante o serviço.</p>':""}
+  ${NATIVO?'<button id="bCfgApp" style="margin-top:8px;width:100%">Abrir configurações do GMI (bateria e permissões)</button><button id="bCheckup" style="margin-top:8px;width:100%">Fazer o check-up do celular</button><p class="mut" style="font-size:12.5px;margin:6px 2px 0">Em Bateria, escolha <b>Sem restrições</b>. Samsung: também em Configurações › Bateria › Limites de uso em segundo plano › <b>Apps que nunca entram em suspensão</b>. Xiaomi: ative <b>Início automático</b>. Deixe a economia de energia desligada durante o serviço.</p>':""}
   <p class="tip" style="margin-top:12px">Para testar: inicie o turno, bloqueie a tela por 10 minutos e confira na Central se o “último sinal” continua atualizando. ${NATIVO?"Deixe a bateria do GMI como “Sem restrições” (Configurações › Apps › GMI › Bateria).":""}</p>`;
 }
 setInterval(()=>{if(tab==="diag")renderDiag()},5000);
@@ -1875,7 +1876,7 @@ async function avisoBase(){
  try{if(!canalBase){try{await LN.createChannel({id:"gmi_base",name:"Chegada na base",description:"Pergunta o motivo ao chegar na base",importance:5,visibility:1,vibration:true})}catch(_){}canalBase=true}
   await LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:`${BASE.nome}: informe o motivo`,body:"A guarnição chegou na base. Toque e informe: J4, J6, J8, descanso ou outro motivo.",channelId:"gmi_base"}]})}
  catch(e){DIAG.erro="aviso da base: "+(e&&e.message||e);DIAG.erroT=Date.now()}}
-const BASE_SAI=()=>Math.max(BASE.raioSaida||200,BASE.raio+25);   // entra a 50 m da base; só conta saída a 200 m (pátio grande e falhas de GPS)
+const BASE_ESPERA=3*60000;const BASE_SAI=()=>Math.max(BASE.raioSaida||200,BASE.raio+25);   // entra a 50 m da base; só conta saída a 200 m (pátio grande e falhas de GPS)
 function baseCheck(la,lo,now,acc){
  if(!BASE||!S||S.fim)return;const d=dist(BASE.lat,BASE.lon,la,lo);
  if(d<=BASE.raio){S.baseFora=0;
@@ -1883,9 +1884,14 @@ function baseCheck(la,lo,now,acc){
    S.base.auto=true;save();mudaStatus("J12","sem resposta após 3 avisos",{base:true,local:"motivo não informado"});evento("base_sem_resposta",{ent:S.base.ent,minutos:Math.round((now-S.base.ent)/60000)});
    grava("turnos",S.turnoId,{naBase:{ent:S.base.ent,mot:null,semResposta:true}})}
   if(S.base&&!S.base.mot&&(S.base.avisos||0)<3&&now-(S.base.avisoT||0)>120000){S.base.avisos=(S.base.avisos||0)+1;S.base.avisoT=now;save();avisoBase()}   // lembra até 3 vezes, a cada 2 min
-  if(!S.base&&!(S.baseIgnora&&now<S.baseIgnora)){S.base={ent:now,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent:now});avisoBase();
-   grava("turnos",S.turnoId,{naBase:{ent:now,mot:null}});
-   if(document.visibilityState==="visible")abrirBase()}}
+  if(!S.base&&!(S.baseIgnora&&now<S.baseIgnora)){
+   /* 29/12: só pergunta depois de 3 min dentro da base; a guarnição que só passa na frente não recebe o aviso.
+      A visita conta desde a chegada (baseChega), para o tempo na base ficar certo. */
+   if(!S.baseChega){S.baseChega=now;save()}
+   else if(now-S.baseChega>=BASE_ESPERA){const ent=S.baseChega;S.baseChega=0;S.base={ent,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent});avisoBase();
+    grava("turnos",S.turnoId,{naBase:{ent,mot:null}});
+    if(document.visibilityState==="visible")abrirBase()}}}
+ else if(!S.base&&S.baseChega&&d>BASE_SAI()&&!(acc>100)){S.baseChega=0;save()}   // passou na frente e foi embora antes de 3 min: nada é registrado
  else if(S.base&&d>BASE_SAI()&&!(acc>100)){S.baseFora=(S.baseFora||0)+1;   // posição imprecisa (mais de 100 m) não conta como saída
   if(S.baseFora>=2){const v=S.base,min=Math.max(0,Math.round((now-v.ent)/60000));S.baseHist=(S.baseHist||[]).concat([{ent:v.ent,sai:now,min,mot:v.mot||"sem resposta",txt:v.txt||""}]).slice(-40);S.base=null;S.baseFora=0;save();
    evento("base_saida",{ent:v.ent,sai:now,minutos:min,motivo:v.mot||"sem resposta",texto:v.txt||""});
@@ -2009,11 +2015,48 @@ async function pedirNotificacao(){
  catch(e){DIAG.notif="erro: "+(e&&e.message||e)}
  if(typeof syncTurno==="function"&&S&&S.turnoId)syncTurno()}
 let gnSub=null;
+/* ---------- Check-up do celular no início do turno (29/12/2026) ----------
+   A falha que mais aparece é a VTR sem GPS com a tela bloqueada. 25 s depois de o serviço nativo começar (o serviço já gravou o
+   estado do aparelho em turnos.nativo), o app confere: localização ligada, "permitir o tempo todo", notificações, bateria sem
+   restrição e economia de energia desligada. Se faltar algo, abre a lista com o botão de corrigir de cada item e reconfere sozinho.
+   "Continuar mesmo assim" fica registrado no turno (checkup) e aparece no Agora da Central. Valor desconhecido (APK antigo) conta como ok. */
+let checkupT=null,checkupIv=null;
+async function checkupItens(){
+ let n={};try{const d=await db.collection("turnos").doc(S.turnoId).get();n=(d.data()||{}).nativo||{}}catch(_){}
+ let bat=null;try{bat=!!(await GN.bateria()).liberado}catch(_){}
+ try{const LN=pluginNativo("LocalNotifications");if(LN){const p=await comPrazo(LN.checkPermissions(),4000);DIAG.notif=p.display||DIAG.notif}}catch(_){}
+ return[{k:"gps",ok:n.gpsLigado!==false&&DIAG.gpsLigado!==false,t:"Localização do celular ligada",d:"Puxe a barra do topo da tela para baixo e toque em Localização.",f:null},
+  {k:"sempre",ok:n.locSempre!==false,t:"Localização: “Permitir o tempo todo”",d:"Toque em Corrigir › Permissões › Localização › Permitir o tempo todo.",f:()=>GN.abrirApp()},
+  {k:"notif",ok:DIAG.notif==="granted"||DIAG.notif==="plugin ausente no app",t:"Notificações permitidas",d:"Toque em Corrigir › Notificações › Permitir.",f:()=>GN.abrirApp()},
+  {k:"bat",ok:bat!==false,t:"Bateria sem restrição",d:"Toque em Corrigir e escolha Permitir (sem restrição).",f:()=>GN.pedirBateria()},
+  {k:"eco",ok:n.economia!==true,t:"Economia de energia desligada",d:"Puxe a barra do topo e desligue a Economia de energia durante o serviço.",f:null}]}
+async function checkupCelular(forcar){
+ if(!S||S.fim||!GN||watch!=="gn")return;const L=await checkupItens(),faltam=L.filter(x=>!x.ok).map(x=>x.k);
+ db.collection("turnos").doc(S.turnoId).set({checkup:{ok:!faltam.length,faltam,em:Date.now(),dispensado:!!S.checkupDisp&&!!faltam.length}},{merge:true}).catch(()=>{});
+ if(!faltam.length){if($("#mCheck").classList.contains("on"))mostraCheckup(L);return}
+ if(forcar||!S.checkupDisp)mostraCheckup(L);
+}
+function mostraCheckup(L){
+ const falta=L.filter(x=>!x.ok).length,box=$("#mCheckBox");
+ box.innerHTML=`<h3 style="margin:0 0 4px">Check-up do celular</h3><p class="mut" style="margin:0 0 10px">${falta?`Para a Central ver a viatura com a tela bloqueada, corrija ${falta===1?"o item":"os itens"} em vermelho. O app confere de novo sozinho.`:"Tudo certo: o GPS vai funcionar com a tela bloqueada."}</p>
+  ${L.map((x,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #e5e9f2"><span aria-hidden="true" style="font-weight:800;color:${x.ok?"#15803d":"#b91c1c"};font-size:18px;line-height:1.2">${x.ok?"✓":"✗"}</span>
+   <div style="flex:1"><b>${esc(x.t)}</b>${x.ok?"":`<div class="mut" style="font-size:13px">${esc(x.d)}</div>`}</div>${!x.ok&&x.f?`<button class="pri" data-ckf="${i}" style="min-height:40px">Corrigir</button>`:""}</div>`).join("")}
+  <div class="row" style="margin-top:12px">${falta?`<button id="ckDisp">Continuar mesmo assim</button><button class="pri" id="ckDe">Conferir de novo</button>`:`<button class="pri" id="ckFim">Fechar</button>`}</div>`;
+ box.querySelectorAll("[data-ckf]").forEach(b=>b.onclick=()=>{try{L[+b.dataset.ckf].f()}catch(_){toast("Abra Configurações › Apps › GMI")}});
+ const fecha=()=>{$("#mCheck").classList.remove("on");clearInterval(checkupIv);checkupIv=null};
+ if($("#ckFim"))$("#ckFim").onclick=fecha;
+ if($("#ckDe"))$("#ckDe").onclick=()=>checkupCelular(true);
+ if($("#ckDisp"))$("#ckDisp").onclick=()=>{S.checkupDisp=true;save();evento("checkup_dispensado",{faltam:L.filter(x=>!x.ok).map(x=>x.k).join(",")});checkupCelular(false);fecha();toast("A Central foi avisada do que falta no celular.")};
+ $("#mCheck").classList.add("on");
+ if(!falta){clearInterval(checkupIv);checkupIv=null;setTimeout(()=>{if(!checkupIv)$("#mCheck").classList.remove("on")},2500);return}
+ if(!checkupIv)checkupIv=setInterval(()=>{if(document.visibilityState==="visible")checkupCelular(true)},5000);
+}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="bCheckup"){if(!S||S.fim||!GN||watch!=="gn"){toast("O check-up é feito com o serviço iniciado, no aplicativo do Android.");return}checkupCelular(true)}});
 function iniciarGN(){
  pedirNotificacao();DIAG.etapa="iniciando serviço nativo";DIAG.nativoN=0;
  if(!gnSub)gnSub=GN.addListener("posicao",p=>{if(!S||S.fim||!p)return;DIAG.nativoN++;onFix(+p.lat,+p.lon,+p.acc||0,+p.t)});
  return GN.iniciar({turnoId:S.turnoId,projectId:window.GMI_FIREBASE.projectId,apiKey:window.GMI_FIREBASE.apiKey,refreshToken:auth.currentUser?auth.currentUser.refreshToken:"",vtr:String(S.viatura||""),bucketMs:BUCKET,versaoWeb:VERSAO_APP})
-  .then(()=>{watch="gn";DIAG.watchId="gn";DIAG.etapa="serviço nativo ativo";DIAG.bgErro="";syncTurno()})
+  .then(()=>{watch="gn";DIAG.watchId="gn";DIAG.etapa="serviço nativo ativo";DIAG.bgErro="";syncTurno();clearTimeout(checkupT);checkupT=setTimeout(()=>checkupCelular(false),25000)})
   .catch(e=>{const m=String(e&&(e.message||e.code)||e);DIAG.bgErro="serviço nativo: "+m;
    if(/NOT_AUTHORIZED/.test(m)){gpsErro("GPS sem permissão");if(confirm("O GMI precisa da sua localização durante o serviço. Abrir as configurações para permitir?"))GN.abrirApp();return}
    DIAG.etapa="serviço nativo falhou; usando o GPS anterior";iniciarBG()})}
