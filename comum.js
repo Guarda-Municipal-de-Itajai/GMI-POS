@@ -116,8 +116,15 @@ window.GMI = (function () {
      nunca recarrega sozinha: as atualizações não chegavam. Cada página informa a sua versão; o versao.json (sem cache) diz a mais nova.
      Ao abrir, a cada 10 min e sempre que o app volta para a tela, confere; se houver nova, mostra a faixa "Atualizar agora".
      Ao publicar: aumente "web" no versao.json e a versão da página (VERSAO_APP no index.html, VERSAO_PAG nas outras). */
+  function semInternet() {   // app sem internet (sw.js); "a:off" desligado em Funções do sistema remove a cópia
+    if (!("serviceWorker" in navigator) || location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") return;
+    let off = false; try { off = localStorage.getItem("gmi_sw_off") === "1"; } catch (_) { }
+    if (off) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => { }); try { caches.delete("gmi-app-v1"); } catch (_) { } return; }
+    navigator.serviceWorker.register("sw.js").catch(() => { });
+  }
   function vigiarVersao(minha) {
     if (vigiarVersao.ok || !minha) return; vigiarVersao.ok = true;
+    try { semInternet(); } catch (_) { }
     const faixa = () => {
       if (document.getElementById("gmiNovaVer")) return;
       const d = document.createElement("div"); d.id = "gmiNovaVer"; d.setAttribute("role", "alert");
@@ -282,7 +289,7 @@ window.GMI = (function () {
   function ligado(id) { return !FUNC.desl.has(id); }
   function ouvirFuncoes(db, cb) {
     if (cb) FUNC.cbs.push(cb); if (FUNC.ok || !db) return; FUNC.ok = true;
-    try { db.collection("config").doc("funcoes").onSnapshot(d => { const x = (d && d.exists) ? (d.data() || {}) : {}; FUNC.dados = x; FUNC.desl = new Set(Array.isArray(x.desligadas) ? x.desligadas : []); FUNC.cbs.forEach(f => { try { f(x); } catch (_) { } }); }, () => { }); } catch (_) { }
+    try { db.collection("config").doc("funcoes").onSnapshot(d => { const x = (d && d.exists) ? (d.data() || {}) : {}; FUNC.dados = x; FUNC.desl = new Set(Array.isArray(x.desligadas) ? x.desligadas : []); try { const o = FUNC.desl.has("a:off"), a = localStorage.getItem("gmi_sw_off") === "1"; if (o !== a) { localStorage.setItem("gmi_sw_off", o ? "1" : "0"); semInternet(); } } catch (_) { } FUNC.cbs.forEach(f => { try { f(x); } catch (_) { } }); }, () => { }); } catch (_) { }
   }
   const funcoesDados = () => FUNC.dados || {};
   return { vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,

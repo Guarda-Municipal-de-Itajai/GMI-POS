@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202716, data: "dezembro de 2026", titulo: "Abre sem internet", itens: [
+      ["todos", "O app fica guardado no celular: sem sinal, ele abre normalmente e o que for registrado vai para a Central quando a internet voltar. Com internet, sempre pega a versão mais nova."]
+    ] },
     { id: 202715, data: "dezembro de 2026", titulo: "Escala e gestão funcional", itens: [
       ["todos", "Tela inicial: fora do plantão, o app mostra o próximo plantão e a próxima hora extra confirmada, com quanto tempo falta."],
       ["gestor", "Gestão funcional: foto do guarda, anexo em PDF em cada registro (portaria, laudo, certificado) e vencimentos (toxicológico, psicológico e TAF valem 12 meses; qualificação até a validade). Quem vence em até 60 dias ou já venceu aparece na lista, na ficha e no Agora."]
