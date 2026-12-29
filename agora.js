@@ -7,7 +7,7 @@
    Recebe da Central o contexto (agCtx no central.html: T, STB, stInfo, vis, badgeN, nomeT, MENU_G, irPara, verVtr, ME…). */
 (function () {
   "use strict";
-  let C = {}, T = {}, STB = {}, ME = null, stInfo, vis, badgeN, nomeT, MENU_G = [], irPara, verVtr, ago, SET = {}, STALE = 300000, mostraVSub = null;
+  let MODO = "central", C = {}, T = {}, STB = {}, ME = null, stInfo, vis, badgeN, nomeT, MENU_G = [], irPara, verVtr, ago, SET = {}, STALE = 300000, mostraVSub = null;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const CSS = `#t-agora{max-width:1400px}
@@ -42,7 +42,8 @@
     return L;
   }
   /* a ação do chip, sem depender do botão (que a Central redesenha a cada 30 s) */
-  const acao = (vtr, ir, vs) => () => { if (vtr) { irPara("vivo"); setTimeout(() => verVtr(vtr), 80); } else if (ir) { irPara(ir); if (vs && mostraVSub) setTimeout(() => mostraVSub(vs), 60); } };
+  const naCentral = () => window.open("central.html?modo=central", "gmi_central");   // no link do Comando o mapa fica na Central
+  const acao = (vtr, ir, vs) => () => { if (!vis("vivo") && (vtr || ["vivo", "st", "sup"].includes(ir) && !vis(ir))) { naCentral(); return; } if (vtr) { irPara("vivo"); setTimeout(() => verVtr(vtr), 80); } else if (ir) { irPara(ir); if (vs && mostraVSub) setTimeout(() => mostraVSub(vs), 60); } };
   function itens() {
     const R = [];
     /* 1) operação: os chips da Central, do mais grave (vermelho) ao menos */
@@ -52,7 +53,7 @@
       if (!op && operador()) return;                                        // operador: só a operação
       if (b.dataset.ir && abasPessoal().includes(b.dataset.ir)) return;     // já aparece pelo contador da aba (não repete)
       const gr = b.classList.contains("no") ? 0 : b.classList.contains("w") ? 1 : 2;
-      R.push({ gr, cls: gr === 0 ? "no" : gr === 1 ? "w" : "", t: b.textContent, s: b.title && b.title !== "Ver no mapa" ? b.title : "", bt: b.dataset.vtr ? "Ver no mapa" : "Abrir", f: acao(b.dataset.vtr, b.dataset.ir, b.dataset.vs) });
+      R.push({ gr, cls: gr === 0 ? "no" : gr === 1 ? "w" : "", t: b.textContent, s: b.title && b.title !== "Ver no mapa" ? b.title : "", bt: b.dataset.vtr ? (!vis("vivo") ? "Ver na Central" : "Ver no mapa") : "Abrir", f: acao(b.dataset.vtr, b.dataset.ir, b.dataset.vs) });
     });
     /* 1b) check-up do celular com pendência (o guarda tocou em "Continuar mesmo assim" ou ainda não corrigiu): todos veem, é operação */
     const CKN = { gps: "localização desligada", sempre: "localização não está \"o tempo todo\"", notif: "notificações bloqueadas", bat: "bateria com restrição", eco: "economia de energia ligada" };
@@ -72,7 +73,7 @@
     return R.sort((a, b) => a.gr - b.gr);
   }
   function render(ctx) {
-    if (ctx) { C = ctx; ({ T, STB, ME, stInfo, vis, badgeN, nomeT, MENU_G, irPara, verVtr, ago, SET, STALE, mostraVSub } = ctx); }
+    if (ctx) { C = ctx; ({ MODO = "central", T, STB, ME, stInfo, vis, badgeN, nomeT, MENU_G, irPara, verVtr, ago, SET, STALE, mostraVSub } = ctx); }
     const el = $("#t-agora"); if (!el || el.hidden || !ME) return;
     versoes().then(() => { if (!el.hidden) desenha(el); }); desenha(el);
   }
@@ -98,12 +99,12 @@
         <div><div class="l">Em atendimento ou pausa</div><div class="v">${atend}</div><div class="l">fora do J1 agora</div></div></div>
       <div class="cols"><section class="c1 bx" aria-label="Pede ação agora"><div style="display:flex;align-items:center;gap:10px"><h2>Pede ação agora</h2>${R.length ? `<span class="badge" style="background:#EA580C;color:#fff;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:800">${R.length}</span>` : ""}<span class="mut" style="margin-left:auto">do mais urgente ao menos</span></div>
         ${R.length ? R.map((r, i) => `<div class="it ${r.cls}"><span class="p"></span><div class="tx"><b>${esc(r.t)}</b>${r.s ? `<span>${esc(r.s)}</span>` : ""}</div><button type="button" data-agi="${i}">${esc(r.bt)}</button></div>`).join("") : `<div class="vaz">Nada pendente agora.</div>`}</section>
-      <div class="c2"><section class="bx" aria-label="Viaturas"><h2 style="margin-bottom:6px">Viaturas</h2>${vts || '<div class="vaz">Nenhuma VTR em serviço.</div>'}<button type="button" data-agm style="margin-top:10px;width:100%">Abrir o mapa ao vivo</button></section>
+      <div class="c2"><section class="bx" aria-label="Viaturas"><h2 style="margin-bottom:6px">Viaturas</h2>${vts || '<div class="vaz">Nenhuma VTR em serviço.</div>'}<button type="button" data-agm style="margin-top:10px;width:100%">${!vis("vivo") ? "Abrir a Central (mapa ao vivo)" : "Abrir o mapa ao vivo"}</button></section>
         ${atalhos.length ? `<section class="bx" aria-label="Atalhos"><h2>Atalhos</h2><div class="at">${atalhos.map(([t, n]) => `<button type="button" data-aga="${t}">${esc(n)}</button>`).join("")}</div></section>` : ""}</div></div></div>`;
     el.querySelectorAll("[data-agi]").forEach(b => b.onclick = () => R[+b.dataset.agi].f());
-    el.querySelectorAll("[data-agv]").forEach(b => b.onclick = () => { irPara("vivo"); setTimeout(() => verVtr(b.dataset.agv), 80); });
+    el.querySelectorAll("[data-agv]").forEach(b => b.onclick = () => { if (!vis("vivo")) return naCentral(); irPara("vivo"); setTimeout(() => verVtr(b.dataset.agv), 80); });
     el.querySelectorAll("[data-aga]").forEach(b => b.onclick = () => irPara(b.dataset.aga));
-    const m = el.querySelector("[data-agm]"); if (m) m.onclick = () => irPara("vivo");
+    const m = el.querySelector("[data-agm]"); if (m) m.onclick = () => !vis("vivo") ? naCentral() : irPara("vivo");
   }
   window.GMI_AGORA = { render };
 })();
