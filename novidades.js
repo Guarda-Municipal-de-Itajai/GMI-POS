@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202720, data: "dezembro de 2026", titulo: "Novo status: J13 Em operação", itens: [
+      ["todos", "Status J13 – Em operação: ao escolher, escreva qual é a operação (ex.: Operação Verão). A Central vê o nome da operação ao lado do status."]
+    ] },
     { id: 202719, data: "dezembro de 2026", titulo: "Área da Supervisão mais direta", itens: [
       ["gestor", "Na área Supervisão, as telas da antiga Área do Supervisor estão direto no menu, em grupos (Acompanhar o turno, Material e viaturas, Documentos), sem a tela intermediária. O Agora traz atalhos da Supervisão."]
     ] },

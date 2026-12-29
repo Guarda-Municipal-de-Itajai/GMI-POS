@@ -461,9 +461,9 @@ body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visi
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
-<script src="comum.js?v=20261229l"></script>
-<script>const VERSAO_PAG="2026-12-29q";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229q" charset="utf-8"></script>
+<script src="comum.js?v=20261229r"></script>
+<script>const VERSAO_PAG="2026-12-29r";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229r" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -1141,7 +1141,7 @@ function iniciarStatus(){
   STB={};for(const k in cache)for(const g of cache[k])STB[g.id]=g;for(const id in T)nbAjusta(id);renderStatus();renderVtrs()},()=>{}));
  setInterval(renderStatus,30000);
 }
-function stInfo(g){const nb=g.status==="NB",cod=nb?"J12":g.status||"J1",j=JST[cod]||JST.J1,loc=(cod==="J2"||cod==="J12")?(g.statusLocal||(cod==="J12"?(nb?"motivo não informado":String(g.statusObs||"").replace(/^na base$/i,"")):"")):"",desde=g.statusDesde||g.t||Date.now(),min=Math.floor((Date.now()-desde)/60000);return{cod,j,loc,desde,min,al:!!(j[2]&&min>j[2])}}
+function stInfo(g){const nb=g.status==="NB",cod=nb?"J12":g.status||"J1",j=JST[cod]||JST.J1,loc=(cod==="J2"||cod==="J12"||cod==="J13")?(g.statusLocal||(cod==="J12"?(nb?"motivo não informado":String(g.statusObs||"").replace(/^na base$/i,"")):"")):"",desde=g.statusDesde||g.t||Date.now(),min=Math.floor((Date.now()-desde)/60000);return{cod,j,loc,desde,min,al:!!(j[2]&&min>j[2])}}
 /* status de base parado: avisa se o app parou de mandar posição ou se a última posição já está fora da base */
 function sinalAviso(g,i){const t=(T[g.id]||{}).d;if(!t)return"";const ult=t.lastSeen||0,fora=t.last&&window.GMI_BASE?Math.round(GMI.dist(GMI_BASE.lat,GMI_BASE.lon,t.last.lat,t.last.lon)):null;
  if(Date.now()-ult>STALE)return`<p class="err" style="margin:4px 0 0;font-size:13px">Sem sinal do app desde ${hhmm(ult)} (${Math.floor((Date.now()-ult)/60000)} min). O status pode estar desatualizado: o app só registra a saída da base quando volta a mandar posição. Peça para desbloquear o celular e abrir o GMI.</p>`;
@@ -1166,8 +1166,8 @@ function renderStatus(){
   :`<p class="mut">Nenhuma guarnição em serviço hoje. As guarnições aparecem aqui ao iniciar o turno no aplicativo ou ao serem cadastradas na aba Guarnições.</p>`;
 }
 $("#stBoard").onclick=async e=>{const b=e.target.closest("[data-sj]");if(!b)return;const g=STB[b.dataset.sg];if(!g)return;const cod=b.dataset.sj,ant=stInfo(g);if(cod===ant.cod)return;
- let obs=prompt(cod==="J2"?`Mudar VTR ${g.vtr} para J2 – ${JST.J2[0]}.\nDeixe em branco para Ocorrência (CAD), ou escreva o nº do CAD ou o local:`:`Mudar VTR ${g.vtr} para ${cod} – ${JST[cod][0]}.\nObservação (opcional):`,"");if(obs===null)return;obs=obs.trim();const agora=Date.now();
- const local=cod==="J2"?(!obs||/^(cad\b|n[ºo°]?\s*\d|\d+$)/i.test(obs)?"Ocorrência (CAD)":obs):cod==="J12"?obs:"";
+ let obs=prompt(cod==="J13"?`Mudar VTR ${g.vtr} para J13 – Em operação.\nQual operação? (obrigatório)`:cod==="J2"?`Mudar VTR ${g.vtr} para J2 – ${JST.J2[0]}.\nDeixe em branco para Ocorrência (CAD), ou escreva o nº do CAD ou o local:`:`Mudar VTR ${g.vtr} para ${cod} – ${JST[cod][0]}.\nObservação (opcional):`,"");if(obs===null)return;obs=obs.trim();if(cod==="J13"&&!obs){alert("Escreva qual é a operação.");return}const agora=Date.now();
+ const local=cod==="J2"?(!obs||/^(cad\b|n[ºo°]?\s*\d|\d+$)/i.test(obs)?"Ocorrência (CAD)":obs):cod==="J12"||cod==="J13"?obs:"";
  const stHist=(g.stHist||[]).concat([{cod,t:agora,obs,local,por:ME.nome+" (Central)"}]).slice(-50);
  try{await db.collection("guarnicoes").doc(g.id).set({status:cod,statusDesde:agora,statusObs:obs,statusLocal:local,statusPor:ME.nome,stHist},{merge:true});
   const tb=(T[g.id]||{}).d;if(tb&&tb.naBase&&!["J4","J5","J6","J8","J12"].includes(cod)){const v=tb.naBase,sai=agora,min=Math.max(0,Math.round((sai-v.ent)/60000));
