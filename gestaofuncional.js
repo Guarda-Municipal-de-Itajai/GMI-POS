@@ -32,6 +32,33 @@
     { k: "punicao", n: "Punição", ic: "⚖", c: ["data", "resultado", "numero", "descricao"], r: ["Advertência", "Repreensão", "Suspensão", "Multa", "Outra"], rot: { resultado: "Tipo", numero: "Processo / portaria nº" } }
   ];
   const ROT = { data: "Data", titulo: "Título", numero: "Número", resultado: "Resultado", inicio: "Início", fim: "Término", carga: "Carga horária (h)", descricao: "Observações" };
+  /* ---------- Vencimentos (29/12): toxicológico, psicológico e TAF valem 12 meses a partir do exame; qualificação até a "Válida até".
+     O resumo fica em fichaFuncional/{mat}.venc, recalculado a cada lançamento ou retirada, para a lista mostrar tudo sem abrir ficha por ficha. */
+  const VALIDADE_MESES = { toxicologico: 12, psicologico: 12, taf: 12 }, AVISO_DIAS = 60;
+  const NOME_V = { toxicologico: "Toxicológico", psicologico: "Avaliação psicológica", taf: "Teste de aptidão física", qualificacao: "Qualificação" };
+  const maisMeses = (iso, m) => { const d = new Date(iso + "T12:00"); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); };
+  function calcVenc(regs) { const v = {}, ok = regs.filter(r => !r.retirado);
+    Object.keys(VALIDADE_MESES).forEach(k => { const u = ok.filter(r => r.secao === k && r.data).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0]; if (u) v[k] = maisMeses(u.data, VALIDADE_MESES[k]); });
+    const q = ok.filter(r => r.secao === "qualificacoes" && r.fim).sort((a, b) => String(a.fim).localeCompare(String(b.fim)));
+    const prox = q.find(r => r.fim >= hojeIso()) || q[q.length - 1]; if (prox) v.qualificacao = { data: prox.fim, titulo: String(prox.titulo || "").slice(0, 80) };
+    return v; }
+  const dataV = x => typeof x === "string" ? x : x && x.data;
+  function alertasVenc(f) { const h = hojeIso(), lim = new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10), L = [];
+    Object.entries((f && f.venc) || {}).forEach(([k, x]) => { const d = dataV(x); if (d && d <= lim) L.push({ k, d, vencido: d < h, titulo: x && x.titulo }); });
+    return L.sort((a, b) => a.d.localeCompare(b.d)); }
+  async function salvarVenc(mat, regs) { try { await C.db.collection("fichaFuncional").doc(mat).set({ venc: calcVenc(regs), atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); } catch (e) { console.error("vencimentos: " + (e.code || e.message)); } }
+  /* ---------- Anexos (PDF de portaria, laudo…): em pedaços em registros/{id}/partes, como nos Documentos ---------- */
+  const PARTE = 700000, MAX_ANEXO = 4 * 1024 * 1024;
+  const lerB64 = arq => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(arq); });
+  async function abrirAnexo(mat, r, b) { const w = window.open("", "_blank"); if (b) b.disabled = true;
+    try { const sn = await C.db.collection("fichaFuncional").doc(mat).collection("registros").doc(r.id).collection("partes").get(); const b64 = sn.docs.sort((a, c) => a.id.localeCompare(c.id)).map(d => d.data().b64).join("");
+      const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([u8], { type: "application/pdf" })); if (w) w.location = url; else location.href = url; }
+    catch (e) { if (w) w.close(); alert("Não foi possível abrir o anexo: " + (e.code || e.message)); } finally { if (b) b.disabled = false; } }
+  /* ---------- Foto do guarda: reduzida no computador (320 px, JPEG) e guardada na ficha ---------- */
+  function reduzirFoto(arq) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const L = 320, k = Math.min(1, L / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); res(c.toDataURL("image/jpeg", 0.82)); }; im.onerror = rej; im.src = URL.createObjectURL(arq); }); }
+  const avatar = (g, f, cls) => f && f.foto ? `<img class="av ${cls || ""}" src="${esc(f.foto)}" alt="Foto de ${esc(g.nome || "")}" style="object-fit:cover;padding:0">` : `<div class="av ${cls || ""}">${esc(ini(g.nome))}</div>`;
   const AFAST = { ferias: "Férias", licenca_premio: "Licença prêmio", licenca_medica: "Licença médica / atestado", exonerado: "Exoneração" };
 
   const CSS = `.gf{color:#0b1b3f;background:#f4f6fb;border-radius:14px;padding:14px;font-size:14px}
@@ -81,7 +108,7 @@
     const h = hojeIso();
     return G.filter(g => !AFS.some(a => a.matricula === g.id && a.tipo === "exonerado" && !a.cancelado && a.inicio && a.inicio <= h))
       .filter(g => !q || semAc(g.nome + " " + (g.nomeGuerra || "") + " " + g.id).includes(q))
-      .filter(g => !filtro.comp || compDe(g.id) === filtro.comp)
+      .filter(g => !filtro.comp || (filtro.comp === "__venc" ? alertasVenc(FICHAS[g.id]).length > 0 : compDe(g.id) === filtro.comp))
       .sort((a, b) => filtro.ord === "antiguidade" ? (antPos(a.id) || 9999) - (antPos(b.id) || 9999) : filtro.ord === "admissao" ? String((FICHAS[a.id] || {}).admissao || "9").localeCompare(String((FICHAS[b.id] || {}).admissao || "9"))
         : filtro.ord === "matricula" ? String(a.id).localeCompare(String(b.id), "pt", { numeric: true }) : String(a.nome || "").localeCompare(String(b.nome || ""), "pt"));
   }
@@ -127,7 +154,7 @@
         <div id="gfAnt" hidden style="background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px;margin-top:10px"></div>
         <div class="bar"><div style="flex:2"><label for="gfQ">Buscar</label><input id="gfQ" placeholder="Nome, nome de guerra ou matrícula"></div>
         <div><label for="gfOrd">Ordenar por</label><select id="gfOrd"><option value="nome">Nome</option><option value="matricula">Matrícula</option><option value="admissao">Data de admissão</option><option value="antiguidade">Antiguidade</option></select></div>
-        <div><label for="gfComp">Comportamento</label><select id="gfComp"><option value="">Todos</option>${COMPORT.map(c => `<option>${c}</option>`).join("")}</select></div></div>
+        <div><label for="gfComp">Comportamento</label><select id="gfComp"><option value="">Todos</option><option value="__venc">Com vencimento (60 dias)</option>${COMPORT.map(c => `<option>${c}</option>`).join("")}</select></div></div>
         <div class="lay"><div class="lista"><div class="mut" id="gfN" style="margin-bottom:6px"></div><div class="cards" id="gfCards"></div></div><div id="gfFicha"><div class="ficha vazio">Escolha um guarda para abrir a ficha funcional.</div></div></div></div>`;
       const q = C.el.querySelector("#gfQ"); q.oninput = () => { filtro.q = q.value; renderCards(); };
       C.el.querySelector("#gfOrd").onchange = e => { filtro.ord = e.target.value; renderCards(); };
@@ -138,9 +165,12 @@
   }
   function renderCards() {
     const L = lista(), box = C.el.querySelector("#gfCards"); if (!box) return;
-    C.el.querySelector("#gfN").textContent = `${L.length} guarda(s)`;
-    box.innerHTML = L.length ? L.map(g => { const f = FICHAS[g.id] || {}; return `<button type="button" class="gcard${sel === g.id ? " on" : ""}" data-gf="${esc(g.id)}"><div class="av">${esc(ini(g.nome))}</div>
-      <div style="min-width:0"><b>${esc(g.nome || "")}</b><div class="mut" style="font-size:12px">Matrícula ${esc(g.id)}${antPos(g.id) ? " · " + antPos(g.id) + "º na antiguidade" : ""}${f.admissao ? " · adm. " + dBr(f.admissao) : ""}</div>${tag(f.comportamento)}</div></button>`; }).join("")
+    const nV = G.filter(g => alertasVenc(FICHAS[g.id]).length).length, nX = G.filter(g => alertasVenc(FICHAS[g.id]).some(x => x.vencido)).length;
+    C.el.querySelector("#gfN").innerHTML = `${L.length} guarda(s)${nV ? ` · <a href="#" id="gfVencL" style="color:${nX ? "#b91c1c" : "#b45309"};font-weight:700">${nV} com vencimento${nX ? ` (${nX} vencido${nX > 1 ? "s" : ""})` : ""}</a>` : ""}`;
+    const vl = C.el.querySelector("#gfVencL"); if (vl) vl.onclick = e => { e.preventDefault(); filtro.comp = "__venc"; C.el.querySelector("#gfComp").value = "__venc"; renderCards(); };
+    const tb = document.querySelector('#tabGf .n'); if (tb) { tb.textContent = nV || ""; tb.classList.toggle("r", !!nX); }   // o contador da aba vai para o Agora
+    box.innerHTML = L.length ? L.map(g => { const f = FICHAS[g.id] || {}; return `<button type="button" class="gcard${sel === g.id ? " on" : ""}" data-gf="${esc(g.id)}">${avatar(g, f)}
+      <div style="min-width:0"><b>${esc(g.nome || "")}</b><div class="mut" style="font-size:12px">Matrícula ${esc(g.id)}${antPos(g.id) ? " · " + antPos(g.id) + "º na antiguidade" : ""}${f.admissao ? " · adm. " + dBr(f.admissao) : ""}</div>${tag(f.comportamento)}${(() => { const a = alertasVenc(f); return a.length ? ` <span class="tag" style="background:${a.some(x => x.vencido) ? "#b91c1c" : "#b45309"}">${a.some(x => x.vencido) ? "vencido" : "vence em breve"}</span>` : ""; })()}</div></button>`; }).join("")
       : `<div class="vazio">Nenhum guarda encontrado.</div>`;
     box.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => abrir(b.dataset.gf));
   }
@@ -164,15 +194,18 @@
         <div class="mut" style="font-size:13px">${[r.titulo && r.resultado ? rot("resultado") + ": " + esc(r.resultado) : "", r.numero && (r.titulo || r.resultado) ? rot("numero") + " " + esc(r.numero) : "", r.carga ? esc(r.carga) + " h" : "",
           r.inicio && r.data ? "" : "", r.fim ? rot("fim") + " " + dBr(r.fim) : "", r.inicio && r.fim ? dias(r.inicio, r.fim) + " dia(s)" : ""].filter(Boolean).join(" · ")}</div>
         ${r.descricao ? `<div style="font-size:13px;white-space:pre-wrap">${esc(r.descricao)}</div>` : ""}
+        ${r.anexo && !impressao ? `<button type="button" data-gfanx="${esc(r.id)}" style="min-height:30px;padding:2px 10px;font-size:12.5px;margin-top:4px">📎 ${esc(r.anexo.nome || "Anexo")}</button>` : r.anexo ? `<div class="mut" style="font-size:12px">Anexo: ${esc(r.anexo.nome || "PDF")}</div>` : ""}
         ${impressao ? "" : `<div class="mut" style="font-size:11.5px">lançado por ${esc(r.criadoPor || "")} em ${new Date(r.criadoEm || 0).toLocaleDateString("pt-BR")} <button type="button" class="no" data-gfret="${esc(r.id)}" style="min-height:26px;padding:2px 8px;font-size:11.5px;background:none">Retirar (erro)</button></div>`}</div>`).join("")
         : '<p class="mut">Nenhum registro.</p>')
         + (impressao ? "" : `<button type="button" data-gfadd="${s.k}" style="margin-top:6px">+ Adicionar</button><div data-gfform="${s.k}" hidden style="margin-top:6px;background:#f4f6fb;border-radius:10px;padding:8px 10px">
           <div class="g2">${s.c.map(c => `<div style="${c === "descricao" || c === "titulo" ? "grid-column:1/-1" : ""}"><label>${esc(rot(c))}</label>${c === "resultado" ? `<select data-c="resultado"><option value=""></option>${s.r.map(o => `<option>${esc(o)}</option>`).join("")}</select>`
             : c === "descricao" ? `<textarea data-c="descricao" rows="2" maxlength="1500"></textarea>` : `<input data-c="${c}" ${["data", "inicio", "fim"].includes(c) ? 'type="date"' : c === "carga" ? 'inputmode="numeric" maxlength="5"' : 'maxlength="200"'}>`}</div>`).join("")}</div>
+          <label>Anexo em PDF (opcional, até 4 MB: portaria, laudo, certificado)</label><input type="file" data-gfarq accept="application/pdf,.pdf">
           <div class="err" data-gferr></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" data-gfsalva="${s.k}">Salvar</button><button type="button" data-gfcancela="${s.k}">Cancelar</button></div></div>`);
     };
     const nReg = s => s.leitura ? afs.length : REGS.filter(r => r.secao === s.k && !r.retirado).length;
-    return `<div class="cab"><div class="av g">${esc(ini(g.nome))}</div><div style="flex:1;min-width:0"><h2 style="font-size:19px">${esc(g.nome || "")}</h2>
+    const av = alertasVenc(f);
+    return `<div class="cab">${avatar(g, f, "g")}<div style="flex:1;min-width:0"><h2 style="font-size:19px">${esc(g.nome || "")}</h2>
       <div class="mut" style="margin-bottom:8px">${g.nomeGuerra ? "GM " + esc(g.nomeGuerra) + " · " : ""}Matrícula ${esc(g.id)}${g.cargo ? " · " + esc(g.cargo) : ""}</div>
       <div class="info"><div><span>Antiguidade</span><b>${antPos(g.id) ? antPos(g.id) + "º" : "—"}</b></div><div><span>Admissão</span><b>${dBr(f.admissao) || "—"}</b></div><div><span>Turma</span><b>${esc(f.turma || "—")}</b></div>
       <div><span>Maior escolaridade</span><b>${esc(f.escolaridade || "—")}</b></div><div><span>Comportamento</span>${tag(f.comportamento)}</div>
@@ -181,9 +214,11 @@
       <div id="gfEdBox" hidden style="margin-top:8px;background:#f4f6fb;border-radius:10px;padding:8px 10px"><div class="g2">
         <div><label>Admissão</label><input type="date" id="gfAdm" value="${esc(f.admissao || "")}"></div><div><label>Turma</label><input id="gfTur" maxlength="40" value="${esc(f.turma || "")}"></div>
         <div><label>Maior escolaridade</label><select id="gfEsc"><option value=""></option>${ESCOL.map(e => `<option ${e === f.escolaridade ? "selected" : ""}>${e}</option>`).join("")}</select></div>
-        <div><label>Lotação</label><input id="gfLot" maxlength="80" value="${esc(f.lotacao || "")}"></div></div>
+        <div><label>Lotação</label><input id="gfLot" maxlength="80" value="${esc(f.lotacao || "")}"></div>
+        <div style="grid-column:1/-1"><label>Foto (JPG ou PNG; o sistema reduz)</label><input type="file" id="gfFoto" accept="image/*">${f.foto ? ' <button type="button" class="no" id="gfFotoX" style="margin-top:6px">Tirar a foto</button>' : ""}</div></div>
         <p class="mut" style="font-size:12px;margin:6px 0 0">O comportamento vem do último registro na seção "Comportamento".</p>
         <div class="err" id="gfEdErr"></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" id="gfEdS">Salvar</button><button type="button" id="gfEdC">Cancelar</button></div></div>`}
+      ${av.length ? `<div style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:${av.some(x => x.vencido) ? "#fde8e8" : "#fff4e0"}"><b style="color:${av.some(x => x.vencido) ? "#b91c1c" : "#b45309"}">Vencimentos</b>${av.map(x => `<div style="font-size:13.5px">${esc(NOME_V[x.k])}${x.titulo ? " – " + esc(x.titulo) : ""}: ${x.vencido ? "<b>vencido</b> desde" : "vence em"} ${dBr(x.d)}</div>`).join("")}</div>` : ""}
       <div class="res"><div><span>Toxicológico</span><b>${tox ? esc(tox.resultado || "—") + " · " + dBr(tox.data) : "—"}</b></div><div><span>Avaliação psicológica</span><b>${psi ? esc(psi.resultado || "—") + " · " + dBr(psi.data) : "—"}</b></div>
         <div><span>Aptidão física</span><b>${taf ? esc(taf.resultado || "—") + " · " + dBr(taf.data) : "—"}</b></div></div>
       ${SEC.map((s, i) => `<details data-gfsec="${s.k}" ${impressao || abertas.has(s.k) ? "open" : ""}><summary><span class="ic">${s.ic}</span>${i + 1}. ${esc(s.n.toUpperCase())}<span class="q">${nReg(s) || ""}</span></summary><div class="sec">${secHtml(s)}</div></details>`).join("")}`;
@@ -199,9 +234,12 @@
     if (edAberto) $("#gfEdBox").hidden = false;
     $("#gfEd").onclick = () => { $("#gfEdBox").hidden = !$("#gfEdBox").hidden; };
     $("#gfEdC").onclick = () => { $("#gfEdBox").hidden = true; };
+    let fotoNova = null;
+    $("#gfFoto").onchange = async e => { const a = e.target.files[0]; if (!a) return; try { fotoNova = await reduzirFoto(a); if (fotoNova.length > 200000) { fotoNova = null; $("#gfEdErr").textContent = "Foto grande demais mesmo reduzida."; } } catch (_) { $("#gfEdErr").textContent = "Não deu para ler a imagem."; } };
+    if ($("#gfFotoX")) $("#gfFotoX").onclick = () => { fotoNova = ""; $("#gfFotoX").textContent = "A foto sai ao salvar"; };
     $("#gfEdS").onclick = async e => { e.target.disabled = true;
       try { await C.db.collection("fichaFuncional").doc(g.id).set({ admissao: $("#gfAdm").value, turma: $("#gfTur").value.trim(), escolaridade: $("#gfEsc").value, lotacao: $("#gfLot").value.trim(),
-          atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); $("#gfEdBox").hidden = true; renderFicha(); }
+          ...(fotoNova !== null ? { foto: fotoNova } : {}), atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); $("#gfEdBox").hidden = true; renderFicha(); }
       catch (err) { $("#gfEdErr").textContent = "Não foi possível salvar: " + (err.code || err.message); e.target.disabled = false; } };
     $("#gfImp").onclick = () => imprimir(g, f); $("#gfPdf").onclick = () => imprimir(g, f, true);
     box.querySelectorAll("[data-gfadd]").forEach(b => b.onclick = () => { const fm = box.querySelector(`[data-gfform="${b.dataset.gfadd}"]`); fm.hidden = false; b.hidden = true; const i = fm.querySelector("input,select,textarea"); if (i) i.focus(); });
@@ -216,19 +254,29 @@
       if (s.c.includes("titulo") && !v.titulo && !s.c.includes("resultado")) { er.textContent = `Preencha: ${(s.rot && s.rot.titulo) || "título"}.`; return; }
       if (quando && quando > hojeIso() && k !== "qualificacoes") { er.textContent = "A data não pode ser no futuro."; return; }
       if (v.fim && quando && v.fim < quando) { er.textContent = "O término não pode ser antes do início."; return; }
+      const arq = (fm.querySelector("[data-gfarq]").files || [])[0];
+      if (arq && arq.size > MAX_ANEXO) { er.textContent = "O anexo passa de 4 MB."; return; }
       b.disabled = true;
       try {
-        await C.db.collection("fichaFuncional").doc(g.id).collection("registros").add({ secao: k, ...v, criadoPor: C.ME.nome || "", criadoUid: C.ME.uid, criadoEm: Date.now(), retirado: false });
+        const ref = C.db.collection("fichaFuncional").doc(g.id).collection("registros").doc(); let anexo = null;
+        if (arq) { const b64 = await lerB64(arq), n = Math.ceil(b64.length / PARTE);
+          for (let i = 0; i < n; i++) await ref.collection("partes").doc(String(i).padStart(3, "0")).set({ b64: b64.slice(i * PARTE, (i + 1) * PARTE) });
+          anexo = { nome: String(arq.name).slice(0, 120), partes: n, tam: arq.size }; }
+        const novo = { secao: k, ...v, ...(anexo ? { anexo } : {}), criadoPor: C.ME.nome || "", criadoUid: C.ME.uid, criadoEm: Date.now(), retirado: false };
+        await ref.set(novo);
+        if (["toxicologico", "psicologico", "taf", "qualificacoes"].includes(k)) await salvarVenc(g.id, [...REGS, novo]);
         /* o comportamento do cabeçalho acompanha o registro mais recente da seção */
         if (k === "comportamento") { const ult = ultimo([...REGS, { secao: k, data: v.data, resultado: v.resultado, criadoEm: Date.now() }], k);
           await C.db.collection("fichaFuncional").doc(g.id).set({ comportamento: ult.resultado || "", atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); }
         fm.hidden = true; renderFicha();
       } catch (err) { er.textContent = "Não foi possível salvar: " + (err.code || err.message); b.disabled = false; }
     });
+    box.querySelectorAll("[data-gfanx]").forEach(b => b.onclick = () => { const r = REGS.find(x => x.id === b.dataset.gfanx); if (r) abrirAnexo(g.id, r, b); });
     box.querySelectorAll("[data-gfret]").forEach(b => b.onclick = async () => {
       const r = REGS.find(x => x.id === b.dataset.gfret); if (!r) return;
       const mot = prompt("Retirar este registro da ficha? Ele não é apagado: fica guardado como retirado, com o seu nome.\n\nMotivo:"); if (mot == null) return;
       try { await C.db.collection("fichaFuncional").doc(g.id).collection("registros").doc(r.id).update({ retirado: true, retiradoPor: C.ME.nome || "", retiradoUid: C.ME.uid, retiradoEm: Date.now(), motivoRetirada: String(mot).trim().slice(0, 300) });
+        if (["toxicologico", "psicologico", "taf", "qualificacoes"].includes(r.secao)) await salvarVenc(g.id, REGS.filter(x => x.id !== r.id));
         if (r.secao === "comportamento") { const ult = ultimo(REGS.filter(x => x.id !== r.id), "comportamento");
           await C.db.collection("fichaFuncional").doc(g.id).set({ comportamento: ult ? ult.resultado || "" : "", atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); } }
       catch (err) { alert("Não foi possível retirar: " + (err.code || err.message)); }

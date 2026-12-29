@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202715, data: "dezembro de 2026", titulo: "Escala e gestão funcional", itens: [
+      ["todos", "Tela inicial: fora do plantão, o app mostra o próximo plantão e a próxima hora extra confirmada, com quanto tempo falta."],
+      ["gestor", "Gestão funcional: foto do guarda, anexo em PDF em cada registro (portaria, laudo, certificado) e vencimentos (toxicológico, psicológico e TAF valem 12 meses; qualificação até a validade). Quem vence em até 60 dias ou já venceu aparece na lista, na ficha e no Agora."]
+    ] },
     { id: 202714, data: "dezembro de 2026", titulo: "Central mais rápida", itens: [
       ["gestor", "Escolha de área com contadores: cada cartão (Central, Supervisão, Comando) mostra o que está pendente antes de entrar."],
       ["gestor", "Busca (Ctrl+K) agora acha também guardas (abre a ficha funcional) e abordados pelo nome ou CPF (só para quem tem acesso)."],
