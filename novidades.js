@@ -5,6 +5,7 @@
   "use strict";
   const NOV = [
     { id: 202736, data: "dezembro de 2026", titulo: "Aviso do Boletim no celular", itens: [
+      ["todos", "O que mudou: depois de ler, durante 7 dias aparece no Início o botão \"O que mudou nesta versão\" para rever. Tocar fora da janela só fecha: o que você não leu aparece de novo."],
       ["todos", "Boletim: quando o Comando publica o boletim da semana ou um extraordinário, o celular avisa. Abra e dê ciente."],
     ] },
     { id: 202734, data: "dezembro de 2026", titulo: "Contingencial pela lista de pontuação", itens: [
@@ -156,7 +157,11 @@
       ["adm", "Login em duas etapas: “Lembrar este aparelho por 24 horas”."]
     ] }
   ];
-  const CHAVE = "gmi_nov_visto";
+  const CHAVE = "gmi_nov_visto", CHAVE2 = "gmi_nov_ult";
+  /* a última leitura das novidades (para o GM rever depois): { de, ate, em } */
+  function ultLeitura() { try { const x = JSON.parse(localStorage.getItem(CHAVE2) || "null"); return x && x.ate ? x : null; } catch (_) { return null; } }
+  /* há novidades lidas nos últimos 7 dias? (o Início mostra o atalho "O que mudou") */
+  function recente() { const u = ultLeitura(); return !!u && Date.now() - u.em < 7 * 864e5; }
   function paraMim(q, U) {
     if (q === "todos") return true;
     if (!U) return false;
@@ -172,7 +177,9 @@
   function abrir(U, o) {
     o = o || {}; const T = blocos(U, true); if (!T.length) return;
     /* só o que a pessoa ainda não leu; sem nada novo, a última novidade e o botão para ver as anteriores */
-    const v = visto(), novos = v ? T.filter(b => b.id > v) : T.slice(0, 1), B = o.tudo ? T : (novos.length ? novos : T.slice(0, 1)), mais = !o.tudo && B.length < T.length;
+    /* 30/12/2026: sem nada novo, mostra de novo o que a pessoa leu da última vez (não só a última novidade) */
+    const v = visto(), u = ultLeitura(), novos = v ? T.filter(b => b.id > v) : T.slice(0, 1), relidos = u ? T.filter(b => b.id > u.de && b.id <= u.ate) : [];
+    const B = o.tudo ? T : (novos.length ? novos : relidos.length ? relidos : T.slice(0, 1)), mais = !o.tudo && B.length < T.length;
     let ov = document.getElementById("novOv"); if (ov) ov.remove();
     ov = document.createElement("div"); ov.id = "novOv";
     ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,10,40,.55);display:flex;align-items:center;justify-content:center;padding:16px";
@@ -184,9 +191,9 @@
       ${mais ? `<button type="button" id="novMais" style="width:100%;padding:10px;margin-bottom:8px;border:1px solid rgba(127,127,127,.4);border-radius:12px;background:none;color:inherit;font-weight:700">Ver novidades anteriores</button>` : ""}
       <button type="button" id="novOk" style="width:100%;padding:12px;border:0;border-radius:12px;background:#001A67;color:#fff;font-weight:700;font-size:15px">Entendi</button></div>`;
     document.body.appendChild(ov);
-    const fecha = () => { try { localStorage.setItem(CHAVE, String(NOV[0].id)); } catch (_) { } ov.remove(); };
+    const fecha = () => { try { if (novos.length && !o.tudo) localStorage.setItem(CHAVE2, JSON.stringify({ de: v, ate: NOV[0].id, em: Date.now() })); localStorage.setItem(CHAVE, String(NOV[0].id)); } catch (_) { } ov.remove(); };
     ov.querySelector("#novOk").onclick = fecha;
-    const bm = ov.querySelector("#novMais"); if (bm) bm.onclick = () => abrir(U, { ...o, tudo: true }); ov.addEventListener("click", e => { if (e.target === ov) fecha(); });
+    const bm = ov.querySelector("#novMais"); if (bm) bm.onclick = () => abrir(U, { ...o, tudo: true }); ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });   // tocar fora só fecha: o que não foi lido volta na próxima vez
   }
   /* mostra sozinho uma vez por versão (o "Entendi" grava a versão vista neste aparelho) */
   function visto() { try { return parseInt(localStorage.getItem(CHAVE) || "0", 10) || 0; } catch (_) { return 0; } }
@@ -199,5 +206,5 @@
     let n = 0; const tenta = () => { if (ocupado() && n++ < 200) { setTimeout(tenta, 1500); return; } abrir(U, o); };
     setTimeout(tenta, (o && o.espera) || 1200); return true;
   }
-  window.GMI_NOV = { NOV, abrir, talvez, blocos };
+  window.GMI_NOV = { NOV, abrir, talvez, blocos, recente };
 })();
