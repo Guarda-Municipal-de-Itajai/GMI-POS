@@ -86,12 +86,12 @@ window.GMI_HE = (function () {
     }
     return P.sort((x, y) => x[0] - y[0]);
   }
-  function equipe(ctx, nome) { return window.GMI_FIMPL && GMI_FIMPL.equipeDe ? GMI_FIMPL.equipeDe(ctx.M || [], ctx.D, nome) : ((naEscala(ctx.D, nome) || {}).equipe || ""); }
+  function equipe(ctx, nome) { return window.GMI_FIMPL && GMI_FIMPL.equipeDe ? GMI_FIMPL.equipeDe(ctx.M || [], ctx.D, nome, ctx.iso) : ((naEscala(ctx.D, nome) || {}).equipe || ""); }
   /* pode fazer esta hora extra? ctx: { D (escala híbrida), M (meses do modelo antigo), nome (na escala), minhas (outras vagas com reserva ativa da pessoa), agora } */
   function checar(v, ctx) {
     const erros = [], avisos = [], [a, b] = intervalo(v);
     if (ctx.agora != null && a <= ctx.agora) erros.push("A hora extra já começou.");
-    const eq = equipe(ctx, ctx.nome);
+    const eq = equipe({ ...ctx, iso: v.data }, ctx.nome);
     if (!ctx.D && !(ctx.M || []).length) avisos.push("Escala ainda não publicada: o descanso entre plantão e hora extra não pôde ser conferido.");
     else if (!eq) avisos.push("Nome não encontrado na escala: o descanso entre plantão e hora extra não pôde ser conferido.");
     const P = eq ? plantoesDe(ctx, ctx.nome, a, b) : [];
