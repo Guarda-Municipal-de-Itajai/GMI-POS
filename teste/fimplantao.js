@@ -29,6 +29,7 @@ window.GMI_FIMPL = (function () {
     const f = fold(nome); if (!f || !D || !D.equipes) return [];
     let p = null;
     for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) if (!p && (m.n === nome || fold(m.n) === f)) p = { eq, m };
+    if (!p && window.GMI && GMI.nomeProximo) { const T = Object.entries(D.equipes).flatMap(([eq, ms]) => ms.map(m => ({ eq, m }))), i = GMI.nomeProximo(T.map(x => fold(x.m.n)), f); if (i >= 0) p = T[i]; }   // nome com uma letra diferente
     if (!p) return [];
     const L = [], ini = minDe(D.inicio), fimD = minDe(D.fim);
     for (let dm = Math.floor(de / 1440) * 1440 - 1440; dm <= ate; dm += 1440) {
@@ -82,6 +83,8 @@ window.GMI_FIMPL = (function () {
     /* 30/12/2026: com a data (hora extra de janeiro), olha primeiro a escala do mês dessa data */
     const LM = (MESES || []).slice().sort((x, y) => (iso && String(y.inicio).slice(0, 7) === iso.slice(0, 7)) - (iso && String(x.inicio).slice(0, 7) === iso.slice(0, 7)));
     for (const D of LM) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
+    if (window.GMI && GMI.nomeProximo) for (const D of LM) { const T = Object.entries(D.equipes || {}).flatMap(([eq, ms]) => ms.map(m => ({ eq, n: fold(m.n) }))), i = GMI.nomeProximo(T.map(x => x.n), f);
+      if (i >= 0) return T[i].eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")"; }
     if (ES) { for (const par of ES.PAIRS || []) for (const l of ["a", "b"]) { const t = par[l]; if (t && (fold(t.i) === f || (t.g || []).flat().some(x => fold(x) === f))) return t.n || "escala"; }
       for (const t of ES.XT || []) if ((t.g || []).flat().some(x => fold(x) === f)) return t.n || "escala"; }
     return "";

@@ -187,6 +187,16 @@ window.GMI = (function () {
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
+  /* nome digitado com uma letra a mais ou a menos (ex.: RICETI × RICETTI): devolve o índice do nome mais próximo da lista, ou -1.
+     Só aceita se a diferença for pequena (1 letra até 7 letras; 2 letras acima) e não houver empate. Os nomes já vêm normalizados. */
+  function nomeProximo(lista, alvo) {
+    const a = String(alvo || ""); if (a.length < 4) return -1;
+    const dist = (x, y) => { if (Math.abs(x.length - y.length) > 2) return 9; let p = Array.from({ length: y.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= x.length; i++) { const c = [i]; for (let j = 1; j <= y.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); p = c; } return p[y.length]; };
+    const lim = a.length >= 8 ? 2 : 1; let mel = -1, md = 99, emp = false;
+    (lista || []).forEach((n, i) => { const d = dist(a, String(n || "")); if (d < md) { md = d; mel = i; emp = false; } else if (d === md) emp = true; });
+    return md <= lim && !emp ? mel : -1;
+  }
   const podeAfastar = (u, tipo) => dirAdm(u);   // quadro de guardas: o Diretor Administrativo (e o Adm) registra todos os afastamentos
     /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
   const podeCompor = u => dirAdm(u);   // cadastrar e publicar a escala (composição): Diretor Administrativo (e o Adm)
@@ -313,5 +323,5 @@ window.GMI = (function () {
   }
   const funcoesDados = () => FUNC.dados || {};
   return { EM_TESTE, entrarTeste, vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
+    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, nomeProximo, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();

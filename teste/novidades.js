@@ -5,6 +5,7 @@
   "use strict";
   const NOV = [
     { id: 202733, data: "dezembro de 2026", titulo: "Legislação sempre em dia", itens: [
+      ["gestor", "Escala: nome escrito com uma letra diferente (ex.: RICETI e RICETTI) agora é reconhecido pelo nome mais próximo, em Minha escala, no fim do plantão e nos conflitos das horas extras."],
       ["todos", "Legislação: o texto das leis passa a ser conferido toda semana no Planalto. Se alguma lei mudou, o app atualiza sozinho e mostra a data da última atualização."],
     ] },
     { id: 202732, data: "dezembro de 2026", titulo: "Dados pessoais na ficha e novos afastamentos", itens: [
