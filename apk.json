@@ -1,4 +1,4 @@
 {
-  "versionCode": 72,
+  "versionCode": 79,
   "obs": "Número da versão (versionCode) do último GMI.apk. Os apps com versão menor mostram o aviso de atualização. 0 = só avisa quem tem o APK antigo, sem o serviço nativo."
 }
