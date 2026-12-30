@@ -463,8 +463,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30r";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261230p" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-30s";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261230s" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -1414,6 +1414,11 @@ $("#t-cad").addEventListener("click",async e=>{const a=e.target.closest("[data-e
  try{await db.collection("users").doc(uid).update(a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5),aprovadoPor:ME.nome||"",aprovadoEm:Date.now()}:{role:"inativo",alteradoPor:ME.nome||"",alteradoEm:Date.now()});
   Object.assign(u,a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5)}:{role:"inativo"});renderCad()}
  catch(err){(a||d).disabled=false;alert("Não foi possível: "+(err.code||err.message))}});
+/* 30/12/2026: cadastro pendente com a matrícula (ou o nome completo) de alguém que já tem cadastro ativo */
+const cadNum=x=>String(x||"").replace(/\D/g,""),cadNome=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+function cadDup(u){if(!u||u.role!=="pendente"||u.externo)return null;const m=cadNum(u.matricula),n=cadNome(u.nome);
+ const o=USERS.find(x=>x.uid!==u.uid&&!x.externo&&!["pendente","inativo"].includes(x.role)&&((m&&cadNum(x.matricula)===m)||(n.split(" ").length>1&&cadNome(x.nome)===n)));
+ return o?{...o,mesmaMat:!!m&&cadNum(o.matricula)===m}:null}
 function renderCad(){
  const p=USERS.filter(u=>u.role==="pendente"&&(!u.externo||isComando())).length;$("#nPend").textContent=p||"";renderAlertas();
  const EXT=USERS.filter(u=>u.externo),UL=USERS.filter(u=>!u.externo);
@@ -1421,7 +1426,7 @@ function renderCad(){
  $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):GMI.pode(ME,"cadastros")?": pode aprovar cadastros e alterar o perfil de quem está abaixo de você":": pode aprovar cadastros pendentes como Guarnição (ou recusar, marcando Inativo). Mudar perfis é com a Diretoria e a Coordenação"}.</p>
  ${isComando()?extHtml(EXT):""}
  <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${UL.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
-  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}</td>
+  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}${(()=>{const d=cadDup(u);return d?`<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#fde2e2;color:#7f1d1d;font-size:13px"><b>⚠ Cadastro duplicado:</b> já existe ${esc(GMI.rotulo(d.role))} com ${d.mesmaMat?"esta matrícula":"este nome"}: <b>${esc(d.nome)}</b> (${esc(d.email)}). Não aprove: marque <b>Inativo</b>.</div>`:""})()}</td>
   <td>${GMI.nivel(u.role)<=5?(isComando()?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-ens="${u.uid}" ${u.ensino===true?"checked":""} style="width:auto;min-height:0;margin:0"> Diretor de Ensino</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-romu="${u.uid}" ${u.romu===true?"checked":""} style="width:auto;min-height:0;margin:0"> ROMU (Abordados e Ocorrências)</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-abdp="${u.uid}" ${u.abordados===true?"checked":""} style="width:auto;min-height:0;margin:0"> Abordados (sem ser ROMU)</label>${GMI.pode(ME,"reconhecimentoAutorizar")&&u.uid!==ME.uid?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} ${GMI.pode(u,"abordados")?"":"disabled title=\"Libere os Abordados (ou ROMU) primeiro\""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}`:(u.ensino===true?`<div class="mut" style="font-size:12.5px">Diretor de Ensino</div>`:"")+(u.romu===true?`<div class="mut" style="font-size:12.5px">ROMU</div>`:"")):""}${["comando","coordenacao","diretoria"].includes(u.role)?(isComando()?`<label class="mut" style="font-size:12px;display:block">Função no Comando</label><select data-fn="${u.uid}" style="margin-bottom:6px"><option value="">—</option>${Object.entries(GMI.FUNCOES).map(([k,v])=>`<option value="${k}"${u.funcao===k?" selected":""}>${esc(v)}</option>`).join("")}</select>`:(GMI.funcao(u)?`<div class="mut" style="font-size:12.5px">${esc(GMI.FUNCOES[u.funcao])}</div>`:"")):""}${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
   <p class="mut"><b>Hierarquia</b> (do mais alto ao mais baixo): 1. Adm e Central • 2. Coordenação • 3. Diretoria • 4. Supervisão e NIC • 5. Guarnição.<br>
   <b>Guarnição</b>: app de serviço, escala e instruções. <b>Supervisão e NIC</b> (Núcleo de Inteligência e Contrainteligência): Central de Operações (planejamento, guarnições, boletim, normas, ordens de serviço); a Supervisão também aprova cadastros pendentes. <b>Diretoria</b> e <b>Coordenação</b>: tudo isso, Estatísticas, grupos de instrução, cargos e especializadas, e a gestão dos perfis abaixo deles (quem é guarda, quem é supervisor). <b>Adm e Central</b>: acesso total. Somente um Adm pode tornar outra pessoa Adm.</p>`;
@@ -1430,6 +1435,7 @@ $("#t-cad").onchange=async e=>{const rfa=e.target.closest("[data-rfa]");if(rfa){
  const fn=e.target.closest("[data-fn]");if(fn){if(!isComando())return;fn.disabled=true;try{await db.collection("users").doc(fn.dataset.fn).update({funcao:fn.value,alteradoPor:ME.nome,alteradoEm:Date.now()});fn.disabled=false}catch(err){fn.disabled=false;fn.style.borderColor="var(--no)"}return}
  const s=e.target.closest("[data-u]");if(!s)return;const u=USERS.find(x=>x.uid===s.dataset.u);
  if(!u||!GMI.podeGerir(ME,u)||!GMI.perfisAtribuiveis(ME).includes(s.value)){renderCad();return}
+ {const d=cadDup(u);if(d&&s.value!=="inativo"){alert(`Cadastro duplicado: ${d.nome} já tem cadastro ativo com ${d.mesmaMat?"a mesma matrícula":"o mesmo nome"} (${d.email}). Este novo cadastro não pode ser aprovado: marque Inativo. Se a pessoa esqueceu a senha, use "Esqueci a senha" na tela de entrada.`);renderCad();return}}
  s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
 
 /* ---- roteiros do dia (Supervisão) – coleção "roteiros", um documento por data|turno|opção[|setor].

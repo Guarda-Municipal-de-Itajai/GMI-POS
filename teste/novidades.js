@@ -7,6 +7,7 @@
     { id: 202728, data: "dezembro de 2026", titulo: "APK do mês: GPS que se recupera sozinho", itens: [
       ["todos", "Novo: Cadastrar operação, na tela Início. Escreva a operação e o local; o horário já vem com 15 min e você muda (30 min, 1 h, 2 h…). O app coloca a VTR em J13, gera a mensagem do grupo e põe no relatório do turno. Na tela Início, finalize a operação quando acabar ou estenda o horário (+15 min, +30 min, +1 h, +2 h)."],
       ["todos", "PO em outro local: agora você escolhe o horário de início e de fim (vem 15 min) e aceita nomes curtos (ex.: CIS)."],
+      ["gestor", "Cadastros: cadastro pendente com a matrícula ou o nome de quem já tem cadastro ativo aparece como DUPLICADO e não pode ser aprovado (só marcado Inativo)."],
       ["adm", "Funções do sistema › Aviso de APK novo: desligue a faixa amarela nos meses sem APK novo (nos talonários quem instala é a central de aparelhos)."],
       ["adm", "APK 1.0.81: se o Android fechar o GMI, o celular religa o GPS sozinho; depois de reiniciar o celular no meio do turno, o GPS volta sem abrir o app; no Celular da viatura ligado no carregador, a tela fica acesa."],
     ] },
