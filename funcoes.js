@@ -9,7 +9,6 @@
   const FIXAS = ["c:vivo", "c:cad", "c:fn", "c:err"];
   const DESC_C = {
     falt: "Falta ao serviço registrada pela Supervisão; o GM manda o atestado em 48 h e o Diretor Administrativo confere e lança o afastamento",
-    com: "Comunicados do Comando para a tropa: aparecem no Início do app até o GM dar ciente",
     vivo: "Mapa e lista das viaturas em serviço", sup: "O que cada viatura está fazendo, o que cumpriu do roteiro e as paradas", st: "Status de cada viatura (QAP, pausas, ocorrência)",
     pos: "Pontos de Observação por setor", ron: "Rondas registradas no dia", gu: "Guarnições do dia e montagem pelo plantão", vtr: "Cadastro, diário de bordo, avarias, manutenção e lavação",
     arm: "Cautela e descautela de armamento", t139: "Termos de compromisso dos mandados em regime aberto (OS 139)", alm: "Estoque, cautela de uniformes e kit por GM",
@@ -22,7 +21,7 @@
   const APP = [
     ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["op", "Cadastrar operação", "nome, local, início e fim (15 min, editável): mensagem do grupo, J13 e relatório do turno"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"], ["off", "Abrir sem internet", "o app fica guardado no celular e abre sem sinal"]]],
     ["Ocorrências", [["abg", "Registrar abordagem", "abordagem na ronda, com GPS e relatório"], ["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
-    ["Minha vida funcional", [["comun", "Comunicados do Comando", "avisos no Início, com Ciente"], ["falta", "Enviar atestado", "aviso no Início quando a Supervisão registra falta ao serviço (48 h)"], ["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
+    ["Minha vida funcional", [["falta", "Enviar atestado", "aviso no Início quando a Supervisão registra falta ao serviço (48 h)"], ["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
     ["Apoio", [["resu", "Resultados do mês", "números da GMI no mês, sem nomes"], ["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu o trajeto"], ["apk", "Aviso de APK novo (faixa amarela)", "desligue nos meses sem APK novo: nos talonários quem instala é a central de aparelhos"], ["supo", "Relatar problema", "print e diagnóstico, resposta no app"], ["sobre", "Sobre o aplicativo", "versão, base legal e suporte"]]]
   ];
   let db, ME, ini = false, marc = null;
