@@ -786,7 +786,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29zd";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29ze";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1595,6 +1595,7 @@ async function renderPriv(){const el=$("#t-priv");if(!el)return;
  <p style="margin:6px 0"><b>O que o app guarda:</b> a trilha da viatura durante o turno, os POs, rondas, status e registros do serviço, e informações técnicas do celular para resolver falhas do GPS.</p>
  <p style="margin:6px 0"><b>Quem vê:</b> durante o turno, a Central e a Supervisão acompanham as viaturas no mapa, como parte da operação. Depois do turno, a trilha só é consultada pelo Histórico da Central, e toda consulta fica registrada abaixo.</p>
  <p style="margin:6px 0"><b>O que o app não faz:</b> não coleta a localização fora do turno, não lê suas mensagens, contatos ou fotos (só as que você tirar no app) e não vende nem compartilha seus dados com empresas.</p>
+ <p style="margin:6px 0"><b>Por quanto tempo:</b> o trajeto ponto a ponto de cada turno fica guardado por 6 meses e depois é apagado automaticamente; fica só o resumo do turno.</p>
  <p style="margin:6px 0"><b>Caixa de sugestões:</b> é anônima. Grava só o texto e a semana, sem nome, matrícula ou horário.</p>
  <h3 style="margin:14px 0 6px">Quem consultou o seu trajeto</h3><div id="privAc" class="mut">Carregando…</div>
  <p style="margin:12px 0 0"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade completa</a></p>`;
