@@ -4,6 +4,11 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202728, data: "dezembro de 2026", titulo: "APK do mês: GPS que se recupera sozinho", itens: [
+      ["todos", "PO em outro local aceita nomes curtos (ex.: CIS)."],
+      ["adm", "Funções do sistema › Aviso de APK novo: desligue a faixa amarela nos meses sem APK novo (nos talonários quem instala é a central de aparelhos)."],
+      ["adm", "APK 1.0.81: se o Android fechar o GMI, o celular religa o GPS sozinho; depois de reiniciar o celular no meio do turno, o GPS volta sem abrir o app; no Celular da viatura ligado no carregador, a tela fica acesa."],
+    ] },
     { id: 202727, data: "dezembro de 2026", titulo: "Roteiro do dia na Central", itens: [
       ["gestor", "Central › Ao vivo: no cartão de cada viatura, o botão Roteiro do dia abre o roteiro da guarnição (só leitura), com a atividade prevista para agora e as próximas pausas J4 e J12. Minimize para deixar na barra de baixo e alternar entre as viaturas."],
       ["gestor", "Horas extras: as vagas podem ficar prontas e aguardando liberação. Na aba Horas extras, o gestor libera na hora ou marca dia e hora; os guardas só veem e reservam depois disso, e as fases da NGA contam da liberação."],
