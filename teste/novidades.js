@@ -6,6 +6,7 @@
   const NOV = [
     { id: 202727, data: "dezembro de 2026", titulo: "Roteiro do dia na Central", itens: [
       ["gestor", "Central › Ao vivo: no cartão de cada viatura, o botão Roteiro do dia abre o roteiro da guarnição (só leitura), com a atividade prevista para agora e as próximas pausas J4 e J12. Minimize para deixar na barra de baixo e alternar entre as viaturas."],
+      ["gestor", "Horas extras: as vagas podem ficar prontas e aguardando liberação. Na aba Horas extras, o gestor libera na hora ou marca dia e hora; os guardas só veem e reservam depois disso, e as fases da NGA contam da liberação."],
       ["gestor", "Saiu o botão \"Encerrar como teste\": os testes agora são feitos na versão de teste."],
     ] },
     { id: 202726, data: "dezembro de 2026", titulo: "Relatar problema e Sobre o aplicativo", itens: [
