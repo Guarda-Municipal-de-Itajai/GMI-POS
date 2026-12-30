@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202731, data: "dezembro de 2026", titulo: "Indicadores de furtos e roubos", itens: [
+      ["gestor", "Furtos e roubos: no alto da aba, os indicadores mensais da planilha de ocorrências (agosto a novembro de 2026), com comparativo por mês, bairros (e o setor de cada um), itens levados, vias, horário, tipo de local e o comparativo 2026 × 2025. Os próximos meses entram do mesmo jeito."],
+    ] },
     { id: 202730, data: "dezembro de 2026", titulo: "Faltas ao serviço e atestados", itens: [
       ["gestor", "Nova aba Faltas e atestados (Supervisão e Comando › Pessoal): a Supervisão registra o GM que não compareceu ao serviço. O GM recebe um aviso e tem 48 h para mandar o atestado. O Diretor Administrativo recebe os avisos, abre o atestado, o sistema lê dias, CID, início, médico e CRM, e ele confere e lança o afastamento, que aparece na ficha funcional. Sem atestado em 48 h, o Diretor Administrativo decide: lançar a falta na ficha ou justificar. O atestado e o CID só são vistos pelo Diretor Administrativo, o Comandante e o Adm."],
     ] },

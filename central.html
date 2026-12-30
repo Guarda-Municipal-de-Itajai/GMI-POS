@@ -388,6 +388,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
       <div id="eOut"><p class="mut">Escolha o período e toque em Gerar estatísticas.</p></div>
     </section>
     <section id="t-oco" hidden>
+      <div id="oInd"></div>
       <div class="att w" style="margin-top:4px"><b>Em fase de teste.</b> Registre só o fato e o local. <b>Não</b> informe nome, CPF, telefone ou endereço de vítimas e suspeitos. Os registros ficam apenas no banco de dados da Central (nunca no GitHub) e só a Central e a Supervisão podem ver.</div>
       <div class="acts"><button class="pri" id="oNova">+ Registrar furto ou roubo</button><button id="oCsv">Exportar planilha (CSV)</button></div>
       <div class="card" id="oForm" hidden>
@@ -464,7 +465,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30m2";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2026-12-30m3";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20261230l" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -477,6 +478,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="funcoes.js?v=20261230k" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="faltas.js?v=20261230" charset="utf-8"></script>
+<script src="ocindic.js?v=20261230" charset="utf-8"></script>
 <script src="gestaofuncional.js?v=20261229x" charset="utf-8"></script>
 <script src="intel.js?v=20261229zj"></script>
 <script src="agora.js?v=20261229q" charset="utf-8"></script>
@@ -656,7 +658,7 @@ let tab="agora";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hidden)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["agora","intel","res","sug","trc","cur","msg","err","fn","romu","area","vivo","sup","st","pos","ron","gu","vtr","arm","alm","t139","aud","falt","gf","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);$("#alertas").style.display=tab==="agora"?"none":"";{const w=$("#wrap"),f=SEM_MAPA.includes(tab);if(f||w.dataset.gf){w.classList.toggle("full",f);w.dataset.gf=f?"1":"";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}}   if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
  histLayer.clearLayers();if(tab!=="o135")o5Sai();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx());if(tab==="intel"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-intel"),modo:"central",ME,chamar:chamarFn});if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="romu"&&window.GMI_ROMU)GMI_ROMU.render();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
+ if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx());if(tab==="intel"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-intel"),modo:"central",ME,chamar:chamarFn});if(tab==="oco"&&window.GMI_OCIND)GMI_OCIND.render($("#oInd"),db);if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="romu"&&window.GMI_ROMU)GMI_ROMU.render();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
 const T={};window.GMI_T=T;let EV=[];
