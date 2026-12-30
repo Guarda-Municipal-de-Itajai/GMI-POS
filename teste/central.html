@@ -465,8 +465,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-31e";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261231e" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-31f";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261231f" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -493,7 +493,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
 <script src="fimplantao.js?v=20261230w" charset="utf-8"></script>
-<script src="horasextras.js?v=20261231e" charset="utf-8"></script>
+<script src="horasextras.js?v=20261231f" charset="utf-8"></script>
+<script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -730,7 +731,7 @@ function iniciar(){
  if(window.GMI_FALTA&&(GMI.pode(ME,"faltaReg")||GMI.pode(ME,"atestadoVer"))){$("#tabFalt").hidden=false;const FA=GMI_FALTA.central({db,ME,el:$("#t-falt")});$("#tabFalt").addEventListener("click",()=>FA&&FA.recarregar())}   // faltas ao serviço e atestados (faltas.js)
  if(window.GMI_TERMO&&GMI.pode(ME,"termos139")){$("#tabT139").hidden=false;const T9=GMI_TERMO.central({db,ME,el:$("#t-t139")});$("#tabT139").addEventListener("click",()=>T9&&T9.recarregar())} // lista de guardas (guardas.js)
  $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer")||!GMI.pode(ME,"pessoal");if(window.GMI_CP)GMI_CP.iniciar({db,ME});if(window.GMI_ESTAB&&!window._estabIni){window._estabIni=1;GMI_ESTAB.iniciar({db,map:window.GMI_MAP,ME,central:true})} // composição da escala e "Montar pelo plantão" (composicao.js)
- $("#tabHe").hidden=!GMI.podeHE(ME)||!GMI.pode(ME,"pessoal");if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,badge:"#nHe"}); // horas extras: vagas, confirmação e planilha (horasextras.js)
+ $("#tabHe").hidden=!GMI.podeHE(ME)||!GMI.pode(ME,"pessoal");if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,badge:"#nHe"});if(window.GMI_HELISTA&&GMI.podeHE(ME))GMI_HELISTA.iniciar({db,ME,modo:"gestor",alvo:"#t-he"}); // horas extras: vagas, confirmação e planilha (horasextras.js)
  $("#hData").onchange=loadHist;
  ouvirOco();ouvirMisHoje();setInterval(()=>{if(tab==="sup")renderSup()},30000);
 }

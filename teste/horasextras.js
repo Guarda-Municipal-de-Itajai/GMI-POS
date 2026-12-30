@@ -464,6 +464,12 @@ window.GMI_HE = (function () {
 
     /* --- gestor: cadastrar vagas, confirmar reservas, planilha --- */
     const pend = [], PTG = pontuacao(VAGAS, mesAnterior(hoje.slice(0, 7)));
+    /* 30/12/2026: vaga contingencial com a lista de pontuação oficial (v.prioridade: [{n, p}], na ordem): a classificação vem dela, pelo nome */
+    const ptDe = (v, u, r) => { const P = v.prioridade; if (!Array.isArray(P) || !P.length) return PTG.find(x => x.uid === u);
+      const f = fold(r && (r.nome || r.nomeEscala)), F = P.map(x => fold(x.n)); let i = F.indexOf(f);
+      if (i < 0 && window.GMI && GMI.nomeProximo) i = GMI.nomeProximo(F, f);
+      if (i < 0) { const a = f.split(" "); i = F.findIndex(q => { const b = q.split(" "); return a.length > 1 && b[0] === a[0] && b[b.length - 1] === a[a.length - 1]; }); }
+      return i >= 0 ? { pos: i + 1, pontos: P[i].p, empate: false, lista: true } : null; };
     futuras.forEach(v => Object.entries(v.res || {}).forEach(([u, r]) => { if (r.status === "pendente") pend.push([v, u, r]); }));
     const mesAtual = hoje.slice(0, 7);
     const meses = [...new Set(VAGAS.map(v => v.data.slice(0, 7)).concat(mesAtual))].sort().reverse();
@@ -489,8 +495,8 @@ window.GMI_HE = (function () {
         <div class="acts"><button class="pri" id="heCriar">Abrir vaga(s)</button></div></details></div>
 
       <div class="card"><h3 style="margin-top:0">Aguardando confirmação (${pend.length})</h3>
-      ${pend.length ? pend.sort((a, b) => (a[0].data + a[0].inicio).localeCompare(b[0].data + b[0].inicio) || (contingencial(a[0]) ? ((PTG.find(x => x.uid === b[1]) || { pontos: 0 }).pontos - (PTG.find(x => x.uid === a[1]) || { pontos: 0 }).pontos) : (a[2].t || 0) - (b[2].t || 0))).map(([v, u, r]) => { const c = conf(v, u, r), pt = PTG.find(x => x.uid === u);
-        return `<div class="he-it"><b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}${r.desarmado ? " · desarmado" : ""}</span>${r.t ? `<br><span class="mut" style="font-size:12.5px">🕒 ${esc(escolha(v, r))}</span>` : ""}${contingencial(v) ? ` <span class="badge he-pendente">${pt ? pt.pos + "º · " + pt.pontos.toLocaleString("pt-BR") + " pts" + (pt.empate ? (pt.antig ? ` (empate: ${pt.antig}º na antiguidade)` : " (empate: fora da lista de antiguidade)") : "") : "sem pontos"}</span>` : ""}<br>${linhaVaga(v)}
+      ${pend.length ? pend.sort((a, b) => (a[0].data + a[0].inicio).localeCompare(b[0].data + b[0].inicio) || (contingencial(a[0]) ? ((ptDe(b[0], b[1], b[2]) || { pontos: -1 }).pontos - (ptDe(a[0], a[1], a[2]) || { pontos: -1 }).pontos || antig(a[2].mat) - antig(b[2].mat)) : (a[2].t || 0) - (b[2].t || 0))).map(([v, u, r]) => { const c = conf(v, u, r), pt = ptDe(v, u, r);
+        return `<div class="he-it"><b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}${r.desarmado ? " · desarmado" : ""}</span>${r.t ? `<br><span class="mut" style="font-size:12.5px">🕒 ${esc(escolha(v, r))}</span>` : ""}${contingencial(v) ? ` <span class="badge he-pendente">${pt ? pt.pos + "º · " + pt.pontos.toLocaleString("pt-BR") + " pts" + (pt.lista ? " (lista oficial)" : "") + (pt.empate ? (pt.antig ? ` (empate: ${pt.antig}º na antiguidade)` : " (empate: fora da lista de antiguidade)") : "") : (v.prioridade ? "fora da lista de pontuação" : "sem pontos")}</span>` : ""}<br>${linhaVaga(v)}
           ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="mut">${c.avisos.length ? esc(c.avisos.join(" ")) : `✓ Descanso conferido pela escala (${esc(c.escala ? c.escala.equipe : "")}).`}</p>`}
           <div class="acts"><button class="ok" data-heconf="${esc(v.id)}|${esc(u)}" ${c.erros.length ? "disabled title=\"Fere a OS ou a pessoa está afastada\"" : ""}>Confirmar</button>${c.erros.length && podeExcecao(K.ME) ? `<button class="sm" data-heexc="${esc(v.id)}|${esc(u)}" title="Art. 7º da OS 17/2026: Comandante ou Diretor, com justificativa">Autorizar exceção (art. 7º)</button>` : ""}<button class="no" data-herec="${esc(v.id)}|${esc(u)}">Recusar</button></div>
           ${c.erros.length && !podeExcecao(K.ME) ? `<p class="mut" style="font-size:12px">Exceção só com autorização do Comandante ou de um Diretor (art. 7º da OS 17/2026).</p>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma reserva pendente.</p>`}</div>
