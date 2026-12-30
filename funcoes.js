@@ -14,14 +14,14 @@
     rot: "Roteiros fixos e roteiro por viatura", o135: "OS 135: viatura e Opção A ou B de cada setor", os: "Ordens de serviço e distribuição em missões", bol: "Boletim da semana e ciência da tropa",
     doc: "Normas, POPs e documentos", gd: "Lista de guardas, cargos e afastamentos", cp: "Composição da escala e publicação em Minha escala", he: "Vagas de horas extras, confirmação e planilha",
     cad: "Aprovação de cadastros e perfis", hist: "Trajetos e eventos de dias anteriores", est: "Indicadores, painéis e relatórios", oco: "Furtos e roubos no mapa",
-    res: "Resumo semanal e relatório mensal do comando", sug: "Sugestões anônimas da tropa", trc: "Pedidos de troca de plantão", cur: "Cursos obrigatórios e quem já fez", err: "Erros registrados nos aparelhos",
+    res: "Resumo semanal e relatório mensal do comando", intel: "Presença × furtos, pontos quentes, sugestão de patrulhamento e boletim mensal", sug: "Sugestões anônimas da tropa", trc: "Pedidos de troca de plantão", cur: "Cursos obrigatórios e quem já fez", err: "Erros registrados nos aparelhos",
     romu: "ROMU: Abordados, Ocorrências e Reconhecimento facial", msg: "Mensagem da semana (Psicologia)", aud: "Audiências: intimações dos guardas, PDF e ciência", agora: "Agora: tela inicial com o que pede ação (cada um vê só o que já tem acesso)", gf: "Gestão funcional: ficha funcional dos guardas (comando e diretores)"
   };
   const APP = [
     ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"], ["off", "Abrir sem internet", "o app fica guardado no celular e abre sem sinal"]]],
     ["Ocorrências", [["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
     ["Minha vida funcional", [["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
-    ["Apoio", [["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu a trilha"]]]
+    ["Apoio", [["resu", "Resultados do mês", "números da GMI no mês, sem nomes"], ["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu a trilha"]]]
   ];
   let db, ME, ini = false, marc = null;
   const dh = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";

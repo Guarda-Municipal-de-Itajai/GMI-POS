@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202723, data: "dezembro de 2026", titulo: "Resultados do mês", itens: [
+      ["todos", "Novo: Resultados do mês (Início › Apoio). O que a Guarda fez no mês, todos juntos e sem nomes: horas de patrulhamento, km, pontos de observação, rondas, abordagens e atendimentos, comparados com o mês anterior, e o mapa de onde as viaturas estiveram."],
+      ["gestor", "Central › Resultados e inteligência: presença da GMI × furtos e roubos no mapa, pontos quentes dos últimos 90 dias com dia e horário de pico e sugestão de patrulhamento, e o boletim mensal em PDF para o Comando e a Prefeitura."]
+    ] },
     { id: 202722, data: "dezembro de 2026", titulo: "Sua privacidade e Meu turno", itens: [
       ["todos", "Eu › Sua privacidade: o que o app coleta (a localização só com o turno aberto, nunca na folga), quem vê e a lista de quem consultou o trajeto dos seus turnos na Central."],
       ["todos", "Ao encerrar o serviço, o resumo \"Meu turno\": horas de serviço, km, POs e missões, rondas e abordagens."],
