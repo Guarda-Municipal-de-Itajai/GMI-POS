@@ -463,8 +463,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30u";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261230u" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-30v";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261230v" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -477,7 +477,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="gestaofuncional.js?v=20261229x" charset="utf-8"></script>
 <script src="intel.js?v=20261229zj"></script>
-<script src="agora.js?v=20261229q" charset="utf-8"></script>
+<script src="agora.js?v=20261230v" charset="utf-8"></script>
 <script src="abordados.js?v=20261229zi" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
 <script src="abordadosimport.js?v=20261227g" charset="utf-8"></script>
@@ -489,7 +489,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
 <script src="fimplantao.js?v=20261229k" charset="utf-8"></script>
-<script src="horasextras.js?v=20261230l" charset="utf-8"></script>
+<script src="horasextras.js?v=20261230v" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -834,6 +834,7 @@ map.on("zoomend",arrumaVtrs);
 function verVtr(id){if(EMBED){const t=T[id];if(t&&t.d.last){map.setView([t.d.last.lat,t.d.last.lon],16);window.scrollTo({top:0,behavior:"smooth"});$("#map").scrollIntoView({behavior:"smooth"})}return}irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
  setTimeout(()=>{const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.style.outline="2px solid var(--gold)";setTimeout(()=>c.style.outline="",2500)}},120)}
 /* contexto para o Agora (agora.js): o que a Central já calcula, sem regra nova de permissão */
+window.addEventListener("gmi-he",()=>{if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx())});   // horas extras em conflito (horasextras.js)
 const agCtx=()=>({MODO,T,STB,stInfo,vis,badgeN,nomeT,MENU_G,irPara,verVtr,ME,ago,SET,STALE,mostraVSub:typeof mostraVSub==="function"?mostraVSub:null});
 function renderAlertas(){
  if(!ME)return;

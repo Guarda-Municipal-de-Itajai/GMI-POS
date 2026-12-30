@@ -65,6 +65,9 @@
       abasPessoal().forEach(t => { if (!vis(t)) return; const x = badgeN(t); if (!x.v) return;
         R.push({ gr: 2, cls: "", t: `${nomeT(t)}: ${x.v} ${x.v > 1 ? "pendências" : "pendência"}`, s: "", bt: "Abrir", f: () => irPara(t) }); });
     }
+    /* 2a) horas extras em conflito com a escala (troca de plantão, escala nova): vão sozinhas para a Supervisão (30/12/2026) */
+    if (!operador() && (vis("he") || (ME && GMI.podeHE(ME))) && window.GMI_HE && GMI_HE.conflitos) { const n = GMI_HE.conflitos().length;
+      if (n) R.push({ gr: 0, cls: "no", t: `${n} hora(s) extra(s) em conflito com a escala`, s: "A escala mudou depois da reserva (troca de plantão…). Analise: recuse com motivo ou peça a exceção do art. 7º.", bt: "Analisar", f: () => irPara("he") }); }
     /* 2b) relatório mensal: do dia 1º ao dia 7, para quem vê o Resumo (Comando) */
     if (!operador() && vis("res") && new Date().getDate() <= 7) {
       const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);

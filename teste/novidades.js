@@ -10,6 +10,7 @@
       ["todos", "PO em outro local: agora você escolhe o horário de início e de fim (vem 15 min) e aceita nomes curtos (ex.: CIS)."],
       ["todos", "Criar cadastro: o e-mail é pedido duas vezes e, se tiver erro de digitação comum (gmial.com, gmail.coma…), o app pergunta se você quis dizer o certo."],
       ["adm", "Cadastros › Corrigir e-mail: troca o e-mail do login e da ficha de quem cadastrou errado, sem criar outro cadastro (a pessoa mantém a senha)."],
+      ["gestor", "Horas extras: trocas de plantão aceitas ou aprovadas entram na conferência. Hora extra que passa a conflitar com a escala vai sozinha para a Supervisão analisar (quadro vermelho na aba Horas extras e em Pede ação agora); o guarda não precisa avisar."],
       ["gestor", "Cadastros: cadastro pendente com a matrícula ou o nome de quem já tem cadastro ativo aparece como DUPLICADO e não pode ser aprovado (só marcado Inativo)."],
       ["adm", "Funções do sistema › Aviso de APK novo: desligue a faixa amarela nos meses sem APK novo (nos talonários quem instala é a central de aparelhos)."],
       ["adm", "APK 1.0.81: se o Android fechar o GMI, o celular religa o GPS sozinho; depois de reiniciar o celular no meio do turno, o GPS volta sem abrir o app; no Celular da viatura ligado no carregador, a tela fica acesa."],
