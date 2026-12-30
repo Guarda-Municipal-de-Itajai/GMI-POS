@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202727, data: "dezembro de 2026", titulo: "Roteiro do dia na Central", itens: [
+      ["gestor", "Central › Ao vivo: no cartão de cada viatura, o botão Roteiro do dia abre o roteiro da guarnição (só leitura), com a atividade prevista para agora e as próximas pausas J4 e J12. Minimize para deixar na barra de baixo e alternar entre as viaturas."],
+      ["gestor", "Saiu o botão \"Encerrar como teste\": os testes agora são feitos na versão de teste."],
+    ] },
     { id: 202726, data: "dezembro de 2026", titulo: "Relatar problema e Sobre o aplicativo", itens: [
       ["todos", "Novo em Eu › Relatar problema: conte o que aconteceu e, se quiser, anexe um print. O diagnóstico do celular vai junto, e a resposta da equipe técnica aparece no próprio app."],
       ["todos", "Novo em Eu › Sobre o aplicativo: versão, base legal (Estatuto das Guardas e NGA 002/2026), suporte e a política de privacidade."],
