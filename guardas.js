@@ -21,6 +21,7 @@ window.GMI_GD = (function () {
     coordenador: "Comandante", corregedor: "Corregedor", ouvidor: "Ouvidor" };
   /* afastamentos: sem "fim" = tempo indeterminado. Sem afastamento vigente = "Na escala" */
   const AFAST = { ferias: "Férias", licenca_premio: "Licença prêmio", licenca_medica: "Licença médica / atestado",
+    licenca_maternidade: "Licença maternidade", licenca_paternidade: "Licença paternidade", licenca_luto: "Licença luto (nojo)", licenca_matrimonio: "Licença matrimônio (gala)",
     licenca_nao_remunerada: "Licença não remunerada", exonerado: "Exonerado" };
   const matId = m => String(m || "").replace(/\D/g, "");
   const esc = s => GMI.esc(s);

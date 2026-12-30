@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202732, data: "dezembro de 2026", titulo: "Dados pessoais na ficha e novos afastamentos", itens: [
+      ["gestor", "Gestão funcional: cada ficha tem agora os Dados pessoais (nome completo, nascimento, CPF, RG, porte, CNH, filiação, endereço e telefones), só para o comando e os diretores. Não saem na impressão nem no PDF."],
+      ["gestor", "Afastamentos: novos tipos licença maternidade, licença paternidade, licença luto (nojo) e licença matrimônio (gala)."],
+    ] },
     { id: 202731, data: "dezembro de 2026", titulo: "Indicadores de furtos e roubos", itens: [
       ["gestor", "Furtos e roubos: no alto da aba, os indicadores mensais da planilha de ocorrências (agosto a novembro de 2026), com comparativo por mês, bairros (e o setor de cada um), itens levados, vias, horário, tipo de local e o comparativo 2026 × 2025. Os próximos meses entram do mesmo jeito."],
     ] },

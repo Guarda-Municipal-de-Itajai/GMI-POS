@@ -59,7 +59,8 @@
   function reduzirFoto(arq) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const L = 320, k = Math.min(1, L / Math.max(im.width, im.height)), c = document.createElement("canvas");
     c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); res(c.toDataURL("image/jpeg", 0.82)); }; im.onerror = rej; im.src = URL.createObjectURL(arq); }); }
   const avatar = (g, f, cls) => f && f.foto ? `<img class="av ${cls || ""}" src="${esc(f.foto)}" alt="Foto de ${esc(g.nome || "")}" style="object-fit:cover;padding:0">` : `<div class="av ${cls || ""}">${esc(ini(g.nome))}</div>`;
-  const AFAST = { ferias: "Férias", licenca_premio: "Licença prêmio", licenca_medica: "Licença médica / atestado", exonerado: "Exoneração" };
+  const AFAST = { ferias: "Férias", licenca_premio: "Licença prêmio", licenca_medica: "Licença médica / atestado", licenca_maternidade: "Licença maternidade",
+    licenca_paternidade: "Licença paternidade", licenca_luto: "Licença luto (nojo)", licenca_matrimonio: "Licença matrimônio (gala)", licenca_nao_remunerada: "Licença não remunerada", exonerado: "Exoneração" };
 
   const CSS = `.gf{color:#0b1b3f;background:#f4f6fb;border-radius:14px;padding:14px;font-size:14px}
 .gf *{box-sizing:border-box}.gf h2{margin:0;font-size:20px;color:#001A67}.gf .mut{color:#5b6884}
@@ -90,7 +91,7 @@
 .gf .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gf .err{color:#b91c1c;font-size:13px;min-height:0}
 .gf .vazio{padding:30px;text-align:center;color:#5b6884}`;
 
-  let ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome", exo: false }, ouvindo = false;
+  let PES = null, ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome", exo: false }, ouvindo = false;
   const ini = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
   const tag = c => c ? `<span class="tag" style="background:${COR_C[c] || "#5b6884"}">${esc(c)}</span>` : `<span class="mut" style="font-size:12px">sem classificação</span>`;
   const ultimo = (regs, k) => regs.filter(r => r.secao === k && !r.retirado).sort((a, b) => String(b.data || b.inicio || "").localeCompare(String(a.data || a.inicio || "")) || (b.criadoEm || 0) - (a.criadoEm || 0))[0];
@@ -171,7 +172,7 @@
     if (!C) return;
     if (!C.el.querySelector(".gf")) {
       C.el.innerHTML = `<style>${CSS}</style><div class="gf"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1"><h2>Gestão funcional</h2>
-        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div><button type="button" id="gfAntB">Lista de antiguidade</button></div>
+        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div><button type="button" id="gfAntB">Lista de antiguidade</button>${C.ME.role === "comando" ? `<label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid #dde3ef;border-radius:10px;padding:8px 12px;font-weight:700">📥 Importar planilha (.json)<input type="file" id="gfImpPl" accept=".json,application/json" style="display:none"></label>` : ""}</div><div id="gfImpOut" class="mut" style="margin-top:6px"></div>
         <div id="gfAnt" hidden style="background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px;margin-top:10px"></div>
         <div class="bar"><div style="flex:2"><label for="gfQ">Buscar</label><input id="gfQ" placeholder="Nome, nome de guerra ou matrícula"></div>
         <div><label for="gfOrd">Ordenar por</label><select id="gfOrd"><option value="nome">Nome</option><option value="matricula">Matrícula</option><option value="admissao">Data de admissão</option><option value="antiguidade">Antiguidade</option></select></div>
@@ -180,6 +181,7 @@
       const q = C.el.querySelector("#gfQ"); q.oninput = () => { filtro.q = q.value; renderCards(); };
       C.el.querySelector("#gfOrd").onchange = e => { filtro.ord = e.target.value; renderCards(); };
       C.el.querySelector("#gfComp").onchange = e => { filtro.comp = e.target.value; renderCards(); };
+      { const ip = C.el.querySelector("#gfImpPl"); if (ip) ip.onchange = () => { const a = ip.files[0]; ip.value = ""; if (a) importarPlanilha(a, C.el.querySelector("#gfImpOut")); }; }
       C.el.querySelector("#gfAntB").onclick = () => { const b = C.el.querySelector("#gfAnt"); b.hidden = !b.hidden; renderAnt(); };
     }
     renderCards(); if (sel) renderFicha();
@@ -200,7 +202,8 @@
     box.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => abrir(b.dataset.gf));
   }
   function abrir(mat) {
-    sel = mat; REGS = []; if (unsubR) unsubR();
+    sel = mat; REGS = []; PES = null; if (unsubR) unsubR();
+    C.db.collection("fichaFuncional").doc(mat).collection("pessoal").doc("dados").get().then(d => { if (sel === mat) { PES = d.exists ? d.data() : {}; renderFicha(); } }).catch(() => { if (sel === mat) { PES = { _erro: 1 }; renderFicha(); } });
     unsubR = C.db.collection("fichaFuncional").doc(mat).collection("registros").onSnapshot(s => { REGS = s.docs.map(d => ({ id: d.id, ...d.data() })); renderFicha(); },
       e => { const f = C.el.querySelector("#gfFicha"); if (f) f.innerHTML = `<div class="ficha err">Sem acesso à ficha: ${esc(e.code || e.message)}</div>`; });
     renderCards(); renderFicha();
@@ -243,10 +246,66 @@
         <div style="grid-column:1/-1"><label>Foto (JPG ou PNG; o sistema reduz)</label><input type="file" id="gfFoto" accept="image/*">${f.foto ? ' <button type="button" class="no" id="gfFotoX" style="margin-top:6px">Tirar a foto</button>' : ""}</div></div>
         <p class="mut" style="font-size:12px;margin:6px 0 0">O comportamento vem do último registro na seção "Comportamento".</p>
         <div class="err" id="gfEdErr"></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" id="gfEdS">Salvar</button><button type="button" id="gfEdC">Cancelar</button></div></div>`}
+      ${impressao ? "" : pessoalHtml()}
       ${av.length ? `<div style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:${av.some(x => x.vencido) ? "#fde8e8" : "#fff4e0"}"><b style="color:${av.some(x => x.vencido) ? "#b91c1c" : "#b45309"}">Vencimentos</b>${av.map(x => `<div style="font-size:13.5px">${esc(NOME_V[x.k])}${x.titulo ? " – " + esc(x.titulo) : ""}: ${x.vencido ? "<b>vencido</b> desde" : "vence em"} ${dBr(x.d)}</div>`).join("")}</div>` : ""}
       <div class="res"><div><span>Toxicológico</span><b>${tox ? esc(tox.resultado || "—") + " · " + dBr(tox.data) : "—"}</b></div><div><span>Avaliação psicológica</span><b>${psi ? esc(psi.resultado || "—") + " · " + dBr(psi.data) : "—"}</b></div>
         <div><span>Aptidão física</span><b>${taf ? esc(taf.resultado || "—") + " · " + dBr(taf.data) : "—"}</b></div></div>
       ${SEC.map((s, i) => `<details data-gfsec="${s.k}" ${impressao || abertas.has(s.k) ? "open" : ""}><summary><span class="ic">${s.ic}</span>${i + 1}. ${esc(s.n.toUpperCase())}<span class="q">${nReg(s) || ""}</span></summary><div class="sec">${secHtml(s)}</div></details>`).join("")}`;
+  }
+  /* ---------- Dados pessoais (30/12/2026): fichaFuncional/{mat}/pessoal/dados – CPF, RG, nascimento, porte, CNH, filiação, endereço,
+     telefone particular. Só a Gestão funcional (regras: gfVer). Não entram na impressão nem no PDF da ficha. ---------- */
+  const PCAMPOS = [["nomeCompleto", "Nome completo", "w"], ["nascimento", "Nascimento", "d"], ["cpf", "CPF"], ["rg", "RG"], ["porte", "Nº do porte"], ["telFuncional", "Telefone funcional"],
+    ["telParticular", "Telefone particular"], ["tipoSanguineo", "Tipo sanguíneo"], ["cnhRegistro", "CNH – registro"], ["cnhNumero", "CNH – nº do espelho"], ["cnhCategoria", "CNH – categoria"],
+    ["cnhValidade", "CNH – validade", "d"], ["etsp", "ETSP"], ["filiacao", "Filiação", "w"], ["endereco", "Endereço", "w"], ["motivoBaixa", "Motivo da baixa (desligado)", "w"]];
+  const idade = iso => { if (!iso) return ""; const n = new Date(iso + "T12:00"), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) a--; return a > 0 && a < 100 ? a + " anos" : ""; };
+  let pesEd = false;
+  function pessoalHtml() {
+    const P = PES; if (!P) return `<details class="pes" style="margin-top:12px"><summary>🔒 DADOS PESSOAIS <span class="mut" style="font-weight:400">carregando…</span></summary></details>`;
+    if (P._erro) return `<div class="mut" style="margin-top:12px">🔒 Dados pessoais: sem acesso.</div>`;
+    const v = (k, tp) => { const x = P[k]; if (!x) return "—"; if (tp === "d") return esc(dBr(x)) + (k === "nascimento" && idade(x) ? ` <span class="mut">(${idade(x)})</span>` : k === "cnhValidade" && x < hojeIso() ? ' <b style="color:#b91c1c">vencida</b>' : k === "cnhValidade" && x < new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10) ? ' <b style="color:#b45309">vence em breve</b>' : ""); return esc(x); };
+    const tem = Object.keys(P).some(k => PCAMPOS.some(c => c[0] === k && P[k]));
+    return `<details class="pes" style="margin-top:12px" ${pesEd || abertas.has("pes") ? "open" : ""} data-gfsec="pes"><summary>🔒 DADOS PESSOAIS <span class="mut" style="font-weight:400;font-size:12px">só o comando e os diretores · não sai na impressão</span></summary><div class="sec">
+      ${pesEd ? `<div class="g2">${PCAMPOS.map(([k, n, tp]) => `<div style="${tp === "w" ? "grid-column:1/-1" : ""}"><label>${esc(n)}</label><input data-pes="${k}" ${tp === "d" ? 'type="date"' : 'maxlength="200"'} value="${esc(P[k] || "")}"></div>`).join("")}</div>
+        <div class="err" id="gfPesE"></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" id="gfPesS">Salvar</button><button type="button" id="gfPesC">Cancelar</button></div>`
+      : `${tem ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px">${PCAMPOS.filter(([k]) => k !== "motivoBaixa" || P[k]).map(([k, n, tp]) => `<div style="${tp === "w" ? "grid-column:1/-1" : ""}"><span class="mut" style="font-size:11.5px;display:block">${esc(n)}</span><b style="font-weight:600">${v(k, tp)}</b></div>`).join("")}</div>
+        <div class="mut" style="font-size:11.5px;margin-top:6px">${P.fonte ? esc(P.fonte) + " · " : ""}atualizado por ${esc(P.atualizadoPor || "—")} em ${new Date(P.atualizadoEm || 0).toLocaleDateString("pt-BR")}</div>` : '<p class="mut">Nenhum dado pessoal lançado.</p>'}
+        <button type="button" id="gfPesEd" style="margin-top:6px">✏ Editar dados pessoais</button>`}</div></details>`;
+  }
+  function ligarPessoal(box, g) {
+    const $ = s => box.querySelector(s);
+    if ($("#gfPesEd")) $("#gfPesEd").onclick = () => { pesEd = true; renderFicha(); };
+    if ($("#gfPesC")) $("#gfPesC").onclick = () => { pesEd = false; renderFicha(); };
+    if ($("#gfPesS")) $("#gfPesS").onclick = async () => { const d = {}; box.querySelectorAll("[data-pes]").forEach(i => d[i.dataset.pes] = i.value.trim());
+      try { await C.db.collection("fichaFuncional").doc(g.id).collection("pessoal").doc("dados").set({ ...d, atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true });
+        PES = { ...PES, ...d, atualizadoPor: C.ME.nome || "", atualizadoEm: Date.now() }; pesEd = false; renderFicha(); }
+      catch (e) { $("#gfPesE").textContent = "Não foi possível salvar: " + (e.code || e.message); } };
+  }
+  /* Importar a planilha dos guardas (só o Adm): arquivo .json preparado FORA do repositório (nunca vai para o GitHub). Grava turma e
+     escolaridade na ficha, os dados pessoais e, para os ativos, telefone funcional, tipo sanguíneo, CNH e ETSP no quadro de guardas
+     (nome e nome de guerra só se estiverem vazios). Desligados: só os dados pessoais, com o motivo da baixa. */
+  const ESC_MAP = { "Ensino médio": "Ensino médio completo", "Graduação": "Ensino superior completo", "Pós-graduação": "Pós-graduação", "Mestrado": "Mestrado", "Doutorado": "Doutorado" };
+  async function importarPlanilha(arq, out) {
+    let L; try { L = JSON.parse(await arq.text()); if (!Array.isArray(L) || !L.length || !L[0].m) throw 0; } catch (_) { out.innerHTML = '<span style="color:#b91c1c">Arquivo inválido.</span>'; return; }
+    const at = L.filter(p => p.t !== "desligado"), novos = at.filter(p => !G.some(g => g.id === String(p.m)));
+    if (!confirm(`Importar ${L.length} guardas (${at.length} ativos, ${L.length - at.length} desligados)?${novos.length ? `\n${novos.length} ativo(s) ainda não estão no quadro de guardas e serão incluídos.` : ""}\nNome e nome de guerra já cadastrados não mudam.`)) return;
+    let n = 0, er = 0; const agora = Date.now(), quem = { atualizadoPor: "Importação da planilha 2026 (" + (C.ME.nome || "") + ")", atualizadoUid: C.ME.uid, atualizadoEm: agora };
+    for (const p of L) { const m = String(p.m).replace(/\D/g, ""), ativo = p.t !== "desligado", g = G.find(x => x.id === m), esc2 = ESC_MAP[p.es] || "";
+      out.textContent = `Gravando ${++n} de ${L.length}…`;
+      try {
+        const pe = { nomeCompleto: p.n, nascimento: p.dn, cpf: p.cpf, rg: p.rg, porte: p.po, telFuncional: p.tf, telParticular: p.tp, cnhRegistro: p.cr, cnhNumero: p.cn, cnhCategoria: p.cc, cnhValidade: p.cv,
+          filiacao: p.fi, endereco: p.en, tipoSanguineo: p.ts, etsp: p.et, motivoBaixa: p.mo, situacao: ativo ? "ativo" : "desligado", fonte: "Planilha Dados Guardas Municipais 2026" };
+        Object.keys(pe).forEach(k => { if (!pe[k]) delete pe[k]; });
+        await C.db.collection("fichaFuncional").doc(m).collection("pessoal").doc("dados").set({ ...pe, ...quem }, { merge: true });
+        const fi = { ...quem }; if (ativo) fi.turma = p.t === "2ª turma" ? "2ª turma" : "1ª turma"; if (esc2) fi.escolaridade = esc2;
+        await C.db.collection("fichaFuncional").doc(m).set(fi, { merge: true });
+        if (ativo) { const fun = {}; if (p.tf) fun.telFuncional = p.tf; if (p.ts) fun.tipoSanguineo = p.ts; if (p.cc) fun.cnhCategoria = p.cc; if (p.et) fun.etsp = p.et;
+          if (!g) { fun.matricula = m; fun.nome = p.n; fun.nomeGuerra = String(p.g || "").toUpperCase(); } else { if (!g.nome) fun.nome = p.n; if (!g.nomeGuerra && p.g) fun.nomeGuerra = String(p.g).toUpperCase(); }
+          if (Object.keys(fun).length) { await C.db.collection("guardas").doc(m).set(fun, { merge: true });
+            const pub = {}; ["matricula", "nome", "nomeGuerra", "telFuncional", "tipoSanguineo"].forEach(k => { if (fun[k]) pub[k] = fun[k]; }); if (Object.keys(pub).length) await C.db.collection("guardas_pub").doc(m).set(pub, { merge: true }); } }
+      } catch (e) { er++; console.error("importar " + m.slice(-3) + ": " + (e.code || e.message)); }
+    }
+    out.innerHTML = `<b style="color:${er ? "#b45309" : "#15803d"}">Importação concluída: ${L.length - er} gravado(s)${er ? `, ${er} com erro` : ""}.</b> ${novos.length ? novos.length + " incluído(s) no quadro de guardas." : ""} Apague o arquivo do computador.`;
+    if (sel) abrir(sel);
   }
   function renderFicha() {
     const box = C.el.querySelector("#gfFicha"), g = G.find(x => x.id === sel); if (!box) return;
@@ -259,6 +318,7 @@
     if (edAberto) $("#gfEdBox").hidden = false;
     $("#gfEd").onclick = () => { $("#gfEdBox").hidden = !$("#gfEdBox").hidden; };
     $("#gfEdC").onclick = () => { $("#gfEdBox").hidden = true; };
+    ligarPessoal(box, g);
     let fotoNova = null;
     $("#gfFoto").onchange = async e => { const a = e.target.files[0]; if (!a) return; try { fotoNova = await reduzirFoto(a); if (fotoNova.length > 200000) { fotoNova = null; $("#gfEdErr").textContent = "Foto grande demais mesmo reduzida."; } } catch (_) { $("#gfEdErr").textContent = "Não deu para ler a imagem."; } };
     if ($("#gfFotoX")) $("#gfFotoX").onclick = () => { fotoNova = ""; $("#gfFotoX").textContent = "A foto sai ao salvar"; };
