@@ -1,0 +1,24 @@
+name: Versão de teste
+# Tudo o que vai para a branch "teste" aparece em .../GMI-POS/teste/ (o app de teste do Adm), sem mexer na versão oficial.
+on:
+  push:
+    branches: [teste]
+permissions:
+  contents: write
+concurrency: versao-de-teste
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: teste, path: t }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: m }
+      - run: |
+          mkdir -p m/teste
+          rsync -a --delete --exclude .git --exclude .github --exclude teste/ --exclude testes/ t/ m/teste/
+          cd m && git config user.name "GMI (versão de teste)" && git config user.email "gmi-teste@users.noreply.github.com"
+          git add -A teste
+          git diff --cached --quiet && echo "nada mudou" && exit 0
+          git commit -qm "Versão de teste: $(cd ../t && git log -1 --format='%h %s')"
+          git push

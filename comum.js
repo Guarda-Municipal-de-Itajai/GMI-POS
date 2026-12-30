@@ -122,8 +122,22 @@ window.GMI = (function () {
     if (off) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => { }); try { caches.delete("gmi-app-v1"); } catch (_) { } return; }
     navigator.serviceWorker.register("sw.js").catch(() => { });
   }
+  /* versão de teste (29/12/2026): o aparelho marcado (Eu › Versão de teste, só o Adm) abre as páginas de /teste/,
+     publicadas da branch "teste"; os demais ficam na oficial, que só muda na publicação das 4h. Faixa vermelha no topo. */
+  const EM_TESTE = /\/teste\//.test(location.pathname);
+  function versaoTeste() {
+    let quer = false; try { quer = localStorage.getItem("gmi_teste") === "1"; } catch (_) { }
+    if (quer && !EM_TESTE) { const pag = location.pathname.split("/").pop() || "index.html"; location.replace("teste/" + pag + location.search + location.hash); return true; }
+    if (EM_TESTE) { const f = () => { if (document.getElementById("gmiTesteFx")) return; const d = document.createElement("div"); d.id = "gmiTesteFx";
+      d.style.cssText = "position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;font:800 11px system-ui;padding:3px 10px;border-radius:0 0 10px 10px;letter-spacing:.5px";
+      d.innerHTML = 'VERSÃO DE TESTE · <a href="#" style="color:#fff">sair</a>'; d.querySelector("a").onclick = e => { e.preventDefault(); try { localStorage.removeItem("gmi_teste"); } catch (_) { } const pag = location.pathname.split("/").pop() || "index.html"; location.replace("../" + pag + location.search); };
+      document.body.appendChild(d); }; if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); }
+    return false;
+  }
+  function entrarTeste(sim) { try { if (sim) localStorage.setItem("gmi_teste", "1"); else localStorage.removeItem("gmi_teste"); } catch (_) { } const pag = location.pathname.split("/").pop() || "index.html"; location.replace((sim ? (EM_TESTE ? "" : "teste/") : (EM_TESTE ? "../" : "")) + pag); }
   function vigiarVersao(minha) {
     if (vigiarVersao.ok || !minha) return; vigiarVersao.ok = true;
+    if (versaoTeste()) return;
     try { semInternet(); } catch (_) { }
     const faixa = () => {
       if (document.getElementById("gmiNovaVer")) return;
@@ -293,6 +307,6 @@ window.GMI = (function () {
     try { db.collection("config").doc("funcoes").onSnapshot(d => { const x = (d && d.exists) ? (d.data() || {}) : {}; FUNC.dados = x; FUNC.desl = new Set(Array.isArray(x.desligadas) ? x.desligadas : []); try { const o = FUNC.desl.has("a:off"), a = localStorage.getItem("gmi_sw_off") === "1"; if (o !== a) { localStorage.setItem("gmi_sw_off", o ? "1" : "0"); semInternet(); } } catch (_) { } FUNC.cbs.forEach(f => { try { f(x); } catch (_) { } }); }, () => { }); } catch (_) { }
   }
   const funcoesDados = () => FUNC.dados || {};
-  return { vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
+  return { EM_TESTE, entrarTeste, vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();

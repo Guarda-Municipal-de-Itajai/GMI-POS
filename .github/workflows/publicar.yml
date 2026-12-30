@@ -1,0 +1,32 @@
+name: Publicar atualizações (4h)
+# Às 4h (horário de Brasília) leva para a versão oficial (main) o que foi testado na branch "teste", se os testes das telas passarem.
+# Correção urgente vai direto na main (e depois é trazida para a "teste"). Também dá para rodar à mão (Run workflow).
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publicar
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - id: ver
+        run: |
+          git fetch -q origin teste
+          if git merge-base --is-ancestor origin/teste HEAD; then echo "nada=1" >> $GITHUB_OUTPUT; echo "Nada novo na branch teste."; fi
+      - if: steps.ver.outputs.nada != '1'
+        run: |
+          git config user.name "GMI (publicação das 4h)" && git config user.email "gmi-publica@users.noreply.github.com"
+          git merge -q --no-edit -X theirs origin/teste -m "Publicação das 4h: atualizações testadas na branch teste"
+      - if: steps.ver.outputs.nada != '1'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.ver.outputs.nada != '1'
+        run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium && python testes/fumaca.py
+      - if: steps.ver.outputs.nada != '1'
+        run: git push origin HEAD:main
