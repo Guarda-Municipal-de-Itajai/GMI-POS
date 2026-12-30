@@ -465,8 +465,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-31h";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261231h" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-31i";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261231i" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -493,7 +493,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
 <script src="fimplantao.js?v=20261230w" charset="utf-8"></script>
-<script src="horasextras.js?v=20261231h" charset="utf-8"></script>
+<script src="horasextras.js?v=20261231i" charset="utf-8"></script>
 <script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
 {
@@ -1361,7 +1361,7 @@ $("#bRecolher").onclick=async()=>{try{await db.collection("boletins").doc($("#bS
 $("#bCopy").onclick=async()=>{const id=$("#bSel").value,ref=id.startsWith("S-")?"S-"+addDia(id.slice(2),-7):"S-"+bSeg(hoje());
  try{const a=await db.collection("boletins").doc(ref).get();if(!a.exists){$("#bErr").textContent="Não há boletim semanal anterior para copiar.";return}const it=a.data().itens||{};for(const[k]of BOL)if(!$("#b_"+k).value.trim())$("#b_"+k).value=it[k]||"";$("#bErr").innerHTML='<span class="okmsg">Campos vazios preenchidos com o boletim semanal anterior. Revise antes de publicar.</span>'}catch(e){$("#bErr").textContent="Erro: "+(e.code||e.message)}};
 $("#bWa").onclick=()=>{const it=bolItens(),id=$("#bSel").value,extra=id==="novo-extra"||id.startsWith("E-");
- const cab=extra?`*Boletim Extraordinário nº ${$("#bNum").value}${$("#bTit").value.trim()?" – "+$("#bTit").value.trim():""}*\nVálido de ${dataBR($("#bIni").value)} até ${dataBR($("#bAte").value)}`:`*Boletim Semanal nº ${$("#bNum").value}*\nSemana de ${dataBR(id.slice(2))} a ${dataBR(addDia(id.slice(2),6))}`;
+ const cab=extra?`*Boletim Extraordinário${$("#bNum").value.trim()?" nº "+$("#bNum").value.trim():""}${$("#bTit").value.trim()?" – "+$("#bTit").value.trim():""}*\nVálido de ${dataBR($("#bIni").value)} até ${dataBR($("#bAte").value)}`:`*Boletim Semanal nº ${$("#bNum").value}*\nSemana de ${dataBR(id.slice(2))} a ${dataBR(addDia(id.slice(2),6))}`;
  const t=`*GUARDA MUNICIPAL DE ITAJAÍ*\n${cab}\n`+BOL.filter(([k])=>it[k]).map(([k,n])=>`\n*${n}*\n`+it[k].split("\n").filter(x=>x.trim()).map(x=>"• "+x.replace(/^[-•]\s*/,"")).join("\n")).join("\n")+"\n\nLeia no aplicativo e registre sua ciência.";window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
 
 /* ---- normas e ordens de serviço ---- */
