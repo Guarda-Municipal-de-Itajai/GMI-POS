@@ -36,7 +36,7 @@ window.GMI_INTEL = (function () {
   /* parcial do mês corrente: compara com o mesmo número de dias do mês anterior seria o ideal; aqui avisamos que é parcial */
   function textoResumo(d) {
     const k = d.kpi || {}, parcial = d.mes === hojeMes();
-    let t = `${parcial ? "Até agora, em " : "Em "}${nomeMes(d.mes)}, a Guarda Municipal fez ${nf(k.turnos)} turnos de viatura, somando ${nf(k.horas)} horas de patrulhamento e ${nf(k.km)} km. Foram cumpridos ${nf(k.pos)} pontos de observação, com ${nf(k.abord)} abordagens, e registradas ${nf(k.rondas)} rondas.`;
+    let t = `${parcial ? "Até agora, em " : "Em "}${nomeMes(d.mes)}, a Guarda Municipal fez ${nf(k.turnos)} turnos de viatura, somando ${nf(k.horas)} horas de patrulhamento e ${nf(k.km)} km. Foram cumpridos ${nf(k.pos)} pontos de observação, registradas ${nf(k.rondas)} rondas e ${nf(k.abord)} abordagens${k.pessoas ? `, com ${nf(k.pessoas)} pessoas abordadas` : ""}.`;
     if (k.atend) t += ` As guarnições entraram ${nf(k.atend)} vezes em atendimento (J2)${k.oper ? ` e ${nf(k.oper)} em operação (J13)` : ""}.`;
     if (k.furtos) t += ` Foram lançados ${nf(k.furtos)} furtos e roubos no sistema.`;
     return t;
@@ -54,6 +54,8 @@ window.GMI_INTEL = (function () {
       L.rectangle(r, { stroke: false, fillColor: "#2563eb", fillOpacity: Math.min(0.6, 0.08 + 0.52 * Math.sqrt(v / mx)) }).bindTooltip(`Presença: ${nf(v)} min`).addTo(m); });
     (d.furtos || []).forEach(([a, b, v]) => { const c = [(a + 0.5) * C, (b + 0.5) * C]; B.push(c);
       L.circleMarker(c, { radius: 5 + 9 * Math.sqrt(v / fx), color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: 0.85 }).bindTooltip(`${v} furto(s)/roubo(s)`).addTo(m); });
+    (d.abgs || []).forEach(([a, b, v]) => { const c = [(a + 0.5) * C, (b + 0.5) * C]; B.push(c);
+      L.circleMarker(c, { radius: 4 + 3 * Math.sqrt(v), color: "#fff", weight: 1, fillColor: "#7c3aed", fillOpacity: 0.85 }).bindTooltip(`${v} abordagem(ns)`).addTo(m); });
     if (comHot) (d.hot || []).slice(0, 10).forEach((h, i) => L.marker(h.c, { icon: L.divIcon({ className: "", html: `<div style="background:#111;color:#fff;border:2px solid #F2C200;border-radius:999px;width:24px;height:24px;display:grid;place-items:center;font:800 12px system-ui">${i + 1}</div>`, iconSize: [24, 24] }) }).addTo(m));
     if (B.length) try { m.fitBounds(B, { padding: [10, 10], maxZoom: 14 }); } catch (_) { }
     setTimeout(() => m.invalidateSize(), 200);
@@ -64,6 +66,14 @@ window.GMI_INTEL = (function () {
     const pres = h.min < 60 ? "presença baixa da GMI nos últimos 30 dias" : `${nf(Math.round(h.min / 60))} h de presença da GMI nos últimos 30 dias`;
     const rec = h.min < 60 ? "Sugestão: incluir como ponto de observação ou ronda" : "Sugestão: manter a presença e ajustar o horário ao pico";
     return { quando, pres, rec };
+  }
+  /* Central: abordagens registradas no mês (sem nomes; as pessoas ficam nos Abordados) */
+  async function listaAbg(out, db, mes) {
+    const box = document.createElement("div"); box.className = "gic"; box.innerHTML = `<h3>Abordagens registradas no mês</h3><p class="gim">Carregando…</p>`; out.appendChild(box);
+    try { const [de, ate] = [mes + "-01", mes + "-31"]; const q = await db.collection("abordagens").where("data", ">=", de).where("data", "<=", ate).limit(500).get();
+      const L = q.docs.map(d => d.data()).sort((a, b) => b.t - a.t);
+      box.innerHTML = `<h3>Abordagens registradas no mês (${L.length})</h3>` + (L.length ? `<div style="max-height:360px;overflow:auto"><table><thead><tr><th>Quando</th><th>Local</th><th>VTR</th><th>Pessoas</th><th>Motivo</th><th>Resultado</th></tr></thead><tbody>${L.map(a => `<tr><td>${esc(a.data.split("-").reverse().slice(0, 2).join("/"))} ${esc(a.hora)}</td><td>${esc(a.local)}</td><td>${esc(a.vtr || "—")}</td><td>${nf(a.qtd)}${(a.abordadoIds || []).length ? ` <span class="gim">(${a.abordadoIds.length} nos Abordados)</span>` : ""}</td><td>${esc(a.motivo)}</td><td>${esc(a.resultado)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="gim" style="margin:0">Nenhuma abordagem registrada pelo botão do app neste mês.</p>`);
+    } catch (e) { box.innerHTML = `<h3>Abordagens registradas no mês</h3><p class="gim">Sem acesso: ${esc(e.code || e.message)}</p>`; }
   }
   /* o = { db, el, modo:"app"|"central", ME, chamar?(nome,dados) } */
   async function render(o) {
@@ -88,12 +98,13 @@ window.GMI_INTEL = (function () {
         <div class="gik">${card(k.horas, "horas de patrulhamento", "horas")}${card(k.km, "km rodados", "km")}${card(k.pos, "pontos de observação", "pos")}${card(k.rondas, "rondas", "rondas")}${card(k.abord, "abordagens", "abord")}${card(k.atend, "atendimentos (J2)", "atend")}${k.furtos || (a && a.furtos) ? card(k.furtos, "furtos e roubos lançados", "furtos", true) : ""}</div>
         <div class="gic"><p style="margin:0">${esc(textoResumo(D))}</p></div>
         <div class="gic"><h3>Presença da GMI × furtos e roubos</h3><div class="gimap" data-gimap></div>
-          <div class="gileg"><span><i style="background:#2563eb;opacity:.6"></i>onde as viaturas estiveram (mais escuro = mais tempo)</span><span><i style="background:#dc2626;border-radius:50%"></i>furtos e roubos lançados</span>${central && hot.length ? '<span><i style="background:#111;border:2px solid #F2C200;border-radius:50%"></i>pontos quentes (nº da lista)</span>' : ""}</div>
+          <div class="gileg"><span><i style="background:#2563eb;opacity:.6"></i>onde as viaturas estiveram (mais escuro = mais tempo)</span><span><i style="background:#dc2626;border-radius:50%"></i>furtos e roubos lançados</span>${(D.abgs || []).length ? '<span><i style="background:#7c3aed;border-radius:50%"></i>abordagens registradas</span>' : ""}${central && hot.length ? '<span><i style="background:#111;border:2px solid #F2C200;border-radius:50%"></i>pontos quentes (nº da lista)</span>' : ""}</div>
           ${k.furtos ? "" : `<div class="aviso">Ainda não há furtos e roubos lançados em ${esc(nomeMes(D.mes))}. O mapa mostra só a presença das viaturas. ${central ? "Lance as ocorrências em Gestão › Furtos e roubos (ou importe a planilha) para cruzar com o patrulhamento." : "Eles aparecem aqui quando a Central lançar as ocorrências."}</div>`}</div>
         ${ss.length ? `<div class="gic"><h3>Pontos de observação e rondas por setor</h3><table><thead><tr><th>Setor</th><th>POs</th><th>Rondas</th><th style="width:40%"></th></tr></thead><tbody>${ss.map(([s, v]) => `<tr><td>${esc(s)}</td><td>${nf(v.pos)}</td><td>${nf(v.rondas)}</td><td><span class="bar" style="width:${Math.round((v.pos + v.rondas) / smx * 100)}%"></span></td></tr>`).join("")}</tbody></table></div>` : ""}
         ${k.furtos ? `<div class="gic"><h3>Quando acontecem os furtos e roubos</h3><table><tbody>${(D.dias || []).map((v, i) => `<tr><td style="width:90px">${DIAS[i]}</td><td>${nf(v)}</td><td style="width:60%"><span class="bar r" style="width:${Math.round(v / Math.max(1, ...D.dias) * 100)}%"></span></td></tr>`).join("")}</tbody></table>
           <p class="gim" style="margin:8px 0 0">Faixa com mais casos: ${esc(FAIXAS[[0, 1, 2, 3].map(f => (D.horas || []).slice(f * 6, f * 6 + 6).reduce((x, y) => x + y, 0)).reduce((bi, v, i, arr) => v > arr[bi] ? i : bi, 0)])}.</p></div>` : ""}
         ${central ? `<div class="gic"><h3>Pontos quentes e sugestão de patrulhamento</h3>${hot.length ? `<p class="gim" style="margin:0 0 6px">Quadras com mais furtos e roubos nos últimos 90 dias, com o dia e a faixa de pico e a presença da GMI ali nos últimos 30 dias.</p>` + hot.slice(0, 10).map((h, i) => { const s = sugestao(h); return `<div class="hot"><b class="n">${i + 1}</b><div style="flex:1"><b>${nf(h.n)} caso(s)</b> · pico: ${esc(s.quando || "sem horário informado")}<br><span class="gim">${esc(s.pres)}. ${esc(s.rec)}.</span></div><button type="button" data-gih="${i}">Ver</button></div>`; }).join("") : `<p class="gim" style="margin:0">Sem pontos quentes: é preciso ter furtos e roubos lançados (com o local no mapa) nos últimos 90 dias.</p>`}</div>` : ""}`;
+      if (central) listaAbg(out, o.db, D.mes);
       if (mp) { try { mp.remove(); } catch (_) { } } mp = mapa(out.querySelector("[data-gimap]"), D, central);
       out.querySelectorAll("[data-gih]").forEach(b => b.onclick = () => { const h = hot[+b.dataset.gih]; if (mp && h) { mp.setView(h.c, 16); out.querySelector("[data-gimap]").scrollIntoView({ behavior: "smooth", block: "center" }); } });
     }

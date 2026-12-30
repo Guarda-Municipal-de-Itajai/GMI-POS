@@ -4,6 +4,11 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202724, data: "dezembro de 2026", titulo: "Registrar abordagem", itens: [
+      ["todos", "Novo botão Registrar abordagem: o local e a hora vêm do GPS; informe o que foi abordado, quantas pessoas, o motivo (fundada suspeita) e o resultado. O relatório da abordagem sai pronto, e ela entra no relatório do turno."],
+      ["abordados", "Quem tem acesso aos Abordados liga a pessoa à abordagem pela busca (nome, alcunha ou CPF) ou pelo reconhecimento facial, e a abordagem entra na ficha dela."],
+      ["gestor", "Central › Resultados e inteligência: lista das abordagens do mês e os pontos no mapa."]
+    ] },
     { id: 202723, data: "dezembro de 2026", titulo: "Resultados do mês", itens: [
       ["todos", "Novo: Resultados do mês (Início › Apoio). O que a Guarda fez no mês, todos juntos e sem nomes: horas de patrulhamento, km, pontos de observação, rondas, abordagens e atendimentos, comparados com o mês anterior, e o mapa de onde as viaturas estiveram."],
       ["gestor", "Central › Resultados e inteligência: presença da GMI × furtos e roubos no mapa, pontos quentes dos últimos 90 dias com dia e horário de pico e sugestão de patrulhamento, e o boletim mensal em PDF para o Comando e a Prefeitura."]
