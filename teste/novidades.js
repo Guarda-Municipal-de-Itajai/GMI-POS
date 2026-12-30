@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202733, data: "dezembro de 2026", titulo: "Legislação sempre em dia", itens: [
+      ["todos", "Legislação: o texto das leis passa a ser conferido toda semana no Planalto. Se alguma lei mudou, o app atualiza sozinho e mostra a data da última atualização."],
+    ] },
     { id: 202732, data: "dezembro de 2026", titulo: "Dados pessoais na ficha e novos afastamentos", itens: [
       ["gestor", "Gestão funcional: cada ficha tem agora os Dados pessoais (nome completo, nascimento, CPF, RG, porte, CNH, filiação, endereço e telefones), só para o comando e os diretores. Não saem na impressão nem no PDF."],
       ["gestor", "Afastamentos: novos tipos licença maternidade, licença paternidade, licença luto (nojo) e licença matrimônio (gala)."],
