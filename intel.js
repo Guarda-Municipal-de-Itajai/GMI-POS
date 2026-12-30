@@ -41,6 +41,9 @@ window.GMI_INTEL = (function () {
     if (k.furtos) t += ` Foram lançados ${nf(k.furtos)} furtos e roubos no sistema.`;
     return t;
   }
+  /* até 10 setores; o resto vira "outros" (o setor vem do que a guarnição informou ao iniciar o turno) */
+  function top10(o) { const L = Object.entries(o || {}).sort((x, y) => (y[1].pos + y[1].rondas) - (x[1].pos + x[1].rondas)); if (L.length <= 10) return L;
+    const r = L.slice(9).reduce((a, [, v]) => ({ pos: a.pos + v.pos, rondas: a.rondas + v.rondas }), { pos: 0, rondas: 0 }); return L.slice(0, 9).concat([[`outros (${L.length - 9})`, r]]); }
   async function carregar(db, m) { const d = await db.collection("estatPublica").doc(m).get(); return d.exists ? d.data() : null; }
   function mapa(el, d, comHot) {
     if (!window.L || !el) return null;
@@ -79,7 +82,7 @@ window.GMI_INTEL = (function () {
       if (!D) { out.innerHTML = `<div class="aviso">Os números de ${esc(nomeMes(m))} ainda não foram calculados. ${central ? 'Toque em "Atualizar agora".' : "Eles são atualizados todo dia de madrugada."}</div>`; return; }
       const k = D.kpi || {}, a = D.ant || null, A = x => a ? a[x] : null;
       const card = (v, l, x, menor) => `<div><b>${nf(v)}</b><small>${l}</small><br>${vari(v, A(x), menor)}</div>`;
-      const ss = Object.entries(D.porSetor || {}).sort((x, y) => (y[1].pos + y[1].rondas) - (x[1].pos + x[1].rondas)), smx = Math.max(1, ...ss.map(([, v]) => v.pos + v.rondas));
+      const ss = top10(D.porSetor), smx = Math.max(1, ...ss.map(([, v]) => v.pos + v.rondas));
       const hot = D.hot || [];
       out.innerHTML = `${D.mes === hojeMes() ? `<div class="gim" style="margin-top:6px">Mês em andamento: números parciais, atualizados em ${new Date(D.geradoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.</div>` : ""}
         <div class="gik">${card(k.horas, "horas de patrulhamento", "horas")}${card(k.km, "km rodados", "km")}${card(k.pos, "pontos de observação", "pos")}${card(k.rondas, "rondas", "rondas")}${card(k.abord, "abordagens", "abord")}${card(k.atend, "atendimentos (J2)", "atend")}${k.furtos || (a && a.furtos) ? card(k.furtos, "furtos e roubos lançados", "furtos", true) : ""}</div>
@@ -105,7 +108,7 @@ window.GMI_INTEL = (function () {
     const w = window.open("", "_blank"); if (!w) { alert("Libere as janelas (pop-ups) deste site para gerar o PDF."); return; }
     const k = D.kpi || {}, a = D.ant || {}, br = new URL("img/brasao_gm.png", location.href).href;
     const lin = (l, v, x) => `<tr><td>${l}</td><td><b>${nf(v)}</b></td><td>${D.ant ? nf(a[x]) : "—"}</td></tr>`;
-    const ss = Object.entries(D.porSetor || {}).sort((x, y) => (y[1].pos + y[1].rondas) - (x[1].pos + x[1].rondas));
+    const ss = top10(D.porSetor);
     w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Boletim mensal GMI – ${esc(nomeMes(D.mes))}</title><style>
       body{font-family:Arial,Helvetica,sans-serif;color:#0b1b3f;margin:0;font-size:13px}.topo{background:#001A67;color:#fff;padding:16px 22px;border-bottom:5px solid #F2C200;display:flex;gap:14px;align-items:center}
       .topo img{width:52px;height:60px;object-fit:contain}.topo b{font-size:20px;display:block}.topo span{color:#F2C200;font-weight:700}main{padding:16px 22px}h2{font-size:15px;margin:18px 0 6px;color:#001A67}
