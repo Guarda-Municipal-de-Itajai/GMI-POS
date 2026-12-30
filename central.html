@@ -463,8 +463,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}body.soMapa header bu
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zc"></script>
-<script>const VERSAO_PAG="2026-12-29zc";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229z" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-29zd";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229zd" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -472,7 +472,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}body.soMapa header bu
 <script src="comando.js?v=20261229m" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
 <script src="errospainel.js?v=20261225a" charset="utf-8"></script>
-<script src="funcoes.js?v=20261229n" charset="utf-8"></script>
+<script src="funcoes.js?v=20261229zd" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="gestaofuncional.js?v=20261229x" charset="utf-8"></script>
 <script src="agora.js?v=20261229q" charset="utf-8"></script>
@@ -597,6 +597,14 @@ function noRoteiro(d,la,lo){const st=SET[d.setor]||{},P=d.pos||{},g=d.guarnicao|
  return pts.some(([a,b])=>a!=null&&b!=null&&GMI.dist(+a,+b,la,lo)<=150)}
 /* telas que não usam o mapa abrem em tela cheia (29/12/2026): pessoal, gestão, material e documentos; o mapa fica para Ao vivo, POs, rondas, roteiros, status e estatísticas */
 const SEM_MAPA=["agora","gf","vtr","gd","cp","he","trc","cur","aud","res","sug","msg","err","fn","cad","arm","alm","t139","bol","romu","area"];
+/* "Quem viu minha trilha" (29/12/2026): cada consulta ao trajeto de um turno no Histórico fica registrada em acessosTrilha,
+   e o guarda vê no app quem consultou a dele. O mapa Ao vivo do turno em andamento não é registrado (é a operação). */
+let USR_TRL=null;const LOG_TRL=new Set();
+async function logTrilha(t,motivo){try{if(!t||!t.id||!ME||LOG_TRL.has(t.id+"|"+motivo))return;LOG_TRL.add(t.id+"|"+motivo);
+ if(!USR_TRL){try{USR_TRL=(await db.collection("users").get()).docs.map(d=>({uid:d.id,k:[GMI.chaveNome(d.data().nomeGuerra),GMI.chaveNome(d.data().nome)]}))}catch(_){USR_TRL=[]}}
+ const g=t.guarnicao||{},nomes=[g.comandante,g.motorista,...(g.patrulheiros||[])].map(GMI.chaveNome).filter(Boolean);
+ const uids=[...new Set([t.uid,...USR_TRL.filter(u=>u.k.some(k=>k&&nomes.includes(k))).map(u=>u.uid)].filter(Boolean))].slice(0,10);if(!uids.length)return;
+ await db.collection("acessosTrilha").add({turnoId:String(t.id),uids,data:String(t.data||""),vtr:String(t.viatura||""),por:ME.nome||"",porUid:ME.uid,perfil:GMI.rotulo(ME.role),t:Date.now(),motivo:String(motivo||"")})}catch(_){}}
 function foraSetor(id){const t=T[id];if(!t||!window.GMI_SETORES)return null;const d=t.d||{},g=d.guarnicao||{},meus=[g.setor,g.setor2].filter(x=>GMI_SETORES.num(x));
  const p=t.mk?t.mk.getLatLng():d.last?{lat:d.last.lat,lng:d.last.lon}:null;if(!meus.length||!p){t.foraDesde=0;return null}
  const aqui=GMI_SETORES.doPonto(p.lat,p.lng);if(!aqui||meus.includes(aqui)||d.naBase||GMI.pertoBase(p.lat,p.lng,150)||noRoteiro(d,p.lat,p.lng)){t.foraDesde=0;return{meus,aqui,fora:false}}   // na base (ou nos arredores) não conta
@@ -1004,7 +1012,7 @@ $("#eGo").onclick=async()=>{
   // trajetos
   const trilhas={};
   if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
-   await Promise.all(T.map(async t=>{const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
+   await Promise.all(T.map(async t=>{logTrilha(t,"Estatísticas (trajetos)");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
   const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
   if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
   else{EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST)}
@@ -2146,14 +2154,14 @@ async function loadHist(){
    return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span>${(t.alteracoes||[]).length?`<br><span style="color:#c4b5fd;font-size:12.5px">${t.alteracoes.map(a=>hhmm(a.t)+": "+(a.mud||[]).map(esc).join("; ")).join("<br>")}</span>`:""}</td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+
    (turnos.length&&verPar()?`<p style="margin:10px 0"><button id="hPar" class="pri">Paradas de ${PAR_MIN} min ou mais – todas as viaturas</button></p>`:"")+`<div id="hParL"></div>`+
    `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
-  const trilhaH=async t=>{const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
+  const trilhaH=async(t,mot)=>{logTrilha(t,mot||"Histórico do dia");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
   const stH=async t=>{try{const g=await db.collection("guarnicoes").doc(t.id).get();return g.exists?g.data().stHist||[]:[]}catch(e){return[]}};
   const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO e fora da base. Não contam a base nem o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
    const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body><h2>Guarda Municipal de Itajaí – ${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}<script>print()<\/script></body></html>`);w.document.close()};
    $("#hParL").scrollIntoView({behavior:"smooth",block:"nearest"})};
   $("#hList").onclick=async e=>{const pv=e.target.closest("[data-parv]");if(pv){const[a,b2]=pv.dataset.parv.split(",").map(Number);map.setView([a,b2],17);return}
    if(e.target.id==="hPar"){histLayer.clearLayers();map.removeLayer(liveLayer);e.target.disabled=true;e.target.textContent="Carregando…";const todos=[],bd=L.latLngBounds();if($("#trjLeg"))$("#trjLeg").hidden=true;
-    for(const t of turnos){const[pts,H]=await Promise.all([trilhaH(t),stH(t)]);if(!pts.length)continue;const cor=corVtr(t.viatura);
+    for(const t of turnos){const[pts,H]=await Promise.all([trilhaH(t,"Paradas do dia (todas as viaturas)"),stH(t)]);if(!pts.length)continue;const cor=corVtr(t.viatura);
      L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:7,opacity:.45,interactive:false}).addTo(histLayer);L.polyline(pts.map(p=>[p[0],p[1]]),{color:cor,weight:4,opacity:.9}).bindTooltip("VTR "+esc(t.viatura),{sticky:true}).addTo(histLayer);pts.forEach(p=>bd.extend([p[0],p[1]]));
      const par=prepParadas(pts,t,H);marcaParadas(histLayer,par,cor,t.viatura);par.forEach(p=>todos.push({...p,vtr:t.viatura}))}
     if(bd.isValid())map.fitBounds(bd.pad(.08));todos.sort((a,b)=>String(a.vtr).localeCompare(String(b.vtr),"pt",{numeric:true})||a.ini-b.ini);

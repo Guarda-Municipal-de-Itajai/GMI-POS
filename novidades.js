@@ -4,6 +4,11 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202722, data: "dezembro de 2026", titulo: "Sua privacidade e Meu turno", itens: [
+      ["todos", "Eu › Sua privacidade: o que o app coleta (a localização só com o turno aberto, nunca na folga), quem vê e a lista de quem consultou o trajeto dos seus turnos na Central."],
+      ["todos", "Ao encerrar o serviço, o resumo \"Meu turno\": horas de serviço, km, POs e missões, rondas e abordagens."],
+      ["gestor", "Toda consulta ao trajeto de um turno pelo Histórico ou pelas Estatísticas fica registrada e o guarda vê quem consultou."]
+    ] },
     { id: 202721, data: "dezembro de 2026", titulo: "Central dentro do app", itens: [
       ["gestor", "No app, o botão da Central abre a Supervisão (ou a Central, para o operador) por cima do app, sem sair dele. \"‹ Minha guarnição\" volta para a viatura."]
     ] },

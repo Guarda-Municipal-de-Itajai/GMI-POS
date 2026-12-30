@@ -21,7 +21,7 @@
     ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"], ["off", "Abrir sem internet", "o app fica guardado no celular e abre sem sinal"]]],
     ["Ocorrências", [["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
     ["Minha vida funcional", [["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
-    ["Apoio", [["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"]]]
+    ["Apoio", [["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu a trilha"]]]
   ];
   let db, ME, ini = false, marc = null;
   const dh = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";

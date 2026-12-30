@@ -26,7 +26,7 @@ header b{font-size:19px;font-weight:800;display:block}header small{display:block
 .chip{font-size:12px;font-weight:600;background:var(--navy2);color:#fff;padding:5px 10px;border-radius:999px}
 #gps{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#55607a;color:#fff;white-space:nowrap}
 #fila{display:none;font-size:12.5px;font-weight:700;padding:6px 10px;margin:6px 0 0;border-radius:10px;background:#b45309;color:#fff;cursor:pointer}
-#net{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#55607a;color:#fff}
+#net{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#55607a;color:#fff}#privChip{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#e6ecff;white-space:nowrap}
 main{flex:1;overflow:auto;padding:14px 16px calc(96px + env(safe-area-inset-bottom))}
 .view{display:flex;flex-direction:column;gap:12px}.view[hidden]{display:none}
 #v-mapa{flex:1;position:relative;margin-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -126,7 +126,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       <div style="flex:1"><b id="hTit">GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
       <button type="button" id="bTema" aria-label="Modo noturno" title="Modo noturno"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
     </div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span id="net">—</span><span id="gps">Buscando GPS…</span></div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span id="net">—</span><span id="gps">Buscando GPS…</span><span id="privChip" data-sub-priv title="Toque para ver o que o app coleta" style="cursor:pointer">🔒 Localização só no turno</span></div>
     <div id="fila" title="Toque para saber mais"></div>
     <div class="chips" id="hChips"></div>
   </header>
@@ -152,6 +152,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button data-sub="trc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>Troca de plantão<span class="n" id="nTrcEu"></span></button>
         <button data-sub="cur"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Meus cursos</button>
         <button data-sub="sug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg>Caixa de sugestões (anônima)</button>
+        <button data-sub="priv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Sua privacidade</button>
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
         <button id="bDigital" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.26 4"></path><path d="M14 13.1c0 2.4 0 6.4-1 8.9"></path><path d="M2 12a10 10 0 0 1 18-6"></path><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path><path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path></svg>Entrar com a digital<span class="sub" id="bDigitalSt"></span></button>
         <button id="bVtrCel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>Celular da viatura<span class="sub" id="bVtrCelSt"></span></button>
@@ -159,7 +160,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       </div>
       <div class="view" id="euSub" hidden>
         <button class="back" id="euBack">‹ Voltar</button>
-        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div>
+        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div><div class="card" id="t-priv" hidden></div>
       </div>
     </section>
   </main>
@@ -324,7 +325,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261229zc"></script>
-<script src="novidades.js?v=20261229z" charset="utf-8"></script>
+<script src="novidades.js?v=20261229zd" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261228e" charset="utf-8"></script>
@@ -785,7 +786,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29zc";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29zd";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1587,6 +1588,27 @@ function renderCob(){
  <p class="mut">Área do setor percorrida: <b>${tot?Math.round(vis/tot*100):0}%</b> (${vis} de ${tot} quadras de 250 m). Verde = já patrulhado; vermelho claro = ainda não.</p>
  <p class="mut">Distância no turno: <b>${km.toFixed(1)} km</b>. Intervalos sem GPS: <b>${(S.gaps||[]).length}</b>.</p>`;
 }
+/* ---------- Sua privacidade (29/12/2026): o que o app coleta, quando, quem vê, e quem consultou o trajeto do guarda ---------- */
+async function renderPriv(){const el=$("#t-priv");if(!el)return;
+ el.innerHTML=`<h2 style="margin:0 0 6px">Sua privacidade</h2>
+ <div style="background:#E8F5EC;border-radius:12px;padding:10px 12px;margin:0 0 10px"><b>A localização só é coletada com o turno de serviço aberto.</b> Ao encerrar, ela para. No fim do plantão, se ninguém responder, ela é pausada sozinha. Na folga, o app não sabe onde você está.</div>
+ <p style="margin:6px 0"><b>O que o app guarda:</b> a trilha da viatura durante o turno, os POs, rondas, status e registros do serviço, e informações técnicas do celular para resolver falhas do GPS.</p>
+ <p style="margin:6px 0"><b>Quem vê:</b> durante o turno, a Central e a Supervisão acompanham as viaturas no mapa, como parte da operação. Depois do turno, a trilha só é consultada pelo Histórico da Central, e toda consulta fica registrada abaixo.</p>
+ <p style="margin:6px 0"><b>O que o app não faz:</b> não coleta a localização fora do turno, não lê suas mensagens, contatos ou fotos (só as que você tirar no app) e não vende nem compartilha seus dados com empresas.</p>
+ <p style="margin:6px 0"><b>Caixa de sugestões:</b> é anônima. Grava só o texto e a semana, sem nome, matrícula ou horário.</p>
+ <h3 style="margin:14px 0 6px">Quem consultou o seu trajeto</h3><div id="privAc" class="mut">Carregando…</div>
+ <p style="margin:12px 0 0"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade completa</a></p>`;
+ try{const q=await db.collection("acessosTrilha").where("uids","array-contains",U.uid).limit(60).get();
+  const L=q.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t);
+  $("#privAc").innerHTML=L.length?`<table style="width:100%;font-size:13.5px;border-collapse:collapse">${L.map(a=>`<tr style="border-bottom:1px solid #e5e9f2"><td style="padding:6px 4px">${new Date(a.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td><td style="padding:6px 4px"><b>${esc(a.por||"")}</b><br><span class="mut">${esc(a.perfil||"")} · ${esc(a.motivo||"")}</span></td><td style="padding:6px 4px">turno de ${esc((a.data||"").split("-").reverse().slice(0,2).join("/"))}${a.vtr?` · VTR ${esc(a.vtr)}`:""}</td></tr>`).join("")}</table>`:"Ninguém consultou o trajeto dos seus turnos pelo Histórico."}
+ catch(e){$("#privAc").textContent="Não foi possível carregar agora."}}
+document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("[data-sub-priv]"))nav("eu","priv")});
+/* ---------- Meu turno (29/12/2026): resumo do serviço para o próprio guarda ao encerrar ---------- */
+function meuTurnoResumo(){if(!S)return null;const T=S.track||[];let km=0;for(let i=1;i<T.length;i++)km+=dist(T[i-1][0],T[i-1][1],T[i][0],T[i][1]);km=km/1000;
+ let pos=0,ab=0;for(const x of Object.values(S.po||{})){const h=(x.hist||[]).concat(x.status==="realizado"?[x]:[]);pos+=h.length;h.forEach(y=>ab+=+y.abord||0)}
+ const min=Math.max(0,Math.round(((S.fim||Date.now())-S.inicio)/60000));return{km,pos,ab,ron:(S.rondas||[]).length,min,st:(S.stHist||[]).length}}
+function meuTurnoHtml(){const r=meuTurnoResumo();if(!r)return"";const c=(v,l)=>`<div style="background:#EEF2FA;border-radius:12px;padding:8px 2px;text-align:center"><div style="font-size:17px;font-weight:800;color:#001A67">${v}</div><div style="font-size:11px;line-height:1.2;color:#5b6884">${l}</div></div>`;
+ return`<div style="margin:2px 0 12px"><div style="font-size:12px;font-weight:800;color:#5b6884;margin-bottom:6px">MEU TURNO</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">${c(Math.floor(r.min/60)+"h"+String(r.min%60).padStart(2,"0"),"de serviço")}${c(r.km.toLocaleString("pt-BR",{maximumFractionDigits:1}),"km")}${c(r.pos,"POs e missões")}${c(r.ron,"rondas")}${c(r.ab,"abordagens")}</div></div>`}
 function relText(){
  const s=setor(),L=[];
  L.push("RELATÓRIO DE SERVIÇO – "+s.nome,`Data: ${new Date(S.inicio).toLocaleDateString("pt-BR")}  Turno: ${hhmm(S.inicio)} às ${S.fim?hhmm(S.fim):"em andamento"}`,
@@ -1685,7 +1707,7 @@ let view="home";
 function nav(v,sub){
  view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
+ if(v==="eu"){$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug","priv"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="priv")renderPriv();if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
  else tab=v==="lista"?"pos":v;
  if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
  const m=document.querySelector("main");if(m)m.scrollTop=0;
@@ -1754,7 +1776,7 @@ function renderHome0(){
  $("#hTit").textContent=`VTR ${S.viatura}${g.tipo?" · "+g.tipo:""}`;
  $("#sub").textContent=`${g.setor?setorTxt(g)+" · ":""}${s.pos.length?"POs do "+s.nome.split(" (")[0]:"serviço geral"} · ${S.fim?"encerrado "+hhmm(S.fim):"desde "+hhmm(S.inicio)}`;
  $("#hChips").innerHTML=[g.comandante,g.motorista,...(g.patrulheiros||[])].filter(Boolean).map(n=>`<span class="chip">${esc(n)}</span>`).join("");
- if(S.fim){/* 28/12: encerrado também mostra a tela inicial (botões), senão quem não inicia novo serviço nunca vê o layout novo */h.innerHTML=semTurnoHtml(`<div class="card hero"><h2 style="margin:0;font-size:20px">Serviço encerrado às ${hhmm(S.fim)}</h2><p class="mut" style="margin:4px 0 12px">${S.encCentral?`Encerrado pela Central${S.encCentral!==true?" ("+esc(S.encCentral)+")":""}. `:""}Envie o relatório no grupo. Para o próximo serviço, toque em Iniciar serviço.</p><div class="row"><button class="pri" id="bNovoServ">Iniciar serviço</button><button data-act="rel">Ver relatório</button></div></div>`);return}
+ if(S.fim){/* 28/12: encerrado também mostra a tela inicial (botões), senão quem não inicia novo serviço nunca vê o layout novo */h.innerHTML=semTurnoHtml(`<div class="card hero"><h2 style="margin:0;font-size:20px">Serviço encerrado às ${hhmm(S.fim)}</h2><p class="mut" style="margin:4px 0 12px">${S.encCentral?`Encerrado pela Central${S.encCentral!==true?" ("+esc(S.encCentral)+")":""}. `:""}Envie o relatório no grupo. Para o próximo serviço, toque em Iniciar serviço.</p>${meuTurnoHtml()}<div class="row"><button class="pri" id="bNovoServ">Iniciar serviço</button><button data-act="rel">Ver relatório</button></div></div>`);return}
  const tot=s.pos.length,ok=s.pos.filter(p=>st(p[0]).status==="realizado").length;
  const mm=minhasMissoes(),misPend=mm.filter(m=>feitos("M_"+m.id)<esperado(m)).length;
  const misTot=mm.reduce((a,m)=>a+esperado(m),0),misOk=mm.reduce((a,m)=>a+Math.min(esperado(m),feitos("M_"+m.id)),0);
