@@ -193,6 +193,7 @@ window.GMI_HE = (function () {
             facultativo ×3. Classificação para as contingenciais (desempate pela lista de antiguidade).
      42: contingenciais (feriados e pontos facultativos), com vagas para a Supervisão e para a rádio patrulha.
      33: só um voluntário no dia → pode ser dispensado (aviso). 43: COI subordinado à Supervisão (organizacional). */
+  const AGUARDA = 4102444800000;   // abreEm "aguardando liberação" (01/01/2100): vaga pronta, escondida dos guardas até a Supervisão liberar
   const NGA = { fase1: 2, fase2: 6, desarmados: 0.5, parcialDias: 15, faltaDias: 30, desistirHoras: 48 };
   /* pontos facultativos do Decreto nº 13.964/2026 (Itajaí); "ate": só até essa hora. Novos anos: config/heFeriados { datas: {iso: nome}, ate: {iso: "13:00"} } */
   const PF = { "2026-02-16": "Carnaval", "2026-02-17": "Carnaval", "2026-02-18": "Quarta-feira de Cinzas (até 13h)", "2026-04-20": "Véspera de Tiradentes", "2026-06-05": "Após Corpus Christi", "2026-10-30": "Dia do Servidor Público", "2026-12-24": "Véspera de Natal", "2026-12-31": "Véspera de Ano Novo" };
@@ -227,7 +228,7 @@ window.GMI_HE = (function () {
   }
   const mesAnterior = iso => { const [y, m] = iso.split("-").map(Number); return m === 1 ? (y - 1) + "-12" : y + "-" + String(m - 1).padStart(2, "0"); };
   /* início da abertura das vagas do mês de serviço (primeira vaga não contingencial criada para aquele mês) */
-  function aberturaMes(vagas, mes) { const t = vagas.filter(v => !v.cancelada && v.data.slice(0, 7) === mes && !contingencial(v) && v.criadoEm).map(v => +v.criadoEm); return t.length ? Math.min(...t) : 0; }
+  function aberturaMes(vagas, mes) { const t = vagas.filter(v => !v.cancelada && v.data.slice(0, 7) === mes && !contingencial(v) && (v.abreEm || v.criadoEm) && !(v.abreEm >= AGUARDA)).map(v => +(v.abreEm || v.criadoEm)); return t.length ? Math.min(...t) : 0; }
   /* impedimentos do GM (arts. 32 e 34): [{ ate (ms), motivo }] */
   function impedimentos(vagas, u) {
     const L = [];
@@ -401,7 +402,7 @@ window.GMI_HE = (function () {
     const linhaVaga = (v, extra) => `<b>${esc(GMI.dataBR(v.data))}</b>, ${esc(hhmm(v.inicio))} às ${esc(fimTxt(v))} <span class="mut">(${horas(v).toLocaleString("pt-BR")}h)</span><br>${esc(v.missao || "—")}<br><span class="mut">Apresentação: ${esc(v.local || "—")}</span>${extra || ""}`;
 
     /* --- guarda: vagas abertas e as minhas --- */
-    const disp = futuras.filter(v => !(v.res && v.res[uid] && ATIVAS.includes(v.res[uid].status)) && (v.publico !== "supervisao" || K.ME.role === "supervisao"));
+    const breve = futuras.filter(v => v.abreEm && v.abreEm > Date.now() && v.abreEm < AGUARDA), disp = futuras.filter(v => !(v.abreEm && v.abreEm > Date.now()) && !(v.res && v.res[uid] && ATIVAS.includes(v.res[uid].status)) && (v.publico !== "supervisao" || K.ME.role === "supervisao"));
     const PT = pontuacao(VAGAS, mesAnterior(hoje.slice(0, 7))), meuPt = PT.find(x => x.uid === uid), meusImp = impedimentos(VAGAS, uid).filter(x => x.ate > Date.now());
     const blocoGuarda = `<div class="card"><h3 style="margin-top:0">Minhas horas extras</h3>
       ${minhasTodas.length ? minhasTodas.slice(0, 12).map(v => { const r = v.res[uid], st = v.cancelada && ATIVAS.includes(r.status) ? "cancelada" : r.status, fut = intervalo(v)[0] > ag;
@@ -413,6 +414,7 @@ window.GMI_HE = (function () {
         return prev || meus.length ? `<p class="mut" style="margin:8px 0 0">Em ${mes.slice(5)}/${mes.slice(0, 4)}: <b>${hm(meus.reduce((t, p) => t + (p.minutos || 0), 0))}</b> registradas no ponto (${hm(meus.filter(p => p.status === "validado").reduce((t, p) => t + (p.minutos || 0), 0))} validadas) de ${prev.toLocaleString("pt-BR")}h confirmadas.</p>` : ""; })()}</div>
       <div class="card"><h3 style="margin-top:0">Vagas abertas</h3>
       <p class="mut">Reserve uma vaga; ela fica guardada para você e a Supervisão confirma. A confirmação chega no seu WhatsApp (telefone funcional) com a data, a hora e onde se apresentar. O app não deixa reservar hora extra que coincida com o seu plantão, que fique a menos de ${REGRAS.antes}h antes do plantão ou ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h (depois do 2º dia pode emendar), com mais de ${REGRAS.maxSeguidas}h seguidas, nem passar de ${REGRAS.limiteMes}h no mês (OS 17/2026).</p>
+      ${breve.length ? `<p class="he-ok" style="margin:0 0 8px;font-weight:700">🕒 ${esc([...new Set(breve.map(v => `${breve.filter(x => x.abreEm === v.abreEm).length} vaga(s) de ${v.data.slice(5, 7)}/${v.data.slice(0, 4)} abrem em ${dataHoraMs(v.abreEm)}`))].join(" • "))}.</p>` : ""}
       ${meusImp.length ? `<p class="he-err" style="margin:0 0 8px">⛔ ${esc(meusImp.map(x => `Impedido até ${dataHoraMs(x.ate)}: ${x.motivo}`).join(" • "))}</p>` : ""}
       <p class="mut" style="margin:0 0 8px">Sua pontuação de ${esc(mesAnterior(hoje.slice(0, 7)).slice(5))}/${esc(mesAnterior(hoje.slice(0, 7)).slice(0, 4))}: <b>${meuPt ? meuPt.pontos.toLocaleString("pt-BR") + " pontos (" + meuPt.pos + "º)" : "0 pontos"}</b> – vale para as contingenciais (feriados e pontos facultativos).</p>
       ${disp.length ? disp.map(v => { const c0 = checar(v, { D: ESC, M: MESES, nome: eu, minhas: minhasAtivas, agora: ag }), n0 = checarNGA(v, { uid, todas: VAGAS, desarmado: DESARM, agoraMs: Date.now(), reserva: true }), c = { erros: c0.erros.concat(n0.erros), avisos: c0.avisos.concat(n0.avisos) }, lv = livres(v), jaR = v.res && v.res[uid];
@@ -457,8 +459,11 @@ window.GMI_HE = (function () {
           ${c.erros.length && !podeExcecao(K.ME) ? `<p class="mut" style="font-size:12px">Exceção só com autorização do Comandante ou de um Diretor (art. 7º da OS 17/2026).</p>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma reserva pendente.</p>`}</div>
 
       <div class="card"><h3 style="margin-top:0">Vagas abertas (${futuras.length})</h3>
+      ${(() => { const G = {}; futuras.filter(v => v.abreEm >= AGUARDA || (v.abreEm && v.abreEm > Date.now())).forEach(v => { const k = v.data.slice(0, 7); (G[k] = G[k] || []).push(v); });
+        return Object.entries(G).map(([k, L]) => `<div class="he-it" style="border-left:4px solid #F2C200"><b>${L.length} vaga(s) de ${k.slice(5)}/${k.slice(0, 4)} prontas, ${L.some(v => v.abreEm >= AGUARDA) ? "aguardando liberação" : "com abertura marcada para " + esc(dataHoraMs(Math.min(...L.map(v => v.abreEm))))}</b> (${L.reduce((t, v) => t + (+v.vagas || 0), 0)} lugares). Os guardas não veem nem reservam até a liberação; as fases da NGA (2 vagas nas primeiras 24h) contam a partir dela.
+          <div class="acts"><button class="ok" data-helib="${esc(k)}">Liberar agora</button><button class="sm" data-helibem="${esc(k)}">Marcar dia e hora</button>${L.some(v => v.abreEm < AGUARDA) ? `<button class="sm" data-hesegura="${esc(k)}">Segurar (não liberar)</button>` : ""}</div></div>`).join(""); })()}
       ${futuras.length ? futuras.map(v => { const R = Object.entries(v.res || {}).filter(([, r]) => ATIVAS.includes(r.status));
-        return `<div class="he-it">${contingencial(v) ? `<span class="badge he-pendente">Contingencial${v.publico === "supervisao" ? " · Supervisão" : ""}</span> ` : ""}${linhaVaga(v, `${R.length === 1 ? `<br><span class="mut">Só um voluntário: pode ser dispensado para reorganizar o turno (art. 33).</span>` : ""}<br>${ocupadas(v)} de ${+v.vagas} vaga(s) ocupada(s)${R.length ? ": " + R.map(([u, r]) => `${esc(nomeDe(r))} <span class="badge he-${r.status}">${esc(SIT[r.status])}</span>${r.status === "confirmada" ? ` <button class="sm" data-hewa="${esc(v.id)}|${esc(u)}" title="Abrir a mensagem de confirmação no WhatsApp">WhatsApp</button>` : ""}${marcaConf(v, u, r)}`).join(" • ") : ""}<br><span class="mut">Aberta por ${esc(v.criadoPor || "—")}${v.obs ? " • " + esc(v.obs) : ""}</span>`)}
+        return `<div class="he-it">${v.abreEm >= AGUARDA ? `<span class="badge he-pendente">Aguardando liberação</span> ` : v.abreEm && v.abreEm > Date.now() ? `<span class="badge he-pendente">Abre para os guardas em ${esc(dataHoraMs(v.abreEm))}</span> ` : ""}${contingencial(v) ? `<span class="badge he-pendente">Contingencial${v.publico === "supervisao" ? " · Supervisão" : ""}</span> ` : ""}${linhaVaga(v, `${R.length === 1 ? `<br><span class="mut">Só um voluntário: pode ser dispensado para reorganizar o turno (art. 33).</span>` : ""}<br>${ocupadas(v)} de ${+v.vagas} vaga(s) ocupada(s)${R.length ? ": " + R.map(([u, r]) => `${esc(nomeDe(r))} <span class="badge he-${r.status}">${esc(SIT[r.status])}</span>${r.status === "confirmada" ? ` <button class="sm" data-hewa="${esc(v.id)}|${esc(u)}" title="Abrir a mensagem de confirmação no WhatsApp">WhatsApp</button>` : ""}${marcaConf(v, u, r)}`).join(" • ") : ""}<br><span class="mut">Aberta por ${esc(v.criadoPor || "—")}${v.obs ? " • " + esc(v.obs) : ""}</span>`)}
           <div class="acts"><button class="sm" data-hemais="${esc(v.id)}">+1 vaga</button>${+v.vagas > Math.max(1, ocupadas(v)) ? `<button class="sm" data-hemenos="${esc(v.id)}">−1 vaga</button>` : ""}<button class="sm no" data-hecanc="${esc(v.id)}">Cancelar vaga</button></div></div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta.</p>`}</div>
 
       ${listaPontos(true)}
@@ -510,6 +515,7 @@ window.GMI_HE = (function () {
           const ref = col.doc(d.heres), s = await tx.get(ref); if (!s.exists) throw new Error("A vaga não existe mais.");
           const v = { id: s.id, ...s.data() };
           if (v.cancelada) throw new Error("A vaga foi cancelada.");
+          if (v.abreEm && Date.now() < v.abreEm) throw new Error("Esta vaga ainda não abriu: abre em " + dataHoraMs(v.abreEm) + ".");
           if (!livres(v)) throw new Error("As vagas acabaram.");
           const c = checar(v, { D: ESC, M: MESES, nome: eu, minhas: minhas(ME.uid, v.id), agora: agoraMin() }), n = checarNGA(v, { uid: ME.uid, todas: VAGAS, desarmado: DESARM, agoraMs: Date.now(), reserva: true });
           if (v.publico === "supervisao" && ME.role !== "supervisao") throw new Error("Vaga contingencial reservada à Supervisão (art. 42).");
@@ -528,6 +534,18 @@ window.GMI_HE = (function () {
         else if (!ok()) return;
         await col.doc(d.hedes).update({ ["res." + ME.uid + ".status"]: "desistiu", ["res." + ME.uid + ".em"]: Date.now(), ...(tardia ? { ["res." + ME.uid + ".tardia"]: true } : {}) }); }
       if (!gestor()) return render();
+      if (d.helib || d.helibem || d.hesegura) {
+        const k = d.helib || d.helibem || d.hesegura, L = VAGAS.filter(v => !v.cancelada && v.data.slice(0, 7) === k && (v.abreEm >= AGUARDA || (v.abreEm && v.abreEm > Date.now())));
+        let quando = Date.now();
+        if (d.hesegura) quando = AGUARDA;
+        else if (d.helibem) { const r = prompt("Liberar as vagas de " + k.slice(5) + "/" + k.slice(0, 4) + " em (dd/mm/aaaa hh:mm):", ""); if (r === null) return; const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})$/.exec(r.trim());
+          if (!m) { msg = "Escreva a data e a hora assim: 30/12/2026 15:00."; return render(); } quando = Date.parse(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}T${m[4].padStart(2, "0")}:${m[5]}:00-03:00`);
+          if (!(quando > Date.now())) { msg = "A data precisa ser no futuro. Para abrir já, use Liberar agora."; return render(); } }
+        else if (!confirm(`Liberar agora ${L.length} vaga(s) de ${k.slice(5)}/${k.slice(0, 4)} para os guardas? As fases da NGA começam a contar agora.`)) return;
+        const bt = db.batch(); L.forEach(v => bt.update(col.doc(v.id), { abreEm: quando, liberadoPor: quem, liberadoEm: Date.now() })); await bt.commit();
+        msg = d.hesegura ? "Vagas seguradas: aguardando liberação." : quando > Date.now() + 5000 ? "Abertura marcada para " + dataHoraMs(quando) + "." : "Vagas liberadas: os guardas já veem no app.";
+        return render();
+      }
       if (b.id === "heCriar") {
         const v = { data: val("#heData"), inicio: val("#heIni"), fim: val("#heFim"), vagas: +val("#heVagas"), missao: val("#heMis").trim(), local: val("#heLoc").trim(), obs: val("#heObs").trim() };
         const tc = val("#heCont") || "auto"; v.contingencial = tc === "1" || (tc === "auto" && !!diaEspecial(v.data)); v.publico = val("#hePub") || "radio";
