@@ -29,7 +29,7 @@
   function abasCentral() {
     return [...document.querySelectorAll("#mzbox [data-t]")].map(b => b.dataset.t).filter(t => t !== "area" && t !== "fn")
       .map(t => { const b = document.querySelector(`#mzbox [data-t="${t}"]`); return [t, (b.querySelector("span") || b).textContent.trim(), DESC_C[t] || ""]; })
-      .concat([["rotv", "Roteiro do dia (botão em Ao vivo)", "No cartão de cada viatura: abre o roteiro da guarnição, só leitura, com o que está previsto agora e as próximas pausas J4 e J12"]]);
+      .concat([["suptemp", "Supervisor temporário (Cadastros)", "Em Cadastros: põe um GM da Guarnição como Supervisão por até 90 dias; volta sozinho no fim do prazo e fica registrado na ficha funcional"], ["rotv", "Roteiro do dia (botão em Ao vivo)", "No cartão de cada viatura: abre o roteiro da guarnição, só leitura, com o que está previsto agora e as próximas pausas J4 e J12"]]);
   }
   function iniciar(o) {
     db = o.db; ME = o.ME; const b = $("#tabFn"); if (!b) return;
