@@ -10,7 +10,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 
 | Arquivo | O que é |
 |---|---|
-| `index.html` | App da viatura: início de turno, POs da OS 135/2026, GPS e trilha, missões, boletim, normas, cobertura e relatório |
+| `index.html` | App da viatura: início de turno, POs da OS 135/2026, GPS e trajeto, missões, boletim, normas, cobertura e relatório |
 | `central.html` | **Link único** com três áreas (`?modo=`): **Central** (operação: Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas; o operador só tem esta), **Supervisão** (fiscalização: Agora, Ao vivo, Status, Guarnições e Área do Supervisor) e **Comando** (Agora, Pessoal, Gestão e ROMU). Sem `?modo`, quem tem mais de uma área escolhe na entrada (`escolherArea`, lembra a escolha se marcar). A divisão está em `OPER`/`FISC`/`noModo` e não muda as permissões de cada aba |
 | `comando.html` e `supervisao.html` | Atalhos diretos para as áreas Comando e Supervisão (`central.html?modo=…`), para Adm, Comandante, diretores, Coordenação e Supervisão (`GMI.pode(ME,"comandoPainel")`). O operador da Central não entra |
 | `instrucao.html` | Instruções 2027: calendário, área do instrutor e avaliações |
