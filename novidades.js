@@ -6,6 +6,7 @@
   const NOV = [
     { id: 202728, data: "dezembro de 2026", titulo: "APK do mês: GPS que se recupera sozinho", itens: [
       ["todos", "Novo: Cadastrar operação, na tela Início. Escreva a operação e o local; o horário já vem com 15 min e você muda (30 min, 1 h, 2 h…). O app coloca a VTR em J13, gera a mensagem do grupo e põe no relatório do turno. Na tela Início, finalize a operação quando acabar ou estenda o horário (+15 min, +30 min, +1 h, +2 h)."],
+      ["todos", "Botão Encerrar serviço também no quadro do Fim do plantão, na tela Início."],
       ["todos", "PO em outro local: agora você escolhe o horário de início e de fim (vem 15 min) e aceita nomes curtos (ex.: CIS)."],
       ["todos", "Criar cadastro: o e-mail é pedido duas vezes e, se tiver erro de digitação comum (gmial.com, gmail.coma…), o app pergunta se você quis dizer o certo."],
       ["adm", "Cadastros › Corrigir e-mail: troca o e-mail do login e da ficha de quem cadastrou errado, sem criar outro cadastro (a pessoa mantém a senha)."],
