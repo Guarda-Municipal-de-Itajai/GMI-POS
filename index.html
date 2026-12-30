@@ -308,7 +308,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div class="row"><button class="ok" id="batLib">Liberar</button></div><p class="mut" id="batMsg" style="margin:6px 0"></p>
 <div class="row"><button id="batPula" style="background:#EEF1F7">Continuar sem liberar</button></div><p class="mut" style="font-size:12px;margin:6px 0 0">Se continuar sem liberar, a Central verá que este celular não está liberado.</p></div></div>
 <div class="modal" id="mBase"><div class="box"><h2 style="margin:0 0 4px">Chegada na base</h2><p class="mut" style="margin:0 0 6px" id="baseTxt">O que a guarnição veio fazer na base?</p><div id="baseOps"></div><label for="baseOutro">Outro motivo</label><input id="baseOutro" placeholder="Ex.: troca de equipamento"><div class="err" id="baseErr"></div><div class="row"><button class="pri" id="baseOk">Registrar outro motivo</button></div></div></div>
-<div id="ovSup" hidden><div class="bar"><button id="supVoltar">‹ Minha guarnição</button><b style="overflow:hidden;text-overflow:ellipsis">Painel da supervisão</b></div><iframe id="supFrame" title="Painel da supervisão"></iframe></div>
+<div id="ovSup" hidden><div class="bar"><button id="supVoltar">‹ Minha guarnição</button><b id="ovSupTit" style="overflow:hidden;text-overflow:ellipsis">Painel da supervisão</b></div><iframe id="supFrame" title="Painel da supervisão"></iframe></div>
 <div class="modal" id="mFicha"><div class="box"><h2 style="margin:0 0 8px">Minha ficha</h2><div id="fichaBody"></div><div class="row"><button id="fichaX">Fechar</button></div></div></div>
 <div class="modal" id="mDoc"><div class="box"><div id="docBody"></div><div class="row"><button id="docX">Fechar</button></div></div></div>
 
@@ -324,7 +324,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261229r"></script>
-<script src="novidades.js?v=20261229v" charset="utf-8"></script>
+<script src="novidades.js?v=20261229z" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261228e" charset="utf-8"></script>
@@ -431,7 +431,7 @@ function sosAlheio(d,tit,txt){let m=$("#mSOSx");if(!m){m=document.createElement(
   ${GMI.pode(U,"central")?`<button style="width:100%;margin-top:8px" id="sxCen">Ver na Central</button>`:""}
   <button style="width:100%;margin-top:8px" id="sxX">Fechar</button></div>`;
  m.classList.add("on");$("#sxX").onclick=()=>m.classList.remove("on");
- const b=$("#sxMaps");if(b)b.onclick=()=>comoChegar(+d.lat,+d.lon);const c=$("#sxCen");if(c)c.onclick=()=>{location.href="central.html"}}
+ const b=$("#sxMaps");if(b)b.onclick=()=>comoChegar(+d.lat,+d.lon);const c=$("#sxCen");if(c)c.onclick=()=>{abrirCentral()}}
 async function checkPerfil(user){
  try{const d=await db.collection("users").doc(user.uid).get();U=d.exists?{uid:user.uid,...d.data()}:null}catch(e){U=null}
  if(U&&U.externo){location.replace("externo.html");return}   // policial de outra força: só os Abordados (externo.html)
@@ -785,7 +785,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29y";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29z";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1696,7 +1696,7 @@ $("#bnav").onclick=e=>{const b=e.target.closest("button");if(b)nav(b.dataset.v)}
 $("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(b)nav("eu",b.dataset.sub)});
 $("#euBack").onclick=()=>nav("eu");
 $("#bFicha2").onclick=()=>$("#bFicha").onclick();
-$("#bCentral").onclick=()=>{location.href="central.html"};
+$("#bCentral").onclick=abrirCentral;$("#mCentral").addEventListener("click",e=>{e.preventDefault();abrirCentral()});
 $("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o serviço antes de sair: Eu › Relatório do serviço.");return}confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
 
 /* ---------- localização do celular desligada (botão "Localização" da barra do Android): o serviço nativo fica ativo mas não recebe posição ---------- */
@@ -1823,7 +1823,10 @@ function abrirAbordados(){if(!window.GMI_ABORD){toast("Atualize o app (feche e a
 /* mandado de prisão em regime aberto: Termo de Compromisso da OS 139 (mandado.js) */
 function abrirTermo139(){if(!window.GMI_TERMO){toast("Atualize o app (feche e abra de novo).");return}GMI_TERMO.abrir({db,U,S:S&&!S.fim?S:null,toast,NOMESGM,lastFix,ruaBairro})}
 /* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
-function abrirPainelSup(){if(!GMI.pode(U,"central"))return;const f=$("#supFrame");if(!f.src)f.src="central.html?embed=sup";$("#ovSup").hidden=false}
+function abrirPainelSup(){abrirCentralDentro("central.html?embed=sup","Painel da supervisão")}
+/* Central e Supervisão dentro do app (29/12/2026): abre por cima, sem sair do app; "‹ Minha guarnição" volta */
+function abrirCentralDentro(url,tit){if(!GMI.pode(U,"central"))return;const f=$("#supFrame");if(f.dataset.u!==url){f.src=url;f.dataset.u=url}$("#ovSupTit").textContent=tit;$("#ovSup").hidden=false}
+function abrirCentral(){const m=U.role==="central"?"central":"supervisao";abrirCentralDentro("central.html?modo="+m,U.role==="central"?"Central de Operações":"Supervisão")}
 $("#supVoltar").onclick=()=>{$("#ovSup").hidden=true;refresh()};
 setInterval(()=>{if(S&&view==="home")renderHome()},30000);
 

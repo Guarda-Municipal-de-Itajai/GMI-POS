@@ -127,7 +127,7 @@ h3{margin:12px 0 4px;font-size:15px}
 #wrap.full{grid-template-columns:0px minmax(0,1fr)}
 /* mapa em outra janela (TV / segundo monitor): só o mapa, ao vivo */
 body.soMapa #shell{grid-template-columns:minmax(0,1fr)}body.soMapa #menu,body.soMapa #side{display:none}body.soMapa #wrap{grid-template-columns:minmax(0,1fr)!important}
-body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visibility:hidden}#wrap.full #side{border:0}
+body.noApp #bOut,body.noApp #bMapaJ{display:none!important}body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visibility:hidden}#wrap.full #side{border:0}
 @media(max-width:900px){#wrap.full{grid-template-columns:1fr;grid-template-rows:auto}#wrap.full #map{display:none}}   /* celular: tela cheia sem o espaço do mapa (29/12/2026) */
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
 .stc{border:1px solid var(--line);border-radius:14px;padding:10px;background:#141d33;border-top-width:6px}
@@ -463,8 +463,8 @@ body.soMapa header button,body.soMapa header a{display:none}#wrap.full #map{visi
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229r"></script>
-<script>const VERSAO_PAG="2026-12-29y";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261229v" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-29z";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261229z" charset="utf-8"></script>
 <script src="seguranca.js?v=20261227a" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -529,7 +529,8 @@ const FB=GMI.iniciarFirebase();
 if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
 const {auth,db}=FB;
 /* aberto de dentro do app da guarnição (Painel da supervisão): só o painel e o mapa, sem menu */
-const EMBED=new URLSearchParams(location.search).get("embed");if(EMBED)document.body.classList.add("embed");
+const EMBED=new URLSearchParams(location.search).get("embed");const NO_APP=(()=>{try{return window.self!==window.top}catch(_){return true}})();if(NO_APP)document.body.classList.add("noApp");   /* aberta dentro do app da viatura (janela por cima): sem Sair e sem saída por inatividade, que derrubariam o app junto */
+if(EMBED)document.body.classList.add("embed");
 /* 29/12/2026: link único com três áreas (a mesma página, ?modo=…). As permissões de cada aba continuam as mesmas (vis):
    central    = operação (Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas) – o operador só tem esta;
    supervisao = fiscalização: Agora, Ao vivo (mapa e localização), Status, Guarnições e a Área do Supervisor;
@@ -615,7 +616,7 @@ auth.onAuthStateChanged(async u=>{
  ME=r.perfil;
  if(MODO!=="central"&&ME&&!GMI.pode(ME,"comandoPainel")){$("#mAuth").classList.add("on");$("#lErr").innerHTML=`A área ${AREAS_UI[MODO][0]} é para o Adm, o Comandante, os diretores, a Coordenação e a Supervisão. <a href="central.html?modo=central" style="color:#F2C200">Abrir a Central</a>`;return}
  if(!ME||!GMI.pode(ME,"central")){$("#lErr").textContent="Este usuário não tem perfil de acesso à Central (Adm, Central, Coordenação, Diretoria, Supervisão ou NIC). Peça a liberação a um superior.";await auth.signOut();return}
- if(!(await GMI_SEG.garantir(db,u,ME)))return;GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
+ if(!(await GMI_SEG.garantir(db,u,ME)))return;if(!NO_APP)GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
  GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(!EMBED&&!SO_MAPA&&MODO!=="comando"){$("#bMapaJ").hidden=false;$("#bMapaJ").onclick=()=>window.open("central.html?modo="+MODO+"&mapa=1","gmi_mapa","popup,width=1400,height=850")}
  if(SO_MAPA){document.title="GMI – Mapa ao vivo";$("#hTitulo").textContent="Mapa ao vivo – Guarda Municipal de Itajaí";setTimeout(()=>{irPara("vivo");map.invalidateSize()},700)}

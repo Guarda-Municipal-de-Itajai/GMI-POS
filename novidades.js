@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202721, data: "dezembro de 2026", titulo: "Central dentro do app", itens: [
+      ["gestor", "No app, o botão da Central abre a Supervisão (ou a Central, para o operador) por cima do app, sem sair dele. \"‹ Minha guarnição\" volta para a viatura."]
+    ] },
     { id: 202720, data: "dezembro de 2026", titulo: "Novo status: J13 Em operação", itens: [
       ["todos", "Status J13 – Em operação: ao escolher, escreva qual é a operação (ex.: Operação Verão). A Central vê o nome da operação ao lado do status."]
     ] },
