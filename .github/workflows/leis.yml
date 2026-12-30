@@ -1,0 +1,37 @@
+name: Atualizar legislação (semanal)
+# Toda segunda às 03h (Brasília) baixa as leis do Planalto. Se algum texto mudou, grava na branch teste;
+# a publicação das 4h leva para a main depois dos testes das telas. Também roda à mão (Run workflow).
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: leis, cancel-in-progress: false }
+jobs:
+  leis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: teste, fetch-depth: 1 }
+      - name: Baixar do Planalto
+        run: |
+          cp -r leis /tmp/leis-antes
+          python3 ferramentas/leis.py
+      - name: Conferir (não aceita lei vazia ou muito menor que a anterior)
+        run: |
+          python3 - <<'PY'
+          import json,sys
+          novo=json.load(open("leis/indice.json")); velho=json.load(open("/tmp/leis-antes/indice.json"))
+          V={l["k"]:l["n"] for l in velho["leis"]}
+          for l in novo["leis"]:
+              if l["n"]<5 or (V.get(l["k"]) and l["n"]<0.8*V[l["k"]]): print("SUSPEITO", l["k"], V.get(l["k"]), "→", l["n"]); sys.exit(1)
+          print("ok", {l["k"]:l["n"] for l in novo["leis"]})
+          PY
+      - name: Gravar na teste se mudou
+        run: |
+          mudou=$(for f in leis/*.json; do [ "$(basename $f)" = indice.json ] && continue; cmp -s "$f" "/tmp/leis-antes/$(basename $f)" || echo "$(basename $f .json)"; done | tr '\n' ' ')
+          if [ -z "$mudou" ]; then echo "Nenhuma lei mudou."; exit 0; fi
+          echo "Mudaram: $mudou"
+          git config user.name "gmi-actions"; git config user.email "actions@users.noreply.github.com"
+          git add leis && git commit -qm "Legislação atualizada do Planalto: $mudou" && git push origin HEAD:teste
