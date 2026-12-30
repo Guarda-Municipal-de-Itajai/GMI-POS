@@ -323,7 +323,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
-<script src="comum.js?v=20261229r"></script>
+<script src="comum.js?v=20261229zc"></script>
 <script src="novidades.js?v=20261229z" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
@@ -785,7 +785,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-29zb";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-29zc";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1900,6 +1900,8 @@ const BASE_ESPERA=3*60000;const BASE_SAI=()=>Math.max(BASE.raioSaida||200,BASE.r
 function baseCheck(la,lo,now,acc){
  if(!BASE||!S||S.fim)return;const d=dist(BASE.lat,BASE.lon,la,lo);
  if(d<=BASE.raio){S.baseFora=0;
+  /* 29/12: status já é um motivo de base (J4, J5, J6, J8): não pergunta nem avisa a Supervisão; o status é o motivo */
+  {const sc=stAtual().cod;if(S.base&&!S.base.mot&&["J4","J5","J6","J8"].includes(sc)){S.base.mot=sc;S.base.txt="";save();grava("turnos",S.turnoId,{naBase:{ent:S.base.ent,mot:sc,txt:""}});try{$("#mBase").classList.remove("on")}catch(_){}}}
   if(S.base&&!S.base.mot&&!S.base.auto&&(S.base.avisos||0)>=3&&now-(S.base.avisoT||0)>120000){   // 3 lembretes sem resposta: status "Na base" e aviso à Supervisão
    S.base.auto=true;save();mudaStatus("J12","sem resposta após 3 avisos",{base:true,local:"motivo não informado"});evento("base_sem_resposta",{ent:S.base.ent,minutos:Math.round((now-S.base.ent)/60000)});
    grava("turnos",S.turnoId,{naBase:{ent:S.base.ent,mot:null,semResposta:true}})}
@@ -1908,9 +1910,9 @@ function baseCheck(la,lo,now,acc){
    /* 29/12: só pergunta depois de 3 min dentro da base; a guarnição que só passa na frente não recebe o aviso.
       A visita conta desde a chegada (baseChega), para o tempo na base ficar certo. */
    if(!S.baseChega){S.baseChega=now;save()}
-   else if(now-S.baseChega>=BASE_ESPERA){const ent=S.baseChega;S.baseChega=0;S.base={ent,mot:null,avisos:1,avisoT:now};save();evento("base_entrada",{ent});avisoBase();
-    grava("turnos",S.turnoId,{naBase:{ent,mot:null}});
-    if(document.visibilityState==="visible")abrirBase()}}}
+   else if(now-S.baseChega>=BASE_ESPERA){const ent=S.baseChega,sc=stAtual().cod,jm=["J4","J5","J6","J8"].includes(sc)?sc:null;S.baseChega=0;S.base={ent,mot:jm,txt:"",avisos:1,avisoT:now};save();evento("base_entrada",{ent});
+    grava("turnos",S.turnoId,{naBase:{ent,mot:jm}});
+    if(!jm){avisoBase();if(document.visibilityState==="visible")abrirBase()}}}}   // já em J4/J5/J6/J8: o status é o motivo, sem pergunta
  else if(!S.base&&S.baseChega&&d>BASE_SAI()&&!(acc>100)){S.baseChega=0;save()}   // passou na frente e foi embora antes de 3 min: nada é registrado
  else if(S.base&&d>BASE_SAI()&&!(acc>100)){S.baseFora=(S.baseFora||0)+1;   // posição imprecisa (mais de 100 m) não conta como saída
   if(S.baseFora>=2){const v=S.base,min=Math.max(0,Math.round((now-v.ent)/60000));S.baseHist=(S.baseHist||[]).concat([{ent:v.ent,sai:now,min,mot:v.mot||"sem resposta",txt:v.txt||""}]).slice(-40);S.base=null;S.baseFora=0;save();

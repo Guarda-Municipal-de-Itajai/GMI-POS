@@ -2,7 +2,7 @@
    Sempre tenta a internet primeiro (as atualizações chegam na hora); só usa a cópia guardada se a rede falhar
    ou demorar mais de 6 s. Não guarda dados: login, Firestore, fotos e mapas passam direto, sem cópia.
    Desligar: Central › Gestão › Funções do sistema › "Abrir sem internet" (remove esta cópia dos aparelhos). */
-const CACHE = "gmi-app-v1";
+const CACHE = "gmi-app-v1";   // sw.js v2 (29/12/2026)
 const CDN = [/^https:\/\/www\.gstatic\.com\/firebasejs\//, /^https:\/\/unpkg\.com\//, /^https:\/\/cdn\.jsdelivr\.net\//];
 const NAO = /versao\.json|apk\.json|\/modelos\/|\/leis\//;   // versão sempre da rede; modelos e leis já têm cache próprio
 self.addEventListener("install", () => self.skipWaiting());
@@ -30,6 +30,9 @@ self.addEventListener("fetch", e => {
     const rede = fetch(req).then(r => { if (r && (r.ok || r.type === "opaque")) guardar(req, r.clone()); return r; });
     const copia = async () => { const c = await caches.open(CACHE); return (await c.match(req)) || (nav ? (await c.match(req, { ignoreSearch: true })) : null); };
     try {
+      // página (navegação): só a rede; a cópia guardada só entra sem internet. Senão, numa rede lenta, abria a versão antiga
+      // e a faixa "Atualizar agora" voltava em seguida (29/12/2026). Arquivos: rede, ou a cópia se demorar mais de 6 s.
+      if (nav) return await rede;
       return await Promise.race([rede, new Promise((_, rej) => setTimeout(() => rej(new Error("lento")), 6000))]);
     } catch (err) {
       const c = await copia(); if (c) return c;

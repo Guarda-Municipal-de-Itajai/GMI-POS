@@ -128,12 +128,13 @@ window.GMI = (function () {
     const faixa = () => {
       if (document.getElementById("gmiNovaVer")) return;
       const d = document.createElement("div"); d.id = "gmiNovaVer"; d.setAttribute("role", "alert");
-      d.style.cssText = "position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#001A67;color:#fff;border:2px solid #F2C200;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto";
-      d.innerHTML = '<span style="flex:1">Há uma atualização do sistema GMI.</span><button type="button" style="background:#F2C200;color:#001A67;border:0;border-radius:10px;padding:10px 14px;font:800 14px system-ui;min-height:44px">Atualizar agora</button>';
+      d.style.cssText = "position:fixed;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:99999;background:#001A67;color:#fff;border:2px solid #F2C200;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 20px #0006;max-width:640px;margin:0 auto";
+      d.innerHTML = '<span style="flex:1">Há uma atualização do sistema GMI.</span><button type="button" style="background:#F2C200;color:#001A67;border:0;border-radius:10px;padding:10px 14px;font:800 14px system-ui;min-height:44px">Atualizar agora</button><button type="button" data-dep style="background:none;color:#c8d2ee;border:0;padding:10px 4px;font:600 13px system-ui;min-height:44px">Depois</button>';
+      d.querySelector("[data-dep]").onclick = () => { try { localStorage.setItem("gmi_ver_depois", String(Date.now() + 30 * 60000)); } catch (_) { } d.remove(); };   // 29/12: a faixa não pode travar o uso do app
       d.querySelector("button").onclick = () => { try { sessionStorage.setItem("gmi_atualizou", "1"); } catch (_) { } const q = new URLSearchParams(location.search); q.set("v", Date.now()); location.replace(location.pathname + "?" + q.toString() + location.hash); };
       document.body.appendChild(d);
     };
-    const ver = async () => { try { const r = await fetch("versao.json?" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json(); if (j && j.web && String(j.web) > String(minha)) faixa(); } catch (_) { } };
+    const ver = async () => { try { if (+(localStorage.getItem("gmi_ver_depois") || 0) > Date.now()) return; } catch (_) { } try { const r = await fetch("versao.json?" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json(); if (j && j.web && String(j.web) > String(minha)) faixa(); } catch (_) { } };
     ver(); setInterval(ver, 10 * 60000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ver(); });
   }
