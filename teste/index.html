@@ -278,7 +278,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <div class="modal" id="mAv"><div class="box">
   <h2 style="margin:0 0 4px">PO em outro local</h2>
   <p class="mut" style="margin:0">Para pontos fora da lista. O local registrado é a sua posição atual pelo GPS.</p>
-  <label for="avNome">Nome do local (rua, praça, estabelecimento)</label><input id="avNome" list="avList" placeholder="Ex.: Praça Vidal Ramos – árvore de Natal"><datalist id="avList"></datalist>
+  <label for="avNome">Nome do local (rua, praça, estabelecimento)</label><input id="avNome" list="avList" placeholder="Escreva o local, ex.: CIS Centro, Praça Vidal Ramos"><datalist id="avList"></datalist>
   <label for="avMot">Motivo / tipo</label><select id="avMot"><option>Prevenção a furtos</option><option>Solicitação de munícipe</option><option>Evento</option><option>Escola / unidade municipal</option><option>Comércio</option><option>Determinação do comando</option><option>Outro</option></select>
   <p id="avPos" class="mut"></p>
   <div class="err" id="avErr"></div>
@@ -817,7 +817,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-30l";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-30m";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1067,7 +1067,7 @@ function abrirAvulso(){
 $("#avX").onclick=()=>$("#mAv").classList.remove("on");
 $("#avGo").onclick=()=>{
  const nome=$("#avNome").value.trim();
- if(nome.length<4){$("#avErr").textContent="Informe o nome do local.";return}
+ if(nome.length<2){$("#avErr").textContent="Escreva o nome do local (ex.: CIS, Praça Vidal Ramos).";return}
  if(!lastFix){$("#avErr").textContent="Sem GPS no momento. Aguarde o sinal e tente novamente.";return}
  S.extras=S.extras||{};const c="A"+(Object.keys(S.extras).length+1);
  S.extras[c]={nome,motivo:$("#avMot").value,lat:+lastFix[0].toFixed(6),lon:+lastFix[1].toFixed(6),t:Date.now()};
