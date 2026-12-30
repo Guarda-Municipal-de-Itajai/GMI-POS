@@ -280,9 +280,24 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <p class="mut" style="margin:0">Para pontos fora da lista. O local registrado é a sua posição atual pelo GPS.</p>
   <label for="avNome">Nome do local (rua, praça, estabelecimento)</label><input id="avNome" list="avList" placeholder="Escreva o local, ex.: CIS Centro, Praça Vidal Ramos"><datalist id="avList"></datalist>
   <label for="avMot">Motivo / tipo</label><select id="avMot"><option>Prevenção a furtos</option><option>Solicitação de munícipe</option><option>Evento</option><option>Escola / unidade municipal</option><option>Comércio</option><option>Determinação do comando</option><option>Outro</option></select>
+  <div class="row" style="gap:8px;margin-top:6px"><label style="flex:1;margin:0">Início<input id="avIni" type="time"></label><label style="flex:1;margin:0">Fim<input id="avFim" type="time"></label></div>
+  <div class="row" style="gap:6px;margin:6px 0 0;flex-wrap:wrap" data-durs="av"><button type="button" class="sm" data-dur="15" style="width:auto">15 min</button><button type="button" class="sm" data-dur="30" style="width:auto">30 min</button><button type="button" class="sm" data-dur="60" style="width:auto">1 h</button><button type="button" class="sm" data-dur="120" style="width:auto">2 h</button></div>
   <p id="avPos" class="mut"></p>
   <div class="err" id="avErr"></div>
   <div class="row"><button class="ok" id="avGo">Iniciar PO aqui</button><button id="avX">Cancelar</button></div>
+</div></div>
+
+<div class="modal" id="mOp"><div class="box">
+  <h2 style="margin:0 0 4px">Cadastrar operação</h2>
+  <p class="mut" style="margin:0">Gera a mensagem do grupo e entra no relatório do turno. O horário já vem com 15 min; mude se a operação durar mais.</p>
+  <label for="opNome">Operação (nome ou tipo)</label><input id="opNome" list="opList" placeholder="Ex.: Amanhecer Seguro"><datalist id="opList"></datalist>
+  <label for="opLocal">Local</label><input id="opLocal" list="opLocL" placeholder="Ex.: Região central"><datalist id="opLocL"></datalist>
+  <div class="row" style="gap:8px;margin-top:6px"><label style="flex:1;margin:0">Início<input id="opIni" type="time"></label><label style="flex:1;margin:0">Fim<input id="opFim" type="time"></label></div>
+  <div class="row" style="gap:6px;margin:6px 0 0;flex-wrap:wrap" data-durs="op"><button type="button" class="sm" data-dur="15" style="width:auto">15 min</button><button type="button" class="sm" data-dur="30" style="width:auto">30 min</button><button type="button" class="sm" data-dur="60" style="width:auto">1 h</button><button type="button" class="sm" data-dur="120" style="width:auto">2 h</button></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" id="opJ13" checked style="width:auto"> Colocar a VTR em <b>J13 (Em operação)</b> agora</label>
+  <p id="opPos" class="mut"></p>
+  <div class="err" id="opErr"></div>
+  <div class="row"><button class="ok" id="opGo">Registrar e enviar</button><button id="opX">Cancelar</button></div>
 </div></div>
 
 <div class="modal" id="mAvr"><div class="box">
@@ -339,7 +354,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script src="novidades.js?v=20261230n" charset="utf-8"></script>
+<script src="novidades.js?v=20261230o" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261230g" charset="utf-8"></script>
@@ -817,7 +832,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-30n";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-30o";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1057,8 +1072,16 @@ $("#t-mis").onclick=e=>{const b=e.target.closest("[data-po]");if(b)openPo(b.data
 
 /* ---------- PO em outro local (avulso) ---------- */
 function locaisRecentes(){try{return JSON.parse(localStorage.getItem("gmi_locais")||"[]")}catch(_){return[]}}
+/* horários de início e fim (PO em outro local e operação): vem agora + 15 min; o guarda muda ou toca 30 min, 1 h, 2 h */
+const hmTxt=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function horasPadrao(p,dur){const ag=Date.now();$("#"+p+"Ini").value=hmTxt(ag);$("#"+p+"Fim").value=hmTxt(ag+(dur||15)*6e4)}
+function horasLer(p){const a=/^(\d{2}):(\d{2})$/.exec($("#"+p+"Ini").value||""),b=/^(\d{2}):(\d{2})$/.exec($("#"+p+"Fim").value||"");if(!a||!b)return null;
+ const ag=new Date(),base=new Date(ag.getFullYear(),ag.getMonth(),ag.getDate()).getTime();let i=base+(+a[1]*60+ +a[2])*6e4,f=base+(+b[1]*60+ +b[2])*6e4;
+ if(i-Date.now()>12*36e5)i-=864e5;if(Date.now()-i>12*36e5)i+=864e5;while(f<=i)f+=864e5;return{ini:i,fim:f,dur:Math.round((f-i)/6e4)}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-durs] [data-dur]");if(!b)return;const p=b.parentElement.dataset.durs,a=/^(\d{2}):(\d{2})$/.exec($("#"+p+"Ini").value||"");
+ const ag=new Date(),i=a?new Date(ag.getFullYear(),ag.getMonth(),ag.getDate(),+a[1],+a[2]).getTime():Date.now();if(!a)$("#"+p+"Ini").value=hmTxt(i);$("#"+p+"Fim").value=hmTxt(i+(+b.dataset.dur)*6e4)});
 function abrirAvulso(){
- if(S.fim)return;
+ if(S.fim)return;horasPadrao("av",15);
  $("#avList").innerHTML=locaisRecentes().map(n=>`<option value="${esc(n)}">`).join("");
  $("#avNome").value="";$("#avErr").textContent="";
  $("#avPos").textContent=lastFix?`Posição atual: ±${lastFix[2]} m de precisão.`:"Aguardando sinal de GPS…";
@@ -1069,13 +1092,39 @@ $("#avGo").onclick=()=>{
  const nome=$("#avNome").value.trim();
  if(nome.length<2){$("#avErr").textContent="Escreva o nome do local (ex.: CIS, Praça Vidal Ramos).";return}
  if(!lastFix){$("#avErr").textContent="Sem GPS no momento. Aguarde o sinal e tente novamente.";return}
+ const hr=horasLer("av");if(!hr){$("#avErr").textContent="Confira o horário de início e de fim.";return}
  S.extras=S.extras||{};const c="A"+(Object.keys(S.extras).length+1);
- S.extras[c]={nome,motivo:$("#avMot").value,lat:+lastFix[0].toFixed(6),lon:+lastFix[1].toFixed(6),t:Date.now()};
+ S.extras[c]={nome,motivo:$("#avMot").value,lat:+lastFix[0].toFixed(6),lon:+lastFix[1].toFixed(6),t:Date.now(),ini:hr.ini,dur:hr.dur};
  Object.assign(st(c),{status:"andamento",ini:Date.now(),lat:S.extras[c].lat,lon:S.extras[c].lon,dist:0});
  try{const r=[nome].concat(locaisRecentes().filter(x=>x!==nome)).slice(0,20);localStorage.setItem("gmi_locais",JSON.stringify(r))}catch(_){}
  evento("po_inicio",{po:c,local:nome,avulso:true,motivoAvulso:S.extras[c].motivo,lat:S.extras[c].lat,lon:S.extras[c].lon,distancia:0});
  save();syncTurno();$("#mAv").classList.remove("on");refresh();showWa(c);
 };
+
+/* ---------- cadastrar operação (30/12/2026): nome, local, início e fim (15 min, editável), mensagem do grupo e relatório ---------- */
+function opRecentes(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(_){return[]}}
+function abrirOperacao(){
+ if(S.fim)return;horasPadrao("op",15);$("#opNome").value="";$("#opErr").textContent="";$("#opJ13").checked=true;
+ $("#opList").innerHTML=opRecentes("gmi_ops").map(n=>`<option value="${esc(n)}">`).join("");
+ const locs=opRecentes("gmi_oplocais");$("#opLocL").innerHTML=locs.map(n=>`<option value="${esc(n)}">`).join("");$("#opLocal").value="";
+ $("#mOp").classList.add("on");setTimeout(()=>$("#opNome").focus(),100);
+ if(lastFix){$("#opPos").textContent="Buscando o bairro pela sua posição…";ruaBairro(+lastFix[0].toFixed(6),+lastFix[1].toFixed(6)).then(r=>{if(!$("#mOp").classList.contains("on"))return;
+  if(r&&r.bairro&&!$("#opLocal").value)$("#opLocal").value=r.bairro;$("#opPos").textContent=r&&r.bairro?"Local sugerido pelo mapa: confira e corrija se precisar.":""})}else $("#opPos").textContent=""}
+$("#opX").onclick=()=>$("#mOp").classList.remove("on");
+$("#opGo").onclick=()=>{
+ const nome=$("#opNome").value.trim(),local=$("#opLocal").value.trim();
+ if(nome.length<2){$("#opErr").textContent="Escreva o nome ou o tipo da operação.";return}
+ if(local.length<2){$("#opErr").textContent="Escreva o local da operação.";return}
+ const hr=horasLer("op");if(!hr){$("#opErr").textContent="Confira o horário de início e de fim.";return}
+ const ps=lastFix?{lat:+lastFix[0].toFixed(6),lon:+lastFix[1].toFixed(6)}:{},o={nome,local,ini:hr.ini,fim:hr.fim,t:Date.now(),...ps};
+ S.operacoes=(S.operacoes||[]).concat([o]);
+ evento("operacao",{operacao:nome,local,ini:hr.ini,fim:hr.fim,...ps});save();
+ grava("turnos",S.turnoId,{operacoes:S.operacoes.map(x=>({nome:x.nome,local:x.local,ini:x.ini,fim:x.fim,t:x.t}))});
+ try{localStorage.setItem("gmi_ops",JSON.stringify([nome].concat(opRecentes("gmi_ops").filter(x=>x!==nome)).slice(0,20)));localStorage.setItem("gmi_oplocais",JSON.stringify([local].concat(opRecentes("gmi_oplocais").filter(x=>x!==local)).slice(0,20)))}catch(_){}
+ $("#mOp").classList.remove("on");
+ if($("#opJ13").checked&&hr.ini<=Date.now()+5*6e4&&!(S.status&&S.status.cod==="J13"))mudaStatus("J13","",{local:nome});
+ refresh();
+ showWaTxt(`*Cadastro de Operação ${nome}*\nVTR: ${S.viatura||"-"}\nLocal: ${local}\nInício: ${hhmm(hr.ini)}\nFim: ${hhmm(hr.fim)}`)};
 
 /* ---------- cadastrar ronda: rua e bairro pela posição atual (OpenStreetMap) e mensagem para o WhatsApp ---------- */
 async function ruaBairro(la,lo){
@@ -1540,7 +1589,7 @@ function markCell(la,lo){const g=S.grid;if(!g)return;const k=Math.floor((la-g.la
 /* ---------- lista e PO ---------- */
 function linhaInfo(s){return{realizado:`Realizado ${hhmm(s.ini)}–${hhmm(s.fim)}${s.abord?` • ${s.abord} abord.`:""}`,nao:`Não realizado: ${esc(s.motivo)}`,andamento:`Em andamento desde ${hhmm(s.ini)}`}[s.status]||"Pendente"}
 function renderList(){
- const btn=S.fim?"":`<div class="row" style="margin:0 0 6px"><button class="pri" id="bAv">+ PO em outro local</button><button class="pri" id="bRd">+ Cadastrar ronda</button></div>`;
+ const btn=S.fim?"":`<div class="row" style="margin:0 0 6px"><button class="pri" id="bAv">+ PO em outro local</button>${funcOk("op")?`<button class="pri" id="bOp">+ Operação</button>`:""}<button class="pri" id="bRd">+ Cadastrar ronda</button></div>`;
  const s=setor();
  let h=btn;
  if(s.pos.length){
@@ -1552,12 +1601,12 @@ function renderList(){
  const av=Object.entries(S.extras||{});
  if(av.length)h+=`<h3 style="margin:16px 0 4px;font-size:15px">POs em outros locais</h3>`+av.map(([c,x])=>`<div class="po av ${st(c).status}"><div class="c">${c}</div><div class="t">${esc(x.nome)}<small>${esc(x.motivo||"")} • ${linhaInfo(st(c))}</small></div><button data-po="${c}">Abrir</button></div>`).join("");
  $("#t-pos").innerHTML=h;
- const b=$("#bAv");if(b)b.onclick=abrirAvulso;const br=$("#bRd");if(br)br.onclick=abrirRonda;
+ const b=$("#bAv");if(b)b.onclick=abrirAvulso;const bo=$("#bOp");if(bo)bo.onclick=abrirOperacao;const br=$("#bRd");if(br)br.onclick=abrirRonda;
 }
 $("#t-pos").onclick=e=>{const b=e.target.closest("[data-po]");if(b)openPo(b.dataset.po)};
 
-function durMin(p){return p&&p.k==="mis"&&p.m.freq!=="fixo"?(+p.m.duracao||15):p&&p.k==="mis"?Math.max(15,(minutos(p.m.fim)-minutos(p.m.ini)+1440)%1440||15):15}
-function waMsg(c){const p=pt(c),s=st(c);const local=p.k==="mis"?p.m.local:p.n;return`*Cadastro de Ponto de Observação*\nVTR: ${S.viatura||"-"}\nLocal: ${local}\nInício: ${hhmm(s.ini)}\nFim: ${hhmm(s.ini+durMin(p)*60000)}`}
+function durMin(p){if(p&&p.k==="av"&&p.x&&+p.x.dur>0)return +p.x.dur;return p&&p.k==="mis"&&p.m.freq!=="fixo"?(+p.m.duracao||15):p&&p.k==="mis"?Math.max(15,(minutos(p.m.fim)-minutos(p.m.ini)+1440)%1440||15):15}
+function waMsg(c){const p=pt(c),s=st(c);const local=p.k==="mis"?p.m.local:p.n,i0=p.k==="av"&&p.x&&p.x.ini?p.x.ini:s.ini;return`*Cadastro de Ponto de Observação*\nVTR: ${S.viatura||"-"}\nLocal: ${local}\nInício: ${hhmm(i0)}\nFim: ${hhmm(i0+durMin(p)*60000)}`}
 function showWa(c){showWaTxt(waMsg(c))}
 function showWaTxt(t){$("#waTxt").textContent=t;$("#waLink").href="https://wa.me/?text="+encodeURIComponent(t);
  $("#waCopy").textContent="Copiar";$("#waCopy").onclick=async e=>{try{await navigator.clipboard.writeText(t);e.target.textContent="Copiado!"}catch(_){e.target.textContent="Selecione o texto e copie"}};
@@ -1663,6 +1712,7 @@ function relText(){
  if(av.length){L.push("","POs EM OUTROS LOCAIS");for(const[c,e]of av){const x=st(c),h=(x.hist||[]).concat(x.status==="realizado"?[x]:[]);h.forEach(y=>ab+=y.abord||0);
   L.push(`📍 ${c} ${e.nome} (${e.motivo||"-"}) – ${h.length?h.map(y=>`${hhmm(y.ini)}-${hhmm(y.fim)}`).join(", "):x.status==="andamento"?"em andamento":"sem conclusão"}${x.obs?` – ${x.obs}`:""}`)}}
  const rd=S.rondas||[];
+ {const ops=S.operacoes||[];if(ops.length){L.push("","OPERAÇÕES");for(const o of ops)L.push(`🚨 ${hhmm(o.ini)}–${hhmm(o.fim)} – Operação ${o.nome} – ${o.local}`)}}
  if(rd.length){L.push("","RONDAS CADASTRADAS");for(const r of rd)L.push(`🔄 ${hhmm(r.t)} – ${r.rua}${r.bairro?" – "+r.bairro:""}`)}
  const abg=S.abordagens||[];   // botão "Registrar abordagem" (abordagem.js): sem nomes no relatório
  if(abg.length){L.push("","ABORDAGENS REGISTRADAS");for(const a of abg){ab+=1;L.push(`👤 ${hhmm(a.t)} – ${a.local}${a.qtd?` – ${a.qtd} pessoa(s)`:""} – ${a.motivo} – ${a.resultado}${a.abd?` – ${a.abd} ligada(s) aos Abordados`:""}`)}}
@@ -1830,7 +1880,7 @@ function renderHome0(){
   prox=`<div class="card"><div style="display:flex;align-items:center;gap:12px"><div class="po ${p.k==="mis"?"mis":""} ${np.and?"andamento":""}" style="padding:0;border:0"><div class="c">${esc(p.lab)}</div></div>
    <div style="flex:1"><div style="font-size:12px;font-weight:800;color:var(--mut)">${rot}</div><div style="font-size:17px;font-weight:800">${esc(p.k==="mis"?p.m.titulo+" – "+p.m.local:p.n)}</div></div></div>
    <button class="pri" style="width:100%;margin-top:12px;min-height:56px;font-size:17px" data-po="${p.c}">${np.and?"Concluir PO":"Iniciar PO"}</button>${!np.and&&p.la!=null?`<button data-rota="${p.la},${p.lo}" style="width:100%;margin-top:8px">Como chegar (GPS)</button>`:""}</div>`}
- else prox=`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PRÓXIMO PO</div><div style="font-size:17px;font-weight:800;margin:2px 0 10px">Nenhum PO pendente agora</div><button class="pri" style="width:100%" data-act="av">PO em outro local</button></div>`;
+ else prox=`<div class="card"><div style="font-size:12px;font-weight:800;color:var(--mut)">PRÓXIMO PO</div><div style="font-size:17px;font-weight:800;margin:2px 0 10px">Nenhum PO pendente agora</div><div class="row" style="gap:8px"><button class="pri" style="flex:1" data-act="av">PO em outro local</button>${funcOk("op")?`<button class="pri" style="flex:1" data-act="op">Operação</button>`:""}</div></div>`;
  const sa=stAtual(),j=JST[sa.cod]||JST.J1,min=Math.floor((Date.now()-sa.desde)/60000),alerta=j[2]&&min>j[2];
  const nb=BOLS.filter(naoLido).length;
  const audR=window.GMI_AUD&&U?GMI_AUD.resumo(U.uid):{pendentes:0,futuras:0,proxima:null};
@@ -1845,6 +1895,7 @@ function renderHome0(){
   <div class="tiles grade">
    <button class="tile larga" data-act="st" style="background:${j[1]}22;${alerta?"outline:2px solid var(--no)":""}"><small style="color:var(--ink)">STATUS</small><span><b style="font-size:21px">${sa.cod}</b> ${esc(j[0])}<small>há ${min} min${alerta?" · acima do limite":""}</small></span></button>
    <button class="tile" data-act="av"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>PO em outro local</span></button>
+   <button class="tile" data-act="op"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path><path d="M9 12l2 2 4-4"></path></svg><span>Cadastrar operação</span></button>
    <button class="tile" data-act="rd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg><span>Cadastrar ronda<small>${(S.rondas||[]).length?(S.rondas||[]).length+" hoje":"rua e bairro pelo GPS"}</small></span></button>
    <button class="tile" data-act="avr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="16.5" cy="19" r="1.5"></circle><path d="M12 3v3M9 4l1 2M15 4l-1 2"></path></svg><span>Registrar avaria<small>ficha da locadora</small></span></button>
    <button class="tile" data-act="abg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5"></path><path d="M14 14h7M17.5 10.5v7"></path></svg><span>Registrar abordagem<small>na ronda, com GPS</small></span></button>
@@ -1861,7 +1912,7 @@ function renderHome0(){
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="iniT"){sairSemTurno();return}if(k==="resu"){nav("eu","resu");return}if(k==="abg"){abrirAbordagem();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="aud")abrirAudiencias();else if(k==="adm")location.href="administrativo.html";else if(k==="leg")abrirLeis()});
+ if(k==="iniT"){sairSemTurno();return}if(k==="resu"){nav("eu","resu");return}if(k==="abg"){abrirAbordagem();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="op")abrirOperacao();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="aud")abrirAudiencias();else if(k==="adm")location.href="administrativo.html";else if(k==="leg")abrirLeis()});
 /* audiências (audiencias.js) e legislação (legislacao.js) */
 function abrirAudiencias(){if(!window.GMI_AUD){toast("Atualize o app (feche e abra de novo).");return}GMI_AUD.abrir({db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}
 function abrirLeis(){if(!window.GMI_LEIS){toast("Atualize o app (feche e abra de novo).");return}GMI_LEIS.abrir({toast})}
