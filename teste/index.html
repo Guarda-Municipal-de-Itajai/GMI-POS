@@ -354,7 +354,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script src="novidades.js?v=20261230o" charset="utf-8"></script>
+<script src="novidades.js?v=20261230p" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
 <script src="desbloqueio.js?v=20261230g" charset="utf-8"></script>
@@ -573,6 +573,7 @@ async function gravarSOS(){const fim=(txt)=>{const a=$("#sosAud");if(a)a.innerHT
 
 /* ---------- Fim de turno: confere o que ficou aberto antes de encerrar ---------- */
 async function pendenciasFim(){const L=[];
+ for(const o of (S&&S.operacoes)||[])if(!o.fechada)L.push(`Operação ${o.nome} não foi finalizada (fim previsto ${hhmm(o.fim)}): finalize em Início antes de encerrar`);
  const po=Object.entries(S&&S.po||{}).find(([,x])=>x&&x.status==="andamento");if(po)L.push(`PO ${po[0]} ainda em andamento (conclua ou registre a saída)`);
  try{if(S&&S.viatura){const d=await Promise.race([db.collection("diarioVtr").doc(String(S.viatura)).get(),new Promise(r=>setTimeout(()=>r(null),1500))]);const ab=d&&d.exists?(d.data()||{}).aberto:null;if(ab&&ab.uid===U.uid)L.push(`Diário de bordo da VTR ${S.viatura}: falta registrar a saída`)}}catch(_){}
  if(Object.values(ARMC||{}).some(c=>c&&c.status==="aberta"))L.push("Armamento cautelado no seu nome: devolva na Supervisão (descautela)");
@@ -832,7 +833,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-30o";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-30p";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1125,6 +1126,24 @@ $("#opGo").onclick=()=>{
  if($("#opJ13").checked&&hr.ini<=Date.now()+5*6e4&&!(S.status&&S.status.cod==="J13"))mudaStatus("J13","",{local:nome});
  refresh();
  showWaTxt(`*Cadastro de Operação ${nome}*\nVTR: ${S.viatura||"-"}\nLocal: ${local}\nInício: ${hhmm(hr.ini)}\nFim: ${hhmm(hr.fim)}`)};
+
+/* operação em andamento: finalizar (o fim passa a ser agora) ou estender o horário; a mensagem do grupo sai pronta */
+function opCard(){const L=(S&&S.operacoes)||[];return L.map((o,i)=>{if(o.fechada)return"";const atras=Date.now()>o.fim;
+ return`<div class="card" style="border-left:5px solid #b91c1c"><div style="font-size:12px;font-weight:800;color:#b91c1c">OPERAÇÃO EM ANDAMENTO</div>
+  <div style="font-size:17px;font-weight:800;margin:2px 0">${esc(o.nome)}</div><div class="mut">${esc(o.local)} · início ${hhmm(o.ini)} · fim previsto ${hhmm(o.fim)}</div>
+  ${atras?`<p class="err" style="margin:6px 0 0">Passou do horário previsto. Finalize ou estenda.</p>`:""}
+  <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="ok" style="flex:1 1 100%" data-opfim="${i}">Finalizar operação</button>
+   <button class="sm" style="flex:1;width:auto" data-opext="${i}|15">+15 min</button><button class="sm" style="flex:1;width:auto" data-opext="${i}|30">+30 min</button><button class="sm" style="flex:1;width:auto" data-opext="${i}|60">+1 h</button><button class="sm" style="flex:1;width:auto" data-opext="${i}|120">+2 h</button></div></div>`}).join("")}
+function opMsg(o,tit){return`*${tit} ${o.nome}*\nVTR: ${S.viatura||"-"}\nLocal: ${o.local}\nInício: ${hhmm(o.ini)}\nFim: ${hhmm(o.fim)}`}
+function opGrava(){grava("turnos",S.turnoId,{operacoes:S.operacoes.map(x=>({nome:x.nome,local:x.local,ini:x.ini,fim:x.fim,t:x.t,...(x.fechada?{fechada:true}:{})}))})}
+document.addEventListener("click",e=>{const f=e.target.closest("[data-opfim]"),x=e.target.closest("[data-opext]");if((!f&&!x)||!S||S.fim)return;
+ if(f){const o=(S.operacoes||[])[+f.dataset.opfim];if(!o||o.fechada)return;if(!confirm(`Finalizar a operação ${o.nome} agora (${hhmm(Date.now())})?`))return;
+  o.fim=Date.now();o.fechada=true;evento("operacao_fim",{operacao:o.nome,local:o.local,ini:o.ini,fim:o.fim});save();opGrava();
+  if(S.status&&S.status.cod==="J13"&&!(S.operacoes||[]).some(y=>!y.fechada))mudaStatus("J1","",{});
+  refresh();showWaTxt(opMsg(o,"Fim da Operação"));return}
+ const[i,m]=x.dataset.opext.split("|"),o=(S.operacoes||[])[+i];if(!o||o.fechada)return;
+ o.fim=Math.max(o.fim,Date.now())+(+m)*6e4;evento("operacao_estendida",{operacao:o.nome,local:o.local,ini:o.ini,fim:o.fim});save();opGrava();refresh();
+ showWaTxt(opMsg(o,"Operação estendida:"))});
 
 /* ---------- cadastrar ronda: rua e bairro pela posição atual (OpenStreetMap) e mensagem para o WhatsApp ---------- */
 async function ruaBairro(la,lo){
@@ -1712,7 +1731,7 @@ function relText(){
  if(av.length){L.push("","POs EM OUTROS LOCAIS");for(const[c,e]of av){const x=st(c),h=(x.hist||[]).concat(x.status==="realizado"?[x]:[]);h.forEach(y=>ab+=y.abord||0);
   L.push(`📍 ${c} ${e.nome} (${e.motivo||"-"}) – ${h.length?h.map(y=>`${hhmm(y.ini)}-${hhmm(y.fim)}`).join(", "):x.status==="andamento"?"em andamento":"sem conclusão"}${x.obs?` – ${x.obs}`:""}`)}}
  const rd=S.rondas||[];
- {const ops=S.operacoes||[];if(ops.length){L.push("","OPERAÇÕES");for(const o of ops)L.push(`🚨 ${hhmm(o.ini)}–${hhmm(o.fim)} – Operação ${o.nome} – ${o.local}`)}}
+ {const ops=S.operacoes||[];if(ops.length){L.push("","OPERAÇÕES");for(const o of ops)L.push(`🚨 ${hhmm(o.ini)}–${hhmm(o.fim)}${o.fechada?"":" (previsto)"} – Operação ${o.nome} – ${o.local}`)}}
  if(rd.length){L.push("","RONDAS CADASTRADAS");for(const r of rd)L.push(`🔄 ${hhmm(r.t)} – ${r.rua}${r.bairro?" – "+r.bairro:""}`)}
  const abg=S.abordagens||[];   // botão "Registrar abordagem" (abordagem.js): sem nomes no relatório
  if(abg.length){L.push("","ABORDAGENS REGISTRADAS");for(const a of abg){ab+=1;L.push(`👤 ${hhmm(a.t)} – ${a.local}${a.qtd?` – ${a.qtd} pessoa(s)`:""} – ${a.motivo} – ${a.resultado}${a.abd?` – ${a.abd} ligada(s) aos Abordados`:""}`)}}
@@ -1889,6 +1908,7 @@ function renderHome0(){
    <div style="flex:1"><div style="font-size:18px;font-weight:800">${tot?"POs do setor":"Missões do dia"}</div>
    <div class="mut" style="margin:2px 0 8px">${tot?`${tot-ok} pendente(s) · prioridade 23h–05h`:"serviço geral, sem roteiro fixo"}</div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">${misPend?`<span class="tag" style="color:#5B21B6;background:#EFE7FF">${misPend} missão(ões)</span>`:""}${fraco?`<span class="tag" style="color:#9A3412;background:#FFEDD5">${fraco} pouco patrulhado</span>`:""}${(S.gaps||[]).length?`<span class="tag" style="color:#B42318;background:#FEE4E2">${S.gaps.length} intervalo(s) sem GPS</span>`:""}</div></div></div>
+  ${opCard()}
   ${prox}
   ${pausasHTML()}
   ${tarefasHTML()}
