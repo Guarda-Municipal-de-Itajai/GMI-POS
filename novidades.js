@@ -4,6 +4,12 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202726, data: "dezembro de 2026", titulo: "Relatar problema e Sobre o aplicativo", itens: [
+      ["todos", "Novo em Eu › Relatar problema: conte o que aconteceu e, se quiser, anexe um print. O diagnóstico do celular vai junto, e a resposta da equipe técnica aparece no próprio app."],
+      ["todos", "Novo em Eu › Sobre o aplicativo: versão, base legal (Estatuto das Guardas e NGA 002/2026), suporte e a política de privacidade."],
+      ["todos", "Ao encerrar o turno sem nenhuma abordagem registrada, o app lembra de registrar as que foram feitas, para entrarem no relatório."],
+      ["adm", "Os problemas relatados chegam em Comando › Erros do sistema, com o print e o diagnóstico, para responder e marcar como resolvido."],
+    ] },
     { id: 202725, data: "dezembro de 2026", titulo: "Abordados juntos só com confirmação", itens: [
       ["abordados", "Abordados: o app não liga mais sozinho quem foi abordado na mesma rua em horário próximo. Ao salvar, ele mostra quem foi abordado perto (até 20 min e 100 m) e você marca só quem estava junto. Na ficha, o botão \"Não estavam juntos\" desfaz um vínculo errado nas duas fichas."]
     ] },
