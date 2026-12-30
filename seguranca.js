@@ -5,7 +5,7 @@
       em que o código foi conferido (sessao2fa/{uid}, presa ao momento do login) e por até 12 h.
       Perdeu o celular? O dono do Firebase apaga mfa2/{uid} no console e o Adm ativa de novo.
    2) Saída automática por inatividade na Central e nas páginas de gestão (não no app da viatura):
-      Adm 15 min, Central (monitoramento) 12 h, demais 30 min. Aviso 60 s antes, com "Continuar".
+      24 h sem uso para todos (um plantão inteiro). Aviso 60 s antes, com "Continuar".
    Nenhum dado pessoal neste arquivo. */
 window.GMI_SEG = (function () {
   "use strict";
@@ -144,7 +144,7 @@ window.GMI_SEG = (function () {
   const CHAVE = "gmi_ultima_atividade";
   function inatividade(auth, ME) {
     if (!ME) return;
-    const min = ME.role === "comando" ? 15 : ME.role === "central" ? 720 : 30, lim = min * 6e4, AV = 60e3;
+    const min = 24 * 60, lim = min * 6e4, AV = 60e3;   // 29/12/2026 (Diretor Operacional): ninguém sai antes de um plantão inteiro (24 h), para não atrapalhar o serviço
     const uid = (firebase.auth().currentUser || {}).uid, confiavel = () => ME.role === "comando" && uid && !!lembrado(uid);   // aparelho lembrado: não sai por inatividade
     const marca = () => { try { localStorage.setItem(CHAVE, String(Date.now())); } catch (e) { } };
     const ultima = () => { let t = 0; try { t = +localStorage.getItem(CHAVE) || 0; } catch (e) { } return t || Date.now(); };

@@ -18,11 +18,7 @@
 
 Vale na Central e nas páginas de gestão (Escala, Horas extras e Instruções, para quem é gestor), e na página da psicóloga. Não vale no app da viatura.
 
-| Perfil | Sai depois de |
-|---|---|
-| Adm | 15 min sem uso |
-| Central (monitoramento contínuo) | 12 h |
-| Demais | 30 min |
+Todos os perfis: **24 h sem uso** (um plantão inteiro). Até 29/12/2026 eram 15 min para o Adm e 30 min para os demais; o Diretor Operacional pediu para não deslogar ninguém durante o serviço.
 
 O aviso aparece 60 s antes, com o botão "Continuar conectado". A contagem vale para todas as abas abertas no mesmo computador.
 
@@ -35,7 +31,7 @@ Cada login (o `auth_time` do token) tem a sua sessão no mapa `s` de `sessao2fa/
 
 ## Ao vivo não conta como parado
 
-Na Central, com a aba Ao vivo aberta e a janela visível, a saída por inatividade não acontece (acompanhamento das viaturas). Nas outras abas e páginas, vale o tempo do perfil (Adm 15 min). A sessão das duas etapas continua vencendo em 12 h.
+Na Central, com a aba Ao vivo aberta e a janela visível, a saída por inatividade não acontece (acompanhamento das viaturas). Nas outras abas e páginas, vale o limite de 24 h. A sessão das duas etapas continua vencendo em 12 h.
 
 ## Lembrar este aparelho por 24 horas (27/12/2026)
 
