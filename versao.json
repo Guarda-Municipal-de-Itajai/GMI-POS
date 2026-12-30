@@ -1,4 +1,4 @@
 {
-  "web": "2026-12-31a",
+  "web": "2026-12-31b",
   "obs": "Versão mais nova do site. Ao publicar, aumente este valor e a versão da página (VERSAO_APP no index.html, VERSAO_PAG nas outras). Quem estiver com a página antiga vê a faixa Atualizar agora."
 }
