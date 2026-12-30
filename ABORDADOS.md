@@ -49,7 +49,7 @@ Campo livre no cadastro (app e Central) e na ficha, para comportamento, veículo
 
 ## Abordados juntos
 
-Ao salvar uma abordagem, o sistema procura outras pessoas com abordagem até 60 minutos antes ou depois e a até 300 metros (`JUNTO_MIN` e `JUNTO_M` em `abordados.js`). Sem GPS, compara o endereço digitado.
+Desde 29/12/2026 nada é ligado sozinho. Ao salvar uma abordagem, o sistema procura quem foi abordado até 20 minutos antes ou depois e a até 100 metros (`JUNTO_MIN` e `JUNTO_M` em `abordados.js`; sem GPS, o mesmo endereço digitado) e pergunta ao GM quem estava junto, com nada marcado de início. Pessoas ligadas no mesmo "Registrar abordagem" (`abordagem.js`) ficam juntas ("mesma abordagem"). Na ficha, "Não estavam juntos" desfaz o vínculo nas duas fichas. Os vínculos antigos, feitos automaticamente (60 min e 300 m), aparecem como "ligado automaticamente – confira".
 - O vínculo fica gravado nas duas fichas (`junto[]`: id, nome, quando, local, latitude e longitude, VTR).
 - Na ficha, a seção "Abordado junto com" mostra essas pessoas e também os outros envolvidos das mesmas Ocorrências ROMU.
 - Tocar no nome abre a ficha da outra pessoa.
