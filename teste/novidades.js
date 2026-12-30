@@ -1,0 +1,148 @@
+/* GMI – "O que mudou": novidades do sistema, mostradas uma vez a cada versão (no app e na Central) e sempre que a pessoa
+   tocar em "O que mudou". Cada item diz para quem é: todos, quem tem os Abordados, gestores (Central) ou o Adm.
+   Para uma versão nova: acrescente um bloco NO INÍCIO de NOV (id novo, maior que o anterior). Sem nomes nem dados pessoais. */
+(function () {
+  "use strict";
+  const NOV = [
+    { id: 202725, data: "dezembro de 2026", titulo: "Abordados juntos só com confirmação", itens: [
+      ["abordados", "Abordados: o app não liga mais sozinho quem foi abordado na mesma rua em horário próximo. Ao salvar, ele mostra quem foi abordado perto (até 20 min e 100 m) e você marca só quem estava junto. Na ficha, o botão \"Não estavam juntos\" desfaz um vínculo errado nas duas fichas."]
+    ] },
+    { id: 202724, data: "dezembro de 2026", titulo: "Registrar abordagem", itens: [
+      ["todos", "Novo botão Registrar abordagem: o local e a hora vêm do GPS; informe o que foi abordado, quantas pessoas, o motivo (fundada suspeita) e o resultado. O relatório da abordagem sai pronto, e ela entra no relatório do turno."],
+      ["abordados", "Quem tem acesso aos Abordados liga a pessoa à abordagem pela busca (nome, alcunha ou CPF) ou pelo reconhecimento facial, e a abordagem entra na ficha dela."],
+      ["gestor", "Central › Resultados e inteligência: lista das abordagens do mês e os pontos no mapa."]
+    ] },
+    { id: 202723, data: "dezembro de 2026", titulo: "Resultados do mês", itens: [
+      ["todos", "Novo: Resultados do mês (Início › Apoio). O que a Guarda fez no mês, todos juntos e sem nomes: horas de patrulhamento, km, pontos de observação, rondas, abordagens e atendimentos, comparados com o mês anterior, e o mapa de onde as viaturas estiveram."],
+      ["gestor", "Central › Resultados e inteligência: presença da GMI × furtos e roubos no mapa, pontos quentes dos últimos 90 dias com dia e horário de pico e sugestão de patrulhamento, e o boletim mensal em PDF para o Comando e a Prefeitura."]
+    ] },
+    { id: 202722, data: "dezembro de 2026", titulo: "Sua privacidade e Meu turno", itens: [
+      ["todos", "Eu › Sua privacidade: o que o app coleta (a localização só com o turno aberto, nunca na folga), quem vê e a lista de quem consultou o trajeto dos seus turnos na Central."],
+      ["todos", "Ao encerrar o serviço, o resumo \"Meu turno\": horas de serviço, km, POs e missões, rondas e abordagens."],
+      ["gestor", "Toda consulta ao trajeto de um turno pelo Histórico ou pelas Estatísticas fica registrada e o guarda vê quem consultou."]
+    ] },
+    { id: 202721, data: "dezembro de 2026", titulo: "Central dentro do app", itens: [
+      ["gestor", "No app, o botão da Central abre a Supervisão (ou a Central, para o operador) por cima do app, sem sair dele. \"‹ Minha guarnição\" volta para a viatura."]
+    ] },
+    { id: 202720, data: "dezembro de 2026", titulo: "Novo status: J13 Em operação", itens: [
+      ["todos", "Status J13 – Em operação: ao escolher, escreva qual é a operação (ex.: Operação Verão). A Central vê o nome da operação ao lado do status."]
+    ] },
+    { id: 202719, data: "dezembro de 2026", titulo: "Área da Supervisão mais direta", itens: [
+      ["gestor", "Na área Supervisão, as telas da antiga Área do Supervisor estão direto no menu, em grupos (Acompanhar o turno, Material e viaturas, Documentos), sem a tela intermediária. O Agora traz atalhos da Supervisão."],
+      ["gestor", "Telas que não usam o mapa (Pessoal, Gestão, Viaturas, Armamento, Almoxarifado, Boletim, Termos) abrem em tela cheia, sem o mapa ocupando metade da tela."]
+    ] },
+    { id: 202718, data: "dezembro de 2026", titulo: "Exonerados em lista à parte", itens: [
+      ["gestor", "Guardas e Gestão funcional: os exonerados saíram da lista principal e ficam numa lista própria (link \"exonerado(s) em lista à parte\")."],
+      ["gestor", "Lista de antiguidade sem buracos: exonerados e quem não está na lista de guardas ficam fora, e a numeração vai de 1 até o último, refeita sozinha quando alguém é exonerado."]
+    ] },
+    { id: 202717, data: "dezembro de 2026", titulo: "Relatório mensal e audiências repetidas", itens: [
+      ["gestor", "Relatório mensal: no dia 1º o Comando recebe o aviso e o relatório do mês passado (comparado com o mês anterior, com PDF) aparece no Agora e em Resumo e relatório."],
+      ["gestor", "Audiências: se o fórum mandar a mesma intimação de novo (mesmo processo, dia e hora), o sistema avisa e não cadastra repetido; só inclui os guardas que ainda não estavam nela."]
+    ] },
+    { id: 202716, data: "dezembro de 2026", titulo: "Abre sem internet", itens: [
+      ["todos", "O app fica guardado no celular: sem sinal, ele abre normalmente e o que for registrado vai para a Central quando a internet voltar. Com internet, sempre pega a versão mais nova."]
+    ] },
+    { id: 202715, data: "dezembro de 2026", titulo: "Escala e gestão funcional", itens: [
+      ["todos", "Tela inicial: fora do plantão, o app mostra o próximo plantão e a próxima hora extra confirmada, com quanto tempo falta."],
+      ["gestor", "Gestão funcional: foto do guarda, anexo em PDF em cada registro (portaria, laudo, certificado) e vencimentos (toxicológico, psicológico e TAF valem 12 meses; qualificação até a validade). Quem vence em até 60 dias ou já venceu aparece na lista, na ficha e no Agora."]
+    ] },
+    { id: 202714, data: "dezembro de 2026", titulo: "Central mais rápida", itens: [
+      ["gestor", "Escolha de área com contadores: cada cartão (Central, Supervisão, Comando) mostra o que está pendente antes de entrar."],
+      ["gestor", "Busca (Ctrl+K) agora acha também guardas (abre a ficha funcional) e abordados pelo nome ou CPF (só para quem tem acesso)."],
+      ["gestor", "Atalhos de teclado: G e depois a letra (A Agora, M Mapa, U Guarnições, S Status, F Frota, E Escala…). A tecla ? mostra todos."],
+      ["gestor", "Mapa em outra janela: botão no topo da Central e da Supervisão abre só o mapa ao vivo, para a TV ou o segundo monitor."]
+    ] },
+    { id: 202713, data: "dezembro de 2026", titulo: "Audiências pelo PDF", itens: [
+      ["gestor", "Audiências: ao anexar o ofício do eproc em PDF, o sistema preenche sozinho a data, a hora, a vara, o local, o número do processo, os guardas intimados e o ID e a senha da videoconferência. É só conferir e cadastrar."]
+    ] },
+    { id: 202712, data: "dezembro de 2026", titulo: "Central, Supervisão e Comando", itens: [
+      ["gestor", "Central em três áreas, num link só: depois de entrar, quem tem mais de uma escolhe Central (operação), Supervisão (fiscalização: mapa e localização das viaturas, status, guarnições e Área do Supervisor) ou Comando (Pessoal, Gestão e ROMU). Dá para marcar para abrir direto na mesma área. O botão Trocar de área, no topo, volta à escolha. O operador da Central entra direto na Central."]
+    ] },
+    { id: 202711, data: "dezembro de 2026", titulo: "Antiguidade", itens: [
+      ["gestor", "Lista de antiguidade: o comando e os diretores importam a lista (PDF da planilha ou texto) em Gestão funcional › Lista de antiguidade. Ela desempata a classificação das horas extras contingenciais e aparece na ficha de cada guarda."]
+    ] },
+    { id: 202710, data: "dezembro de 2026", titulo: "Check-up do celular", itens: [
+      ["todos", "Check-up do celular: logo depois de iniciar o serviço, o app do Android confere localização ligada, \"permitir o tempo todo\", notificações, bateria sem restrição e economia de energia. Se faltar algo, mostra o que corrigir com um botão. Também em Eu › Diagnóstico › Fazer o check-up."],
+      ["gestor", "Agora: aparece a VTR cujo celular ficou com pendência no check-up, com o que falta."],
+      ["todos", "Base: o app só pergunta o que a guarnição veio fazer depois de 3 minutos dentro da base. Quem só passa na frente não recebe mais o aviso; o tempo na base continua contando desde a chegada."]
+    ] },
+    { id: 202709, data: "dezembro de 2026", titulo: "Frota", itens: [
+      ["gestor", "Viaturas (Área do Supervisor) de cara nova: tela cheia com os números da frota (em uso, em manutenção, avarias abertas, diário a verificar, lavação vencida), abas, um cartão por viatura com busca e filtro de situação, e a ficha da viatura abrindo ao lado."]
+    ] },
+    { id: 202708, data: "dezembro de 2026", titulo: "Agora", itens: [
+      ["gestor", "Central: nova tela inicial \"Agora\", com os números do momento, o que pede ação (do mais urgente ao menos) e a situação de cada viatura. Cada um vê só os avisos do que já tem acesso; o operador da Central vê só a operação. O mapa ao vivo está logo abaixo, no menu."]
+    ] },
+    { id: 202707, data: "dezembro de 2026", titulo: "Passar o comando", itens: [
+      ["todos", "Passar o comando: o comandante que sai mais cedo vai em Eu › Relatório › Passar o comando, escolhe quem assume e fala o código de 6 números. O colega toca em Assumir o comando no app dele, digita o código e o serviço continua no celular dele (trajeto, POs, missões e relatório), sem encerrar."],
+      ["todos", "Serviço encerrado: a tela inicial agora mostra todos os botões logo abaixo do aviso de encerramento."]
+    ] },
+    { id: 202706, data: "janeiro de 2027", titulo: "Tela inicial nova", itens: [
+      ["todos", "Tela inicial nova: ícones grandes, 4 por linha, fáceis de tocar com uma mão. O que pede atenção agora aparece em “Acesso rápido”."],
+      ["todos", "Modo noturno: toque na lua no alto da tela para usar o fundo escuro à noite (toque no sol para voltar)."],
+      ["todos", "Audiências: as intimações para audiência chegam no app, com aviso no celular e o PDF da intimação. Toque em “Confirmar ciência”. Na véspera chega outro aviso."],
+      ["todos", "Legislação: Código Penal, CTB, Lei de Drogas, Estatuto do Desarmamento, Contravenções, ECA, Maria da Penha, Abuso de Autoridade e Estatuto das Guardas, com busca por palavra ou artigo. Funciona sem internet."],
+      ["todos", "Entrar com a digital: em vez de digitar a senha todo dia, toque na digital (ou use o rosto do celular). A senha volta a ser pedida a cada 7 dias. Ligue em Eu › Entrar com a digital (no aplicativo, depois de atualizar)."],
+      ["todos", "SOS mais rápido: agora basta segurar o botão SOS por 2 segundos."],
+      ["gestor", "Mapa da Central: clique na viatura e toque em “Compartilhar no WhatsApp”. Quem receber abre a posição no Google Maps ou no Mapas do iPhone."],
+      ["gestor", "Gestão funcional (Central › Pessoal, para o comando e os diretores): ficha funcional de cada guarda, com comportamento, formação, cursos, qualificações, portarias, exames, afastamentos, designações, elogios e punições; imprimir e PDF."],
+      ["gestor", "Área administrativa no app (diretores e comando): trocas de plantão, horas extras, audiências, afastamentos e a escala do mês, no celular. Fica no primeiro botão da tela inicial."],
+      ["gestor", "Celular da viatura: no celular que fica na viatura, a Supervisão liga Eu › Celular da viatura. Cada GM entra com a própria conta, a digital fica desligada e o app sai da conta sozinho 5 min depois de encerrar o turno (ou após 30 min sem uso, sem turno)."],
+      ["gestor", "Central › Pessoal › Audiências: cadastre a intimação do guarda (com o PDF) e acompanhe quem já confirmou a ciência."]
+    ] },
+    { id: 202701, data: "janeiro de 2027", titulo: "Sistema organizado para 2027", itens: [
+      ["todos", "Menu mais enxuto: as funções que não estão em uso foram escondidas. Se precisar de alguma, fale com a Diretoria."],
+      ["todos", "Manuais novos: “Primeiro turno no app”, “Supervisão na Central” e “Acesso externo”, com a Diretoria."],
+      ["todos", "Diário de bordo: viatura recebida suja agora é registrada como alteração para a Supervisão, e dá para anexar até 3 fotos da sujeira. Entregue a viatura em condições para a próxima guarnição (NGA, art. 62)."],
+      ["abordados", "Abordados: a foto pode vir da câmera ou da galeria."],
+      ["abordados", "Abordados: localização automática pelo GPS ou digitada, e cadastro feito depois da abordagem, com a data e a hora em que ela aconteceu."],
+      ["abordados", "Abordados: “Ler de um print da consulta” preenche nome, CPF, nascimento, sexo e filiação. Confira sempre antes de salvar."],
+      ["abordados", "Abordados: toque na foto para ver grande. Sem internet, o cadastro fica guardado no aparelho e sobe sozinho quando a conexão voltar."],
+      ["abordados", "Abordados: campo de nome social e ligação de quem foi abordado junto."],
+      ["gestor", "Central: o menu agora fica em grupos (Operação, Pessoal e Gestão). Toque no título do grupo para recolher ou abrir."],
+      ["gestor", "Diário de bordo: todo item com problema ou observação relatado pelo motorista vira aviso para a Supervisão, que marca se precisa de correção (Viaturas › Diário de bordo)."],
+      ["gestor", "Central › Cadastros: pedidos de acesso de policiais de outras forças (PM, PC, Polícia Penal…), aceitos pelo Adm por 1 ano."],
+      ["adm", "Gestão › Funções do sistema: ligue e desligue cada aba da Central e cada botão do app, sem apagar nada."],
+      ["adm", "Abordados: juntar fichas da mesma pessoa, retirar ficha ou foto feita por erro (vão para a lixeira por 90 dias) e conferir os avisos de rosto em duplicidade."],
+      ["adm", "Login em duas etapas: “Lembrar este aparelho por 24 horas”."]
+    ] }
+  ];
+  const CHAVE = "gmi_nov_visto";
+  function paraMim(q, U) {
+    if (q === "todos") return true;
+    if (!U) return false;
+    if (q === "abordados") return GMI.pode(U, "abordados");
+    if (q === "gestor") return GMI.pode(U, "central");
+    if (q === "adm") return U.role === "comando";
+    return false;
+  }
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function blocos(U, todos) {
+    return NOV.map(b => ({ ...b, itens: b.itens.filter(([q]) => paraMim(q, U)).map(x => x[1]) })).filter(b => b.itens.length).slice(0, todos ? 99 : 1);
+  }
+  function abrir(U, o) {
+    o = o || {}; const B = blocos(U, true); if (!B.length) return;
+    let ov = document.getElementById("novOv"); if (ov) ov.remove();
+    ov = document.createElement("div"); ov.id = "novOv";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,10,40,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+    const escuro = !!o.escuro;
+    ov.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="novT" style="max-width:520px;width:100%;max-height:86vh;overflow:auto;border-radius:18px;padding:18px 18px 14px;background:${escuro ? "#0f1b3d" : "#fff"};color:${escuro ? "#e6ecff" : "#0b1533"};box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${escuro ? "#F2C200" : "#001A67"}">O QUE MUDOU</div>
+      ${B.map((b, i) => `<h2 id="${i ? "" : "novT"}" style="margin:6px 0 2px;font-size:19px">${esc(b.titulo)}</h2><div style="font-size:12.5px;opacity:.7;margin-bottom:6px">${esc(b.data)}</div>
+        <ul style="margin:0 0 12px;padding-left:20px;line-height:1.45;font-size:14.5px">${b.itens.map(t => `<li style="margin:5px 0">${esc(t)}</li>`).join("")}</ul>`).join('<hr style="border:0;border-top:1px solid rgba(127,127,127,.25);margin:10px 0">')}
+      <button type="button" id="novOk" style="width:100%;padding:12px;border:0;border-radius:12px;background:#001A67;color:#fff;font-weight:700;font-size:15px">Entendi</button></div>`;
+    document.body.appendChild(ov);
+    const fecha = () => { try { localStorage.setItem(CHAVE, String(NOV[0].id)); } catch (_) { } ov.remove(); };
+    ov.querySelector("#novOk").onclick = fecha; ov.addEventListener("click", e => { if (e.target === ov) fecha(); });
+  }
+  /* mostra sozinho uma vez por versão (o "Entendi" grava a versão vista neste aparelho) */
+  function talvez(U, o) {
+    let v = 0; try { v = parseInt(localStorage.getItem(CHAVE) || "0", 10) || 0; } catch (_) { }
+    if (v >= NOV[0].id) return false;
+    if (!blocos(U, false).length) return false;
+    /* espera as outras janelas da entrada (duas etapas do Adm, avisos de permissão) fecharem antes de abrir */
+    const ocupado = () => [...document.querySelectorAll("#segM, .segM, #mAuth.on, .modal.on, [role=dialog]")].some(e => e.id !== "novOv" && e.getClientRects().length > 0 && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden");
+    let n = 0; const tenta = () => { if (ocupado() && n++ < 200) { setTimeout(tenta, 1500); return; } abrir(U, o); };
+    setTimeout(tenta, (o && o.espera) || 1200); return true;
+  }
+  window.GMI_NOV = { NOV, abrir, talvez, blocos };
+})();
