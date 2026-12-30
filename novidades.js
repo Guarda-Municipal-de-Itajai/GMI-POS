@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202734, data: "dezembro de 2026", titulo: "Contingencial pela lista de pontuação", itens: [
+      ["gestor", "Horas extras: a vaga contingencial pode trazer a lista de pontuação. O botão Conferir a escala e reservar pela lista reserva as vagas para os primeiros que a escala permite (só quem fez hora extra; empate pela antiguidade). Cada GM tem 24 h para aceitar no app; sem resposta ou recusa, as vagas abrem para os demais, pela antiguidade."],
+      ["todos", "Horas extras: quando uma vaga contingencial for reservada para você pela lista de pontuação, aparece no alto da tela Horas extras com Aceito e Não quero. Você tem 24 h para responder."],
+    ] },
     { id: 202732, data: "dezembro de 2026", titulo: "Dados pessoais na ficha e novos afastamentos", itens: [
       ["gestor", "Gestão funcional: cada ficha tem agora os Dados pessoais (nome completo, nascimento, CPF, RG, porte, CNH, filiação, endereço e telefones), só para o comando e os diretores. Não saem na impressão nem no PDF."],
       ["gestor", "Afastamentos: novos tipos licença maternidade, licença paternidade, licença luto (nojo) e licença matrimônio (gala)."],

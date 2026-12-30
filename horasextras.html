@@ -57,10 +57,11 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #33405f
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30m5";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2026-12-30m6";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="fimplantao.js?v=20261229k" charset="utf-8"></script>
 <script src="horasextras.js?v=20261230l"></script>
+<script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
 {
 const FB=GMI.iniciarFirebase();
@@ -82,7 +83,7 @@ auth.onAuthStateChanged(async u=>{
  q("#who").textContent=`${ME.nome} (${ME.matricula})`;
  if(GMI.pode(ME,"central"))q("#lnkVoltar").href="central.html";
  /* aqui cada um vê a própria visão de guarda; vagas e confirmações ficam na Central (aba Horas extras) */
- if(!foi){foi=true;GMI_HE.iniciar({db,ME,modo:"guarda"});GMI_HE.render()}
+ if(!foi){foi=true;GMI_HE.iniciar({db,ME,modo:"guarda"});GMI_HE.render();if(window.GMI_HELISTA)GMI_HELISTA.iniciar({db,ME,modo:"guarda",alvo:"#t-he"})}
 });
 }
 </script>
