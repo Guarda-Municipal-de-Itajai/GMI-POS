@@ -305,7 +305,7 @@ window.GMI_FIMPL = (function () {
     c.innerHTML = `<div style="font-size:12px;font-weight:800;color:var(--mut)">FIM DO PLANTÃO</div>
       <div style="font-size:17px;font-weight:800">${s.fimPl.pausado ? "Localização pausada (plantão terminou às " + hh(f) + ")" : fora ? "Terminou às " + hh(f) + " – encerre o serviço" : "Até " + hh(f) + (isoDe(locMin(f)) !== isoDe(locMin(s.inicio)) ? " de " + diaTxt(f) : "")}</div>
       <div class="mut" style="font-size:13px">${K.esc(s.fimPl.fonte)}${fora ? "" : " • aviso às " + hh(f - AVISO_ANTES * 6e4)}</div>
-      ${fora ? `<button class="no" style="width:100%;margin-top:8px" data-fpabre="1">Encerrar ou informar que continuo</button>` : `<button class="mut" style="margin-top:6px" data-fpalt="1">Horário errado? Alterar</button>`}`;
+      ${fora ? `<button class="no" style="width:100%;margin-top:8px" data-fpabre="1">Encerrar ou informar que continuo</button>` : `<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="mut" style="flex:1;margin:0" data-fpalt="1">Horário errado? Alterar</button><button class="no" style="flex:1;margin:0" data-fpenc="1">Encerrar serviço</button></div>`}`;
     el.prepend(c);
   }
   document.addEventListener("click", e => {
