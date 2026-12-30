@@ -28,12 +28,14 @@
   const vtr = () => { try { return localStorage.getItem("gmi_vtrcel") === "1"; } catch (_) { return false; } };   // celular da viatura (viatura.js): sem digital
   const podeUsar = uid => { const d = ler(); return !vtr() && !!d && d.uid === uid && !vencido(d); };
 
+  let ultimoErro = "";
   async function conferir() {
+    ultimoErro = "";
     const d = ler(); if (!d) return false;
     if (d.modo === "nativo") {
       const N = nativo(); if (!N) return false;
       try { await autentica(N, { reason: "Desbloquear o GMI", cancelTitle: "Usar a senha", allowDeviceCredential: true, androidTitle: "GMI – Guarda Municipal de Itajaí", androidSubtitle: "Confirme que é você", androidConfirmationRequired: false }); return true; }
-      catch (_) { return false; }
+      catch (e) { ultimoErro = String((e && (e.code || e.message)) || e || "").slice(0, 120); try { window.GMI_ERR && GMI_ERR.registra(e, "digital (nativo)"); } catch (_) { } return false; }
     }
     try {
       const r = await navigator.credentials.get({ publicKey: { challenge: aleat(32), allowCredentials: [{ type: "public-key", id: deB64(d.cred) }], userVerification: "required", timeout: 60000 } });
@@ -92,7 +94,7 @@
       if (ocupado) return; ocupado = true; el.querySelector("#desbMsg").textContent = "";
       const ok = await conferir(); ocupado = false;
       if (ok) { sai(true); return; }
-      falhas++; el.querySelector("#desbMsg").textContent = falhas >= 3 ? "Não conferiu. Entre com o e-mail e a senha." : "Não conferiu. Toque para tentar de novo.";
+      falhas++; el.querySelector("#desbMsg").textContent = falhas >= 3 ? "Não conferiu. Entre com o e-mail e a senha." : "Não conferiu. Toque para tentar de novo." + (ultimoErro ? " (" + ultimoErro.replace(/[<>&]/g, "") + ")" : "");
       if (falhas >= 3) setTimeout(() => sai(false), 1500);
     };
     el.querySelector("#desbBt").onclick = tenta;
