@@ -817,7 +817,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-30g";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-30h";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1932,7 +1932,7 @@ function faixaAtualizar(){if($("#upd"))return;const d=document.createElement("di
  d.innerHTML=`<span style="flex:1">Nova versão do aplicativo GMI, com GPS mais preciso. Toque em Atualizar e depois em Instalar (instala por cima, sem perder nada); depois abra o GMI de novo.</span><a href="${APK_ATUAL}" id="updBtn" style="background:#001A67;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;white-space:nowrap">Atualizar</a><button aria-label="Fechar" style="background:none;border:0;font-size:20px;color:#111" onclick="this.parentNode.remove()">✕</button>`;document.body.appendChild(d);
  /* APK com atualização dentro do app (GmiNativo.atualizarApk): baixa e abre o "Instalar" sem passar pelo navegador; APK antigo segue pelo link */
  const b=d.querySelector("#updBtn");if(GN&&typeof GN.atualizarApk==="function"&&b)b.onclick=async ev=>{ev.preventDefault();const tx=d.querySelector("span");b.style.pointerEvents="none";b.textContent="Baixando…";
-  try{const r=await GN.atualizarApk({url:APK_ATUAL});if(r&&r.permissao===false){tx.textContent="Libere \"Permitir desta fonte\" para o GMI, volte e toque em Atualizar de novo.";b.textContent="Atualizar"}else tx.textContent="Toque em Instalar na tela do Android. Depois abra o GMI de novo."}
+  try{const r=await GN.atualizarApk({url:APK_ATUAL});if(r&&r.permissao===false){tx.textContent="Libere \"Permitir desta fonte\" para o GMI, volte e toque em Atualizar de novo.";b.textContent="Atualizar"}else{tx.textContent="Toque em Instalar na tela do Android. Se o Play Protect pedir, toque em Verificar app. Depois abra o GMI de novo.";b.textContent="Instalar de novo"}}
   catch(e){const m=String(e&&(e.code||e.message)||"");if(/UNIMPLEMENTED|not implemented|not a function/i.test(m)){location.href=APK_ATUAL;return}tx.textContent="Falhou o download ("+m.slice(0,80)+"). Tente pelo link.";b.textContent="Tentar pelo link";b.onclick=null}
   b.style.pointerEvents=""}}
 if(NATIVO){
