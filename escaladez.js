@@ -56,7 +56,8 @@
   const regime = (eq, m) => ["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) ? (h7(m) ? "24x72 • 07h às 07h" : "24x72 • 08h às 08h") : eq === "REFORCADA" ? "Reforçada • 13h à 01h (dias de " + (D.reforcadaDias || []).join(" e ") + ")" : "12x12x12x60 • 07h às 19h";
   const nomeEq = eq => eq === "REFORCADA" ? "REFORÇADA" : eq;
   function todos() { const L = []; for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) L.push({ eq, m }); return L; }
-  function acha(nome) { const f = fold(nome); if (!f) return null; const T = todos(); return T.find(x => x.m.n === nome) || T.find(x => fold(x.m.n) === f && !/\(/.test(x.m.n)) || T.find(x => fold(x.m.n) === f) || null; }
+  function acha(nome) { const f = fold(nome); if (!f) return null; const T = todos(); const ex = T.find(x => x.m.n === nome) || T.find(x => fold(x.m.n) === f && !/\(/.test(x.m.n)) || T.find(x => fold(x.m.n) === f); if (ex) return ex;
+    const i = window.GMI && GMI.nomeProximo ? GMI.nomeProximo(T.map(x => fold(x.m.n)), f) : -1; return i >= 0 ? T[i] : null; }   // nome com uma letra diferente
 
   async function iniciar(c) {
     ctx = c; const { db } = c;
