@@ -77,9 +77,11 @@ window.GMI_FIMPL = (function () {
     return J.sort((a, b) => a[0] - b[0]);
   }
   /* o nome aparece em alguma escala? (equipe, para mostrar) */
-  function equipeDe(MESES, ES, nome) {
+  function equipeDe(MESES, ES, nome, iso) {
     const f = fold(nome); if (!f) return "";
-    for (const D of MESES || []) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
+    /* 30/12/2026: com a data (hora extra de janeiro), olha primeiro a escala do mês dessa data */
+    const LM = (MESES || []).slice().sort((x, y) => (iso && String(y.inicio).slice(0, 7) === iso.slice(0, 7)) - (iso && String(x.inicio).slice(0, 7) === iso.slice(0, 7)));
+    for (const D of LM) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
     if (ES) { for (const par of ES.PAIRS || []) for (const l of ["a", "b"]) { const t = par[l]; if (t && (fold(t.i) === f || (t.g || []).flat().some(x => fold(x) === f))) return t.n || "escala"; }
       for (const t of ES.XT || []) if ((t.g || []).flat().some(x => fold(x) === f)) return t.n || "escala"; }
     return "";
