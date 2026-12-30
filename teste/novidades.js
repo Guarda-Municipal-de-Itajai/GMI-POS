@@ -8,6 +8,7 @@
       ["todos", "Novo em Eu › Relatar problema: conte o que aconteceu e, se quiser, anexe um print. O diagnóstico do celular vai junto, e a resposta da equipe técnica aparece no próprio app."],
       ["todos", "Novo em Eu › Sobre o aplicativo: versão, base legal (Estatuto das Guardas e NGA 002/2026), suporte e a política de privacidade."],
       ["todos", "Ao encerrar o turno sem nenhuma abordagem registrada, o app lembra de registrar as que foram feitas, para entrarem no relatório."],
+      ["todos", "O menu Eu ficou organizado em grupos: Serviço de hoje, Minha vida funcional e Ajuda e conta (este abre ao tocar). Supervisão para cima vê também o grupo Gestão."],
       ["adm", "Os problemas relatados chegam em Comando › Erros do sistema, com o print e o diagnóstico, para responder e marcar como resolvido."],
     ] },
     { id: 202725, data: "dezembro de 2026", titulo: "Abordados juntos só com confirmação", itens: [
