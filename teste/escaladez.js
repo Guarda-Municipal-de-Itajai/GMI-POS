@@ -43,15 +43,17 @@
     const i = ((idx(iso) % 4) + 4) % 4, t24 = D.ciclo24[i], t12 = D.ciclo12[i];
     return { t24, t12, eq12: t12.split(" ")[0], ref: (D.reforcadaDias || []).includes(t24) };
   }
+  /* 24x72: inspetores, COI e quem o Diretor Administrativo marcou "entra às 07h" (h7) começam às 07h; os demais às 08h */
+  const h7 = m => !!m && (m.f === "insp" || m.f === "coi" || m.h7 === true);
   /* plantões de um guarda (equipe e função) num dia: [inicio, fim] em texto */
   function plantao(eq, m, iso) {
     const x = doDia(iso);
-    if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq)) return x.t24 === eq ? (m.f === "insp" || m.f === "coi" ? ["07h", "07h do dia seguinte", 7, 31] : ["08h", "08h do dia seguinte", 8, 32]) : null;
+    if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq)) return x.t24 === eq ? (h7(m) ? ["07h", "07h do dia seguinte", 7, 31] : ["08h", "08h do dia seguinte", 8, 32]) : null;
     if (eq === "ECHO" || eq === "FOX") return x.eq12 === eq ? ["07h", "19h", 7, 19, x.t12] : null;
     if (eq === "REFORCADA") return x.ref ? ["13h", "01h do dia seguinte", 13, 25] : null;
     return null;
   }
-  const regime = (eq, m) => ["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) ? (m.f === "insp" || m.f === "coi" ? "24x72 • 07h às 07h" : "24x72 • 08h às 08h") : eq === "REFORCADA" ? "Reforçada • 13h à 01h (dias de " + (D.reforcadaDias || []).join(" e ") + ")" : "12x12x12x60 • 07h às 19h";
+  const regime = (eq, m) => ["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) ? (h7(m) ? "24x72 • 07h às 07h" : "24x72 • 08h às 08h") : eq === "REFORCADA" ? "Reforçada • 13h à 01h (dias de " + (D.reforcadaDias || []).join(" e ") + ")" : "12x12x12x60 • 07h às 19h";
   const nomeEq = eq => eq === "REFORCADA" ? "REFORÇADA" : eq;
   function todos() { const L = []; for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) L.push({ eq, m }); return L; }
   function acha(nome) { const f = fold(nome); if (!f) return null; const T = todos(); return T.find(x => x.m.n === nome) || T.find(x => fold(x.m.n) === f && !/\(/.test(x.m.n)) || T.find(x => fold(x.m.n) === f) || null; }

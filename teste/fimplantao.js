@@ -34,7 +34,7 @@ window.GMI_FIMPL = (function () {
     for (let dm = Math.floor(de / 1440) * 1440 - 1440; dm <= ate; dm += 1440) {
       if (dm < ini || dm > fimD) continue;
       const i = ((Math.round((dm - ini) / 1440) % 4) + 4) % 4, t24 = D.ciclo24[i], t12 = D.ciclo12[i], ref = (D.reforcadaDias || []).includes(t24);
-      const eq = p.eq, ch = p.m.f === "insp" || p.m.f === "coi";
+      const eq = p.eq, ch = p.m.f === "insp" || p.m.f === "coi" || p.m.h7 === true;   // h7: entra às 07h (marcado na Composição)
       if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) && t24 === eq) L.push([dm + (ch ? 7 : 8) * 60, dm + (ch ? 31 : 32) * 60]);
       if ((eq === "ECHO" || eq === "FOX") && t12.split(" ")[0] === eq) L.push([dm + 420, dm + 1140]);
       if (eq === "REFORCADA" && ref) L.push([dm + 780, dm + 1500]);
