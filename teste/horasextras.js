@@ -168,8 +168,14 @@ window.GMI_HE = (function () {
   const el = () => document.querySelector(K.alvo);
   const nomeDe = r => r.nome || ("Matrícula " + (r.mat || "?"));
 
+  /* 30/12/2026: NIC (Inteligência) não concorre às vagas contingenciais: matrículas com cargo NIC (guardas_pub) e eu mesmo (guardas, perfil) */
+  let NIC = new Set(), SOU_NIC = false;
+  const ehNic = r => !!r && NIC.has(String(r.mat || "").replace(/\D/g, ""));
   function iniciar(k) {
     K = { alvo: "#t-he", ...k };
+    if (K.ME && K.ME.role === "nic") SOU_NIC = true;
+    if (gestor()) K.db.collection("guardas_pub").where("cargo", "==", "nic").get().then(s => { NIC = new Set(s.docs.map(d => String(d.id).replace(/\D/g, ""))); }).catch(() => { });
+    else if (K.ME && K.ME.uid) K.db.collection("guardas").where("uid", "==", K.ME.uid).limit(1).get().then(s => { if (!s.empty && s.docs[0].data().cargo === "nic") SOU_NIC = true; }).catch(() => { });
     const hoje = GMI.hoje(), de = [addDias(hoje, -40), mesAnterior(hoje.slice(0, 7)) + "-01"].sort()[0];   /* impedimentos (30 dias) e pontuação do mês anterior */
     /* gestores veem também as dos últimos 45 dias (planilha); o guarda, as próximas */
     K.db.collection("horasextras").where("data", ">=", de).onSnapshot(s => {
@@ -465,7 +471,7 @@ window.GMI_HE = (function () {
     /* --- gestor: cadastrar vagas, confirmar reservas, planilha --- */
     const pend = [], PTG = pontuacao(VAGAS, mesAnterior(hoje.slice(0, 7)));
     /* 30/12/2026: vaga contingencial com a lista de pontuação oficial (v.prioridade: [{n, p}], na ordem): a classificação vem dela, pelo nome */
-    const ptDe = (v, u, r) => { const P = v.prioridade; if (!Array.isArray(P) || !P.length) return PTG.find(x => x.uid === u);
+    const ptDe = (v, u, r) => { if (ehNic(r)) return null; const P = v.prioridade; if (!Array.isArray(P) || !P.length) return PTG.find(x => x.uid === u);
       const f = fold(r && (r.nome || r.nomeEscala)), F = P.map(x => fold(x.n)); let i = F.indexOf(f);
       if (i < 0 && window.GMI && GMI.nomeProximo) i = GMI.nomeProximo(F, f);
       if (i < 0) { const a = f.split(" "); i = F.findIndex(q => { const b = q.split(" "); return a.length > 1 && b[0] === a[0] && b[b.length - 1] === a[a.length - 1]; }); }
@@ -496,7 +502,7 @@ window.GMI_HE = (function () {
 
       <div class="card"><h3 style="margin-top:0">Aguardando confirmação (${pend.length})</h3>
       ${pend.length ? pend.sort((a, b) => (a[0].data + a[0].inicio).localeCompare(b[0].data + b[0].inicio) || (contingencial(a[0]) ? ((ptDe(b[0], b[1], b[2]) || { pontos: -1 }).pontos - (ptDe(a[0], a[1], a[2]) || { pontos: -1 }).pontos || antig(a[2].mat) - antig(b[2].mat)) : (a[2].t || 0) - (b[2].t || 0))).map(([v, u, r]) => { const c = conf(v, u, r), pt = ptDe(v, u, r);
-        return `<div class="he-it"><b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}${r.desarmado ? " · desarmado" : ""}</span>${r.t ? `<br><span class="mut" style="font-size:12.5px">🕒 ${esc(escolha(v, r))}</span>` : ""}${contingencial(v) ? ` <span class="badge he-pendente">${pt ? pt.pos + "º · " + pt.pontos.toLocaleString("pt-BR") + " pts" + (pt.lista ? " (lista oficial)" : "") + (pt.empate ? (pt.antig ? ` (empate: ${pt.antig}º na antiguidade)` : " (empate: fora da lista de antiguidade)") : "") : (v.prioridade ? "fora da lista de pontuação" : "sem pontos")}</span>` : ""}<br>${linhaVaga(v)}
+        return `<div class="he-it"><b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}${r.desarmado ? " · desarmado" : ""}</span>${r.t ? `<br><span class="mut" style="font-size:12.5px">🕒 ${esc(escolha(v, r))}</span>` : ""}${contingencial(v) ? ` <span class="badge he-pendente">${pt ? pt.pos + "º · " + pt.pontos.toLocaleString("pt-BR") + " pts" + (pt.lista ? " (lista oficial)" : "") + (pt.empate ? (pt.antig ? ` (empate: ${pt.antig}º na antiguidade)` : " (empate: fora da lista de antiguidade)") : "") : (ehNic(r) ? "NIC: não concorre à contingencial" : v.prioridade ? "fora da lista de pontuação" : "sem pontos")}</span>` : ""}<br>${linhaVaga(v)}
           ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="mut">${c.avisos.length ? esc(c.avisos.join(" ")) : `✓ Descanso conferido pela escala (${esc(c.escala ? c.escala.equipe : "")}).`}</p>`}
           <div class="acts"><button class="ok" data-heconf="${esc(v.id)}|${esc(u)}" ${c.erros.length ? "disabled title=\"Fere a OS ou a pessoa está afastada\"" : ""}>Confirmar</button>${c.erros.length && podeExcecao(K.ME) ? `<button class="sm" data-heexc="${esc(v.id)}|${esc(u)}" title="Art. 7º da OS 17/2026: Comandante ou Diretor, com justificativa">Autorizar exceção (art. 7º)</button>` : ""}<button class="no" data-herec="${esc(v.id)}|${esc(u)}">Recusar</button></div>
           ${c.erros.length && !podeExcecao(K.ME) ? `<p class="mut" style="font-size:12px">Exceção só com autorização do Comandante ou de um Diretor (art. 7º da OS 17/2026).</p>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma reserva pendente.</p>`}</div>
@@ -565,6 +571,7 @@ window.GMI_HE = (function () {
           if (!livres(v)) throw new Error("As vagas acabaram.");
           const c = checar(v, { D: ESC, M: MESES, T: TROCAS.concat(TROCAS2), nome: eu, minhas: minhas(ME.uid, v.id), agora: agoraMin() }), n = checarNGA(v, { uid: ME.uid, todas: VAGAS, desarmado: DESARM, agoraMs: Date.now(), reserva: true });
           if (v.publico === "supervisao" && ME.role !== "supervisao") throw new Error("Vaga contingencial reservada à Supervisão (art. 42).");
+          if (contingencial(v) && SOU_NIC) throw new Error("O NIC (Inteligência) não concorre às vagas contingenciais.");
           if (c.erros.length || n.erros.length) throw new Error(c.erros.concat(n.erros).join(" "));
           tx.update(ref, { ["res." + ME.uid]: { mat: ME.matricula || "", nome: ME.nome || "", nomeEscala: eu || "", desarmado: !!DESARM, status: "pendente", t: Date.now() } });
         });
@@ -660,5 +667,5 @@ window.GMI_HE = (function () {
   }
 
   const conflitos = () => CONFL.slice();
-  return { iniciar, render, conflitos, REGRAS, NGA, checarNGA, pontuacao, pontosVaga, fator, diaEspecial, impedimentos, aberturaMes, contingencial, intervalo, horas, naEscala, plantoes, checar, mensagem, linkWhats, planilha, totais, resumo, livres, ocupadas, NATIVO };
+  return { ehNic: r => ehNic(r), iniciar, render, conflitos, REGRAS, NGA, checarNGA, pontuacao, pontosVaga, fator, diaEspecial, impedimentos, aberturaMes, contingencial, intervalo, horas, naEscala, plantoes, checar, mensagem, linkWhats, planilha, totais, resumo, livres, ocupadas, NATIVO };
 })();

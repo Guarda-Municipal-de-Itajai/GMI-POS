@@ -36,7 +36,7 @@ window.GMI_HELISTA = (function () {
   function pessoa(n) {
     const u = achaNome(USERS, n, "nome"), g = achaNome(PUB, n, "nome") || (u && PUB.find(p => matDe(p.id) === matDe(u.matricula)));
     const mat = matDe((g && g.id) || (u && u.matricula));
-    return { n, u, mat, chave: u ? u.uid : mat ? "m" + mat : "", nome: (u && u.nome) || (g && g.nome) || n, nomeEscala: (g && g.nomeGuerra) || "" };
+    return { n, u, mat, chave: u ? u.uid : mat ? "m" + mat : "", nome: (u && u.nome) || (g && g.nome) || n, nomeEscala: (g && g.nomeGuerra) || "", nic: (g && g.cargo === "nic") || (u && u.role === "nic") };
   }
   const antig = mat => +ANT[matDe(mat)] || 99999;
   const ativas = ["pendente", "confirmada"];
@@ -50,6 +50,7 @@ window.GMI_HELISTA = (function () {
     for (const p of P) {
       if ((v.res || {})[p.chave] && ativas.includes(v.res[p.chave].status)) { pul.push({ ...p, motivo: "já está na vaga" }); continue; }
       if (!p.chave) { pul.push({ ...p, motivo: "não encontrado no sistema (nome ou matrícula)" }); continue; }
+      if (p.nic) { pul.push({ ...p, motivo: "NIC (Inteligência): não concorre à contingencial" }); continue; }
       const af = AFS.find(a => matDe(a.matricula) === p.mat && a.inicio <= dia2 && (!a.fim || a.fim >= v.data));
       if (af) { pul.push({ ...p, motivo: "afastado (" + String(af.tipo || "").replace(/_/g, " ") + ")" }); continue; }
       const minhas = TODAS.filter(o => o.id !== v.id && !o.cancelada && o.res && o.res[p.chave] && ativas.includes(o.res[p.chave].status));
