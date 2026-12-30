@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202725, data: "dezembro de 2026", titulo: "Abordados juntos só com confirmação", itens: [
+      ["abordados", "Abordados: o app não liga mais sozinho quem foi abordado na mesma rua em horário próximo. Ao salvar, ele mostra quem foi abordado perto (até 20 min e 100 m) e você marca só quem estava junto. Na ficha, o botão \"Não estavam juntos\" desfaz um vínculo errado nas duas fichas."]
+    ] },
     { id: 202724, data: "dezembro de 2026", titulo: "Registrar abordagem", itens: [
       ["todos", "Novo botão Registrar abordagem: o local e a hora vêm do GPS; informe o que foi abordado, quantas pessoas, o motivo (fundada suspeita) e o resultado. O relatório da abordagem sai pronto, e ela entra no relatório do turno."],
       ["abordados", "Quem tem acesso aos Abordados liga a pessoa à abordagem pela busca (nome, alcunha ou CPF) ou pelo reconhecimento facial, e a abordagem entra na ficha dela."],

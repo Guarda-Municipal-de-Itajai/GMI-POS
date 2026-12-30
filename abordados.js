@@ -178,28 +178,50 @@
   function modal(id) { estilo(); let m = document.getElementById(id); if (!m) { m = document.createElement("div"); m.id = id; m.className = "abM"; } document.body.appendChild(m); m.hidden = false; return m; }
   const PRIV = "Dados pessoais e fotos da pessoa abordada ficam só no sistema, atrás do login. Não fotografe a tela, não envie por WhatsApp e não use fora do serviço.";
 
-  /* ---------------- abordados juntos: mesmo local e horário próximo ----------------
-     Ao salvar uma abordagem, procura outras pessoas com abordagem até JUNTO_MIN minutos antes/depois e a até JUNTO_M metros
-     (sem GPS: mesmo endereço digitado). O vínculo fica nas duas fichas (campo junto[]: id, nome, em, local, lat, lon, vtr). */
-  const JUNTO_MIN = 60, JUNTO_M = 300;
+  /* ---------------- abordados juntos ----------------
+     29/12/2026: o vínculo automático (60 min e 300 m) ligava pessoas abordadas na mesma rua sem estarem juntas. Agora o app só
+     SUGERE quem foi abordado perto (até JUNTO_MIN min e JUNTO_M m) e o GM marca quem estava junto; nada é ligado sem confirmação.
+     O vínculo fica nas duas fichas (campo junto[]: id, nome, em, local, lat, lon, vtr, manual). Vínculo errado sai pela ficha. */
+  const JUNTO_MIN = 20, JUNTO_M = 100;
   const metros = (a, b, c, d) => { const R = 6371000, r = x => x * Math.PI / 180, dl = r(c - a), dg = r(d - b), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
-  async function vinculaJuntos(db, id, nome, u) {
-    if (!u || !u.em) return 0;
+  async function sugereJuntos(db, id, u) {   // quem foi abordado perto e em horário próximo (só sugestão)
+    if (!u || !u.em) return [];
     try {
       const q = await db.collection("abordados").where("ultima.em", ">=", u.em - JUNTO_MIN * 60e3).where("ultima.em", "<=", u.em + JUNTO_MIN * 60e3).limit(50).get();
-      const uid = firebase.auth().currentUser.uid; let n = 0;
-      for (const d of q.docs) {
-        if (d.id === id) continue; const x = d.data(), o = x.ultima || {};
+      return q.docs.filter(d => d.id !== id).map(d => ({ id: d.id, ...d.data() })).filter(x => { const o = x.ultima || {};
+        if (x.retirado) return false;
         const perto = (u.lat != null && o.lat != null) ? metros(u.lat, u.lon, o.lat, o.lon) <= JUNTO_M : (u.local && o.local && busca(u.local) === busca(o.local));
-        if (!perto) continue;
-        if ((x.junto || []).some(j => j.id === id && Math.abs((j.em || 0) - u.em) < JUNTO_MIN * 60e3)) continue;
-        const ts = FV().serverTimestamp();
-        await db.collection("abordados").doc(id).update({ junto: FV().arrayUnion({ id: d.id, nome: x.nome || "", em: o.em, local: o.local || u.local || "", lat: o.lat == null ? null : o.lat, lon: o.lon == null ? null : o.lon, vtr: o.vtr || "" }), atualizadoPor: uid, atualizadoEm: ts });
-        await db.collection("abordados").doc(d.id).update({ junto: FV().arrayUnion({ id, nome, em: u.em, local: u.local || o.local || "", lat: u.lat == null ? null : u.lat, lon: u.lon == null ? null : u.lon, vtr: u.vtr || "" }), atualizadoPor: uid, atualizadoEm: ts });
-        n++;
-      }
-      return n;
-    } catch (e) { console.warn("abordados juntos", e); return 0; }
+        return perto && !(x.junto || []).some(j => j.id === id && Math.abs((j.em || 0) - u.em) < JUNTO_MIN * 60e3); }).slice(0, 8);
+    } catch (e) { console.warn("abordados juntos", e); return []; }
+  }
+  async function ligaPar(db, id, nome, u, o, extra) {   // vínculo confirmado, nas duas fichas
+    const uid = firebase.auth().currentUser.uid, ts = FV().serverTimestamp(), ou = o.ultima || {};
+    await db.collection("abordados").doc(id).update({ junto: FV().arrayUnion({ id: o.id, nome: o.nome || "", em: u.em, local: u.local || ou.local || "", lat: u.lat == null ? null : u.lat, lon: u.lon == null ? null : u.lon, vtr: u.vtr || "", manual: true, ...(extra || {}) }), atualizadoPor: uid, atualizadoEm: ts });
+    await db.collection("abordados").doc(o.id).update({ junto: FV().arrayUnion({ id, nome, em: u.em, local: u.local || ou.local || "", lat: u.lat == null ? null : u.lat, lon: u.lon == null ? null : u.lon, vtr: u.vtr || "", manual: true, ...(extra || {}) }), atualizadoPor: uid, atualizadoEm: ts });
+  }
+  /* pergunta ao GM quem estava junto (nada marcado de início) */
+  function perguntaJuntos(db, id, nome, u, C) {
+    return new Promise(res => {
+      if (!C.length) return res(0);
+      const m = modal("abJuntoM");
+      m.innerHTML = `<div class="bx"><h2 style="margin:0 0 4px">Estavam juntos?</h2><div class="mut" style="margin-bottom:8px">Estas pessoas foram abordadas perto daqui, em horário próximo. Marque só quem estava <b>junto</b> com ${esc(nome)} nesta abordagem.</div>
+        ${C.map(x => `<label class="cd" style="display:flex;gap:10px;align-items:center;padding:8px 10px;margin:4px 0"><input type="checkbox" data-jc="${esc(x.id)}" style="width:22px;height:22px"><span><b>${esc(x.nome || "")}</b><br><span class="mut">${esc(dh((x.ultima || {}).em))}${(x.ultima || {}).local ? " · " + esc(x.ultima.local) : ""}${(x.ultima || {}).vtr ? " · VTR " + esc(x.ultima.vtr) : ""}</span></span></label>`).join("")}
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="b" id="abJcN" style="flex:1">Ninguém estava junto</button><button class="b pri" id="abJcS" style="flex:1">Ligar marcados</button></div></div>`;
+      m.hidden = false;
+      m.querySelector("#abJcN").onclick = () => { m.hidden = true; m.innerHTML = ""; res(0); };
+      m.querySelector("#abJcS").onclick = async () => { const ids = [...m.querySelectorAll("[data-jc]:checked")].map(x => x.dataset.jc); m.hidden = true; m.innerHTML = "";
+        let n = 0; for (const oid of ids) { const o = C.find(x => x.id === oid); try { await ligaPar(db, id, nome, u, o); n++; } catch (_) { } } res(n); };
+    });
+  }
+  /* desfaz um vínculo errado (nas duas fichas) */
+  async function desfazJunto(db, id, origs) {
+    const uid = firebase.auth().currentUser.uid, ts = FV().serverTimestamp();
+    for (const j of origs) {
+      await db.collection("abordados").doc(id).update({ junto: FV().arrayRemove(j), atualizadoPor: uid, atualizadoEm: ts });
+      const o = (await db.collection("abordados").doc(j.id).get()).data() || {};
+      const lado = (o.junto || []).filter(k => k.id === id && Math.abs((k.em || 0) - (j.em || 0)) <= 3 * 3600e3);
+      if (lado.length) await db.collection("abordados").doc(j.id).update({ junto: FV().arrayRemove(...lado), atualizadoPor: uid, atualizadoEm: ts });
+    }
   }
 
   /* ---------------- App: novo cadastro ---------------- */
@@ -406,7 +428,7 @@
         if (!navigator.onLine) { bt.commit().catch(e => console.error("cadastro guardado sem internet não subiu: " + (e.code || e.message))); registra(db, jaId ? "edicao" : "cadastro", ref.id);
           m.hidden = true; m.innerHTML = ""; (toast || alert)("Sem internet: cadastro guardado no aparelho. Ele sobe sozinho (com as fotos) quando a internet voltar — abra o app de novo com sinal."); return; }
         await bt.commit(); registra(db, jaId ? "edicao" : "cadastro", ref.id);
-        const nj = await vinculaJuntos(db, ref.id, nome, dados.ultima);
+        const nj = await perguntaJuntos(db, ref.id, nome, dados.ultima, await sugereJuntos(db, ref.id, dados.ultima));
         m.hidden = true; m.innerHTML = ""; (toast || alert)((jaId ? "Abordagem registrada na ficha que já existia." : "Cadastro salvo.") + (nj ? ` Ligado a ${nj} pessoa(s) abordada(s) junto.` : ""));
       } catch (e) { err.textContent = "Não foi possível salvar: " + (e.code || e.message); b.disabled = false; b.textContent = "Salvar cadastro"; }
     };
@@ -564,10 +586,10 @@
         <div class="err" id="abFErr"></div><button class="b pri" id="abFSalva">Salvar correções</button>
         <h3>Abordagens (${as.size})</h3>${as.docs.map(a => { const b = a.data(); return `<div class="cd" style="padding:8px 10px"><b>${esc(b.origem === "central" ? (b.quando ? dh(b.quando) + " (informada)" : "data não informada") : b.quando ? dh(b.quando) : dh(b.em))}</b>${b.origem === "central" ? " · cadastro pela Central" : b.posterior ? " · cadastrada depois, em " + esc(dh(b.em)) : ""}${b.localDigitado ? " · endereço digitado" : ""}${b.forca ? " · " + esc(b.forca) : ""}${b.vtr ? " · VTR " + esc(b.vtr) : ""}${b.gm ? " · " + esc(b.gm) : ""}<div class="mut">${esc(b.local || "")}${b.lat != null ? ` · <a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">abrir no mapa</a>` : " · sem localização"}</div></div>`; }).join("")}
         ${(() => { const J = {};
-          (x.junto || []).forEach(j => { const k = j.id + "|" + Math.round((j.em || 0) / 36e5); if (!J[k]) J[k] = { id: j.id, nome: j.nome, quando: dh(j.em), onde: j.local || "", lat: j.lat, lon: j.lon, vtr: j.vtr, por: j.manual ? "ligado à mão" : "abordagem" }; });
+          (x.junto || []).forEach(j => { const k = j.id + "|" + Math.round((j.em || 0) / 36e5); if (!J[k]) J[k] = { id: j.id, nome: j.nome, quando: dh(j.em), onde: j.local || "", lat: j.lat, lon: j.lon, vtr: j.vtr, por: j.manual ? (j.abordagemId ? "mesma abordagem" : "confirmado pelo GM") : "ligado automaticamente – confira", orig: [] }; J[k].orig.push(j); });
           ocs.forEach(o => (o.envolvidos || []).forEach(e => { if (!e.abordadoId || e.abordadoId === id) return; const k = e.abordadoId + "|oc" + o.id; J[k] = { id: e.abordadoId, nome: e.nome, quando: String(o.data || "").split("-").reverse().join("/") + (o.hora ? " " + o.hora : ""), onde: ((o.locais || [])[0] || {}).endereco || "", lat: ((o.locais || [])[0] || {}).lat, lon: ((o.locais || [])[0] || {}).lon, vtr: o.vtr, por: "ocorrência: " + (o.natureza || "") + (e.papel ? " (" + e.papel + ")" : "") }; }));
           const L = Object.values(J);
-          return `<h3>Abordado junto com (${L.length})</h3><div id="abJSug"></div>` + (L.map(j => `<div class="cd" style="padding:8px 10px;cursor:pointer" data-jf="${esc(j.id)}"><b>${esc(j.nome)}</b><div class="mut">${esc(j.quando)}${j.onde ? " · " + esc(j.onde) : ""}${j.vtr ? " · VTR " + esc(j.vtr) : ""} · ${esc(j.por)}${j.lat != null ? ` · <a href="https://www.google.com/maps?q=${j.lat},${j.lon}" target="_blank" rel="noopener">mapa</a>` : ""}</div></div>`).join("") || '<div class="mut">Ninguém.</div>'); })()}
+          return `<h3>Abordado junto com (${L.length})</h3><div id="abJSug"></div>` + (L.map(j => `<div class="cd" style="padding:8px 10px;cursor:pointer" data-jf="${esc(j.id)}"><b>${esc(j.nome)}</b><div class="mut">${esc(j.quando)}${j.onde ? " · " + esc(j.onde) : ""}${j.vtr ? " · VTR " + esc(j.vtr) : ""} · ${esc(j.por)}${j.lat != null ? ` · <a href="https://www.google.com/maps?q=${j.lat},${j.lon}" target="_blank" rel="noopener">mapa</a>` : ""}</div>${j.orig && j.orig.length ? `<button class="b" data-jdel="${esc(JSON.stringify(j.orig))}" style="margin-top:6px;min-height:32px;font-size:12.5px">Não estavam juntos</button>` : ""}</div>`).join("") || '<div class="mut">Ninguém.</div>'); })()}
         <button class="b" id="abJAdd" style="margin:4px 0 6px">+ Ligar pessoa abordada junto</button>
         <div id="abJBox" class="cd" style="display:none"><label style="margin-top:0">Procure pelo nome ou CPF</label><input type="text" id="abJQ" placeholder="Nome ou CPF"><div id="abJR"></div></div>
         <h3>Ocorrências (${ocs.length})</h3>${ocs.map(o => { const e = (o.envolvidos || []).find(z => z.abordadoId === id) || {}; return `<div class="cd" style="padding:8px 10px;cursor:pointer" data-ocf="${esc(o.id)}"><b>${esc(o.natureza)}</b> · ${esc(String(o.data || "").split("-").reverse().join("/"))}${o.vtr ? " · VTR " + esc(o.vtr) : ""}<div class="mut">${esc(e.papel || "")}${(o.locais || [])[0] ? " · " + esc(o.locais[0].endereco) : ""}</div></div>`; }).join("") || '<div class="mut">Nenhuma.</div>'}
@@ -627,7 +649,9 @@
         el.innerHTML = L.map(a => { const o = a.a === id ? { id: a.b, nome: a.nomeB } : { id: a.a, nome: a.nomeA };
           return `<div class="cd" style="border:2px solid #d97706;background:#FFF7E6"><b style="color:#b45309">⚠ ${a.status === "mesma" ? "Marcado como a mesma pessoa de" : "Rosto muito parecido com outro cadastro"}:</b> <a href="#" data-jf2="${esc(o.id)}">${esc(o.nome || o.id)}</a> <span class="mut">(distância ${esc(a.d)})</span></div>`; }).join("");
         el.querySelectorAll("[data-jf2]").forEach(x => x.onclick = e => { e.preventDefault(); ficha(ctx, x.dataset.jf2); }); }).catch(() => { });
-      m.querySelectorAll("[data-jf]").forEach(b => b.onclick = e => { if (e.target.closest("a")) return; ficha(ctx, b.dataset.jf); });
+      m.querySelectorAll("[data-jf]").forEach(b => b.onclick = e => { if (e.target.closest("a") || e.target.closest("[data-jdel]")) return; ficha(ctx, b.dataset.jf); });
+      m.querySelectorAll("[data-jdel]").forEach(b => b.onclick = async e => { e.stopPropagation(); if (!confirm("Desfazer o vínculo \"abordado junto com\"? Sai das duas fichas.")) return;
+        b.disabled = true; b.textContent = "Desfazendo…"; try { await desfazJunto(db, id, JSON.parse(b.dataset.jdel)); ficha(ctx, id); } catch (err) { b.textContent = "Erro: " + (err.code || err.message); } });
       /* nova foto do rosto na ficha (sem criar abordagem): fica guardada; vira a principal se for melhor e a principal não foi escolhida à mão */
       m.querySelectorAll("[data-novaab]").forEach(b => b.onclick = () => { m.hidden = true; m.innerHTML = ""; novo(ctx, id); });
       m.querySelectorAll("[data-addft]").forEach(inp => inp.onchange = async () => {
@@ -793,5 +817,5 @@
     offCen = lista(ctx, el.querySelector("#abCl"));
   }
 
-  window.GMI_ABORD = { sispLer, limpaAlcunha, zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
+  window.GMI_ABORD = { ligaPar, sispLer, limpaAlcunha, zoom, abrir, novo, central, ficha, ler, estilo, modal, notaFoto, notaDe, pareceTela, hashFoto, semRepetidas, pareceNome, nomeSolto, limpaNome };
 })();

@@ -80,6 +80,9 @@ window.GMI_ABG = (function () {
           await r.collection("abordagens").add({ em: FV.serverTimestamp(), uid, gm: reg.gm, vtr: reg.vtr, turnoId: reg.turnoId, lat: reg.lat, lon: reg.lon, acc: reg.acc, local: reg.local, origem: "abordagem", abordagemId: ref.id, motivo: reg.motivo, resultado: reg.resultado }).catch(() => { });
           await r.update({ nAbordagens: FV.increment(1), ultima: { em: F.t, local: reg.local, lat: reg.lat, lon: reg.lon, vtr: reg.vtr, gm: reg.gm }, atualizadoPor: uid, atualizadoEm: FV.serverTimestamp() }).catch(() => { });
         }
+        /* duas ou mais fichas na MESMA abordagem: aí sim estavam juntas (vínculo nas fichas, "mesma abordagem") */
+        if (F.ids.length > 1 && window.GMI_ABORD && GMI_ABORD.ligaPar) { const u = { em: F.t, local: reg.local, lat: reg.lat, lon: reg.lon, vtr: reg.vtr };
+          for (let i = 0; i < F.ids.length; i++) for (let j = i + 1; j < F.ids.length; j++) { try { await GMI_ABORD.ligaPar(c.db, F.ids[i], F.nomes[F.ids[i]] || "", u, { id: F.ids[j], nome: F.nomes[F.ids[j]] || "", ultima: u }, { abordagemId: ref.id }); } catch (_) { } } }
         const feito = { id: ref.id, ...reg, em: F.t, nomes: F.ids.map(id => F.nomes[id]) };
         try { c.feita && c.feita(feito); } catch (_) { }
         relatorio(feito, c);
