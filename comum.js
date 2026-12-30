@@ -90,6 +90,11 @@ window.GMI = (function () {
     termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
     audiencias: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    /* faltas ao serviço e atestados (faltas.js): a Supervisão e acima registram (não a Central nem o NIC); o atestado e o CID só o Adm, o Diretor
+       Administrativo e o Comandante veem; lançar o afastamento é com o Diretor Administrativo (e o Adm), igual às regras (atVer, dirAdm) */
+    faltaReg: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    atestadoVer: u => u.role === "comando" || (["diretor_adm", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),
+    atestadoLancar: u => dirAdm(u),
     /* Área administrativa no app (administrativo.html, 28/12): diretores (administrativo e operacional), Comandante e Adm */
     /* Gestão funcional (gestaofuncional.js, 28/12): ficha funcional dos guardas. Adm, Comandante e diretores (administrativo e operacional); igual às regras (gfVer) */
     gestaoFuncional: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),

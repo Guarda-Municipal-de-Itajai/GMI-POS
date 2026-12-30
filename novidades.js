@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202730, data: "dezembro de 2026", titulo: "Faltas ao serviço e atestados", itens: [
+      ["gestor", "Nova aba Faltas e atestados (Supervisão e Comando › Pessoal): a Supervisão registra o GM que não compareceu ao serviço. O GM recebe um aviso e tem 48 h para mandar o atestado. O Diretor Administrativo recebe os avisos, abre o atestado, o sistema lê dias, CID, início, médico e CRM, e ele confere e lança o afastamento, que aparece na ficha funcional. Sem atestado em 48 h, o Diretor Administrativo decide: lançar a falta na ficha ou justificar. O atestado e o CID só são vistos pelo Diretor Administrativo, o Comandante e o Adm."],
+    ] },
     { id: 202729, data: "dezembro de 2026", titulo: "Supervisor temporário", itens: [
       ["gestor", "Cadastros: a Diretoria (ou acima) pode pôr um GM da Guarnição como Supervisor temporário por até 90 dias, com o motivo. Ele fica com as funções da Supervisão e volta a Guarnição sozinho no fim do prazo (ou antes, em Encerrar agora). A designação e o fim ficam registrados na ficha funcional."],
     ] },

@@ -8,6 +8,7 @@
   /* abas que não podem ser desligadas: sem elas a Central não funciona ou o Adm não consegue religar */
   const FIXAS = ["c:vivo", "c:cad", "c:fn", "c:err"];
   const DESC_C = {
+    falt: "Falta ao serviço registrada pela Supervisão; o GM manda o atestado em 48 h e o Diretor Administrativo confere e lança o afastamento",
     vivo: "Mapa e lista das viaturas em serviço", sup: "O que cada viatura está fazendo, o que cumpriu do roteiro e as paradas", st: "Status de cada viatura (QAP, pausas, ocorrência)",
     pos: "Pontos de Observação por setor", ron: "Rondas registradas no dia", gu: "Guarnições do dia e montagem pelo plantão", vtr: "Cadastro, diário de bordo, avarias, manutenção e lavação",
     arm: "Cautela e descautela de armamento", t139: "Termos de compromisso dos mandados em regime aberto (OS 139)", alm: "Estoque, cautela de uniformes e kit por GM",
