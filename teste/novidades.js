@@ -4,9 +4,8 @@
 (function () {
   "use strict";
   const NOV = [
-    { id: 202735, data: "dezembro de 2026", titulo: "Comunicados do Comando", itens: [
-      ["todos", "Comunicados do Comando: avisos oficiais (mudanças de função, orientações, datas) aparecem no alto do Início. Leia e toque em Ciente."],
-      ["gestor", "Comando › Comunicados: publique avisos para a tropa e veja quantos já deram ciente. O aviso no celular sai ao publicar ou no dia e hora marcados."],
+    { id: 202736, data: "dezembro de 2026", titulo: "Aviso do Boletim no celular", itens: [
+      ["todos", "Boletim: quando o Comando publica o boletim da semana ou um extraordinário, o celular avisa. Abra e dê ciente."],
     ] },
     { id: 202734, data: "dezembro de 2026", titulo: "Contingencial pela lista de pontuação", itens: [
       ["gestor", "Horas extras: a vaga contingencial pode trazer a lista de pontuação. O botão Conferir a escala e reservar pela lista reserva as vagas para os primeiros que a escala permite (só quem fez hora extra; empate pela antiguidade). Cada GM tem 24 h para aceitar no app; sem resposta ou recusa, as vagas abrem para os demais, pela antiguidade."],
