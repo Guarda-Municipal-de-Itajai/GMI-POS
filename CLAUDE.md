@@ -10,7 +10,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 
 | Arquivo | O que é |
 |---|---|
-| `index.html` | App da viatura: início de turno, POs da OS 135/2026, GPS e trilha, missões, boletim, normas, cobertura e relatório |
+| `index.html` | App da viatura: início de turno, POs da OS 135/2026, GPS e trajeto, missões, boletim, normas, cobertura e relatório |
 | `central.html` | **Link único** com três áreas (`?modo=`): **Central** (operação: Agora, Ao vivo, Status, Guarnições, POs e Rondas, Ordens de serviço e Normas; o operador só tem esta), **Supervisão** (fiscalização: Agora, Ao vivo, Status, Guarnições e Área do Supervisor) e **Comando** (Agora, Pessoal, Gestão e ROMU). Sem `?modo`, quem tem mais de uma área escolhe na entrada (`escolherArea`, lembra a escolha se marcar). A divisão está em `OPER`/`FISC`/`noModo` e não muda as permissões de cada aba |
 | `comando.html` e `supervisao.html` | Atalhos diretos para as áreas Comando e Supervisão (`central.html?modo=…`), para Adm, Comandante, diretores, Coordenação e Supervisão (`GMI.pode(ME,"comandoPainel")`). O operador da Central não entra |
 | `instrucao.html` | Instruções 2027: calendário, área do instrutor e avaliações |
@@ -45,6 +45,7 @@ Páginas estáticas publicadas no GitHub Pages (https://guarda-municipal-de-itaj
 | `administrativo.html` | Área administrativa no app (diretores e comando: `GMI.pode(ME,"administrativo")`): trocas de plantão (o Diretor Administrativo aprova), horas extras, audiências, guardas e afastamentos e a escala do mês, no celular. Usa os mesmos módulos da Central; montar a escala continua na Central |
 | `abordagem.js` | Registrar abordagem no app: local pelo GPS, motivo, resultado, ligação com as fichas dos Abordados (busca ou reconhecimento facial, para quem tem acesso) e relatório da abordagem. Dados em `abordagens` (sem nomes). Ver `ABORDAGEM.md` |
 | `intel.js` | Resultados e inteligência: números do mês sem nomes (`estatPublica/{AAAA-MM}`, calculados pela função `estatMensal` do GMI-APP), no app ("Resultados do mês") e na Central ("Resultados e inteligência": presença × furtos, pontos quentes, sugestão de patrulhamento e boletim mensal em PDF). Ver `INTELIGENCIA.md` |
+| `suporte.js` | "Sobre o aplicativo" e "Relatar problema" no app (Eu): o usuário descreve, anexa um print e o diagnóstico do celular vai junto; o Adm responde em Comando › Erros do sistema › Problemas relatados e a resposta aparece no app. Dados só no Firestore (`suporte`) |
 | `privacidade.html` | Política de privacidade do app (pública, exigida pela Google Play). Sem login e sem dados de pessoas |
 | `sw.js` | App sem internet: guarda as páginas e os arquivos do sistema no aparelho (internet primeiro; cópia só sem sinal ou rede lenta). Não guarda dados. Registrado por `GMI.vigiarVersao`; desliga em Funções do sistema › "Abrir sem internet" (`a:off`) |
 | `comum.js` | Funções comuns (Firebase, distâncias, cobertura, mensagens de erro) |

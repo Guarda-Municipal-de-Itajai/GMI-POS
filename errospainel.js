@@ -29,7 +29,7 @@
   }
   function render() {
     const el = $("#t-err"); if (!el || !ini) return; const G = grupos(), tot = G.reduce((a, g) => a + g.n, 0);
-    el.innerHTML = `<h2>Erros do sistema</h2>
+    el.innerHTML = `<div id="supBox"></div><h2>Erros do sistema</h2>
       <p class="mut" style="margin-top:0">Tudo o que deu errado nos aparelhos: erros de programa, falhas, arquivos que não carregaram e mensagens de erro mostradas aos usuários (app das viaturas, Central, escala, instruções, horas extras). Erros iguais ficam agrupados. Só o Adm vê.</p>
       <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><select id="erDias" style="width:auto">${[1, 7, 30, 90].map(n => `<option value="${n}" ${n === dias ? "selected" : ""}>últimos ${n === 1 ? "1 dia" : n + " dias"}</option>`).join("")}</select>
       <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="erRes" ${verRes ? "checked" : ""} style="width:auto"> mostrar os resolvidos</label><button class="sec" id="erAtu" style="width:auto">Atualizar</button></div>
@@ -44,6 +44,7 @@
     el.querySelector("#erDias").onchange = e => { dias = +e.target.value; carregar(); };
     el.querySelector("#erRes").onchange = e => { verRes = e.target.checked; render(); };
     el.querySelector("#erAtu").onclick = carregar;
+    if (window.GMI_SUP) GMI_SUP.painel({ db, ME });
     el.querySelectorAll("[data-erok]").forEach(b => b.onclick = async () => { b.disabled = true; try { await db.collection("errosResolvidos").doc(b.dataset.erok).set({ em: Date.now(), por: ME.nome || "", uid: ME.uid }); } catch (e) { b.disabled = false; alert("Não foi possível marcar: " + (e.code || e.message)); } });
   }
   window.GMI_ERRP = { iniciar };

@@ -21,14 +21,15 @@
     ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"], ["off", "Abrir sem internet", "o app fica guardado no celular e abre sem sinal"]]],
     ["Ocorrências", [["abg", "Registrar abordagem", "abordagem na ronda, com GPS e relatório"], ["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
     ["Minha vida funcional", [["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
-    ["Apoio", [["resu", "Resultados do mês", "números da GMI no mês, sem nomes"], ["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu a trilha"]]]
+    ["Apoio", [["resu", "Resultados do mês", "números da GMI no mês, sem nomes"], ["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu o trajeto"], ["supo", "Relatar problema", "print e diagnóstico, resposta no app"], ["sobre", "Sobre o aplicativo", "versão, base legal e suporte"]]]
   ];
   let db, ME, ini = false, marc = null;
   const dh = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
   const ehAdm = () => !!ME && ME.role === "comando";
   function abasCentral() {
     return [...document.querySelectorAll("#mzbox [data-t]")].map(b => b.dataset.t).filter(t => t !== "area" && t !== "fn")
-      .map(t => { const b = document.querySelector(`#mzbox [data-t="${t}"]`); return [t, (b.querySelector("span") || b).textContent.trim(), DESC_C[t] || ""]; });
+      .map(t => { const b = document.querySelector(`#mzbox [data-t="${t}"]`); return [t, (b.querySelector("span") || b).textContent.trim(), DESC_C[t] || ""]; })
+      .concat([["rotv", "Roteiro do dia (botão em Ao vivo)", "No cartão de cada viatura: abre o roteiro da guarnição, só leitura, com o que está previsto agora e as próximas pausas J4 e J12"]]);
   }
   function iniciar(o) {
     db = o.db; ME = o.ME; const b = $("#tabFn"); if (!b) return;

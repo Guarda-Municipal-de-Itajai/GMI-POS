@@ -4,6 +4,18 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202727, data: "dezembro de 2026", titulo: "Roteiro do dia na Central", itens: [
+      ["gestor", "Central › Ao vivo: no cartão de cada viatura, o botão Roteiro do dia abre o roteiro da guarnição (só leitura), com a atividade prevista para agora e as próximas pausas J4 e J12. Minimize para deixar na barra de baixo e alternar entre as viaturas."],
+      ["gestor", "Horas extras: as vagas podem ficar prontas e aguardando liberação. Na aba Horas extras, o gestor libera na hora ou marca dia e hora; os guardas só veem e reservam depois disso, e as fases da NGA contam da liberação."],
+      ["gestor", "Saiu o botão \"Encerrar como teste\": os testes agora são feitos na versão de teste."],
+    ] },
+    { id: 202726, data: "dezembro de 2026", titulo: "Relatar problema e Sobre o aplicativo", itens: [
+      ["todos", "Novo em Eu › Relatar problema: conte o que aconteceu e, se quiser, anexe um print. O diagnóstico do celular vai junto, e a resposta da equipe técnica aparece no próprio app."],
+      ["todos", "Novo em Eu › Sobre o aplicativo: versão, base legal (Estatuto das Guardas e NGA 002/2026), suporte e a política de privacidade."],
+      ["todos", "Ao encerrar o turno sem nenhuma abordagem registrada, o app lembra de registrar as que foram feitas, para entrarem no relatório."],
+      ["todos", "O menu Eu ficou organizado em grupos: Serviço de hoje, Minha vida funcional e Ajuda e conta (este abre ao tocar). Supervisão para cima vê também o grupo Gestão."],
+      ["adm", "Os problemas relatados chegam em Comando › Erros do sistema, com o print e o diagnóstico, para responder e marcar como resolvido."],
+    ] },
     { id: 202725, data: "dezembro de 2026", titulo: "Abordados juntos só com confirmação", itens: [
       ["abordados", "Abordados: o app não liga mais sozinho quem foi abordado na mesma rua em horário próximo. Ao salvar, ele mostra quem foi abordado perto (até 20 min e 100 m) e você marca só quem estava junto. Na ficha, o botão \"Não estavam juntos\" desfaz um vínculo errado nas duas fichas."]
     ] },
@@ -120,7 +132,9 @@
     return NOV.map(b => ({ ...b, itens: b.itens.filter(([q]) => paraMim(q, U)).map(x => x[1]) })).filter(b => b.itens.length).slice(0, todos ? 99 : 1);
   }
   function abrir(U, o) {
-    o = o || {}; const B = blocos(U, true); if (!B.length) return;
+    o = o || {}; const T = blocos(U, true); if (!T.length) return;
+    /* só o que a pessoa ainda não leu; sem nada novo, a última novidade e o botão para ver as anteriores */
+    const v = visto(), novos = v ? T.filter(b => b.id > v) : T.slice(0, 1), B = o.tudo ? T : (novos.length ? novos : T.slice(0, 1)), mais = !o.tudo && B.length < T.length;
     let ov = document.getElementById("novOv"); if (ov) ov.remove();
     ov = document.createElement("div"); ov.id = "novOv";
     ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,10,40,.55);display:flex;align-items:center;justify-content:center;padding:16px";
@@ -129,16 +143,19 @@
       <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${escuro ? "#F2C200" : "#001A67"}">O QUE MUDOU</div>
       ${B.map((b, i) => `<h2 id="${i ? "" : "novT"}" style="margin:6px 0 2px;font-size:19px">${esc(b.titulo)}</h2><div style="font-size:12.5px;opacity:.7;margin-bottom:6px">${esc(b.data)}</div>
         <ul style="margin:0 0 12px;padding-left:20px;line-height:1.45;font-size:14.5px">${b.itens.map(t => `<li style="margin:5px 0">${esc(t)}</li>`).join("")}</ul>`).join('<hr style="border:0;border-top:1px solid rgba(127,127,127,.25);margin:10px 0">')}
+      ${mais ? `<button type="button" id="novMais" style="width:100%;padding:10px;margin-bottom:8px;border:1px solid rgba(127,127,127,.4);border-radius:12px;background:none;color:inherit;font-weight:700">Ver novidades anteriores</button>` : ""}
       <button type="button" id="novOk" style="width:100%;padding:12px;border:0;border-radius:12px;background:#001A67;color:#fff;font-weight:700;font-size:15px">Entendi</button></div>`;
     document.body.appendChild(ov);
     const fecha = () => { try { localStorage.setItem(CHAVE, String(NOV[0].id)); } catch (_) { } ov.remove(); };
-    ov.querySelector("#novOk").onclick = fecha; ov.addEventListener("click", e => { if (e.target === ov) fecha(); });
+    ov.querySelector("#novOk").onclick = fecha;
+    const bm = ov.querySelector("#novMais"); if (bm) bm.onclick = () => abrir(U, { ...o, tudo: true }); ov.addEventListener("click", e => { if (e.target === ov) fecha(); });
   }
   /* mostra sozinho uma vez por versão (o "Entendi" grava a versão vista neste aparelho) */
+  function visto() { try { return parseInt(localStorage.getItem(CHAVE) || "0", 10) || 0; } catch (_) { return 0; } }
   function talvez(U, o) {
-    let v = 0; try { v = parseInt(localStorage.getItem(CHAVE) || "0", 10) || 0; } catch (_) { }
+    const v = visto();
     if (v >= NOV[0].id) return false;
-    if (!blocos(U, false).length) return false;
+    if (!blocos(U, true).some(b => b.id > v)) { try { localStorage.setItem(CHAVE, String(NOV[0].id)); } catch (_) { } return false; }
     /* espera as outras janelas da entrada (duas etapas do Adm, avisos de permissão) fecharem antes de abrir */
     const ocupado = () => [...document.querySelectorAll("#segM, .segM, #mAuth.on, .modal.on, [role=dialog]")].some(e => e.id !== "novOv" && e.getClientRects().length > 0 && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden");
     let n = 0; const tenta = () => { if (ocupado() && n++ < 200) { setTimeout(tenta, 1500); return; } abrir(U, o); };
