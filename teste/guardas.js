@@ -329,7 +329,7 @@ window.GMI_GD = (function () {
   async function minhaFicha(db, U) {
     const s = await db.collection("guardas").where("uid", "==", U.uid).limit(1).get();
     if (s.empty) return `<p class="mut">Sua ficha ainda não foi ligada à sua conta. Ela é ligada automaticamente pela matrícula (${esc(U.matricula)}) quando a Central abre a lista de guardas. Se a matrícula estiver errada ou algum dado estiver desatualizado, procure a Central.</p>`;
-    return fichaHtml(s.docs[0].data()) + `<p class="mut" style="margin-top:10px">Algum dado errado? Procure a Central para corrigir.</p>`;
+    return fichaHtml(s.docs[0].data()) + `<p class="mut" style="margin-top:10px">Algum dado errado? Procure a Supervisão para corrigir.</p>`;
   }
 
   const onde = m => window.GMI_CP ? GMI_CP.onde(m) : null;

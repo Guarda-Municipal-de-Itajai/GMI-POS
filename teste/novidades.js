@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202748, data: "dezembro de 2026", titulo: "Minha ficha", itens: [
+      ["todos", "Minha ficha: algum dado errado? Agora o aviso orienta a procurar a Supervisão para corrigir."],
+    ] },
     { id: 202747, data: "dezembro de 2026", titulo: "GPS desligado", itens: [
       ["todos", "Se a localização do celular estiver desligada durante o turno, o app avisa no celular com som a cada 15 minutos até a viatura voltar a aparecer no mapa."],
       ["gestor", "Central: chip \"GPS do celular desligado\" no alto, aviso com as instruções no cartão da viatura e alerta com som (e notificação do navegador) quando uma viatura em serviço fica sem posição."],
