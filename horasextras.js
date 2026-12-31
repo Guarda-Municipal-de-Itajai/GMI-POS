@@ -542,7 +542,7 @@ window.GMI_HE = (function () {
       if (d.hpval || d.hpcon) { if (!gestor()) return; const id = d.hpval || d.hpcon; let motivo = "";
         if (d.hpcon) { motivo = prompt("Motivo da contestação (aparece na lista pública):", ""); if (motivo === null) return; if (motivo.trim().length < 5) { msg = "Escreva o motivo."; return render(); } }
         await db.collection("hePontos").doc(id).update({ status: d.hpval ? "validado" : "contestado", validadoPor: quem, validadoUid: ME.uid, validadoEm: Date.now(), motivo: motivo.trim().slice(0, 200) }); return render(); }
-      if (d.hedes) { const v = VAGAS.find(x => x.id === d.hedes); const falta = v ? (intervalo(v)[0] + 180) * 6e4 - Date.now() : 1e12, tardia = falta < NGA.desistirHoras * 36e5;
+      if (d.hedes) { const v = VAGAS.find(x => x.id === d.hedes); const falta = v ? (intervalo(v)[0] + 180) * 6e4 - Date.now() : 1e12, tardia = falta < NGA.desistirHoras * 36e5 && !(v && v.res && v.res[ME.uid] && v.res[ME.uid].lista && !v.res[ME.uid].aceite);   // reserva pela lista ainda não aceita: recusar não gera impedimento (art. 41-A, § 3º)
         if (tardia) { if (!confirm(`Faltam menos de ${NGA.desistirHoras}h para esta hora extra. Desistir agora deixa você ${NGA.faltaDias} dias sem poder fazer hora extra (art. 34 da NGA 002/2026), salvo convocação para serviço público. Desistir mesmo assim?`)) return; }
         else if (!ok()) return;
         await col.doc(d.hedes).update({ ["res." + ME.uid + ".status"]: "desistiu", ["res." + ME.uid + ".em"]: Date.now(), ...(tardia ? { ["res." + ME.uid + ".tardia"]: true } : {}) }); }
