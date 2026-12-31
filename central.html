@@ -466,7 +466,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30n7";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2026-12-30n8";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20261230l" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -792,7 +792,7 @@ const AREA_T=[["Acompanhar o turno",[["sup","O que cada viatura está fazendo, o
 const AREA_M=AREA_T.flatMap(g=>g[1].map(x=>x[0]));
 /* 4 grupos (jan/2027): Operação, Pessoal, ROMU e Gestão. O título do grupo recolhe e abre (lembrado neste navegador) */
 /* área Supervisão (29/12/2026): as telas da Área do Supervisor vão direto no menu, em grupos, sem a tela intermediária */
-const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["falt"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["cur"],["aud"],["falt"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
+const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["falt"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["aud"],["falt"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
 let RECOL=new Set();try{RECOL=new Set(JSON.parse(localStorage.gmiMenuRecol||"[]"))}catch(_){}
 const ob=t=>document.querySelector(`#mzbox [data-t="${t}"]`);
 const admVe=()=>!!ME&&ME.role==="comando";

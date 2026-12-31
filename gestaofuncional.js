@@ -20,7 +20,7 @@
   const SEC = [
     { k: "comportamento", n: "Comportamento", ic: "👤", c: ["data", "resultado", "numero", "descricao"], r: COMPORT, rot: { resultado: "Classificação", numero: "Ato (nº)" } },
     { k: "formacao", n: "Formação", ic: "📖", c: ["titulo", "data", "carga", "descricao"], rot: { titulo: "Curso de formação / graduação", data: "Conclusão", descricao: "Instituição e observações" } },
-    { k: "cursos", n: "Cursos", ic: "🎓", c: ["titulo", "data", "carga", "descricao"], rot: { titulo: "Curso", data: "Conclusão" } },
+    { k: "cursos", n: "Cursos", ic: "🎓", c: ["titulo", "data", "fim", "carga", "descricao"], rot: { titulo: "Curso", data: "Conclusão", fim: "Válido até (se tiver)" } },
     { k: "qualificacoes", n: "Qualificações", ic: "🏅", c: ["titulo", "data", "fim", "descricao"], rot: { titulo: "Qualificação / habilitação", data: "Obtida em", fim: "Válida até" } },
     { k: "portarias", n: "Portarias", ic: "📄", c: ["numero", "data", "titulo", "descricao"], rot: { numero: "Portaria nº", titulo: "Assunto" } },
     { k: "toxicologico", n: "Toxicológico", ic: "🧪", c: ["data", "resultado", "descricao"], r: ["Negativo", "Positivo", "Pendente"], rot: { data: "Data do exame" } },
@@ -35,11 +35,11 @@
   /* ---------- Vencimentos (29/12): toxicológico, psicológico e TAF valem 12 meses a partir do exame; qualificação até a "Válida até".
      O resumo fica em fichaFuncional/{mat}.venc, recalculado a cada lançamento ou retirada, para a lista mostrar tudo sem abrir ficha por ficha. */
   const VALIDADE_MESES = { toxicologico: 12, psicologico: 12, taf: 12 }, AVISO_DIAS = 60;
-  const NOME_V = { curso: "Curso obrigatório", toxicologico: "Toxicológico", psicologico: "Avaliação psicológica", taf: "Teste de aptidão física", qualificacao: "Qualificação" };
+  const NOME_V = { curso: "Curso",  toxicologico: "Toxicológico", psicologico: "Avaliação psicológica", taf: "Teste de aptidão física", qualificacao: "Qualificação / curso" };
   const maisMeses = (iso, m) => { const d = new Date(iso + "T12:00"); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); };
   function calcVenc(regs) { const v = {}, ok = regs.filter(r => !r.retirado);
     Object.keys(VALIDADE_MESES).forEach(k => { const u = ok.filter(r => r.secao === k && r.data).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0]; if (u) v[k] = maisMeses(u.data, VALIDADE_MESES[k]); });
-    const q = ok.filter(r => r.secao === "qualificacoes" && r.fim).sort((a, b) => String(a.fim).localeCompare(String(b.fim)));
+    const q = ok.filter(r => (r.secao === "qualificacoes" || r.secao === "cursos") && r.fim).sort((a, b) => String(a.fim).localeCompare(String(b.fim)));
     const prox = q.find(r => r.fim >= hojeIso()) || q[q.length - 1]; if (prox) v.qualificacao = { data: prox.fim, titulo: String(prox.titulo || "").slice(0, 80) };
     return v; }
   const dataV = x => typeof x === "string" ? x : x && x.data;
@@ -221,7 +221,8 @@
         ${impressao ? "" : '<p class="mut" style="font-size:12px;margin:6px 0 0">Os afastamentos são registrados em Pessoal › Guardas e afastamentos (pelo Diretor Administrativo).</p>'}`;
       const R = REGS.filter(r => r.secao === s.k && !r.retirado).sort((a, b) => String(b.data || b.inicio || "").localeCompare(String(a.data || a.inicio || "")));
       const rot = c => (s.rot && s.rot[c]) || ROT[c];
-      const obrig = s.k === "cursos" && CURG.length ? `<div style="margin-bottom:6px"><div class="mut" style="font-size:12px;font-weight:700;letter-spacing:.03em">CURSOS OBRIGATÓRIOS${impressao ? "" : " (lançados em Comando › Cursos obrigatórios)"}</div>${CURG.slice().sort((a, b) => String(b.concluido || "").localeCompare(String(a.concluido || ""))).map(c => { const v = c.validade, venc = v && v < hojeIso(), perto = v && !venc && v <= new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10);
+      const CURX = CURG.filter(c => !c.reg);
+      const obrig = s.k === "cursos" && CURX.length ? `<div style="margin-bottom:6px"><div class="mut" style="font-size:12px;font-weight:700;letter-spacing:.03em">CURSOS OBRIGATÓRIOS${impressao ? "" : " (lançados em Comando › Cursos obrigatórios)"}</div>${CURX.slice().sort((a, b) => String(b.concluido || "").localeCompare(String(a.concluido || ""))).map(c => { const v = c.validade, venc = v && v < hojeIso(), perto = v && !venc && v <= new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10);
         return `<div class="reg"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1">${esc(c.curso || "Curso")}</b><span class="mut" style="font-size:12px">${c.concluido ? "concluído " + dBr(c.concluido) : "não concluído"}</span></div>${v ? `<div style="font-size:13px;color:${venc ? "#b91c1c" : perto ? "#b45309" : "inherit"}">Válido até ${dBr(v)}${venc ? " – vencido" : perto ? " – vence em breve" : ""}</div>` : ""}</div>`; }).join("")}</div>` : "";
       return obrig + (R.length ? R.map(r => `<div class="reg"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1">${esc(r.titulo || r.resultado || (r.numero ? rot("numero") + " " + r.numero : s.n))}</b><span class="mut" style="font-size:12px">${dBr(r.data || r.inicio)}</span></div>
         <div class="mut" style="font-size:13px">${[r.titulo && r.resultado ? rot("resultado") + ": " + esc(r.resultado) : "", r.numero && (r.titulo || r.resultado) ? rot("numero") + " " + esc(r.numero) : "", r.carga ? esc(r.carga) + " h" : "",
@@ -236,8 +237,8 @@
           <label>Anexo em PDF (opcional, até 4 MB: portaria, laudo, certificado)</label><input type="file" data-gfarq accept="application/pdf,.pdf">
           <div class="err" data-gferr></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" data-gfsalva="${s.k}">Salvar</button><button type="button" data-gfcancela="${s.k}">Cancelar</button></div></div>`);
     };
-    const nReg = s => s.leitura ? afs.length : REGS.filter(r => r.secao === s.k && !r.retirado).length + (s.k === "cursos" ? CURG.length : 0);
-    const av = alertasVenc(f).concat(CURG.filter(c => c.validade && c.validade <= new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10)).map(c => ({ k: "curso", d: c.validade, vencido: c.validade < hojeIso(), titulo: c.curso })));
+    const nReg = s => s.leitura ? afs.length : REGS.filter(r => r.secao === s.k && !r.retirado).length + (s.k === "cursos" ? CURG.filter(c => !c.reg).length : 0);
+    const av = alertasVenc(f).concat(CURG.filter(c => !c.reg && c.validade && c.validade <= new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10)).map(c => ({ k: "curso", d: c.validade, vencido: c.validade < hojeIso(), titulo: c.curso })));
     return `<div class="cab">${avatar(g, f, "g")}<div style="flex:1;min-width:0"><h2 style="font-size:19px">${esc(g.nome || "")}</h2>
       <div class="mut" style="margin-bottom:8px">${g.nomeGuerra ? "GM " + esc(g.nomeGuerra) + " · " : ""}Matrícula ${esc(g.id)}${g.cargo ? " · " + esc(g.cargo) : ""}</div>
       <div class="info"><div><span>Antiguidade</span><b>${antPos(g.id) ? antPos(g.id) + "º" : "—"}</b></div><div><span>Admissão</span><b>${dBr(f.admissao) || "—"}</b></div><div><span>Turma</span><b>${esc(f.turma || "—")}</b></div>
@@ -401,7 +402,9 @@
           anexo = { nome: String(arq.name).slice(0, 120), partes: n, tam: arq.size }; }
         const novo = { secao: k, ...v, ...(anexo ? { anexo } : {}), criadoPor: C.ME.nome || "", criadoUid: C.ME.uid, criadoEm: Date.now(), retirado: false };
         await ref.set(novo);
-        if (["toxicologico", "psicologico", "taf", "qualificacoes"].includes(k)) await salvarVenc(g.id, [...REGS, novo]);
+        if (["toxicologico", "psicologico", "taf", "qualificacoes", "cursos"].includes(k)) await salvarVenc(g.id, [...REGS, novo]);
+        /* 30/12/2026: curso lançado na ficha também vai para "Meus cursos" do GM no app (cursosGM, com aviso antes de vencer) */
+        if (k === "cursos" && v.titulo) await C.db.collection("cursosGM").doc("ff_" + ref.id).set({ gmMat: String(g.id), gmNome: g.nome || "", curso: v.titulo, concluido: v.data || "", validade: v.fim || "", por: C.ME.nome || "", em: Date.now(), reg: ref.id }).catch(e => console.error("cursosGM: " + (e.code || e.message)));
         /* o comportamento do cabeçalho acompanha o registro mais recente da seção */
         if (k === "comportamento") { const ult = ultimo([...REGS, { secao: k, data: v.data, resultado: v.resultado, criadoEm: Date.now() }], k);
           await C.db.collection("fichaFuncional").doc(g.id).set({ comportamento: ult.resultado || "", atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); }
@@ -413,7 +416,8 @@
       const r = REGS.find(x => x.id === b.dataset.gfret); if (!r) return;
       const mot = prompt("Retirar este registro da ficha? Ele não é apagado: fica guardado como retirado, com o seu nome.\n\nMotivo:"); if (mot == null) return;
       try { await C.db.collection("fichaFuncional").doc(g.id).collection("registros").doc(r.id).update({ retirado: true, retiradoPor: C.ME.nome || "", retiradoUid: C.ME.uid, retiradoEm: Date.now(), motivoRetirada: String(mot).trim().slice(0, 300) });
-        if (["toxicologico", "psicologico", "taf", "qualificacoes"].includes(r.secao)) await salvarVenc(g.id, REGS.filter(x => x.id !== r.id));
+        if (["toxicologico", "psicologico", "taf", "qualificacoes", "cursos"].includes(r.secao)) await salvarVenc(g.id, REGS.filter(x => x.id !== r.id));
+        if (r.secao === "cursos") await C.db.collection("cursosGM").doc("ff_" + r.id).delete().catch(() => { });
         if (r.secao === "comportamento") { const ult = ultimo(REGS.filter(x => x.id !== r.id), "comportamento");
           await C.db.collection("fichaFuncional").doc(g.id).set({ comportamento: ult ? ult.resultado || "" : "", atualizadoPor: C.ME.nome || "", atualizadoUid: C.ME.uid, atualizadoEm: Date.now() }, { merge: true }); } }
       catch (err) { alert("Não foi possível retirar: " + (err.code || err.message)); }

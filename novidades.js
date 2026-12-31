@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202743, data: "dezembro de 2026", titulo: "Cursos pela ficha funcional", itens: [
+      ["gestor", "Cursos: a aba Cursos obrigatórios saiu do menu. Os cursos passam a ser lançados na ficha funcional (Gestão funcional › Cursos), agora com Válido até: entram nos vencimentos da ficha e aparecem em Meus cursos no app do GM, com o aviso antes de vencer."],
+    ] },
     { id: 202741, data: "dezembro de 2026", titulo: "Cursos na ficha funcional", itens: [
       ["gestor", "Gestão funcional: a seção Cursos da ficha mostra também os cursos obrigatórios lançados em Comando › Cursos obrigatórios, com a validade; curso vencido ou vencendo entra nos Vencimentos da ficha."],
     ] },
