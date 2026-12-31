@@ -465,8 +465,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-31k";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261231k" charset="utf-8"></script>
+<script>const VERSAO_PAG="2026-12-31m";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261231m" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
@@ -493,7 +493,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
 <script src="fimplantao.js?v=20261230w" charset="utf-8"></script>
-<script src="horasextras.js?v=20261231k" charset="utf-8"></script>
+<script src="horasextras.js?v=20261231m" charset="utf-8"></script>
 <script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
 {
@@ -1059,15 +1059,19 @@ $("#eGo").onclick=async()=>{
   if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
    await Promise.all(T.map(async t=>{logTrilha(t,"Estatísticas (trajetos)");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
   const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
+  /* 30/12/2026: queda de GPS depois da meia-noite de um turno que começou no dia anterior: busca esse turno para contar só dentro do horário dele */
+  {const falt=[...new Set(E.filter(e=>e.tipo==="gps_gap"&&e.turnoId&&!T.some(t=>t.id===e.turnoId)).map(e=>e.turnoId))].slice(0,30);TI_EXTRA={};
+   await Promise.all(falt.map(id=>db.collection("turnos").doc(id).get().then(d=>{if(d.exists)TI_EXTRA[id]={id,...d.data()}}).catch(()=>{})))}
   if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
   else{EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST)}
  }catch(e){out.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
  $("#eGo").disabled=false;
 };
+let TI_EXTRA={};
 function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const by=(a,f)=>a.reduce((o,x)=>{const k=f(x);(o[k]=o[k]||[]).push(x);return o},{});
  /* "sem GPS" só conta dentro do horário do turno (o app chegou a registrar intervalo começando antes do início, com posição antiga guardada no celular) */
- const TI={};T.forEach(t=>TI[t.id]=t);const gM=e=>{const t=TI[e.turnoId]||{},a=Math.max(+e.de||0,t.inicio||0),b=Math.min(+e.ate||0,t.fim||Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)};
+ const TI={...TI_EXTRA};T.forEach(t=>TI[t.id]=t);const gM=e=>{const t=TI[e.turnoId]||{},a=Math.max(+e.de||0,t.inicio||0),b=Math.min(+e.ate||0,t.fim||Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)};
  const fim=E.filter(e=>e.tipo==="po_fim"),nao=E.filter(e=>e.tipo==="po_nao"),gaps=(()=>{const vs=new Set();return E.filter(e=>{if(e.tipo!=="gps_gap"||gM(e)<=0)return false;const k=e.turnoId+"|"+e.de;if(vs.has(k))return false;vs.add(k);return true})})();   // sem os registrados em dobro
  const fSet=fim.filter(e=>!e.missao&&!e.avulso),fMis=fim.filter(e=>e.missao),fAv=fim.filter(e=>e.avulso);
  const km=T.reduce((a,t)=>a+(+t.km||0),0),abord=fim.reduce((a,e)=>a+(+e.abord||0),0);

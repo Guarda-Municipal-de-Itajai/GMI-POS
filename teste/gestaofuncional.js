@@ -172,8 +172,8 @@
     if (!C) return;
     if (!C.el.querySelector(".gf")) {
       C.el.innerHTML = `<style>${CSS}</style><div class="gf"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1"><h2>Gestão funcional</h2>
-        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div><button type="button" id="gfAntB">Lista de antiguidade</button>${C.ME.role === "comando" ? `<label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid #dde3ef;border-radius:10px;padding:8px 12px;font-weight:700">📥 Importar planilha (.json)<input type="file" id="gfImpPl" accept=".json,application/json" style="display:none"></label>` : ""}</div><div id="gfImpOut" class="mut" style="margin-top:6px"></div>
-        <div id="gfAnt" hidden style="background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px;margin-top:10px"></div>
+        <div class="mut">Ficha funcional de cada guarda. Só o comando e os diretores veem; os dados ficam só no sistema, atrás do login.</div></div><button type="button" id="gfAntB">Lista de antiguidade</button><button type="button" id="gfExB">Lançar exames em lote</button>${C.ME.role === "comando" ? `<label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid #dde3ef;border-radius:10px;padding:8px 12px;font-weight:700">📥 Importar planilha (.json)<input type="file" id="gfImpPl" accept=".json,application/json" style="display:none"></label>` : ""}</div><div id="gfImpOut" class="mut" style="margin-top:6px"></div>
+        <div id="gfEx" hidden style="background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px;margin-top:10px"></div><div id="gfAnt" hidden style="background:#fff;border:1px solid #dde3ef;border-radius:14px;padding:14px;margin-top:10px"></div>
         <div class="bar"><div style="flex:2"><label for="gfQ">Buscar</label><input id="gfQ" placeholder="Nome, nome de guerra ou matrícula"></div>
         <div><label for="gfOrd">Ordenar por</label><select id="gfOrd"><option value="nome">Nome</option><option value="matricula">Matrícula</option><option value="admissao">Data de admissão</option><option value="antiguidade">Antiguidade</option></select></div>
         <div><label for="gfComp">Comportamento</label><select id="gfComp"><option value="">Todos</option><option value="__venc">Com vencimento (60 dias)</option>${COMPORT.map(c => `<option>${c}</option>`).join("")}</select></div></div>
@@ -182,6 +182,7 @@
       C.el.querySelector("#gfOrd").onchange = e => { filtro.ord = e.target.value; renderCards(); };
       C.el.querySelector("#gfComp").onchange = e => { filtro.comp = e.target.value; renderCards(); };
       { const ip = C.el.querySelector("#gfImpPl"); if (ip) ip.onchange = () => { const a = ip.files[0]; ip.value = ""; if (a) importarPlanilha(a, C.el.querySelector("#gfImpOut")); }; }
+      C.el.querySelector("#gfExB").onclick = () => { const b = C.el.querySelector("#gfEx"); b.hidden = !b.hidden; if (!b.hidden) renderExames(); };
       C.el.querySelector("#gfAntB").onclick = () => { const b = C.el.querySelector("#gfAnt"); b.hidden = !b.hidden; renderAnt(); };
     }
     renderCards(); if (sel) renderFicha();
@@ -305,6 +306,53 @@
       } catch (e) { er++; console.error("importar " + m.slice(-3) + ": " + (e.code || e.message)); }
     }
     out.innerHTML = `<b style="color:${er ? "#b45309" : "#15803d"}">Importação concluída: ${L.length - er} gravado(s)${er ? `, ${er} com erro` : ""}.</b> ${novos.length ? novos.length + " incluído(s) no quadro de guardas." : ""} Apague o arquivo do computador.`;
+    if (sel) abrir(sel);
+  }
+  /* ---------- Exames em lote (30/12/2026): toxicológico, avaliação psicológica ou TAF de vários guardas de uma vez.
+     Cola-se a lista (uma linha por guarda: matrícula ou nome; resultado; data; código), confere-se e grava-se na ficha de cada um. ---------- */
+  let exPrev = null;
+  function renderExames() {
+    const box = C.el.querySelector("#gfEx"), S3 = SEC.filter(s => ["toxicologico", "psicologico", "taf"].includes(s.k));
+    box.innerHTML = `<h3 style="margin:0 0 6px">Lançar exames em lote</h3>
+      <p class="mut" style="margin:0 0 8px;font-size:13px">Uma linha por guarda, separando por ponto e vírgula ou tabulação (dá para colar direto da planilha): <b>matrícula ou nome; resultado; data; código</b>. Só a primeira coluna é obrigatória; o que faltar usa os padrões abaixo. Com a data, o sistema conta a validade de 12 meses e avisa 60 dias antes.</p>
+      <div class="g2"><div><label>Exame</label><select id="gfExS">${S3.map(s => `<option value="${s.k}">${esc(s.n)}</option>`).join("")}</select></div>
+        <div><label>Resultado padrão</label><input id="gfExR" value="Negativo" maxlength="40"></div>
+        <div><label>Data padrão do exame</label><input type="date" id="gfExD"></div>
+        <div><label>Observação (vai em todos)</label><input id="gfExO" maxlength="200" placeholder="Ex.: exame anual 2027"></div></div>
+      <label>Lista</label><textarea id="gfExL" rows="8" placeholder="2271301; Negativo; 2027-01-15; CN308794584&#10;Fulano de Tal; Apto"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" id="gfExC">Conferir</button><button type="button" id="gfExX">Fechar</button></div><div id="gfExP" style="margin-top:8px"></div>`;
+    box.querySelector("#gfExX").onclick = () => { box.hidden = true; };
+    box.querySelector("#gfExC").onclick = conferirExames;
+  }
+  const normN = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const dataIso = s => { s = String(s || "").trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/), r = "";
+    if (m) r = s; else { m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m) r = `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+    return r && new Date(r + "T12:00").toISOString().slice(0, 10) === r ? r : ""; };
+  function conferirExames() {
+    const box = C.el.querySelector("#gfEx"), q = s => box.querySelector(s), sec = q("#gfExS").value, rp = q("#gfExR").value.trim(), dp = q("#gfExD").value, ob = q("#gfExO").value.trim();
+    const linhas = q("#gfExL").value.split(/\n/).map(l => l.trim()).filter(Boolean), ok = [], er = [];
+    for (const l of linhas) { const c = l.split(/\t|;/).map(x => x.trim()); const id = c[0], dig = id.replace(/\D/g, "");
+      let g = dig && /^[\d.\-\s]+$/.test(id) ? G.find(x => x.id === dig) : null;
+      if (!g) { const n = normN(id); g = G.find(x => normN(x.nome) === n) || G.find(x => normN(x.nomeGuerra) === n); }
+      if (!g) { const L = G.map(x => normN(x.nome)), i = window.GMI && GMI.nomeProximo ? GMI.nomeProximo(L, normN(id)) : -1; if (i >= 0) g = G[i]; }
+      if (!g) { er.push(`${id}: não encontrado`); continue; }
+      const d = dataIso(c[2]) || dp; if (c[2] && !dataIso(c[2])) { er.push(`${id}: data "${c[2]}" não reconhecida`); continue; }
+      ok.push({ mat: g.id, nome: g.nome, resultado: c[1] || rp, data: d, numero: c[3] || "", descricao: ob }); }
+    exPrev = { sec, ok };
+    q("#gfExP").innerHTML = `<b>${ok.length} para lançar</b>${er.length ? ` · <span style="color:#b91c1c">${er.length} com problema</span>` : ""}
+      <div style="max-height:220px;overflow:auto;font-size:13px;margin:4px 0">${ok.map(x => `<div>• ${esc(x.nome)} (${esc(x.mat)}) – ${esc(x.resultado)}${x.data ? " · " + dBr(x.data) : " · <span style='color:#b45309'>sem data</span>"}${x.numero ? " · " + esc(x.numero) : ""}</div>`).join("")}${er.map(x => `<div style="color:#b91c1c">• ${esc(x)}</div>`).join("")}</div>
+      ${ok.length ? `<button type="button" class="pri" id="gfExG">Lançar ${ok.length} na ficha</button>` : ""}<div id="gfExM" class="mut"></div>`;
+    const bg = q("#gfExG"); if (bg) bg.onclick = gravarExames;
+  }
+  async function gravarExames() {
+    const box = C.el.querySelector("#gfEx"), m = box.querySelector("#gfExM"), b = box.querySelector("#gfExG"); if (!exPrev) return; b.disabled = true;
+    let n = 0, e = 0;
+    for (const x of exPrev.ok) { m.textContent = `Lançando ${n + e + 1} de ${exPrev.ok.length}…`;
+      try { const ref = C.db.collection("fichaFuncional").doc(x.mat).collection("registros");
+        await ref.add({ secao: exPrev.sec, data: x.data || "", resultado: x.resultado, numero: x.numero, descricao: x.descricao, criadoPor: C.ME.nome || "", criadoUid: C.ME.uid, criadoEm: Date.now(), retirado: false });
+        if (x.data) { const s = await ref.get(); await salvarVenc(x.mat, s.docs.map(d => ({ id: d.id, ...d.data() }))); }
+        n++; } catch (err) { e++; console.error("exame " + x.mat.slice(-3) + ": " + (err.code || err.message)); } }
+    m.innerHTML = `<b style="color:${e ? "#b45309" : "#15803d"}">${n} lançado(s)${e ? `, ${e} com erro` : ""}.</b>`; exPrev = null;
     if (sel) abrir(sel);
   }
   function renderFicha() {
