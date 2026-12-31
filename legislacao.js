@@ -1,5 +1,5 @@
 /* GMI – Legislação (jan/2027): consulta rápida das leis mais usadas na rua, com busca por palavra ou número do artigo.
-   O texto vem do Planalto (versão compilada; trechos revogados ficam de fora), gerado pelo Actions do GMI-APP › "Baixar legislação"
+   O texto vem do Planalto (versão compilada; trechos revogados ficam de fora), atualizado toda semana pelo Actions › "Atualizar legislação" (ferramentas/leis.py)
    e guardado em leis/*.json (texto de lei é público: Lei 9.610/98, art. 8º, IV). Na primeira vez o app baixa tudo (cerca de 1 MB)
    e guarda no aparelho: depois funciona sem internet. Favoritos ficam só no aparelho. Sempre confira no texto oficial (link em cada lei). */
 (function () {
@@ -98,7 +98,7 @@
       if (!q.trim() && !filtro) {
         R.innerHTML = `<p class="mut" style="font-size:13.5px">Digite uma palavra (ex.: <i>furto</i>, <i>embriaguez</i>, <i>porte</i>) ou o número do artigo. Toque numa lei acima para ver todos os artigos dela.</p>
           ${IDX.leis.map(l => `<div class="po" style="cursor:pointer" data-lgf2="${l.k}"><div class="t"><b>${esc(l.nome)}</b><small>${esc(l.ato)} · ${l.n} artigos</small></div><span class="mut">›</span></div>`).join("")}
-          <p class="mut" style="font-size:12px;margin-top:10px">Texto do Planalto (versão compilada), guardado no aparelho para funcionar sem internet. Em caso de dúvida, confira o texto oficial.</p>`;
+          <p class="mut" style="font-size:12px;margin-top:10px">Texto do Planalto (versão compilada)${IDX && IDX.em ? `, atualizado em ${esc(IDX.em.slice(8, 10) + "/" + IDX.em.slice(5, 7) + "/" + IDX.em.slice(0, 4))} (conferido toda semana)` : ""}, guardado no aparelho para funcionar sem internet. Em caso de dúvida, confira o texto oficial.</p>`;
         R.querySelectorAll("[data-lgf2]").forEach(x => x.onclick = () => { filtro = x.dataset.lgf2; chips(); lista(); });
         return;
       }

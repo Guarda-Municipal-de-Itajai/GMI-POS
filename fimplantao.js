@@ -29,12 +29,13 @@ window.GMI_FIMPL = (function () {
     const f = fold(nome); if (!f || !D || !D.equipes) return [];
     let p = null;
     for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) if (!p && (m.n === nome || fold(m.n) === f)) p = { eq, m };
+    if (!p && window.GMI && GMI.nomeProximo) { const T = Object.entries(D.equipes).flatMap(([eq, ms]) => ms.map(m => ({ eq, m }))), i = GMI.nomeProximo(T.map(x => fold(x.m.n)), f); if (i >= 0) p = T[i]; }   // nome com uma letra diferente
     if (!p) return [];
     const L = [], ini = minDe(D.inicio), fimD = minDe(D.fim);
     for (let dm = Math.floor(de / 1440) * 1440 - 1440; dm <= ate; dm += 1440) {
       if (dm < ini || dm > fimD) continue;
       const i = ((Math.round((dm - ini) / 1440) % 4) + 4) % 4, t24 = D.ciclo24[i], t12 = D.ciclo12[i], ref = (D.reforcadaDias || []).includes(t24);
-      const eq = p.eq, ch = p.m.f === "insp" || p.m.f === "coi";
+      const eq = p.eq, ch = p.m.f === "insp" || p.m.f === "coi" || p.m.h7 === true;   // h7: entra às 07h (marcado na Composição)
       if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) && t24 === eq) L.push([dm + (ch ? 7 : 8) * 60, dm + (ch ? 31 : 32) * 60]);
       if ((eq === "ECHO" || eq === "FOX") && t12.split(" ")[0] === eq) L.push([dm + 420, dm + 1140]);
       if (eq === "REFORCADA" && ref) L.push([dm + 780, dm + 1500]);
@@ -77,9 +78,13 @@ window.GMI_FIMPL = (function () {
     return J.sort((a, b) => a[0] - b[0]);
   }
   /* o nome aparece em alguma escala? (equipe, para mostrar) */
-  function equipeDe(MESES, ES, nome) {
+  function equipeDe(MESES, ES, nome, iso) {
     const f = fold(nome); if (!f) return "";
-    for (const D of MESES || []) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
+    /* 30/12/2026: com a data (hora extra de janeiro), olha primeiro a escala do mês dessa data */
+    const LM = (MESES || []).slice().sort((x, y) => (iso && String(y.inicio).slice(0, 7) === iso.slice(0, 7)) - (iso && String(x.inicio).slice(0, 7) === iso.slice(0, 7)));
+    for (const D of LM) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
+    if (window.GMI && GMI.nomeProximo) for (const D of LM) { const T = Object.entries(D.equipes || {}).flatMap(([eq, ms]) => ms.map(m => ({ eq, n: fold(m.n) }))), i = GMI.nomeProximo(T.map(x => x.n), f);
+      if (i >= 0) return T[i].eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")"; }
     if (ES) { for (const par of ES.PAIRS || []) for (const l of ["a", "b"]) { const t = par[l]; if (t && (fold(t.i) === f || (t.g || []).flat().some(x => fold(x) === f))) return t.n || "escala"; }
       for (const t of ES.XT || []) if ((t.g || []).flat().some(x => fold(x) === f)) return t.n || "escala"; }
     return "";
@@ -305,7 +310,7 @@ window.GMI_FIMPL = (function () {
     c.innerHTML = `<div style="font-size:12px;font-weight:800;color:var(--mut)">FIM DO PLANTÃO</div>
       <div style="font-size:17px;font-weight:800">${s.fimPl.pausado ? "Localização pausada (plantão terminou às " + hh(f) + ")" : fora ? "Terminou às " + hh(f) + " – encerre o serviço" : "Até " + hh(f) + (isoDe(locMin(f)) !== isoDe(locMin(s.inicio)) ? " de " + diaTxt(f) : "")}</div>
       <div class="mut" style="font-size:13px">${K.esc(s.fimPl.fonte)}${fora ? "" : " • aviso às " + hh(f - AVISO_ANTES * 6e4)}</div>
-      ${fora ? `<button class="no" style="width:100%;margin-top:8px" data-fpabre="1">Encerrar ou informar que continuo</button>` : `<button class="mut" style="margin-top:6px" data-fpalt="1">Horário errado? Alterar</button>`}`;
+      ${fora ? `<button class="no" style="width:100%;margin-top:8px" data-fpabre="1">Encerrar ou informar que continuo</button>` : `<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="mut" style="flex:1;margin:0" data-fpalt="1">Horário errado? Alterar</button><button class="no" style="flex:1;margin:0" data-fpenc="1">Encerrar serviço</button></div>`}`;
     el.prepend(c);
   }
   document.addEventListener("click", e => {

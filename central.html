@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="icon" type="image/png" href="img/brasao_gm.png"><link rel="apple-touch-icon" href="img/brasao_gm.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#001A67">
-<title>GMI – Central de Operações</title>
+<title>Central de Operações · Guarda Municipal de Itajaí</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--line:#26304a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6;--mis:#a855f7;--av:#f97316}
@@ -160,7 +161,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <body>
 <header>
   <button id="bMenu" aria-label="Abrir menu">☰</button>
-  <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+  <img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí" style="width:32px;height:32px;object-fit:contain;flex:none">
   <div><b id="hTitulo">Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
   <span id="clock"></span><button id="bMapaJ" class="hbt" hidden title="Abre só o mapa ao vivo numa janela própria, para a TV ou o segundo monitor">Mapa em outra janela</button><a id="lnkModo" href="comando.html" hidden><button id="bModo">Comando</button></a><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
 </header>
@@ -465,25 +466,25 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
-<script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30n10";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261230l" charset="utf-8"></script>
+<script src="comum.js?v=20261231x"></script>
+<script>const VERSAO_PAG="2026-12-31z";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20261231y" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20261229p"></script>
 <script src="armamento.js?v=20261224a" charset="utf-8"></script>
 <script src="comando.js?v=20261229m" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
-<script src="errospainel.js?v=20261230a" charset="utf-8"></script>
+<script src="errospainel.js?v=20261231y" charset="utf-8"></script>
 <script src="suporte.js?v=20261230a" charset="utf-8"></script>
-<script src="funcoes.js?v=20261230k" charset="utf-8"></script>
+<script src="funcoes.js?v=20261231y" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="passagens.js?v=20261230" charset="utf-8"></script>
 <script src="faltas.js?v=20261230" charset="utf-8"></script>
-<script src="ocindic.js?v=20261230" charset="utf-8"></script>
-<script src="gestaofuncional.js?v=20261229x" charset="utf-8"></script>
-<script src="intel.js?v=20261229zj"></script>
-<script src="agora.js?v=20261229q" charset="utf-8"></script>
+<script src="ocindic.js?v=20261231x" charset="utf-8"></script>
+<script src="gestaofuncional.js?v=20261231x" charset="utf-8"></script>
+<script src="intel.js?v=20261231y"></script>
+<script src="agora.js?v=20261230v" charset="utf-8"></script>
 <script src="abordados.js?v=20261229zi" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
 <script src="abordadosimport.js?v=20261227g" charset="utf-8"></script>
@@ -494,8 +495,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="bordo.js?v=20261227a" charset="utf-8"></script>
 <script src="composicaodez.js?v=20261226a"></script>
 <script src="composicao.js?v=20261226a"></script>
-<script src="fimplantao.js?v=20261229k" charset="utf-8"></script>
-<script src="horasextras.js?v=20261230l" charset="utf-8"></script>
+<script src="fimplantao.js?v=20261230w" charset="utf-8"></script>
+<script src="horasextras.js?v=20261231x" charset="utf-8"></script>
 <script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
 {
@@ -572,7 +573,7 @@ function escolherArea(){const box=$("#mArea");if(!box)return;
  box.hidden=false;arContar();const iv=setInterval(()=>{if(box.hidden){clearInterval(iv);return}arContar()},2000);
  box.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{const k=b.dataset.area;try{if($("#arLemb").checked)localStorage.gmiArea=k;else localStorage.removeItem("gmiArea")}catch(_){}
   if(k==="central"){box.hidden=true;try{history.replaceState(null,"","central.html?modo=central"+location.hash)}catch(_){}return}location.href="central.html?modo="+k})}
-if(MODO!=="central"&&!SO_MAPA){document.title="GMI – "+AREAS_UI[MODO][0];try{{const q=new URLSearchParams(location.search);q.delete("modo");const r=q.toString();history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+(r?"?"+r:"")+location.hash)}}catch(_){}}
+if(MODO!=="central"&&!SO_MAPA){document.title=AREAS_UI[MODO][0]+" · Guarda Municipal de Itajaí";try{{const q=new URLSearchParams(location.search);q.delete("modo");const r=q.toString();history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+(r?"?"+r:"")+location.hash)}}catch(_){}}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
 const nomeSetor=k=>(SET[k]||{}).nome||(String(k).startsWith("rot:")?"Roteiro do dia":k?k:"Qualquer setor");
 const setorTxt=g=>[g&&g.setor,g&&g.setor2].filter(Boolean).join(" e ");
@@ -638,7 +639,7 @@ auth.onAuthStateChanged(async u=>{
  if(!(await GMI_SEG.garantir(db,u,ME)))return;if(!NO_APP)GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
  GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(!EMBED&&!SO_MAPA&&MODO!=="comando"){$("#bMapaJ").hidden=false;$("#bMapaJ").onclick=()=>window.open("central.html?modo="+MODO+"&mapa=1","gmi_mapa","popup,width=1400,height=850")}
- if(SO_MAPA){document.title="GMI – Mapa ao vivo";$("#hTitulo").textContent="Mapa ao vivo – Guarda Municipal de Itajaí";setTimeout(()=>{irPara("vivo");map.invalidateSize()},700)}
+ if(SO_MAPA){document.title="Mapa ao vivo · Guarda Municipal de Itajaí";$("#hTitulo").textContent="Mapa ao vivo – Guarda Municipal de Itajaí";setTimeout(()=>{irPara("vivo");map.invalidateSize()},700)}
  if(GMI.pode(ME,"comandoPainel")&&!EMBED&&!SO_MAPA){
   /* entrada única: sem ?modo, escolhe a área (ou vai para a lembrada); dentro de cada área, "Trocar de área" volta à escolha */
   let lemb="";try{lemb=localStorage.gmiArea||""}catch(_){}
@@ -784,7 +785,7 @@ function renderVtrs(){renderSinal();legTrajeto();
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
  arrumaVtrs();
  renderAlertas();renderSup();
- const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
+ const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"Central de Operações · Guarda Municipal de Itajaí";
 }
 /* ---- alertas no topo (todas as telas), contadores do menu e busca rápida ---- */
 /* ---- menu organizado: grupos visíveis montados a partir dos botões originais (que continuam valendo para permissões e irPara) ---- */
@@ -843,6 +844,7 @@ map.on("zoomend",arrumaVtrs);
 function verVtr(id){if(EMBED){const t=T[id];if(t&&t.d.last){map.setView([t.d.last.lat,t.d.last.lon],16);window.scrollTo({top:0,behavior:"smooth"});$("#map").scrollIntoView({behavior:"smooth"})}return}irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
  setTimeout(()=>{const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.style.outline="2px solid var(--gold)";setTimeout(()=>c.style.outline="",2500)}},120)}
 /* contexto para o Agora (agora.js): o que a Central já calcula, sem regra nova de permissão */
+window.addEventListener("gmi-he",()=>{if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx())});   // horas extras em conflito (horasextras.js)
 const agCtx=()=>({MODO,T,STB,stInfo,vis,badgeN,nomeT,MENU_G,irPara,verVtr,ME,ago,SET,STALE,mostraVSub:typeof mostraVSub==="function"?mostraVSub:null});
 function renderAlertas(){
  if(!ME)return;
@@ -1173,7 +1175,7 @@ $("#ePrint").onclick=()=>{if(!EST)return;if(window.GMI_EST&&GMI_EST._calc()){GMI
  const MD=comMapa?JSON.stringify(dadosMapaImp(EST)):"null";
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório estatístico</title>${comMapa?'<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">':""}<style>@page{size:A4 portrait;margin:12mm}body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{font-size:13.5pt;text-align:center;margin:0}h3{font-size:12pt;margin:12px 0 4px;color:#001A67;break-after:avoid}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:3px 5px;font-size:9.5pt;text-align:left;vertical-align:top}tr{break-inside:avoid}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kpi div{border:1px solid #999;padding:4px 6px}.kpi b{display:block;font-size:14pt}.kpi span{font-size:8.5pt}.att{border-left:4px solid #c00;padding:3px 8px;margin:4px 0;background:#fbeeee}.att.w{border-color:#d4a000;background:#fbf6e6}.hb{display:flex;align-items:flex-end;gap:2px;height:60px}.hb i{flex:1;background:#d4a000}.hbl{display:flex;gap:2px;font-size:7pt}.hbl span{flex:1;text-align:center}.mut,.err{color:#555}.leg{display:flex;align-items:center;gap:6px;font-size:9pt}.leg i{display:inline-block;width:120px;height:9px}.dir{display:flex;gap:6px;margin:2px 0}.dir .k{background:#a855f7;color:#fff;border-radius:50%;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:9pt}#pm{width:100%;height:136mm;border:1px solid #999;break-inside:avoid;background:#eee}.pml{font-size:8.5pt;margin:3px 0;color:#333}.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 10px;vertical-align:-1px}.pml .pt:first-child{margin-left:0}.leaflet-control-zoom{display:none}.dn{background:#a855f7;color:#fff;border:2px solid #fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font:700 10px Arial}#aguarde{position:fixed;top:0;left:0;right:0;background:#001A67;color:#fff;text-align:center;padding:6px;font-size:10pt}@media print{#aguarde{display:none}}</style></head><body>
  ${comMapa?'<div id="aguarde">Carregando o mapa para impressão…</div>':""}
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – RELATÓRIO ESTATÍSTICO DO PATRULHAMENTO</h1>${corpo}<p style="margin-top:24px;text-align:center">Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}</p>
+ ${GMI.timbre("Diretoria Operacional")}<h1>RELATÓRIO ESTATÍSTICO DO PATRULHAMENTO</h1>${corpo}<p style="margin-top:24px;text-align:center">Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}</p>
  ${comMapa?`<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>
  (function(){const D=${MD};let feito=false;const imprime=()=>{if(feito)return;feito=true;const a=document.getElementById("aguarde");if(a)a.remove();setTimeout(()=>print(),300)};
  try{const m=L.map("pm",{zoomControl:false,attributionControl:true,zoomSnap:.25,fadeAnimation:false,zoomAnimation:false,inertia:false});
@@ -1303,9 +1305,9 @@ $("#gCopy").onclick=async()=>{const b=$("#gCopy"),d=$("#gData").value;b.disabled
   b.textContent=`${n} copiada(s)`}catch(e){b.textContent="Erro"}setTimeout(()=>{b.disabled=false;b.textContent="Copiar do dia anterior"},2500)};
 $("#gPrint").onclick=()=>{const w=window.open("","_blank");if(!w)return;
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Guarnições ${dataBR($("#gData").value)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;font-weight:normal;margin:4px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:10.5pt;vertical-align:top;text-align:left}th{background:#dfe6f5}.t{background:#f2f2f2;font-weight:bold}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Guarnições do dia ${dataBR($("#gData").value)}</h2><table><thead><tr><th>VTR / placa</th><th>Setor</th><th>Motorista</th><th>Comandante</th><th>Patrulheiros</th></tr></thead><tbody>
+ ${GMI.timbre("Diretoria Operacional")}<h2>Guarnições do dia ${dataBR($("#gData").value)}</h2><table><thead><tr><th>VTR / placa</th><th>Setor</th><th>Motorista</th><th>Comandante</th><th>Patrulheiros</th></tr></thead><tbody>
  ${(()=>{let h="",l=null;for(const g of ordGu()){if(g.tipo!==l){l=g.tipo;h+=`<tr><td colspan="5" class="t">${esc(g.tipo)}</td></tr>`}h+=`<tr><td>${esc(g.vtr)}${g.placa?" / "+esc(g.placa):""}</td><td>${esc(g.setor)}</td><td>${esc(g.motorista||"")}</td><td>${esc(g.comandante||"")}</td><td>${esc((g.patrulheiros||[]).join("; "))}</td></tr>`}return h})()}
- </tbody></table><script>print()<\/script></body></html>`);w.document.close()};
+ </tbody></table>${GMI.rodapeDoc(ME.nome)}<script>print()<\/script></body></html>`);w.document.close()};
 $("#frSalvar").onclick=async()=>{const L=$("#frTxt").value.split("\n").map(x=>x.trim().split(/\s+/)).filter(x=>x[0]).map(([prefixo,placa])=>({prefixo,placa:placa||""}));
  if(!L.length){$("#frErr").textContent="Informe ao menos uma viatura.";return}
  try{await db.collection("config").doc("frota").set({lista:L,atualizadoPor:ME.nome,atualizadoEm:Date.now()});$("#frErr").innerHTML=`<span class="okmsg">Frota salva (${L.length} viaturas).</span>`}catch(e){$("#frErr").textContent="Erro: "+(e.code||e.message)}};
@@ -1367,7 +1369,7 @@ $("#bRecolher").onclick=async()=>{try{await db.collection("boletins").doc($("#bS
 $("#bCopy").onclick=async()=>{const id=$("#bSel").value,ref=id.startsWith("S-")?"S-"+addDia(id.slice(2),-7):"S-"+bSeg(hoje());
  try{const a=await db.collection("boletins").doc(ref).get();if(!a.exists){$("#bErr").textContent="Não há boletim semanal anterior para copiar.";return}const it=a.data().itens||{};for(const[k]of BOL)if(!$("#b_"+k).value.trim())$("#b_"+k).value=it[k]||"";$("#bErr").innerHTML='<span class="okmsg">Campos vazios preenchidos com o boletim semanal anterior. Revise antes de publicar.</span>'}catch(e){$("#bErr").textContent="Erro: "+(e.code||e.message)}};
 $("#bWa").onclick=()=>{const it=bolItens(),id=$("#bSel").value,extra=id==="novo-extra"||id.startsWith("E-");
- const cab=extra?`*Boletim Extraordinário nº ${$("#bNum").value}${$("#bTit").value.trim()?" – "+$("#bTit").value.trim():""}*\nVálido de ${dataBR($("#bIni").value)} até ${dataBR($("#bAte").value)}`:`*Boletim Semanal nº ${$("#bNum").value}*\nSemana de ${dataBR(id.slice(2))} a ${dataBR(addDia(id.slice(2),6))}`;
+ const cab=extra?`*Boletim Extraordinário${$("#bNum").value.trim()?" nº "+$("#bNum").value.trim():""}${$("#bTit").value.trim()?" – "+$("#bTit").value.trim():""}*\nVálido de ${dataBR($("#bIni").value)} até ${dataBR($("#bAte").value)}`:`*Boletim Semanal nº ${$("#bNum").value}*\nSemana de ${dataBR(id.slice(2))} a ${dataBR(addDia(id.slice(2),6))}`;
  const t=`*GUARDA MUNICIPAL DE ITAJAÍ*\n${cab}\n`+BOL.filter(([k])=>it[k]).map(([k,n])=>`\n*${n}*\n`+it[k].split("\n").filter(x=>x.trim()).map(x=>"• "+x.replace(/^[-•]\s*/,"")).join("\n")).join("\n")+"\n\nLeia no aplicativo e registre sua ciência.";window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
 
 /* ---- normas e ordens de serviço ---- */
@@ -1419,7 +1421,12 @@ function extHtml(L){
   <td>${u.role==="pendente"?'<b style="color:#b45309">Aguardando conferência</b>':val?`<b style="color:#15803d">Ativo</b> até ${new Date(ate).toLocaleDateString("pt-BR")}`:u.role==="inativo"?'<span class="mut">Desativado</span>':`<b style="color:#b91c1c">Vencido</b> em ${ate?new Date(ate).toLocaleDateString("pt-BR"):"-"}`}
    ${GMI.pode(ME,"reconhecimentoAutorizar")&&u.role!=="pendente"?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:6px 0 0"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}</td>
   <td style="min-width:150px">${u.role==="pendente"?`<button data-exa="${u.uid}" style="background:#15803d;color:#fff">Aceitar (1 ano)</button> <button data-exd="${u.uid}">Recusar</button>`:`<button data-exa="${u.uid}" style="margin:2px 0">${val?"Renovar (1 ano)":"Reativar (1 ano)"}</button>${u.role!=="inativo"?` <button data-exd="${u.uid}">Desativar</button>`:""}`}</td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum pedido.</p>'}</div>`}
-$("#t-cad").addEventListener("click",async e=>{const a=e.target.closest("[data-exa]"),d=e.target.closest("[data-exd]");if(!a&&!d)return;if(!isComando())return;
+$("#t-cad").addEventListener("click",async e=>{const ce=e.target.closest("[data-cem]");if(ce){if(!isComando())return;const u=USERS.find(x=>x.uid===ce.dataset.cem);if(!u)return;
+  const nv=prompt(`Corrigir o e-mail de ${u.nome}.\nE-mail atual: ${u.email}\n\nNovo e-mail (a pessoa continua com a mesma senha):`,u.email||"");if(nv===null)return;const n=nv.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(n)){alert("E-mail inválido.");return}if(n===String(u.email||"").toLowerCase())return;
+  if(!confirm(`Trocar o e-mail de ${u.nome}\nde: ${u.email}\npara: ${n}?\n\nA partir de agora ela entra com o e-mail novo.`))return;
+  ce.disabled=true;ce.textContent="Corrigindo…";try{await chamarFn("corrigirEmail",{uid:u.uid,email:n});u.email=n;alert("E-mail corrigido. Avise a pessoa para entrar com: "+n);renderCad()}catch(err){alert("Não foi possível corrigir: "+(err.message||err));ce.disabled=false;ce.textContent="Corrigir e-mail"}return}
+ const a=e.target.closest("[data-exa]"),d=e.target.closest("[data-exd]");if(!a&&!d)return;if(!isComando())return;
  const uid=(a||d).dataset.exa||(a||d).dataset.exd,u=USERS.find(x=>x.uid===uid);if(!u||!u.externo)return;
  if(a&&!confirm(`Liberar os Abordados para ${u.nome} por 1 ano?\nConfirme antes que é mesmo essa pessoa (telefone, matrícula, unidade).`))return;
  if(d&&!confirm(`${u.role==="pendente"?"Recusar o pedido":"Desativar o acesso"} de ${u.nome}?`))return;
@@ -1427,6 +1434,11 @@ $("#t-cad").addEventListener("click",async e=>{const a=e.target.closest("[data-e
  try{await db.collection("users").doc(uid).update(a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5),aprovadoPor:ME.nome||"",aprovadoEm:Date.now()}:{role:"inativo",alteradoPor:ME.nome||"",alteradoEm:Date.now()});
   Object.assign(u,a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5)}:{role:"inativo"});renderCad()}
  catch(err){(a||d).disabled=false;alert("Não foi possível: "+(err.code||err.message))}});
+/* 30/12/2026: cadastro pendente com a matrícula (ou o nome completo) de alguém que já tem cadastro ativo */
+const cadNum=x=>String(x||"").replace(/\D/g,""),cadNome=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+function cadDup(u){if(!u||u.role!=="pendente"||u.externo)return null;const m=cadNum(u.matricula),n=cadNome(u.nome);
+ const o=USERS.find(x=>x.uid!==u.uid&&!x.externo&&!["pendente","inativo"].includes(x.role)&&((m&&cadNum(x.matricula)===m)||(n.split(" ").length>1&&cadNome(x.nome)===n)));
+ return o?{...o,mesmaMat:!!m&&cadNum(o.matricula)===m}:null}
 /* Supervisor temporário (30/12/2026): Diretoria ou acima põe um GM da Guarnição como Supervisão por até 90 dias.
    No fim do prazo a função supTempVence (GMI-APP) volta o perfil sozinha; designação e fim ficam na ficha funcional. */
 const stData=s=>{const v=s&&s.ate;const ms=v&&v.toMillis?v.toMillis():+v;return ms?new Date(ms).toLocaleDateString("pt-BR"):"—"};
@@ -1451,7 +1463,7 @@ function renderCad(){
  $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):GMI.pode(ME,"cadastros")?": pode aprovar cadastros e alterar o perfil de quem está abaixo de você":": pode aprovar cadastros pendentes como Guarnição (ou recusar, marcando Inativo). Mudar perfis é com a Diretoria e a Coordenação"}.</p>
  ${isComando()?extHtml(EXT):""}
  <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${UL.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
-  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}</td>
+  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${isComando()?` <button class="sm" data-cem="${u.uid}" style="width:auto;min-height:0;padding:2px 8px;font-size:12px" title="Troca o e-mail do login e da ficha (cadastrado errado)">Corrigir e-mail</button>`:""}${u.emailCorrigido?`<br><span class="mut" style="font-size:12px">E-mail corrigido por ${esc(u.emailCorrigido.por||"")} em ${new Date(u.emailCorrigido.em).toLocaleDateString("pt-BR")} (era ${esc(u.emailCorrigido.antigo||"")})</span>`:""}${window.GMI_GD?GMI_GD.situacao(u):""}${(()=>{const d=cadDup(u);return d?`<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#fde2e2;color:#7f1d1d;font-size:13px"><b>⚠ Cadastro duplicado:</b> já existe ${esc(GMI.rotulo(d.role))} com ${d.mesmaMat?"esta matrícula":"este nome"}: <b>${esc(d.nome)}</b> (${esc(d.email)}). Não aprove: marque <b>Inativo</b>.</div>`:""})()}</td>
   <td>${GMI.nivel(u.role)<=5?(isComando()?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-ens="${u.uid}" ${u.ensino===true?"checked":""} style="width:auto;min-height:0;margin:0"> Diretor de Ensino</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-romu="${u.uid}" ${u.romu===true?"checked":""} style="width:auto;min-height:0;margin:0"> ROMU (Abordados e Ocorrências)</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-abdp="${u.uid}" ${u.abordados===true?"checked":""} style="width:auto;min-height:0;margin:0"> Abordados (sem ser ROMU)</label>${GMI.pode(ME,"reconhecimentoAutorizar")&&u.uid!==ME.uid?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} ${GMI.pode(u,"abordados")?"":"disabled title=\"Libere os Abordados (ou ROMU) primeiro\""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}`:(u.ensino===true?`<div class="mut" style="font-size:12.5px">Diretor de Ensino</div>`:"")+(u.romu===true?`<div class="mut" style="font-size:12.5px">ROMU</div>`:"")):""}${["comando","coordenacao","diretoria"].includes(u.role)?(isComando()?`<label class="mut" style="font-size:12px;display:block">Função no Comando</label><select data-fn="${u.uid}" style="margin-bottom:6px"><option value="">—</option>${Object.entries(GMI.FUNCOES).map(([k,v])=>`<option value="${k}"${u.funcao===k?" selected":""}>${esc(v)}</option>`).join("")}</select>`:(GMI.funcao(u)?`<div class="mut" style="font-size:12.5px">${esc(GMI.FUNCOES[u.funcao])}</div>`:"")):""}${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}${stHtml(u,opts)}</td></tr>`).join("")}</tbody></table>
   <p class="mut"><b>Hierarquia</b> (do mais alto ao mais baixo): 1. Adm e Central • 2. Coordenação • 3. Diretoria • 4. Supervisão e NIC • 5. Guarnição.<br>
   <b>Guarnição</b>: app de serviço, escala e instruções. <b>Supervisão e NIC</b> (Núcleo de Inteligência e Contrainteligência): Central de Operações (planejamento, guarnições, boletim, normas, ordens de serviço); a Supervisão também aprova cadastros pendentes. <b>Diretoria</b> e <b>Coordenação</b>: tudo isso, Estatísticas, grupos de instrução, cargos e especializadas, e a gestão dos perfis abaixo deles (quem é guarda, quem é supervisor). <b>Adm e Central</b>: acesso total. Somente um Adm pode tornar outra pessoa Adm.</p>`;
@@ -1460,6 +1472,7 @@ $("#t-cad").onchange=async e=>{const rfa=e.target.closest("[data-rfa]");if(rfa){
  const fn=e.target.closest("[data-fn]");if(fn){if(!isComando())return;fn.disabled=true;try{await db.collection("users").doc(fn.dataset.fn).update({funcao:fn.value,alteradoPor:ME.nome,alteradoEm:Date.now()});fn.disabled=false}catch(err){fn.disabled=false;fn.style.borderColor="var(--no)"}return}
  const s=e.target.closest("[data-u]");if(!s)return;const u=USERS.find(x=>x.uid===s.dataset.u);
  if(!u||!GMI.podeGerir(ME,u)||!GMI.perfisAtribuiveis(ME).includes(s.value)){renderCad();return}
+ {const d=cadDup(u);if(d&&s.value!=="inativo"){alert(`Cadastro duplicado: ${d.nome} já tem cadastro ativo com ${d.mesmaMat?"a mesma matrícula":"o mesmo nome"} (${d.email}). Este novo cadastro não pode ser aprovado: marque Inativo. Se a pessoa esqueceu a senha, use "Esqueci a senha" na tela de entrada.`);renderCad();return}}
  s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,...(u.supTemp?{supTemp:firebase.firestore.FieldValue.delete()}:{}),alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
 
 /* ---- roteiros do dia (Supervisão) – coleção "roteiros", um documento por data|turno|opção[|setor].
@@ -1658,7 +1671,7 @@ $("#ronNext").onclick=()=>{$("#ronData").value=addDia($("#ronData").value||hoje(
 $("#ronHoje").onclick=()=>{$("#ronData").value=hoje();carregaRondas()};
 $("#ronPrint").onclick=()=>{const sel=$("#ronVtr").value,L=RON.filter(e=>!sel||String(e.viatura)===sel).sort((a,b)=>a.t-b.t),w=window.open("","_blank");if(!w)return;
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Rondas ${dataBR($("#ronData").value)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;margin:4px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#D9E2F3}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Rondas cadastradas – ${dataBR($("#ronData").value)}${sel?" – VTR "+esc(sel):""}</h2>
+ ${GMI.timbre("Diretoria Operacional")}<h2>Rondas cadastradas – ${dataBR($("#ronData").value)}${sel?" – VTR "+esc(sel):""}</h2>
  <table><thead><tr><th>Hora</th><th>VTR</th><th>Local</th><th>Cadastrada por</th></tr></thead><tbody>${L.map(e=>`<tr><td>${hhmm(e.t)}</td><td>${esc(e.viatura)}</td><td>${esc(e.local||"-")}</td><td>${esc(e.nome||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhuma ronda.</td></tr>'}</tbody></table>
  <p>Total: ${L.length} ronda(s). Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}.</p><script>print()<\/script></body></html>`);w.document.close()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-irfix]");if(!a)return;e.preventDefault();$("#rFixos").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -2225,7 +2238,7 @@ async function loadHist(){
   const trilhaH=async(t,mot)=>{logTrilha(t,mot||"Histórico do dia");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
   const stH=async t=>{try{const g=await db.collection("guarnicoes").doc(t.id).get();return g.exists?g.data().stHist||[]:[]}catch(e){return[]}};
   const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO e fora da base. Não contam a base nem o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
-   const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body><h2>Guarda Municipal de Itajaí – ${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}<script>print()<\/script></body></html>`);w.document.close()};
+   const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body>${GMI.timbre("Diretoria Operacional")}<h2>${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}${GMI.rodapeDoc(ME.nome)}<script>print()<\/script></body></html>`);w.document.close()};
    $("#hParL").scrollIntoView({behavior:"smooth",block:"nearest"})};
   $("#hList").onclick=async e=>{const pv=e.target.closest("[data-parv]");if(pv){const[a,b2]=pv.dataset.parv.split(",").map(Number);map.setView([a,b2],17);return}
    if(e.target.id==="hPar"){histLayer.clearLayers();map.removeLayer(liveLayer);e.target.disabled=true;e.target.textContent="Carregando…";const todos=[],bd=L.latLngBounds();if($("#trjLeg"))$("#trjLeg").hidden=true;

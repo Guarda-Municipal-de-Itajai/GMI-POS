@@ -187,6 +187,16 @@ window.GMI = (function () {
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
+  /* nome digitado com uma letra a mais ou a menos (ex.: RICETI × RICETTI): devolve o índice do nome mais próximo da lista, ou -1.
+     Só aceita se a diferença for pequena (1 letra até 7 letras; 2 letras acima) e não houver empate. Os nomes já vêm normalizados. */
+  function nomeProximo(lista, alvo) {
+    const a = String(alvo || ""); if (a.length < 4) return -1;
+    const dist = (x, y) => { if (Math.abs(x.length - y.length) > 2) return 9; let p = Array.from({ length: y.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= x.length; i++) { const c = [i]; for (let j = 1; j <= y.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); p = c; } return p[y.length]; };
+    const lim = a.length >= 8 ? 2 : 1; let mel = -1, md = 99, emp = false;
+    (lista || []).forEach((n, i) => { const d = dist(a, String(n || "")); if (d < md) { md = d; mel = i; emp = false; } else if (d === md) emp = true; });
+    return md <= lim && !emp ? mel : -1;
+  }
   const podeAfastar = (u, tipo) => dirAdm(u);   // quadro de guardas: o Diretor Administrativo (e o Adm) registra todos os afastamentos
     /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
   const podeCompor = u => dirAdm(u);   // cadastrar e publicar a escala (composição): Diretor Administrativo (e o Adm)
@@ -313,5 +323,39 @@ window.GMI = (function () {
   }
   const funcoesDados = () => FUNC.dados || {};
   return { EM_TESTE, entrarTeste, vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
+    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, nomeProximo, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
+})();
+
+/* Identidade visual (30/12/2026): o mesmo cabeçalho institucional na entrada de todas as páginas e nos documentos impressos/PDF.
+   GMI.timbre(sub) = cabeçalho do documento (sub já escapado); GMI.rodapeDoc(por) = rodapé com data de geração. */
+(function () {
+  const G = window.GMI; if (!G) return;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  G.INST = { nome: "Guarda Municipal de Itajaí", pref: "Prefeitura de Itajaí", sec: "Secretaria Municipal de Segurança Pública",
+    contato: "Dúvidas ou problemas para entrar: fale com a Supervisão do seu turno." };
+  G.brasaoUrl = () => { try { return new URL("img/brasao_gm.png", location.href).href; } catch (_) { return "img/brasao_gm.png"; } };
+  G.timbre = sub => `<div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #0b2a5b;padding-bottom:8px;margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;color:#000;text-align:left">`
+    + `<img src="${G.brasaoUrl()}" alt="" style="width:58px;height:58px;object-fit:contain;flex:none"><div style="line-height:1.3">`
+    + `<div style="font-size:8.5pt;letter-spacing:.05em;color:#333">PREFEITURA DE ITAJAÍ · SECRETARIA MUNICIPAL DE SEGURANÇA PÚBLICA</div>`
+    + `<div style="font-size:13.5pt;font-weight:bold;color:#0b2a5b">GUARDA MUNICIPAL DE ITAJAÍ</div>${sub ? `<div style="font-size:10pt;color:#222">${sub}</div>` : ""}</div></div>`;
+  G.rodapeDoc = por => `<div style="margin-top:16px;border-top:1px solid #999;padding-top:4px;font:8pt Arial,Helvetica,sans-serif;color:#555;text-align:left">Documento gerado pelo sistema da Guarda Municipal de Itajaí em ${new Date().toLocaleString("pt-BR")}${por ? " por " + esc(por) : ""}.</div>`;
+  const vv = G.vigiarVersao; if (typeof vv === "function") G.vigiarVersao = function (v, ...r) { G._versao = v; const s = document.querySelector("#gmiRodape .gv"); if (s) s.textContent = "Versão " + v + " · "; return vv.call(this, v, ...r); };
+  function versao() { try { if (typeof VERSAO_APP !== "undefined") return VERSAO_APP; } catch (_) { } try { if (typeof VERSAO_PAG !== "undefined") return VERSAO_PAG; } catch (_) { } return G._versao || ""; }
+  G.entrada = function () {
+    const e = document.getElementById("lEmail"); if (!e || document.getElementById("gmiSelo")) return;
+    const box = e.closest(".box,.card,form,section") || e.parentElement; if (!box) return;
+    if (!document.getElementById("gmiSeloCss")) { const s = document.createElement("style"); s.id = "gmiSeloCss";
+      s.textContent = "#gmiSelo{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid rgba(128,128,128,.28);text-align:left}"
+        + "#gmiSelo img{width:54px;height:54px;object-fit:contain;flex:none}#gmiSelo b{display:block;font-size:1.06rem;line-height:1.2}"
+        + "#gmiSelo small{display:block;opacity:.72;font-size:.76rem;line-height:1.3;margin-top:2px}"
+        + "#gmiRodape{margin-top:16px;padding-top:10px;border-top:1px solid rgba(128,128,128,.28);font-size:.72rem;opacity:.72;text-align:center;line-height:1.55}#gmiRodape a{color:inherit}";
+      document.head.appendChild(s); }
+    const t = document.createElement("div"); t.id = "gmiSelo";
+    t.innerHTML = `<img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí"><div><b>${G.INST.nome}</b><small>${G.INST.pref} · ${G.INST.sec}</small></div>`;
+    box.insertBefore(t, box.firstChild);
+    const v = versao(), r = document.createElement("div"); r.id = "gmiRodape";
+    r.innerHTML = `<span class="gv">${v ? "Versão " + esc(v) + " · " : ""}</span><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>${G.INST.contato ? "<br>" + esc(G.INST.contato) : ""}`;
+    box.appendChild(r);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => G.entrada()); else setTimeout(() => G.entrada(), 0);
 })();
