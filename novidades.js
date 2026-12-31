@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202742, data: "dezembro de 2026", titulo: "Horas extras em calendário", itens: [
+      ["todos", "Horas extras: as vagas agora aparecem em calendário. Cada dia mostra o horário e as vagas livres; toque no dia para ver a missão, quem já está e reservar (ou desistir). Para a lista antiga, use Ver em lista."],
+    ] },
     { id: 202741, data: "dezembro de 2026", titulo: "Cursos na ficha funcional", itens: [
       ["gestor", "Gestão funcional: a seção Cursos da ficha mostra também os cursos obrigatórios lançados em Comando › Cursos obrigatórios, com a validade; curso vencido ou vencendo entra nos Vencimentos da ficha."],
     ] },

@@ -163,6 +163,8 @@ window.GMI_HE = (function () {
 
   /* ---------- tela (Central: aba "Horas extras"; app: horasextras.html) ---------- */
   let TROCAS = [], TROCAS2 = [], CONFL = [];
+  /* 30/12/2026: vagas em calendário (guarda): mês aberto, dia escolhido e "ver em lista" */
+  let CAL = { mes: "", dia: "", lista: false };
   let K = null, VAGAS = [], ESC = null, MESES = [], MINHA = null, DESARM = false, PONTOS = [], msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
   const gestor = () => K && GMI.podeHE(K.ME);
   const el = () => document.querySelector(K.alvo);
@@ -447,6 +449,42 @@ window.GMI_HE = (function () {
     /* --- guarda: vagas abertas e as minhas --- */
     const breve = futuras.filter(v => v.abreEm && v.abreEm > Date.now() && v.abreEm < AGUARDA), disp = futuras.filter(v => !(v.abreEm && v.abreEm > Date.now()) && !(v.res && v.res[uid] && ATIVAS.includes(v.res[uid].status)) && (v.publico !== "supervisao" || K.ME.role === "supervisao"));
     const PT = pontuacao(VAGAS, mesAnterior(hoje.slice(0, 7))), meuPt = PT.find(x => x.uid === uid), meusImp = impedimentos(VAGAS, uid).filter(x => x.ate > Date.now());
+    const listaVagas = () => disp.length ? disp.map(v => { const c0 = checar(v, { D: ESC, M: MESES, T: TROCAS.concat(TROCAS2), nome: eu, minhas: minhasAtivas, agora: ag }), n0 = checarNGA(v, { uid, todas: VAGAS, desarmado: DESARM, agoraMs: Date.now(), reserva: true }), c = { erros: c0.erros.concat(n0.erros), avisos: c0.avisos.concat(n0.avisos) }, lv = livres(v), jaR = v.res && v.res[uid];
+        return `<div class="he-it">${linhaVaga(v, `<br><span class="${lv ? "" : "mut"}">${lv ? `${lv} de ${+v.vagas} vaga(s) livre(s)` : "Sem vagas"}</span>${jaR && !ATIVAS.includes(jaR.status) ? ` <span class="mut">(sua reserva: ${esc(SIT[jaR.status] || jaR.status)})</span>` : ""}`)}
+          ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+          ${!c.erros.length && c.avisos.length ? `<p class="mut">${esc(c.avisos.join(" "))}</p>` : ""}
+          ${lv && !c.erros.length && !(jaR && jaR.status === "recusada") ? `<div class="acts"><button class="pri" data-heres="${esc(v.id)}">Reservar</button></div>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta no momento.</p>`;
+    /* calendário do mês: cada dia com horário e vagas livres; tocando no dia, o detalhe com quem já está, Reservar ou Desistir */
+    const calendario = () => {
+      const VIS = futuras.filter(v => !(v.abreEm && v.abreEm > Date.now()) && (v.publico !== "supervisao" || K.ME.role === "supervisao"));
+      const meses = [...new Set(VIS.map(v => v.data.slice(0, 7)))].sort(); if (!CAL.user || !CAL.mes) CAL.mes = meses.find(x => x >= hoje.slice(0, 7)) || meses[0] || hoje.slice(0, 7);
+      const M = CAL.mes, [y, m] = M.split("-").map(Number), dias = new Date(y, m, 0).getDate(), ini = new Date(y, m - 1, 1).getDay();
+      const porDia = {}; VIS.filter(v => v.data.slice(0, 7) === M).forEach(v => (porDia[v.data] = porDia[v.data] || []).push(v));
+      const ocup = v => Object.values(v.res || {}).filter(r => ATIVAS.includes(r.status)).length;
+      if (!CAL.dia || CAL.dia.slice(0, 7) !== M) CAL.dia = Object.keys(porDia).sort()[0] || "";
+      const NM = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+      const mesAnt = meses.filter(x => x < M).pop(), mesProx = meses.find(x => x > M);
+      let h = `<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px"><button class="sm" data-calm="${mesAnt || ""}" ${mesAnt ? "" : "disabled"} aria-label="Mês anterior">‹</button><b>${NM[m - 1]} de ${y}</b><button class="sm" data-calm="${mesProx || ""}" ${mesProx ? "" : "disabled"} aria-label="Próximo mês">›</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px"><span class="hecb liv">vagas livres</span><span class="hecb chei">completo</span><span class="hecb cont">contingencial</span><span class="hecb meu">minha</span></div>
+        <div class="hecal">${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map(x => `<div class="hedn">${x}</div>`).join("")}${"<div></div>".repeat(ini)}`;
+      for (let d = 1; d <= dias; d++) { const iso = `${M}-${String(d).padStart(2, "0")}`, L = porDia[iso] || [], meu = L.some(v => v.res && v.res[uid] && ATIVAS.includes(v.res[uid].status));
+        const liv = L.reduce((s, v) => s + Math.max(0, (+v.vagas || 0) - ocup(v)), 0), tot = L.reduce((s, v) => s + (+v.vagas || 0), 0), cont = L.some(v => contingencial(v));
+        h += `<button type="button" class="hed${CAL.dia === iso ? " sel" : ""}${L.length ? "" : " vaz"}" data-cald="${iso}" ${L.length ? "" : "disabled"}><span class="hen">${d}</span>${L.length ? `<span class="heh">${esc([...new Set(L.map(v => hhmm(v.inicio).replace(":00", "h")))].join(" "))}</span><span class="hecb ${meu ? "meu" : cont ? "cont" : liv ? "liv" : "chei"}">${meu ? "minha" : liv ? liv + "/" + tot : "cheio"}</span>` : ""}</button>`; }
+      h += `</div>`;
+      const sel = porDia[CAL.dia] || [];
+      h += `<div style="margin-top:10px">${sel.length ? sel.map(v => { const R = Object.entries(v.res || {}).filter(([, r]) => ATIVAS.includes(r.status)), lv = Math.max(0, (+v.vagas || 0) - R.length), mr = v.res && v.res[uid];
+          const mine = mr && ATIVAS.includes(mr.status), c0 = mine ? { erros: [], avisos: [] } : checar(v, { D: ESC, M: MESES, T: TROCAS.concat(TROCAS2), nome: eu, minhas: minhasAtivas, agora: ag }), n0 = mine ? { erros: [], avisos: [] } : checarNGA(v, { uid, todas: VAGAS, desarmado: DESARM, agoraMs: Date.now(), reserva: true });
+          const er = c0.erros.concat(n0.erros), conv = mine && (mr.convocado || v.convocacao);
+          return `<div class="he-it" style="border:1px solid var(--line,#dde3ef);border-radius:12px;padding:10px 12px;margin:0 0 8px">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(GMI.dataBR(v.data))} · ${esc(hhmm(v.inicio))} às ${esc(fimTxt(v))}</b><span class="hecb ${mine ? "meu" : contingencial(v) ? "cont" : lv ? "liv" : "chei"}">${R.length} de ${+v.vagas} vagas${lv ? " · " + lv + " livre" + (lv > 1 ? "s" : "") : " · completo"}</span></div>
+            <div class="mut" style="font-size:13px;margin:2px 0 6px">${esc(v.missao || "—")} · ${esc(v.local || "—")}${contingencial(v) ? " · contingencial (pela pontuação)" : ""}</div>
+            <div style="font-size:12.5px">${R.length ? R.map(([u, r]) => `<span class="hecb ${u === uid ? "meu" : "chei"}" style="margin:0 4px 4px 0">${u === uid ? "Você" : esc(r.nomeEscala ? "GM " + r.nomeEscala : r.nome || "GM")}${r.status === "pendente" ? " (aguardando)" : ""}${r.desarmado ? " · desarmado" : ""}</span>`).join("") : '<span class="mut">Ninguém reservou ainda.</span>'}</div>
+            ${mine ? `<div style="margin-top:8px"><span class="badge he-${mr.status}">${esc(SIT[mr.status] || mr.status)}</span>${conv ? ` <span class="mut" style="font-size:12.5px">Convocação: sem desistência pelo app.</span>` : intervalo(v)[0] > ag ? ` <button class="sm no" data-hedes="${esc(v.id)}">Desistir</button>` : ""}</div>`
+            : `${er.length ? `<ul class="he-err">${er.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${lv && !er.length && !(mr && mr.status === "recusada") ? `<div class="acts"><button class="pri" data-heres="${esc(v.id)}">Reservar esta vaga</button></div>` : ""}`}</div>`; }).join("")
+        : `<p class="mut">${Object.keys(porDia).length ? "Toque em um dia com vagas." : "Nenhuma vaga aberta neste mês."}</p>`}</div>
+        <div class="acts"><button class="sm" data-call="1">☰ Ver em lista</button></div>`;
+      return h;
+    };
     const blocoGuarda = `<div class="card"><h3 style="margin-top:0">Minhas horas extras</h3>
       ${minhasTodas.length ? minhasTodas.slice(0, 12).map(v => { const r = v.res[uid], st = v.cancelada && ATIVAS.includes(r.status) ? "cancelada" : r.status, fut = intervalo(v)[0] > ag;
         return `<div class="he-it"><span class="badge he-${st}">${esc(SIT[st] || st)}</span> ${linhaVaga(v, r.motivo ? `<br><span class="mut">Motivo: ${esc(r.motivo)}</span>` : "")}${marcaConf(v, uid, r)}${conflito(v, uid, r).length ? `<div class="mut" style="font-size:12px">Avise a Supervisão (art. 8º da OS 17/2026).</div>` : ""}
@@ -456,15 +494,11 @@ window.GMI_HE = (function () {
       ${(() => { const mes = hoje.slice(0, 7), meus = PONTOS.filter(p => p.uid === uid && p.data.slice(0, 7) === mes), prev = VAGAS.filter(v => !v.cancelada && v.data.slice(0, 7) === mes && v.res && v.res[uid] && v.res[uid].status === "confirmada").reduce((t, v) => t + horas(v), 0);
         return prev || meus.length ? `<p class="mut" style="margin:8px 0 0">Em ${mes.slice(5)}/${mes.slice(0, 4)}: <b>${hm(meus.reduce((t, p) => t + (p.minutos || 0), 0))}</b> registradas no ponto (${hm(meus.filter(p => p.status === "validado").reduce((t, p) => t + (p.minutos || 0), 0))} validadas) de ${prev.toLocaleString("pt-BR")}h confirmadas.</p>` : ""; })()}</div>
       <div class="card"><h3 style="margin-top:0">Vagas abertas</h3>
-      <p class="mut">Reserve uma vaga; ela fica guardada para você e a Supervisão confirma. A confirmação chega no seu WhatsApp (telefone funcional) com a data, a hora e onde se apresentar. O app não deixa reservar hora extra que coincida com o seu plantão, que fique a menos de ${REGRAS.antes}h antes do plantão ou ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h (depois do 2º dia pode emendar), com mais de ${REGRAS.maxSeguidas}h seguidas, nem passar de ${REGRAS.limiteMes}h no mês (OS 17/2026).</p>
+      <p class="mut">Reserve uma vaga; ela fica guardada para você e a Supervisão confirma. A confirmação chega no app e no seu WhatsApp (informe em Eu › Meu WhatsApp) com a data, a hora e onde se apresentar. O app não deixa reservar hora extra que coincida com o seu plantão, que fique a menos de ${REGRAS.antes}h antes do plantão ou ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h (depois do 2º dia pode emendar), com mais de ${REGRAS.maxSeguidas}h seguidas, nem passar de ${REGRAS.limiteMes}h no mês (OS 17/2026).</p>
       ${breve.length ? `<p class="he-ok" style="margin:0 0 8px;font-weight:700">🕒 ${esc([...new Set(breve.map(v => `${breve.filter(x => x.abreEm === v.abreEm).length} vaga(s) de ${v.data.slice(5, 7)}/${v.data.slice(0, 4)} abrem em ${dataHoraMs(v.abreEm)}`))].join(" • "))}.</p>` : ""}
       ${meusImp.length ? `<p class="he-err" style="margin:0 0 8px">⛔ ${esc(meusImp.map(x => `Impedido até ${dataHoraMs(x.ate)}: ${x.motivo}`).join(" • "))}</p>` : ""}
       <p class="mut" style="margin:0 0 8px">Sua pontuação de ${esc(mesAnterior(hoje.slice(0, 7)).slice(5))}/${esc(mesAnterior(hoje.slice(0, 7)).slice(0, 4))}: <b>${meuPt ? meuPt.pontos.toLocaleString("pt-BR") + " pontos (" + meuPt.pos + "º)" : "0 pontos"}</b> – vale para as contingenciais (feriados e pontos facultativos).</p>
-      ${disp.length ? disp.map(v => { const c0 = checar(v, { D: ESC, M: MESES, T: TROCAS.concat(TROCAS2), nome: eu, minhas: minhasAtivas, agora: ag }), n0 = checarNGA(v, { uid, todas: VAGAS, desarmado: DESARM, agoraMs: Date.now(), reserva: true }), c = { erros: c0.erros.concat(n0.erros), avisos: c0.avisos.concat(n0.avisos) }, lv = livres(v), jaR = v.res && v.res[uid];
-        return `<div class="he-it">${linhaVaga(v, `<br><span class="${lv ? "" : "mut"}">${lv ? `${lv} de ${+v.vagas} vaga(s) livre(s)` : "Sem vagas"}</span>${jaR && !ATIVAS.includes(jaR.status) ? ` <span class="mut">(sua reserva: ${esc(SIT[jaR.status] || jaR.status)})</span>` : ""}`)}
-          ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-          ${!c.erros.length && c.avisos.length ? `<p class="mut">${esc(c.avisos.join(" "))}</p>` : ""}
-          ${lv && !c.erros.length && !(jaR && jaR.status === "recusada") ? `<div class="acts"><button class="pri" data-heres="${esc(v.id)}">Reservar</button></div>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma vaga aberta no momento.</p>`}</div>`;
+      ${CAL.lista ? `<div class="acts" style="margin-top:0"><button class="sm" data-call="0">📅 Ver em calendário</button></div>` + listaVagas() : calendario()}</div>`;
 
     if (!gestor() || K.modo === "guarda") { t.innerHTML = estilo() + `<p class="err">${esc(msg)}</p>` + blocoGuarda + listaPontos(false); t.onclick = clique; return; }
 
@@ -552,11 +586,19 @@ window.GMI_HE = (function () {
     return `<style>.he-it{border-top:1px solid var(--line,#26304a);padding:10px 0}.he-it:first-of-type{border-top:0}.he-err{color:var(--no,#ff8a8d);margin:6px 0 0;padding-left:18px}
       .he-pendente{background:#3b3214;color:#ffd75e}.he-confirmada{background:#123b22;color:#7ee2a0}.he-recusada,.he-cancelada,.he-desistiu{background:#3b1717;color:#ff9a9a}
       .he-tab{border-collapse:collapse;font-size:13px;white-space:nowrap}.he-tab td{border:1px solid var(--line,#26304a);padding:3px 6px}.he-tab tr:first-child td{font-weight:700}
-      .he-ok{border:1px solid #2e7d4f;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}</style>`;
+      .he-ok{border:1px solid #2e7d4f;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .hecal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.hedn{font-size:11px;opacity:.7;text-align:center}
+      .hed{border:1px solid var(--line,#dde3ef);border-radius:8px;padding:3px 4px;min-height:58px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}
+      .hed.vaz{opacity:.45;cursor:default}.hed.sel{outline:2px solid #2563eb;outline-offset:-1px}.hen{font-size:12px;font-weight:700}.heh{font-size:10.5px;opacity:.75}
+      .hecb{display:inline-block;font-size:10.5px;padding:1px 5px;border-radius:6px;font-weight:700}.hecb.liv{background:#dcfce7;color:#166534}.hecb.chei{background:#e5e7eb;color:#374151}
+      .hecb.cont{background:#fef3c7;color:#92400e}.hecb.meu{background:#dbeafe;color:#1e40af}</style>`;
   }
 
   async function clique(e) {
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset, db = K.db, ME = K.ME;
+    if (d.calm !== undefined) { if (d.calm) { CAL.mes = d.calm; CAL.dia = ""; CAL.user = true; } render(); return; }
+    if (d.cald) { CAL.dia = d.cald; render(); return; }
+    if (d.call !== undefined) { CAL.lista = d.call === "1"; render(); return; }
     const col = db.collection("horasextras"), quem = ME.nome || ME.email || "";
     const ok = () => { if (b.dataset.ok === "1") return true; const tx = b.textContent; b.dataset.ok = "1"; b.textContent = "Confirmar?"; setTimeout(() => { b.dataset.ok = ""; b.textContent = tx; }, 4000); return false; };
     msg = "";
