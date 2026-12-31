@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202743, data: "dezembro de 2026", titulo: "Cursos pela ficha funcional", itens: [
+      ["gestor", "Cursos: a aba Cursos obrigatórios saiu do menu. Os cursos passam a ser lançados na ficha funcional (Gestão funcional › Cursos), agora com Válido até: entram nos vencimentos da ficha e aparecem em Meus cursos no app do GM, com o aviso antes de vencer."],
+    ] },
     { id: 202742, data: "dezembro de 2026", titulo: "Horas extras em calendário", itens: [
       ["todos", "Horas extras: as vagas agora aparecem em calendário. Cada dia mostra o horário e as vagas livres; toque no dia para ver a missão, quem já está e reservar (ou desistir). Para a lista antiga, use Ver em lista."],
     ] },
