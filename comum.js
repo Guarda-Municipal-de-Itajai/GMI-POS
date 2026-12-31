@@ -306,7 +306,7 @@ window.GMI = (function () {
     while (iso(d) <= ate) {
       const ini = iso(new Date(d.getFullYear(), d.getMonth(), 1)), fim = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
       const k = ((Math.round((dia(ini) - dia(base.inicio)) / 864e5) % 4) + 4) % 4, rot = a => [0, 1, 2, 3].map(i => a[(i + k) % 4]);
-      const eq = {}; for (const [e, ms] of Object.entries(base.equipes || {})) eq[e] = ms.map(m => { const c = { ...m }; delete c.afast; return c; });
+      const eq = {}; for (const [e, ms] of Object.entries(base.equipes || {})) eq[e] = ms.filter(m => !(m.ate && m.ate < ini)).map(m => { const c = { ...m }; delete c.afast; if (c.desde && c.desde <= ini) delete c.desde; return c; });   // troca de equipe já feita: no mês seguinte fica só a equipe nova
       L.push({ ...base, inicio: ini, fim, ciclo24: rot(base.ciclo24), ciclo12: rot(base.ciclo12), equipes: eq, afastados: [], projetada: true, base: base.inicio.slice(0, 7) });
       d = dia(fim); d.setDate(d.getDate() + 1);
     }
@@ -325,6 +325,10 @@ window.GMI = (function () {
   return { EM_TESTE, entrarTeste, vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
     NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, nomeProximo, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
 })();
+
+/* Troca de equipe no meio do mês (31/12/2026): na escala do modelo de dezembro, o guarda pode estar em duas equipes do mesmo mês,
+   uma com "ate" (último dia nela) e outra com "desde" (primeiro dia nela). GMI.naEquipe(m, iso) diz se vale nesse dia. */
+if (window.GMI) GMI.naEquipe = (m, iso) => !!m && !(m.desde && iso < m.desde) && !(m.ate && iso > m.ate);
 
 /* Identidade visual (30/12/2026): o mesmo cabeçalho institucional na entrada de todas as páginas e nos documentos impressos/PDF.
    GMI.timbre(sub) = cabeçalho do documento (sub já escapado); GMI.rodapeDoc(por) = rodapé com data de geração. */
