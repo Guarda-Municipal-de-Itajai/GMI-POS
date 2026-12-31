@@ -5,6 +5,7 @@
   "use strict";
   const NOV = [
     { id: 202738, data: "dezembro de 2026", titulo: "WhatsApp e NGA atualizada", itens: [
+      ["gestor", "Faltas e atestados: depois de lançar o afastamento, o botão Enviar à perícia médica baixa o atestado com o nome do guarda e abre o e-mail para periciamedica@itajai.sc.gov.br já preenchido (nome completo, matrícula, data e dias). Anexe e envie pela conta da Guarda; fica registrado quem enviou e quando."],
       ["todos", "Informe seu WhatsApp (Eu › Meu WhatsApp ou no cartão do Início): as confirmações de hora extra e outros avisos da Supervisão vão para esse número."],
       ["todos", "NGA 002/2026 atualizada em 30/12 (Normas e ordens): a escolha, o aceite, a confirmação e a desistência das horas extras passam a ser só pelo aplicativo."],
       ["gestor", "Horas extras: o botão WhatsApp da confirmação usa primeiro o número que o GM informou no app; sem ele, o telefone funcional."],
