@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202746, data: "dezembro de 2026", titulo: "Troca de equipe no meio do mês", itens: [
+      ["gestor", "Escala: o guarda pode trocar de equipe no meio do mês (até tal dia numa equipe, a partir de tal dia na outra). Minha escala, o fim do plantão, as horas extras e Montar pelo plantão seguem as datas; na Composição aparece \"até\" e \"a partir de\" ao lado do nome."],
+    ] },
     { id: 202745, data: "dezembro de 2026", titulo: "Meu serviço e o efeito do patrulhamento", itens: [
       ["todos", "Meu serviço no mês (Início e Eu): seus turnos, horas, km, pontos de observação, rondas e abordagens nos turnos em que você esteve na guarnição, comparados ao mês anterior. Só você vê esta tela."],
       ["todos", "Resultados do mês: novo quadro O efeito do patrulhamento, com a presença da Guarda e os furtos e roubos de cada setor comparados ao mês anterior."],
