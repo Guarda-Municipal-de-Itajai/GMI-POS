@@ -142,6 +142,7 @@
     function card(f) {
       const L2 = f.lancado || {}, ac = [];
       if (f.atestado && ver) ac.push(`<button class="sm" data-fver="${f.id}">Ver atestado</button>`);
+      if (lanca && f.status === "lancado" && f.atestado) ac.push(`<button class="sm ${f.pericia ? "" : "ok"}" data-fper="${f.id}">${f.pericia ? "Reenviar à perícia" : "📧 Enviar à perícia médica"}</button>`);
       if (lanca && aberta(f)) { if (f.atestado) ac.push(`<button class="sm ok" data-fconf="${f.id}">Conferir e lançar</button>`); ac.push(`<label class="sm" style="display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:12.5px">📎 ${f.atestado ? "Trocar" : "Anexar"} atestado<input type="file" accept="application/pdf,.pdf,image/*" data-fanx="${f.id}" style="display:none"></label>`); }
       if (lanca && ["semJust", "aguardando"].includes(f.status) && Date.now() > f.prazo) ac.push(`<button class="sm no" data-fficha="${f.id}">Lançar falta na ficha</button>`);
       if (lanca && aberta(f)) ac.push(`<button class="sm" data-fjus="${f.id}">Justificar sem atestado</button>`);
@@ -150,6 +151,7 @@
         : f.status === "recebido" ? `Atestado enviado por ${esc(f.atestado.por || "")} em ${esc(dh(f.atestado.em))}${f.atestado.em > f.prazo ? ` <span style="color:#fb923c">(depois das 48 h)</span>` : ""}`
         : f.status === "semJust" ? `Prazo encerrado em ${esc(dh(f.prazo))} sem atestado.`
         : f.status === "lancado" ? `${esc(L2.tipo === "comparecimento" ? "Declaração de comparecimento" : "Licença médica / atestado")}${L2.dias ? ` de ${L2.dias} dia(s)` : ""}${L2.inicio ? `, ${esc(dBr(L2.inicio))} a ${esc(dBr(L2.fim))}` : ""}. Lançado por ${esc(f.decididoPor || "")} em ${esc(dh(f.decididoEm))}.`
+        + (f.status === "lancado" ? (f.pericia ? ` <span style="color:#22c55e">✓ Enviado à perícia em ${esc(dh(f.pericia.em))} por ${esc(f.pericia.por || "")}.</span>` : (f.atestado ? ` <span style="color:#fb923c">Falta enviar à perícia médica.</span>` : "")) : "")
         : f.status === "faltaFicha" ? `Lançada na ficha funcional por ${esc(f.decididoPor || "")} em ${esc(dh(f.decididoEm))}.`
         : f.status === "justificada" ? `${esc(f.justificativa || "")} · ${esc(f.decididoPor || "")}, ${esc(dh(f.decididoEm))}`
         : f.status === "cancelada" ? `Cancelada por ${esc(f.canceladaPor || "")}${f.motivo ? ": " + esc(f.motivo) : ""}` : "";
@@ -179,6 +181,7 @@
         try { const a = await envia(db, id, inp.files[0], { nome: ME.nome, uid: ME.uid }); await db.collection("faltas").doc(id).update({ status: "recebido", atestado: a, decididoPor: ME.nome || "", decididoUid: ME.uid, decididoEm: Date.now() }); f.atestado = a; abrirConf(f); }
         catch (e) { o.style.color = "#f87171"; o.textContent = "Não enviou: " + (e.code || e.message); } });
       el.querySelectorAll("[data-fconf]").forEach(b => b.onclick = () => abrirConf(F.find(x => x.id === b.dataset.fconf)));
+      el.querySelectorAll("[data-fper]").forEach(b => b.onclick = () => enviarPericia(F.find(x => x.id === b.dataset.fper), b));
       el.querySelectorAll("[data-fcan]").forEach(b => b.onclick = async () => { const m = prompt("Cancelar o registro desta falta? Motivo (ex.: registrado por engano, o GM estava de folga):", ""); if (m == null) return;
         try { await db.collection("faltas").doc(b.dataset.fcan).update({ status: "cancelada", canceladaPor: ME.nome || "", canceladaUid: ME.uid, canceladaEm: Date.now(), motivo: String(m).trim().slice(0, 200) }); } catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
       el.querySelectorAll("[data-fjus]").forEach(b => b.onclick = async () => { const m = prompt("Justificar a falta sem atestado. Motivo (ex.: troca de plantão não lançada, convocação, luto):", ""); if (m == null || m.trim().length < 3) return;
@@ -214,6 +217,23 @@
             registradoPor: ME.nome || "", registradoUid: ME.uid, registradoEm: agora, prazo: agora + H48, status: "aguardando", atestado: null });
           form = null; filtro = "abertas"; render(); }
         catch (e) { b.disabled = false; b.textContent = "Registrar e avisar"; E.textContent = "Não gravou: " + (e.code === "permission-denied" ? "sem permissão" : (e.code || e.message)); } };
+    }
+    /* 30/12/2026: envio à perícia médica (periciamedica@itajai.sc.gov.br) pelo e-mail da Guarda: baixa o atestado com nome padronizado e abre
+       o e-mail já preenchido (destinatário, assunto e corpo com nome completo, matrícula, data e dias). Anexe o arquivo baixado e envie
+       pela conta da Guarda Municipal. Fica registrado quem e quando. */
+    const PERICIA = "periciamedica@itajai.sc.gov.br";
+    async function enviarPericia(f, b) {
+      const L = f.lancado || {}; b.disabled = true;
+      try {
+        const blob = await blobDe(db, f), ext = /pdf/.test(blob.type) ? "pdf" : "jpg", nomeArq = `Atestado - ${f.nome} - ${f.matricula}.${ext}`;
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeArq; document.body.appendChild(a); a.click(); a.remove();
+        const assunto = `Atestado médico – ${f.nome} – matrícula ${f.matricula}`;
+        const corpo = `Prezados,\n\nEncaminhamos, em anexo, o atestado médico do servidor abaixo, para os devidos registros:\n\nNome completo: ${f.nome}\nMatrícula: ${f.matricula}\nData do atestado (início do afastamento): ${dBr(L.inicio || f.data)}\nQuantidade de dias: ${L.tipo === "comparecimento" ? "declaração de comparecimento" : (L.dias || "—") + " dia(s)"}\nPeríodo: ${dBr(L.inicio || f.data)} a ${dBr(L.fim || L.inicio || f.data)}\n\nAtenciosamente,\n\nDiretoria Administrativa\nGuarda Municipal de Itajaí`;
+        if (!confirm(`O atestado foi baixado como "${nomeArq}".\n\nAgora vai abrir o e-mail para ${PERICIA}, já preenchido. Anexe o arquivo baixado e envie pela conta da Guarda Municipal.\n\nContinuar?`)) { b.disabled = false; return; }
+        await db.collection("faltas").doc(f.id).update({ pericia: { em: Date.now(), por: ME.nome || "", porUid: ME.uid, para: PERICIA }, decididoPor: f.decididoPor || ME.nome || "", decididoUid: ME.uid, decididoEm: f.decididoEm || Date.now() });
+        const m = document.createElement("a"); m.href = `mailto:${PERICIA}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`; document.body.appendChild(m); m.click(); m.remove();
+      } catch (e) { alert("Não foi possível: " + (e.code || e.message)); }
+      b.disabled = false;
     }
     async function abrirConf(f) {
       conf = { f, r: null, msg: "Lendo o atestado…" }; renderConf();

@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202739, data: "dezembro de 2026", titulo: "Atestado para a perícia médica", itens: [
+      ["gestor", "Faltas e atestados: depois de lançar o afastamento, o botão Enviar à perícia médica baixa o atestado com o nome do guarda e abre o e-mail para periciamedica@itajai.sc.gov.br já preenchido (nome completo, matrícula, data e dias). Anexe e envie pela conta da Guarda; fica registrado quem enviou e quando."],
+    ] },
     { id: 202737, data: "dezembro de 2026", titulo: "Ficha funcional mais completa", itens: [
       ["gestor", "Gestão funcional › Lançar exames em lote: toxicológico, avaliação psicológica ou TAF de vários guardas de uma vez, colando a lista da planilha (matrícula ou nome; resultado; data; código). Com a data, o vencimento de 12 meses é calculado."],
       ["gestor", "Ficha funcional: mudanças de perfil, função no Comando, Direção de Ensino, cargo e equipe na escala passam a ser registradas sozinhas em Atos de designação."],
