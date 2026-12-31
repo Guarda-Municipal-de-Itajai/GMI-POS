@@ -78,7 +78,7 @@
     if (!el) { el = document.createElement("div"); el.id = "desbTela"; document.body.appendChild(el); }
     el.style.cssText = "position:fixed;inset:0;z-index:5000;background:#001A67;color:#fff;display:flex;flex-direction:column;align-items:center;padding:calc(56px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom));gap:14px;text-align:center;overflow:auto";
     el.innerHTML = `<img src="${BRASAO}" alt="Brasão da Guarda Municipal de Itajaí" style="width:112px;height:112px;object-fit:contain">
-      <div><div style="font-size:24px;font-weight:800">GMI</div><div style="font-size:14px;color:#C9D3F0">Guarda Municipal de Itajaí</div></div>
+      <div><div style="font-size:22px;font-weight:800">Guarda Municipal de Itajaí</div><div style="font-size:13px;color:#C9D3F0">Prefeitura de Itajaí · Secretaria Municipal de Segurança Pública</div></div>
       <div style="width:60px;height:3px;background:#F2C200;border-radius:2px"></div>
       <div style="font-size:17px;font-weight:700;margin-top:18px">Olá${nome ? ", " + String(nome).replace(/[<>&"]/g, "") : ""}</div>
       <div style="font-size:14px;color:#C9D3F0;line-height:1.5;max-width:320px">Toque para desbloquear com a digital ou o rosto do seu celular.</div>

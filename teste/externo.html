@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GMI · Abordados – Forças de segurança</title>
+<title>Abordados – Forças de segurança · Guarda Municipal de Itajaí</title>
 <meta name="theme-color" content="#001A67">
 <link rel="icon" href="icone.png">
 <!-- Forças de segurança externas (PM, PC, Polícia Penal…): cadastro, espera da aprovação do Adm e acesso só aos Abordados
@@ -87,7 +87,7 @@ button.link{background:none;min-height:0;padding:8px 0;color:#1d4ed8;font-weight
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="comum.js?v=20261229zj"></script>
+<script src="comum.js?v=20261231x"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="abordados.js?v=20261229zi" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261229zh" charset="utf-8"></script>
@@ -142,5 +142,6 @@ async function verifica(user) {
 $("#bAbd").onclick = () => { if (!GMI_ABORD || !GMI.pode(U, "abordados")) return; GMI_ABORD.abrir({ db, U, ME: U, S: null, toast }); };
 auth.onAuthStateChanged(u => { if (cadastrando) return; if (u) verifica(u); else { U = null; mostra("vLogin"); } });
 </script>
+<script>if(window.GMI&&GMI.INST)GMI.INST.contato='Dúvidas sobre o acesso: Diretoria Operacional da Guarda Municipal de Itajaí.';</script>
 </body>
 </html>
