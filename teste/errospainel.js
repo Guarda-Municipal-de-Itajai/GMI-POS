@@ -6,13 +6,14 @@
   const $ = s => document.querySelector(s), esc = GMI.esc;
   const ORIG = { erro: "Erro de programa", promessa: "Falha não tratada", console: "Erro no console", arquivo: "Arquivo não carregou", aviso: "Aviso de erro na tela", registrado: "Registrado pelo sistema" };
   const PAG = { "index.html": "App das viaturas", "central.html": "Central", "escala.html": "Minha escala", "instrucao.html": "Instruções", "horasextras.html": "Horas extras", "psicologia.html": "Psicologia" };
-  let db, ME, L = [], RES = {}, dias = 7, verRes = false, ini = false;
+  let db, ME, L = [], RES = {}, dias = 7, verRes = false, ini = false, SEM = null;
   const dh = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   function iniciar(o) {
     db = o.db; ME = o.ME; const b = $("#tabErr"); if (!b) return;
     b.hidden = !GMI.pode(ME, "erros"); if (b.hidden || ini) return; ini = true;
     b.addEventListener("click", carregar);
     db.collection("errosResolvidos").onSnapshot(q => { RES = {}; q.docs.forEach(d => RES[d.id] = d.data()); render(); }, () => { });
+    db.collection("errosResumo").orderBy("em", "desc").limit(2).get().then(q => { SEM = q.docs.map(d => d.data()); render(); }).catch(() => { });
     carregar();
   }
   async function carregar() {
@@ -29,7 +30,11 @@
   }
   function render() {
     const el = $("#t-err"); if (!el || !ini) return; const G = grupos(), tot = G.reduce((a, g) => a + g.n, 0);
-    el.innerHTML = `<div id="supBox"></div><h2>Erros do sistema</h2>
+    const s0 = SEM && SEM[0], s1 = SEM && SEM[1];
+    const semana = s0 ? `<div class="card" style="padding:12px 14px;margin:8px 0;border-left:4px solid ${s0.tipos ? "#d4a000" : "#15803d"}"><b>Revisão semanal</b> <span class="mut" style="font-size:12.5px">(${esc(dh(s0.em))}, aviso no celular toda segunda às 7h43)</span>
+      <div style="margin-top:4px">${s0.tipos ? `${s0.tipos} tipo(s) de erro em aberto, ${s0.ocorr} ocorrência(s) em 7 dias${s0.antes != null ? `; na semana anterior: ${s0.antes}` : ""}.` : "Nenhum erro em aberto na semana. ✅"}${s1 ? ` <span class="mut">Revisão anterior: ${s1.tipos} tipo(s) em aberto.</span>` : ""}</div>
+      ${(s0.top || []).length ? `<div class="mut" style="font-size:12.5px;margin-top:4px">Mais frequentes: ${s0.top.slice(0, 3).map(x => esc(String(x.msg).slice(0, 70)) + " (" + x.n + "×)").join(" · ")}</div>` : ""}</div>` : "";
+    el.innerHTML = `<div id="supBox"></div><h2>Erros do sistema</h2>${semana}
       <p class="mut" style="margin-top:0">Tudo o que deu errado nos aparelhos: erros de programa, falhas, arquivos que não carregaram e mensagens de erro mostradas aos usuários (app das viaturas, Central, escala, instruções, horas extras). Erros iguais ficam agrupados. Só o Adm vê.</p>
       <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><select id="erDias" style="width:auto">${[1, 7, 30, 90].map(n => `<option value="${n}" ${n === dias ? "selected" : ""}>últimos ${n === 1 ? "1 dia" : n + " dias"}</option>`).join("")}</select>
       <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="erRes" ${verRes ? "checked" : ""} style="width:auto"> mostrar os resolvidos</label><button class="sec" id="erAtu" style="width:auto">Atualizar</button></div>
