@@ -4,6 +4,11 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202737, data: "dezembro de 2026", titulo: "Ficha funcional mais completa", itens: [
+      ["gestor", "Gestão funcional › Lançar exames em lote: toxicológico, avaliação psicológica ou TAF de vários guardas de uma vez, colando a lista da planilha (matrícula ou nome; resultado; data; código). Com a data, o vencimento de 12 meses é calculado."],
+      ["gestor", "Ficha funcional: mudanças de perfil, função no Comando, Direção de Ensino, cargo e equipe na escala passam a ser registradas sozinhas em Atos de designação."],
+      ["gestor", "Estatísticas: queda de GPS de um turno que passou da meia-noite conta só dentro do horário desse turno."],
+    ] },
     { id: 202736, data: "dezembro de 2026", titulo: "Aviso do Boletim no celular", itens: [
       ["todos", "O que mudou: depois de ler, durante 7 dias aparece no Início o botão \"O que mudou nesta versão\" para rever. Tocar fora da janela só fecha: o que você não leu aparece de novo."],
       ["todos", "Boletim: quando o Comando publica o boletim da semana ou um extraordinário, o celular avisa. Abra e dê ciente."],
