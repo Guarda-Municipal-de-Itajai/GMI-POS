@@ -4,6 +4,11 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202738, data: "dezembro de 2026", titulo: "WhatsApp e NGA atualizada", itens: [
+      ["todos", "Informe seu WhatsApp (Eu › Meu WhatsApp ou no cartão do Início): as confirmações de hora extra e outros avisos da Supervisão vão para esse número."],
+      ["todos", "NGA 002/2026 atualizada em 30/12 (Normas e ordens): a escolha, o aceite, a confirmação e a desistência das horas extras passam a ser só pelo aplicativo."],
+      ["gestor", "Horas extras: o botão WhatsApp da confirmação usa primeiro o número que o GM informou no app; sem ele, o telefone funcional."],
+    ] },
     { id: 202737, data: "dezembro de 2026", titulo: "Ficha funcional mais completa", itens: [
       ["gestor", "Gestão funcional › Lançar exames em lote: toxicológico, avaliação psicológica ou TAF de vários guardas de uma vez, colando a lista da planilha (matrícula ou nome; resultado; data; código). Com a data, o vencimento de 12 meses é calculado."],
       ["gestor", "Ficha funcional: mudanças de perfil, função no Comando, Direção de Ensino, cargo e equipe na escala passam a ser registradas sozinhas em Atos de designação."],

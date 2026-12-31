@@ -622,7 +622,7 @@ window.GMI_HE = (function () {
           await col.doc(id).update({ ["res." + u + ".status"]: "recusada", ["res." + u + ".motivo"]: motivo.trim().slice(0, 200), ["res." + u + ".por"]: quem, ["res." + u + ".em"]: Date.now() }); }
         else {
           await col.doc(id).update({ ["res." + u + ".status"]: "confirmada", ["res." + u + ".por"]: quem, ["res." + u + ".em"]: Date.now() });
-          ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r) };
+          ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r, u) };
         }
       }
       if (d.heoc) { const [id, u, tipo] = d.heoc.split("|"), v = VAGAS.find(x => x.id === id), r = v && v.res[u]; if (!r) return;
@@ -640,9 +640,9 @@ window.GMI_HE = (function () {
         if (motivo === null) return; if (motivo.trim().length < 10) { msg = "Escreva a justificativa da exceção (pelo menos 10 letras)."; return render(); }
         await col.doc(id).update({ ["res." + u + ".status"]: "confirmada", ["res." + u + ".por"]: quem, ["res." + u + ".em"]: Date.now(),
           ["res." + u + ".excecao"]: { por: quem, uid: ME.uid, funcao: GMI.funcao(ME), motivo: motivo.trim().slice(0, 300), regras: c.erros.slice(0, 6), em: Date.now() } });
-        ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r) };
+        ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r, u) };
       }
-      if (d.hewa) { const [id, u] = d.hewa.split("|"), v = VAGAS.find(x => x.id === id), r = v && v.res[u]; if (!r) return; ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r) }; }
+      if (d.hewa) { const [id, u] = d.hewa.split("|"), v = VAGAS.find(x => x.id === id), r = v && v.res[u]; if (!r) return; ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r, u) }; }
       if (d.hefecha) ultimo = null;
       if (d.hemais || d.hemenos) { const id = d.hemais || d.hemenos, v = VAGAS.find(x => x.id === id); if (!v) return;
         const n = (+v.vagas || 0) + (d.hemais ? 1 : -1); if (n < Math.max(1, ocupadas(v))) return; await col.doc(id).update({ vagas: n }); }
@@ -659,8 +659,10 @@ window.GMI_HE = (function () {
   }
   const val = s => (document.querySelector(s) || {}).value || "";
   /* telefone funcional (lista de guardas, só níveis 1 a 4 leem) */
-  async function linkDe(v, r) {
+  async function linkDe(v, r, u) {
     let tel = "";
+    /* 30/12/2026: primeiro o WhatsApp que o próprio GM informou no app (users.whats) */
+    if (u && !String(u).startsWith("m")) try { const s = await K.db.collection("users").doc(u).get(); if (s.exists && s.data().whats) return linkWhats(s.data().whats, mensagem(v, r.nomeEscala || r.nome)); } catch (e) { }
     try { const P = window.GMI_GD && GMI_GD.pubs ? GMI_GD.pubs() : null; tel = P && P[r.mat] ? P[r.mat].telFuncional : ""; } catch (e) { }
     if (!tel && r.mat) try { const s = await K.db.collection("guardas_pub").doc(r.mat).get(); if (s.exists) tel = s.data().telFuncional || ""; } catch (e) { }
     return linkWhats(tel, mensagem(v, r.nomeEscala || r.nome));
