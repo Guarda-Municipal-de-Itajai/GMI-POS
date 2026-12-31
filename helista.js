@@ -68,7 +68,7 @@ window.GMI_HELISTA = (function () {
     return `<div class="card" style="border:2px solid #F2C200;margin-bottom:12px"><h3 style="margin-top:0">Contingencial pela lista de pontuação · ${esc(GMI.dataBR(v.data))}, ${esc(v.inicio)} às ${esc(v.fim)} · ${+v.vagas} vagas</h3>
       <p class="mut" style="margin:0 0 6px">${esc(v.prioridadeFonte || "Lista de pontuação")} (${v.prioridade.filter(x => +x.p > 0).length} fizeram hora extra). Reserva para os primeiros que podem fazer pela escala; quem não fez hora extra não recebe reserva. Cada um tem 24 h para aceitar no app; depois, as vagas que sobrarem abrem para os demais, pela antiguidade.</p>
       ${!v.listaEm ? `<button class="pri" data-hlres="${esc(v.id)}">Conferir a escala e reservar pela lista</button><div data-hlprev="${esc(v.id)}">${PREV[v.id] || ""}</div>`
-      : `<p style="margin:4px 0"><b>Reservado em ${esc(dh(v.listaEm))}</b> por ${esc(v.listaPor || "")} · prazo para aceitar: <b>${esc(dh(v.listaAte))}</b>${v.listaFechada || ag >= v.listaAte ? " · <b>prazo encerrado: vagas abertas para os demais</b>" : ""} · ${sobra} vaga(s) livre(s)</p>
+      : `<p style="margin:4px 0"><b>Reservado em ${esc(dh(v.listaEm))}</b> por ${esc(v.listaPor || "")} · prazo para aceitar: <b>${esc(dh(v.listaAte))}</b>${v.listaEsgotada ? " · <b>lista esgotada: vagas que sobram abertas para todos</b>" : v.listaFechada || ag >= v.listaAte ? " · <b>prazo encerrado: vagas abertas para os demais</b>" : ""}${(v.listaFila || []).length ? ` · ${v.listaFila.length} na fila (entram se alguém recusar)` : ""} · ${sobra} vaga(s) livre(s)</p>
         <div>${R.sort((a, b) => (a[1].ordem || 0) - (b[1].ordem || 0)).map(([, r]) => `<div class="he-it">${esc(r.ordem || "")}º <b>${esc(r.nome)}</b> <span class="mut">${esc(r.mat || "")}${r.semConta ? " · sem conta no app: avisar pelo WhatsApp" : ""}</span> ${est(r)}</div>`).join("")}</div>
         ${(v.listaPulados || []).length ? `<details style="margin-top:6px"><summary class="mut">Não reservados (${v.listaPulados.length})</summary>${v.listaPulados.map(p => `<div class="mut" style="font-size:12.5px">• ${esc(p.n)}: ${esc(p.motivo)}</div>`).join("")}</details>` : ""}`}
       </div>`;
@@ -106,7 +106,8 @@ window.GMI_HELISTA = (function () {
   const AVAL = {};
   async function reservar(id, e) {
     const A = AVAL[id]; if (!A) return;
-    e.target.disabled = true; const ag = Date.now(), ate = ag + H24, upd = { listaEm: ag, listaAte: ate, listaPor: K.ME.nome || "", listaPulados: A.pul.filter(p => !p.fila).map(p => ({ n: p.nome, motivo: String(p.motivo).slice(0, 200) })) };
+    e.target.disabled = true; const ag = Date.now(), ate = ag + H24, upd = { listaEm: ag, listaAte: ate, listaPor: K.ME.nome || "", listaPulados: A.pul.filter(p => !p.fila).map(p => ({ n: p.nome, motivo: String(p.motivo).slice(0, 200) })),
+      listaFila: A.pul.filter(p => p.fila).map(p => ({ chave: p.chave, nome: p.nome, mat: p.mat, nomeEscala: p.nomeEscala, p: p.p, semConta: !p.u })) };
     A.sel.forEach((p, i) => { upd["res." + p.chave] = { mat: p.mat, nome: p.nome, nomeEscala: p.nomeEscala, desarmado: false, status: "pendente", t: ag, lista: true, ordem: i + 1, pontos: p.p, prazo: ate, por: K.ME.nome || "", semConta: !p.u }; });
     try { await K.db.collection("horasextras").doc(id).update(upd); delete PREV[id]; } catch (err) { e.target.disabled = false; alert("Não foi possível: " + (err.code || err.message)); }
   }
