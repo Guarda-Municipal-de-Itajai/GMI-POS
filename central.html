@@ -466,7 +466,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30n9";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2026-12-30n10";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20261230l" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -894,12 +894,12 @@ $("#buscaI").onkeydown=e=>{const n=buscaItens().length;if(e.key==="ArrowDown"){b
 $("#buscaR").onclick=e=>{const b=e.target.closest("button");if(b)buscaIr(+b.dataset.i)};
 $("#busca").onclick=e=>{if(e.target.id==="busca")$("#busca").classList.remove("on")};
 $("#bBusca").onclick=()=>{if(ME)abrirBusca()};
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&ME){e.preventDefault();abrirBusca()}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&String(e.key||"").toLowerCase()==="k"&&ME){e.preventDefault();abrirBusca()}});
 /* atalhos de teclado (29/12): G e depois a letra; ? mostra a lista. Não valem enquanto se digita num campo */
 const ATALHOS={a:["agora","Agora"],m:["vivo","Mapa ao vivo"],u:["gu","Guarnições do dia"],s:["st","Status das VTRs"],p:["pos","POs e Rondas"],o:["os","Ordens de serviço"],e:["cp","Escala e Horas extras"],f:["vtr","Frota"],h:["hist","Histórico"],g:["gf","Gestão funcional"],r:["romu","ROMU"]};
 let atG=0;
 document.addEventListener("keydown",e=>{if(!ME||e.ctrlKey||e.metaKey||e.altKey)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;if(document.querySelector(".modal.on")||$("#busca").classList.contains("on"))return;
- const k=e.key.toLowerCase();
+ const k=String(e.key||"").toLowerCase();
  if(k==="?"){e.preventDefault();alert("Atalhos (G e depois a letra):\n"+Object.entries(ATALHOS).filter(([,[t]])=>vis(t)).map(([l,[,n]])=>"G "+l.toUpperCase()+"  "+n).join("\n")+"\n\nCtrl+K  Buscar");return}
  if(k==="g"&&!atG){atG=Date.now();return}
  if(atG&&Date.now()-atG<1500){atG=0;const a=ATALHOS[k];if(a&&vis(a[0])){e.preventDefault();irPara(a[0])}return}atG=0});
