@@ -27,18 +27,20 @@ window.GMI_FIMPL = (function () {
   /* ---------- 1) dezembro (mesmas regras de escaladez.js) ---------- */
   function janelasDez(D, nome, de, ate) {
     const f = fold(nome); if (!f || !D || !D.equipes) return [];
-    let p = null;
-    for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) if (!p && (m.n === nome || fold(m.n) === f)) p = { eq, m };
-    if (!p && window.GMI && GMI.nomeProximo) { const T = Object.entries(D.equipes).flatMap(([eq, ms]) => ms.map(m => ({ eq, m }))), i = GMI.nomeProximo(T.map(x => fold(x.m.n)), f); if (i >= 0) p = T[i]; }   // nome com uma letra diferente
-    if (!p) return [];
+    let P = [];   // 31/12/2026: o mesmo guarda pode estar em duas equipes no mês (troca com "ate" e "desde")
+    for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) if (m.n === nome || fold(m.n) === f) P.push({ eq, m });
+    if (!P.length && window.GMI && GMI.nomeProximo) { const T = Object.entries(D.equipes).flatMap(([eq, ms]) => ms.map(m => ({ eq, m }))), i = GMI.nomeProximo(T.map(x => fold(x.m.n)), f); if (i >= 0) P = T.filter(x => fold(x.m.n) === fold(T[i].m.n)); }   // nome com uma letra diferente
+    if (!P.length) return [];
+    const vale = (m, dm) => { const s = new Date(dm * 6e4).toISOString().slice(0, 10); return !(m.desde && s < m.desde) && !(m.ate && s > m.ate); };
     const L = [], ini = minDe(D.inicio), fimD = minDe(D.fim);
     for (let dm = Math.floor(de / 1440) * 1440 - 1440; dm <= ate; dm += 1440) {
       if (dm < ini || dm > fimD) continue;
       const i = ((Math.round((dm - ini) / 1440) % 4) + 4) % 4, t24 = D.ciclo24[i], t12 = D.ciclo12[i], ref = (D.reforcadaDias || []).includes(t24);
+      for (const p of P) { if (!vale(p.m, dm)) continue;
       const eq = p.eq, ch = p.m.f === "insp" || p.m.f === "coi" || p.m.h7 === true;   // h7: entra às 07h (marcado na Composição)
       if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) && t24 === eq) L.push([dm + (ch ? 7 : 8) * 60, dm + (ch ? 31 : 32) * 60]);
       if ((eq === "ECHO" || eq === "FOX") && t12.split(" ")[0] === eq) L.push([dm + 420, dm + 1140]);
-      if (eq === "REFORCADA" && ref) L.push([dm + 780, dm + 1500]);
+      if (eq === "REFORCADA" && ref) L.push([dm + 780, dm + 1500]); }
     }
     return L;
   }
@@ -82,7 +84,9 @@ window.GMI_FIMPL = (function () {
     const f = fold(nome); if (!f) return "";
     /* 30/12/2026: com a data (hora extra de janeiro), olha primeiro a escala do mês dessa data */
     const LM = (MESES || []).slice().sort((x, y) => (iso && String(y.inicio).slice(0, 7) === iso.slice(0, 7)) - (iso && String(x.inicio).slice(0, 7) === iso.slice(0, 7)));
-    for (const D of LM) for (const [eq, ms] of Object.entries(D.equipes || {})) if (ms.some(m => m.n === nome || fold(m.n) === f)) return eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")";
+    for (const D of LM) { const A = Object.entries(D.equipes || {}).filter(([, ms]) => ms.some(m => m.n === nome || fold(m.n) === f)); if (!A.length) continue;
+      const B = iso ? A.filter(([, ms]) => ms.some(m => (m.n === nome || fold(m.n) === f) && !(m.desde && iso < m.desde) && !(m.ate && iso > m.ate))) : A;   // troca de equipe no mês
+      return (B[0] || A[0])[0] + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")"; }
     if (window.GMI && GMI.nomeProximo) for (const D of LM) { const T = Object.entries(D.equipes || {}).flatMap(([eq, ms]) => ms.map(m => ({ eq, n: fold(m.n) }))), i = GMI.nomeProximo(T.map(x => x.n), f);
       if (i >= 0) return T[i].eq + " (" + NM[+String(D.inicio).slice(5, 7) - 1] + ")"; }
     if (ES) { for (const par of ES.PAIRS || []) for (const l of ["a", "b"]) { const t = par[l]; if (t && (fold(t.i) === f || (t.g || []).flat().some(x => fold(x) === f))) return t.n || "escala"; }
