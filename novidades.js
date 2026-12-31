@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202744, data: "dezembro de 2026", titulo: "Visual oficial da Guarda", itens: [
+      ["todos", "Visual oficial: as telas de entrada do aplicativo, da Central e das demais páginas mostram o brasão, Guarda Municipal de Itajaí, Prefeitura de Itajaí e Secretaria Municipal de Segurança Pública, com a versão e a política de privacidade. O nome GMI saiu dos títulos, e a aba do navegador ganhou o brasão."],
+      ["gestor", "Documentos impressos e PDF (guarnições, rondas, relatório estatístico, instruções, abordagem, indicadores, ficha funcional e lista de antiguidade) com o mesmo cabeçalho oficial: brasão, Prefeitura, Secretaria e Guarda, e rodapé com data e quem gerou."],
+    ] },
     { id: 202743, data: "dezembro de 2026", titulo: "Cursos pela ficha funcional", itens: [
       ["gestor", "Cursos: a aba Cursos obrigatórios saiu do menu. Os cursos passam a ser lançados na ficha funcional (Gestão funcional › Cursos), agora com Válido até: entram nos vencimentos da ficha e aparecem em Meus cursos no app do GM, com o aviso antes de vencer."],
     ] },

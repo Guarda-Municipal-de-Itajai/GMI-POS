@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="icon" type="image/png" href="img/brasao_gm.png"><link rel="apple-touch-icon" href="img/brasao_gm.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#001A67">
-<title>GMI – Instruções</title>
+<title>Instruções · Guarda Municipal de Itajaí</title>
 <style>
 :root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--line:#26304a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6;--warn:#d97706}
 *{box-sizing:border-box;min-width:0}
@@ -46,7 +47,7 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
 </head>
 <body>
 <header>
-  <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+  <img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí" style="width:32px;height:32px;object-fit:contain;flex:none">
   <div><b>Instruções <span id="anoTit">2027</span></b><small id="who">Guarda Municipal de Itajaí</small></div>
   <div class="sp"><a href="index.html" id="lnkVoltar"><button class="sm">Voltar</button></a><button class="sm" id="bOut" hidden>Sair</button></div>
 </header>
@@ -67,7 +68,7 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
 
 <div id="toast" role="status"></div>
 <div class="modal on" id="mAuth"><div class="box">
-  <h2 style="margin:0">Instruções – GMI</h2><p class="mut" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
+  <h2 style="margin:0">Instruções</h2><p class="mut" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
   <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
   <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
   <div class="err" id="lErr"></div>
@@ -80,8 +81,8 @@ th{color:var(--mut);font-weight:600;font-size:12.5px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261217c"></script>
-<script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-31w";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="comum.js?v=20261231x"></script>
+<script>const VERSAO_PAG="2026-12-31x";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script>
 {
@@ -184,7 +185,7 @@ $("#t-cal").addEventListener("change",async e=>{const s=e.target.closest("[data-
 $("#t-cal").addEventListener("click",async e=>{const b=e.target.closest("[data-fer]");if(!b)return;try{await db.collection("calendario").doc(b.dataset.fer).update({feriado:false,motivo:""})}catch(err){}});
 function imprimirCal(){const w=window.open("","_blank");if(!w)return;
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Calendário de Instruções ${esc(CFG.ano)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:14mm}h1{font-size:14pt;text-align:center;margin:0}h2{font-size:11.5pt;text-align:center;font-weight:normal;margin:3px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:4px 5px;font-size:10pt}th{background:#dfe6f5}.c{background:#f3f3f3;font-weight:bold}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Calendário de Instruções ${esc(CFG.ano)} – terças-feiras, ${esc(CFG.horaIni)} às ${esc(CFG.horaFim)}</h2>
+ ${GMI.timbre("Diretoria Operacional · Centro de Ensino")}<h2>Calendário de Instruções ${esc(CFG.ano)} – terças-feiras, ${esc(CFG.horaIni)} às ${esc(CFG.horaFim)}</h2>
  <table><thead><tr><th>Data</th><th>Grupo</th><th>Tema</th><th>Instrutor</th><th>Situação</th></tr></thead><tbody>${(()=>{let h="",l=null;for(const d of CAL){if(!d.feriado&&d.ciclo!==l){l=d.ciclo;h+=`<tr><td colspan="5" class="c">Ciclo ${d.ciclo}</td></tr>`}h+=d.feriado?`<tr><td>${dataBR(d.data)}</td><td colspan="4"><i>${esc(d.motivo||"Sem instrução")}</i></td></tr>`:`<tr><td>${dataBR(d.data)}</td><td>${esc(gNome(d.grupo))}</td><td>${esc((d.plano||{}).tema||"")}</td><td>${esc(d.instrutorNome||"")}</td><td>${STATUS[stOf(d)]}</td></tr>`}return h})()}</tbody></table><script>print()<\/script></body></html>`);w.document.close()}
 
 /* ---- área do instrutor ---- */
@@ -289,7 +290,7 @@ function ler(){document.querySelectorAll("[data-al]").forEach(box=>{const a=CHAM
 function imprimirRel(d,comLista){const w=window.open("","_blank");if(!w)return;const p=d.plano||{};const L=Object.values(CHAM).sort((a,b)=>String(a.nome).localeCompare(b.nome));
  const row=(k,v)=>v?`<tr><th style="width:28%">${k}</th><td style="white-space:pre-wrap">${esc(v)}</td></tr>`:"";
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Instrução ${dataBR(d.data)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;margin:4px 0 12px}table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{border:1px solid #000;padding:4px 6px;font-size:10pt;vertical-align:top;text-align:left}th{background:#eef1f8}.ass{margin-top:36px;text-align:center}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>${comLista?"RELATÓRIO DE INSTRUÇÃO":"PLANO DE INSTRUÇÃO"} – ${dataBR(d.data)}</h2>
+ ${GMI.timbre("Diretoria Operacional · Centro de Ensino")}<h2>${comLista?"RELATÓRIO DE INSTRUÇÃO":"PLANO DE INSTRUÇÃO"} – ${dataBR(d.data)}</h2>
  <table>${row("Grupo",gNome(d.grupo))}${row("Horário / local",`${d.horaIni||CFG.horaIni} às ${d.horaFim||CFG.horaFim} – ${d.local||CFG.local}`)}${row("Instrutor",d.instrutorNome)}${row("Tema",p.tema)}${row("Objetivos",p.objetivos)}${row("Conteúdo programático",p.conteudo)}${row("Metodologia / carga horária",(p.metodologia||"")+(p.carga?` – ${p.carga} h/a`:""))}${row("Material",p.material)}${row("Uniforme",p.uniforme)}${row("Referências",p.referencias)}${row("Avaliação",p.avaliacao)}</table>
  ${comLista?`<table><thead><tr><th>#</th><th>GM / matrícula</th><th>Presença</th><th>Conceito</th><th>Pontos fortes</th><th>Pode melhorar</th><th>Deve melhorar</th><th>Assinatura</th></tr></thead><tbody>${L.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.nome)}<br>${esc(a.matricula)}</td><td>${esc(PRES[a.presenca]||"")}</td><td>${esc(CONCEITO[a.conceito]||"")}</td><td>${esc(a.fortes||"")}</td><td>${esc(a.podeMelhorar||"")}</td><td>${esc(a.deveMelhorar||"")}</td><td style="width:22%"></td></tr>`).join("")}</tbody></table>`:""}
  <p class="ass">______________________________<br>${esc(d.instrutorNome||"Instrutor")}<br>Instrutor responsável</p><script>print()<\/script></body></html>`);w.document.close()}

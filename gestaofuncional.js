@@ -428,14 +428,14 @@
   function imprimirAnt() {
     const w = window.open("", "_blank"); if (!w) { alert("Libere as janelas (pop-ups) deste site para imprimir."); return; }
     const gm = new Map(G.map(g => [String(g.id), g])), L = Object.entries(ANT.lista || {}).sort((a, b) => a[1] - b[1]);
-    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lista de antiguidade – GMI</title><style>
+    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lista de antiguidade · Guarda Municipal de Itajaí</title><style>
       body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b1b3f}.topo{background:#001A67;color:#fff;padding:14px 18px;border-bottom:4px solid #F2C200;display:flex;justify-content:space-between;align-items:center}
       .topo b{font-size:20px}.topo span{color:#F2C200;font-weight:700}table{border-collapse:collapse;width:calc(100% - 36px);margin:14px 18px;font-size:13px}th,td{border-bottom:1px solid #dde3ef;padding:6px 8px;text-align:left}
       th{background:#eef2fa}td:first-child{font-weight:800;width:48px}.rod{margin:0 18px 14px;font-size:11px;color:#5b6884}@page{margin:12mm}</style></head><body>
-      <div class="topo"><div><b>Lista de antiguidade</b><br><span>Guarda Municipal de Itajaí</span></div><div style="font-size:12px;text-align:right">Documento restrito<br>${new Date().toLocaleString("pt-BR")}</div></div>
+      <div class="topo"><div style="display:flex;align-items:center;gap:12px"><img src="${GMI.brasaoUrl()}" alt="" style="width:54px;height:54px;object-fit:contain;flex:none"><div><b>Lista de antiguidade</b><br><span>Guarda Municipal de Itajaí</span><br><small style="color:#cdd6ee;font-size:11px">Prefeitura de Itajaí · Secretaria Municipal de Segurança Pública</small></div></div><div style="font-size:12px;text-align:right">Documento restrito<br>${new Date().toLocaleString("pt-BR")}</div></div>
       <table><thead><tr><th>Nº</th><th>Nome</th><th>Nome de guerra</th><th>Matrícula</th></tr></thead><tbody>
       ${L.map(([m, p]) => { const g = gm.get(m) || {}; return `<tr><td>${p}º</td><td>${esc(g.nome || "")}</td><td>${esc(g.nomeGuerra || "")}</td><td>${esc(m)}</td></tr>`; }).join("")}</tbody></table>
-      <div class="rod">${L.length} guardas, numerados de 1 a ${L.length}; exonerados e quem não está na lista de guardas ficam fora. Emitido por ${esc(C.ME.nome || "")} pelo Sistema GMI. Uso restrito ao serviço.</div></body></html>`);
+      <div class="rod">${L.length} guardas, numerados de 1 a ${L.length}; exonerados e quem não está na lista de guardas ficam fora. Emitido por ${esc(C.ME.nome || "")} pelo sistema da Guarda Municipal de Itajaí. Uso restrito ao serviço.</div></body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) { } }, 400);
   }
   function imprimir(g, f, pdf) {
@@ -445,10 +445,10 @@
       .topo{background:#001A67;color:#fff;padding:14px 18px;border-bottom:4px solid #F2C200;display:flex;justify-content:space-between;align-items:center}.topo b{font-size:20px}.topo span{color:#F2C200;font-weight:700}
       .gf details{break-inside:avoid}.rod{margin-top:16px;border-top:1px solid #dde3ef;padding-top:6px;font-size:11px;color:#5b6884}
       @page{margin:12mm}@media print{.dica{display:none}}</style></head><body>
-      <div class="topo"><div><b>Ficha Funcional</b><br><span>Guarda Municipal de Itajaí</span></div><div style="font-size:12px;text-align:right">Documento restrito<br>${new Date().toLocaleString("pt-BR")}</div></div>
+      <div class="topo"><div style="display:flex;align-items:center;gap:12px"><img src="${GMI.brasaoUrl()}" alt="" style="width:54px;height:54px;object-fit:contain;flex:none"><div><b>Ficha Funcional</b><br><span>Guarda Municipal de Itajaí</span><br><small style="color:#cdd6ee;font-size:11px">Prefeitura de Itajaí · Secretaria Municipal de Segurança Pública</small></div></div><div style="font-size:12px;text-align:right">Documento restrito<br>${new Date().toLocaleString("pt-BR")}</div></div>
       ${pdf ? '<p class="dica" style="background:#fff7d6;margin:10px 18px;padding:8px 12px;border-radius:8px;font-size:13px">Para o PDF: na janela de impressão, escolha <b>Salvar como PDF</b> no destino.</p>' : ""}
       <div class="gf" style="padding:14px 18px"><div class="ficha">${fichaHtml(g, f, true)}</div>
-      <div class="rod">Emitido por ${esc(C.ME.nome || "")} pelo Sistema GMI. Contém dados pessoais e funcionais: uso restrito ao serviço.</div></div></body></html>`);
+      <div class="rod">Emitido por ${esc(C.ME.nome || "")} pelo sistema da Guarda Municipal de Itajaí. Contém dados pessoais e funcionais: uso restrito ao serviço.</div></div></body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) { } }, 400);
   }
   function central(ctx) { C = ctx; if (!C || !C.el) return null; ouvir(); render(); return { recarregar: render }; }

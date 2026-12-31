@@ -118,7 +118,7 @@ window.GMI_HE = (function () {
   const titulo = s => String(s || "").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase());
   function mensagem(v, nome) {
     nome = titulo(nome);
-    return `GMI – Hora extra CONFIRMADA\n${nome ? nome + ", s" : "S"}ua hora extra está confirmada:\nData: ${GMI.dataBR(v.data)}\nHorário: ${hhmm(v.inicio)} às ${fimTxt(v)}\nApresentar-se em: ${v.local || "—"}\nMissão: ${v.missao || "—"}`;
+    return `Guarda Municipal de Itajaí – Hora extra CONFIRMADA\n${nome ? nome + ", s" : "S"}ua hora extra está confirmada:\nData: ${GMI.dataBR(v.data)}\nHorário: ${hhmm(v.inicio)} às ${fimTxt(v)}\nApresentar-se em: ${v.local || "—"}\nMissão: ${v.missao || "—"}`;
   }
   function linkWhats(tel, texto) {
     let n = String(tel || "").replace(/\D/g, ""); if (!n) return "";
@@ -156,7 +156,7 @@ window.GMI_HE = (function () {
   function resumo(vagas, mes, nomeDe) {
     const T = totais(vagas, mes, nomeDe), h = T.reduce((s, t) => s + t.h, 0), br = n => n.toLocaleString("pt-BR");
     const vs = vagas.filter(v => v.data.slice(0, 7) === mes && !v.cancelada);
-    return `GMI – Controle de horas extras ${mes.slice(5)}/${mes.slice(0, 4)}\n${vs.length} vaga(s) aberta(s); ${T.reduce((s, t) => s + t.n, 0)} hora(s) extra(s) confirmada(s), ${br(h)}h no total.\n\nPor GM (confirmadas):\n` +
+    return `Guarda Municipal de Itajaí – Controle de horas extras ${mes.slice(5)}/${mes.slice(0, 4)}\n${vs.length} vaga(s) aberta(s); ${T.reduce((s, t) => s + t.n, 0)} hora(s) extra(s) confirmada(s), ${br(h)}h no total.\n\nPor GM (confirmadas):\n` +
       (T.length ? T.map(t => `• ${t.nome} (${t.mat || "—"}): ${br(t.h)}h em ${t.n} (margem ${br(REGRAS.limiteMes - t.h)}h)`).join("\n") : "nenhuma ainda") +
       `\n\nPlanilha completa: Central de Operações › Horas extras › Planilha de controle.`;
   }
