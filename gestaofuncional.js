@@ -35,7 +35,7 @@
   /* ---------- Vencimentos (29/12): toxicológico, psicológico e TAF valem 12 meses a partir do exame; qualificação até a "Válida até".
      O resumo fica em fichaFuncional/{mat}.venc, recalculado a cada lançamento ou retirada, para a lista mostrar tudo sem abrir ficha por ficha. */
   const VALIDADE_MESES = { toxicologico: 12, psicologico: 12, taf: 12 }, AVISO_DIAS = 60;
-  const NOME_V = { toxicologico: "Toxicológico", psicologico: "Avaliação psicológica", taf: "Teste de aptidão física", qualificacao: "Qualificação" };
+  const NOME_V = { curso: "Curso obrigatório", toxicologico: "Toxicológico", psicologico: "Avaliação psicológica", taf: "Teste de aptidão física", qualificacao: "Qualificação" };
   const maisMeses = (iso, m) => { const d = new Date(iso + "T12:00"); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); };
   function calcVenc(regs) { const v = {}, ok = regs.filter(r => !r.retirado);
     Object.keys(VALIDADE_MESES).forEach(k => { const u = ok.filter(r => r.secao === k && r.data).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0]; if (u) v[k] = maisMeses(u.data, VALIDADE_MESES[k]); });
@@ -91,7 +91,7 @@
 .gf .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gf .err{color:#b91c1c;font-size:13px;min-height:0}
 .gf .vazio{padding:30px;text-align:center;color:#5b6884}`;
 
-  let PES = null, ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome", exo: false }, ouvindo = false;
+  let CURG = [], PES = null, ANT = { lista: {} }, antPrev = null, C = null, G = [], FICHAS = {}, AFS = [], sel = null, REGS = [], unsubR = null, filtro = { q: "", comp: "", ord: "nome", exo: false }, ouvindo = false;
   const ini = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
   const tag = c => c ? `<span class="tag" style="background:${COR_C[c] || "#5b6884"}">${esc(c)}</span>` : `<span class="mut" style="font-size:12px">sem classificação</span>`;
   const ultimo = (regs, k) => regs.filter(r => r.secao === k && !r.retirado).sort((a, b) => String(b.data || b.inicio || "").localeCompare(String(a.data || a.inicio || "")) || (b.criadoEm || 0) - (a.criadoEm || 0))[0];
@@ -203,7 +203,9 @@
     box.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => abrir(b.dataset.gf));
   }
   function abrir(mat) {
-    sel = mat; REGS = []; PES = null; if (unsubR) unsubR();
+    sel = mat; REGS = []; PES = null; CURG = []; if (unsubR) unsubR();
+    /* 30/12/2026: cursos lançados em Comando › Cursos obrigatórios (cursosGM, pela matrícula) aparecem na seção Cursos da ficha */
+    C.db.collection("cursosGM").where("gmMat", "==", String(mat)).get().then(s => { if (sel === mat) { CURG = s.docs.map(d => ({ id: d.id, ...d.data() })); renderFicha(); } }).catch(() => { });
     C.db.collection("fichaFuncional").doc(mat).collection("pessoal").doc("dados").get().then(d => { if (sel === mat) { PES = d.exists ? d.data() : {}; renderFicha(); } }).catch(() => { if (sel === mat) { PES = { _erro: 1 }; renderFicha(); } });
     unsubR = C.db.collection("fichaFuncional").doc(mat).collection("registros").onSnapshot(s => { REGS = s.docs.map(d => ({ id: d.id, ...d.data() })); renderFicha(); },
       e => { const f = C.el.querySelector("#gfFicha"); if (f) f.innerHTML = `<div class="ficha err">Sem acesso à ficha: ${esc(e.code || e.message)}</div>`; });
@@ -219,21 +221,23 @@
         ${impressao ? "" : '<p class="mut" style="font-size:12px;margin:6px 0 0">Os afastamentos são registrados em Pessoal › Guardas e afastamentos (pelo Diretor Administrativo).</p>'}`;
       const R = REGS.filter(r => r.secao === s.k && !r.retirado).sort((a, b) => String(b.data || b.inicio || "").localeCompare(String(a.data || a.inicio || "")));
       const rot = c => (s.rot && s.rot[c]) || ROT[c];
-      return (R.length ? R.map(r => `<div class="reg"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1">${esc(r.titulo || r.resultado || (r.numero ? rot("numero") + " " + r.numero : s.n))}</b><span class="mut" style="font-size:12px">${dBr(r.data || r.inicio)}</span></div>
+      const obrig = s.k === "cursos" && CURG.length ? `<div style="margin-bottom:6px"><div class="mut" style="font-size:12px;font-weight:700;letter-spacing:.03em">CURSOS OBRIGATÓRIOS${impressao ? "" : " (lançados em Comando › Cursos obrigatórios)"}</div>${CURG.slice().sort((a, b) => String(b.concluido || "").localeCompare(String(a.concluido || ""))).map(c => { const v = c.validade, venc = v && v < hojeIso(), perto = v && !venc && v <= new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10);
+        return `<div class="reg"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1">${esc(c.curso || "Curso")}</b><span class="mut" style="font-size:12px">${c.concluido ? "concluído " + dBr(c.concluido) : "não concluído"}</span></div>${v ? `<div style="font-size:13px;color:${venc ? "#b91c1c" : perto ? "#b45309" : "inherit"}">Válido até ${dBr(v)}${venc ? " – vencido" : perto ? " – vence em breve" : ""}</div>` : ""}</div>`; }).join("")}</div>` : "";
+      return obrig + (R.length ? R.map(r => `<div class="reg"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1">${esc(r.titulo || r.resultado || (r.numero ? rot("numero") + " " + r.numero : s.n))}</b><span class="mut" style="font-size:12px">${dBr(r.data || r.inicio)}</span></div>
         <div class="mut" style="font-size:13px">${[r.titulo && r.resultado ? rot("resultado") + ": " + esc(r.resultado) : "", r.numero && (r.titulo || r.resultado) ? rot("numero") + " " + esc(r.numero) : "", r.carga ? esc(r.carga) + " h" : "",
           r.inicio && r.data ? "" : "", r.fim ? rot("fim") + " " + dBr(r.fim) : "", r.inicio && r.fim ? dias(r.inicio, r.fim) + " dia(s)" : ""].filter(Boolean).join(" · ")}</div>
         ${r.descricao ? `<div style="font-size:13px;white-space:pre-wrap">${esc(r.descricao)}</div>` : ""}
         ${r.anexo && !impressao ? `<button type="button" data-gfanx="${esc(r.id)}" style="min-height:30px;padding:2px 10px;font-size:12.5px;margin-top:4px">📎 ${esc(r.anexo.nome || "Anexo")}</button>` : r.anexo ? `<div class="mut" style="font-size:12px">Anexo: ${esc(r.anexo.nome || "PDF")}</div>` : ""}
         ${impressao ? "" : `<div class="mut" style="font-size:11.5px">lançado por ${esc(r.criadoPor || "")} em ${new Date(r.criadoEm || 0).toLocaleDateString("pt-BR")} <button type="button" class="no" data-gfret="${esc(r.id)}" style="min-height:26px;padding:2px 8px;font-size:11.5px;background:none">Retirar (erro)</button></div>`}</div>`).join("")
-        : '<p class="mut">Nenhum registro.</p>')
+        : (obrig ? "" : '<p class="mut">Nenhum registro.</p>'))
         + (impressao ? "" : `<button type="button" data-gfadd="${s.k}" style="margin-top:6px">+ Adicionar</button><div data-gfform="${s.k}" hidden style="margin-top:6px;background:#f4f6fb;border-radius:10px;padding:8px 10px">
           <div class="g2">${s.c.map(c => `<div style="${c === "descricao" || c === "titulo" ? "grid-column:1/-1" : ""}"><label>${esc(rot(c))}</label>${c === "resultado" ? `<select data-c="resultado"><option value=""></option>${s.r.map(o => `<option>${esc(o)}</option>`).join("")}</select>`
             : c === "descricao" ? `<textarea data-c="descricao" rows="2" maxlength="1500"></textarea>` : `<input data-c="${c}" ${["data", "inicio", "fim"].includes(c) ? 'type="date"' : c === "carga" ? 'inputmode="numeric" maxlength="5"' : 'maxlength="200"'}>`}</div>`).join("")}</div>
           <label>Anexo em PDF (opcional, até 4 MB: portaria, laudo, certificado)</label><input type="file" data-gfarq accept="application/pdf,.pdf">
           <div class="err" data-gferr></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pri" data-gfsalva="${s.k}">Salvar</button><button type="button" data-gfcancela="${s.k}">Cancelar</button></div></div>`);
     };
-    const nReg = s => s.leitura ? afs.length : REGS.filter(r => r.secao === s.k && !r.retirado).length;
-    const av = alertasVenc(f);
+    const nReg = s => s.leitura ? afs.length : REGS.filter(r => r.secao === s.k && !r.retirado).length + (s.k === "cursos" ? CURG.length : 0);
+    const av = alertasVenc(f).concat(CURG.filter(c => c.validade && c.validade <= new Date(Date.now() + AVISO_DIAS * 864e5).toISOString().slice(0, 10)).map(c => ({ k: "curso", d: c.validade, vencido: c.validade < hojeIso(), titulo: c.curso })));
     return `<div class="cab">${avatar(g, f, "g")}<div style="flex:1;min-width:0"><h2 style="font-size:19px">${esc(g.nome || "")}</h2>
       <div class="mut" style="margin-bottom:8px">${g.nomeGuerra ? "GM " + esc(g.nomeGuerra) + " · " : ""}Matrícula ${esc(g.id)}${g.cargo ? " · " + esc(g.cargo) : ""}</div>
       <div class="info"><div><span>Antiguidade</span><b>${antPos(g.id) ? antPos(g.id) + "º" : "—"}</b></div><div><span>Admissão</span><b>${dBr(f.admissao) || "—"}</b></div><div><span>Turma</span><b>${esc(f.turma || "—")}</b></div>
