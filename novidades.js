@@ -8,6 +8,7 @@
       ["gestor", "Cursos: a aba Cursos obrigatórios saiu do menu. Os cursos passam a ser lançados na ficha funcional (Gestão funcional › Cursos), agora com Válido até: entram nos vencimentos da ficha e aparecem em Meus cursos no app do GM, com o aviso antes de vencer."],
     ] },
     { id: 202742, data: "dezembro de 2026", titulo: "Horas extras em calendário", itens: [
+      ["gestor", "Contingencial pela lista: se alguém recusa ou não responde, a vaga passa sozinha para o próximo da lista que pode fazer (24 h para aceitar). Quando a lista acaba, as vagas que sobram abrem na hora para todos, com aviso no celular."],
       ["todos", "Horas extras: as vagas agora aparecem em calendário. Cada dia mostra o horário e as vagas livres; toque no dia para ver a missão, quem já está e reservar (ou desistir). Para a lista antiga, use Ver em lista."],
     ] },
     { id: 202741, data: "dezembro de 2026", titulo: "Cursos na ficha funcional", itens: [
