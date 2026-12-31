@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202741, data: "dezembro de 2026", titulo: "Cursos na ficha funcional", itens: [
+      ["gestor", "Gestão funcional: a seção Cursos da ficha mostra também os cursos obrigatórios lançados em Comando › Cursos obrigatórios, com a validade; curso vencido ou vencendo entra nos Vencimentos da ficha."],
+    ] },
     { id: 202740, data: "dezembro de 2026", titulo: "Passagens por um local", itens: [
       ["gestor", "Estatísticas › Passagens por um local: marque um ponto no mapa, escolha o raio e os dias e veja quantas guarnições passaram ali, em que dia e horário, quanto tempo ficaram, e as rotas desenhadas no mapa (o trecho de cada passagem ou a rota completa do turno)."],
     ] },
