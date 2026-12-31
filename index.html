@@ -152,6 +152,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <a href="horasextras.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg>Horas extras</a>
         <button data-sub="trc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>Troca de plantão<span class="n" id="nTrcEu"></span></button>
         <button id="bWhats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"></path><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"></path></svg>Meu WhatsApp<span class="sub" id="whatsSub"></span></button>
+        <button data-sub="meus"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Meu serviço no mês<span class="sub">seus números, só você vê</span></button>
         <button id="bFicha2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Minha ficha</button>
         <button data-sub="cur"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Meus cursos</button>
         <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
@@ -167,6 +168,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
         <button data-sub="priv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Sua privacidade</button>
         <button data-sub="sug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg>Caixa de sugestões (anônima)</button>
+        <button id="bGuia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7M12 17h.01"></path></svg>Como funciona o app</button>
         <button data-sub="sobre"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg>Sobre o aplicativo</button>
         <button id="bDigital" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.26 4"></path><path d="M14 13.1c0 2.4 0 6.4-1 8.9"></path><path d="M2 12a10 10 0 0 1 18-6"></path><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path><path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path></svg>Entrar com a digital<span class="sub" id="bDigitalSt"></span></button>
         <button id="bTeste" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"></path></svg><span id="bTesteTx">Versão de teste</span></button>
@@ -176,7 +178,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       </div>
       <div class="view" id="euSub" hidden>
         <button class="back" id="euBack">‹ Voltar</button>
-        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div><div class="card" id="t-priv" hidden></div><div class="card" id="t-resu" hidden></div><div class="card" id="t-supo" hidden></div><div class="card" id="t-sobre" hidden></div>
+        <div class="card" id="t-meus" hidden></div><div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div><div class="card" id="t-priv" hidden></div><div class="card" id="t-resu" hidden></div><div class="card" id="t-supo" hidden></div><div class="card" id="t-sobre" hidden></div>
       </div>
     </section>
   </main>
@@ -358,7 +360,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
 <script src="comum.js?v=20261231x"></script>
-<script src="novidades.js?v=20261231x" charset="utf-8"></script>
+<script src="novidades.js?v=20261231y" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="whats.js?v=20261230" charset="utf-8"></script>
 <script src="faltas.js?v=20261230" charset="utf-8"></script>
@@ -397,7 +399,9 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="abordagem.js?v=20261231x"></script>
 <script src="suporte.js?v=20261230a"></script>
-<script src="intel.js?v=20261229zj"></script>
+<script src="intel.js?v=20261231y"></script>
+<script src="meuservico.js?v=20261231y" charset="utf-8"></script>
+<script src="guia.js?v=20261231y" charset="utf-8"></script>
 <script src="fimplantao.js?v=20261230w" charset="utf-8"></script>
 <script>
 {
@@ -498,7 +502,7 @@ async function checkPerfil(user){
   b.onclick=()=>confirmar(GMI.EM_TESTE?"Voltar para a versão oficial do app neste celular?":"Abrir a versão de teste neste celular? Ela traz as mudanças que ainda não foram publicadas para todos (publicação às 4h). Os dados são os reais.",()=>GMI.entrarTeste(!GMI.EM_TESTE))}   // versão de teste: só o Adm
  $("#mSupEu").onclick=abrirPainelSup;
  ouvirBoletim();ouvirDocs();apoioIniciar();setTimeout(pushRegistra,4000);
- GMI.ouvirFuncoes(db,()=>{try{if(view==="home")renderHome()}catch(_){}});if(window.GMI_NOV)GMI_NOV.talvez(U);   // "O que mudou" (novidades.js), uma vez por versão
+ GMI.ouvirFuncoes(db,()=>{try{if(view==="home")renderHome()}catch(_){}});if(window.GMI_GUIA&&funcOk("guia"))GMI_GUIA.talvez({uid:(firebase.auth().currentUser||{}).uid||U.uid});if(window.GMI_NOV)GMI_NOV.talvez(U);   // "O que mudou" (novidades.js), uma vez por versão
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
@@ -848,7 +852,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-31x";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2026-12-31y";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1297,13 +1301,13 @@ function semTurnoHtml(heroAlt){
   doc2:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path>',avr:'<path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path>',
   abd:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>',t139:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',
   esc:'<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>',trc:'<path d="M7 7h11l-3-3M17 17H6l3 3"></path>',hex:'<circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path>',
-  fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
+  meus:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>',fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
   ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>',nov:'<path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7L12 16l-5.6 4.1 2-7L3 8.9h6.6z"></path>',
   adm:'<rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"></path>',aud:'<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"></path>',leg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path>'};
  /* até 12 botões à vista (3 grupos de 4); o resto fica em "Mais" */
  const G=[["Serviço","g1",[GMI.pode(U,"administrativo")?["adm","Administrativo","trocas, horas extras, audiências"]:null,["bol","Boletim do dia","ler e dar ciente"],["dbo","Diário de bordo","checklist da viatura"],["avr","Registrar avaria","ficha da locadora"],["aud","Audiências","intimações e ciência"]]],
   ["Ocorrências e consulta","g2",[["abg","Registrar abordagem","na ronda, com GPS"],GMI.pode(U,"abordados")?["abd","Abordados","cadastro e consulta"]:null,["t139","Mandado regime aberto","termo da OS 139"],["leg","Legislação","CP, CTB e mais, sem internet"],["doc2","Normas e ordens","NGA, OS e POPs"]]],
-  ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["fic","Minha ficha","dados de serviço"]]],
+  ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["meus","Meu serviço","seus números no mês"],["fic","Minha ficha","dados de serviço"]]],
   ["Apoio","g4",[["resu","Resultados do mês","o que a GMI fez"],["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"],["nov","O que mudou","novidades do sistema"]]]];
  const eq=eqAtivas();
  const jaEq=eq.length?`<div class="card hero" id="jaEqCard" style="border:2px solid #15803d"><div style="font-size:12px;font-weight:800;color:#15803d;letter-spacing:.04em">VOCÊ JÁ ESTÁ EM SERVIÇO</div>${eq.map(g=>`<h2 style="margin:4px 0 2px;font-size:20px">VTR ${esc(g.vtr||"—")} · ${esc(meuPapel(g).join(" e "))}</h2>
@@ -1830,7 +1834,7 @@ let view="home";
 function nav(v,sub){
  view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(v==="eu"){euGrupos();$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug","priv","resu","supo","sobre"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="supo"&&window.GMI_SUP)GMI_SUP.relatar($("#t-supo"),{db,U,diag:diagSuporte,aoMudar:supBadge});if(sub==="sobre"&&window.GMI_SUP)GMI_SUP.sobre($("#t-sobre"),{versao:VERSAO_APP,apk:GNI?("1.0."+(GNI.versionCode||"?")+(GNI.android?" · Android "+GNI.android:"")):""});if(sub==="priv")renderPriv();if(sub==="resu"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-resu"),modo:"app",ME:U});if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
+ if(v==="eu"){euGrupos();$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug","priv","resu","supo","sobre","meus"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="supo"&&window.GMI_SUP)GMI_SUP.relatar($("#t-supo"),{db,U,diag:diagSuporte,aoMudar:supBadge});if(sub==="sobre"&&window.GMI_SUP)GMI_SUP.sobre($("#t-sobre"),{versao:VERSAO_APP,apk:GNI?("1.0."+(GNI.versionCode||"?")+(GNI.android?" · Android "+GNI.android:"")):""});if(sub==="priv")renderPriv();if(sub==="meus"&&window.GMI_MEUS)GMI_MEUS.render({db,uid:(firebase.auth().currentUser||{}).uid||U.uid,el:$("#t-meus"),abrirResultados:()=>nav("eu","resu")});if(sub==="resu"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-resu"),modo:"app",ME:U});if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
  else tab=v==="lista"?"pos":v;
  if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
  const m=document.querySelector("main");if(m)m.scrollTop=0;
@@ -1841,6 +1845,7 @@ $("#bnav").onclick=e=>{const b=e.target.closest("button");if(b)nav(b.dataset.v)}
 $("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(b)nav("eu",b.dataset.sub)});
 $("#euBack").onclick=()=>nav("eu");
 $("#bFicha2").onclick=()=>$("#bFicha").onclick();
+$("#bGuia").onclick=()=>{if(window.GMI_GUIA)GMI_GUIA.abrir({uid:(firebase.auth().currentUser||{}).uid||(U&&U.uid)})};   // primeiro acesso guiado (guia.js), para rever
 $("#bWhats").onclick=()=>{if(window.GMI_WHATS&&U)GMI_WHATS.editar({db,U,uid:(firebase.auth().currentUser||{}).uid||U.uid,onSalvo:()=>{try{renderHome()}catch(_){}}})};   // WhatsApp do guarda (whats.js)
 $("#bCentral").onclick=abrirCentral;$("#mCentral").addEventListener("click",e=>{e.preventDefault();abrirCentral()});
 $("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o serviço antes de sair: Eu › Relatório do serviço.");return}confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
@@ -1895,7 +1900,7 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
 setInterval(avisoPausas,60000);
 function euGrupos(){document.querySelectorAll("#euMenu .mg").forEach(g=>{const vis=[...g.querySelectorAll(":scope>button,:scope>a,:scope>.mgc>button,:scope>.mgc>a")].some(b=>!b.hidden&&b.style.display!=="none");g.hidden=!vis});
  const n=($("#nSupEu")||{}).textContent||"";const n2=$("#nSupEu2");if(n2)n2.textContent=n;if(n)$("#euAjuda").open=true}
-function filtraEu(){["priv","supo","sobre"].forEach(k=>{const b=document.querySelector(`#euMenu [data-sub="${k}"]`);if(b){const ok=funcOk(k);b.hidden=!ok;b.style.display=ok?"":"none"}})}
+function filtraEu(){{const g=$("#bGuia");if(g){const ok=funcOk("guia");g.hidden=!ok;g.style.display=ok?"":"none"}}["priv","supo","sobre","meus"].forEach(k=>{const b=document.querySelector(`#euMenu [data-sub="${k}"]`);if(b){const ok=funcOk(k);b.hidden=!ok;b.style.display=ok?"":"none"}})}
 function renderHome(){renderHome0();filtraTiles($("#v-home"));filtraEu();if(window.GMI_WHATS&&U&&funcOk("whats"))try{GMI_WHATS.naHome($("#v-home"),{db,U,uid:(firebase.auth().currentUser||{}).uid||U.uid})}catch(_){}try{const ws=$("#whatsSub");if(ws&&window.GMI_WHATS)ws.textContent=U&&U.whats?GMI_WHATS.mostra(U.whats):"informar"}catch(_){}try{const h=$("#v-home"),o=h&&h.querySelector("#novChip");if(o)o.remove();if(h&&window.GMI_NOV&&GMI_NOV.recente&&GMI_NOV.recente()){const c=document.createElement("button");c.type="button";c.id="novChip";c.className="sec";c.style.cssText="width:100%;margin:0 0 10px;min-height:42px;font-weight:700";c.textContent="📣 O que mudou nesta versão (rever)";c.onclick=()=>GMI_NOV.abrir(U);h.prepend(c)}}catch(_){}if(window.GMI_FALTA&&funcOk("falta"))try{GMI_FALTA.naHome($("#v-home"),{db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}catch(_){}if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";if(SEMT){atualizaTiles();clearTimeout(meuDbaT);meuDbaT=setTimeout(()=>{meuDiarioAberto();preencheJaDb()},400)}return}
@@ -1949,7 +1954,7 @@ function renderHome0(){
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="iniT"){sairSemTurno();return}if(k==="resu"){nav("eu","resu");return}if(k==="abg"){abrirAbordagem();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="op")abrirOperacao();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="aud")abrirAudiencias();else if(k==="adm")location.href="administrativo.html";else if(k==="leg")abrirLeis()});
+ if(k==="iniT"){sairSemTurno();return}if(k==="resu"){nav("eu","resu");return}if(k==="meus"){nav("eu","meus");return}if(k==="abg"){abrirAbordagem();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="op")abrirOperacao();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="aud")abrirAudiencias();else if(k==="adm")location.href="administrativo.html";else if(k==="leg")abrirLeis()});
 /* audiências (audiencias.js) e legislação (legislacao.js) */
 function abrirAudiencias(){if(!window.GMI_AUD){toast("Atualize o app (feche e abra de novo).");return}GMI_AUD.abrir({db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}
 function abrirLeis(){if(!window.GMI_LEIS){toast("Atualize o app (feche e abra de novo).");return}GMI_LEIS.abrir({toast})}

@@ -4,6 +4,12 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202745, data: "dezembro de 2026", titulo: "Meu serviço e o efeito do patrulhamento", itens: [
+      ["todos", "Meu serviço no mês (Início e Eu): seus turnos, horas, km, pontos de observação, rondas e abordagens nos turnos em que você esteve na guarnição, comparados ao mês anterior. Só você vê esta tela."],
+      ["todos", "Resultados do mês: novo quadro O efeito do patrulhamento, com a presença da Guarda e os furtos e roubos de cada setor comparados ao mês anterior."],
+      ["todos", "Como funciona o app (Eu › Ajuda e conta): quatro telas curtas sobre para que serve o aplicativo, o que é gravado (localização só no turno), o que você ganha e onde pedir ajuda. Aparecem sozinhas no primeiro acesso."],
+      ["gestor", "Erros do sistema: revisão semanal automática. Toda segunda às 7h43 o Adm recebe no celular o resumo dos erros em aberto da semana, que também aparece no alto da aba Erros do sistema."],
+    ] },
     { id: 202744, data: "dezembro de 2026", titulo: "Visual oficial da Guarda", itens: [
       ["todos", "Visual oficial: as telas de entrada do aplicativo, da Central e das demais páginas mostram o brasão, Guarda Municipal de Itajaí, Prefeitura de Itajaí e Secretaria Municipal de Segurança Pública, com a versão e a política de privacidade. O nome GMI saiu dos títulos, e a aba do navegador ganhou o brasão."],
       ["gestor", "Documentos impressos e PDF (guarnições, rondas, relatório estatístico, instruções, abordagem, indicadores, ficha funcional e lista de antiguidade) com o mesmo cabeçalho oficial: brasão, Prefeitura, Secretaria e Guarda, e rodapé com data e quem gerou."],
