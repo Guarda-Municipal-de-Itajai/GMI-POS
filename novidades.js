@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202740, data: "dezembro de 2026", titulo: "Passagens por um local", itens: [
+      ["gestor", "Estatísticas › Passagens por um local: marque um ponto no mapa, escolha o raio e os dias e veja quantas guarnições passaram ali, em que dia e horário, quanto tempo ficaram, e as rotas desenhadas no mapa (o trecho de cada passagem ou a rota completa do turno)."],
+    ] },
     { id: 202739, data: "dezembro de 2026", titulo: "Atestado para a perícia médica", itens: [
       ["gestor", "Faltas e atestados: depois de lançar o afastamento, o botão Enviar à perícia médica baixa o atestado com o nome do guarda e abre o e-mail para periciamedica@itajai.sc.gov.br já preenchido (nome completo, matrícula, data e dias). Anexe e envie pela conta da Guarda; fica registrado quem enviou e quando."],
     ] },
