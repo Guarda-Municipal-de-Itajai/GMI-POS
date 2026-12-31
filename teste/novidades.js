@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202747, data: "dezembro de 2026", titulo: "GPS desligado", itens: [
+      ["todos", "Se a localização do celular estiver desligada durante o turno, o app avisa no celular com som a cada 15 minutos até a viatura voltar a aparecer no mapa."],
+      ["gestor", "Central: chip \"GPS do celular desligado\" no alto, aviso com as instruções no cartão da viatura e alerta com som (e notificação do navegador) quando uma viatura em serviço fica sem posição."],
+    ] },
     { id: 202746, data: "dezembro de 2026", titulo: "Troca de equipe no meio do mês", itens: [
       ["gestor", "Escala: o guarda pode trocar de equipe no meio do mês (até tal dia numa equipe, a partir de tal dia na outra). Minha escala, o fim do plantão, as horas extras e Montar pelo plantão seguem as datas; na Composição aparece \"até\" e \"a partir de\" ao lado do nome."],
     ] },
