@@ -131,6 +131,7 @@ window.GMI_EST = (function () {
   function calcula() {
     const R = RAW, f = filtra(R);
     const S = C.calcEst(f.T, f.E, f.M, f.G, f.trilhas, R.de, R.ate, R.tf);
+    S.hDe = R.hDe || ""; S.hAte = R.hAte || "";   // horário de começo e término (01/01/2027)
     C.estDirecionar(S, f.OC, !!Object.keys(f.trilhas).length, R.muitos);
     extras(S, f, R);
     if (R.prev) { const fp = filtra({ ...R.prev, trilhas: {}, OCp: [] }); const P = C.calcEst(fp.T, fp.E, fp.M, fp.G, {}, R.prev.de, R.prev.ate, R.tf); const tot = Object.values(P.jt || {}).reduce((a, b) => a + b, 0);
@@ -148,7 +149,7 @@ window.GMI_EST = (function () {
   }
   const kpi = (rot, val, dl, tip) => `<div title="${C.esc(tip || "")}"><small>${rot}</small><b>${val}</b>${dl}</div>`;
   function resumoTexto(S) {
-    const per = S.de === S.ate ? "Em " + C.dataBR(S.de) : `De ${C.dataBR(S.de)} a ${C.dataBR(S.ate)}`, P = S.prev;
+    const per = (S.hDe || S.hAte) ? `De ${C.dataBR(S.de)} ${S.hDe || "00:00"} a ${C.dataBR(S.ate)} ${S.hAte || "23:59"}` : S.de === S.ate ? "Em " + C.dataBR(S.de) : `De ${C.dataBR(S.de)} a ${C.dataBR(S.ate)}`, P = S.prev;
     const um = S.vtrs === 1;
     let t = `${per}, ${S.vtrs} viatura${um ? " fez" : "s fizeram"} ${S.T.length} turno${S.T.length === 1 ? "" : "s"} e ${um ? "patrulhou" : "patrulharam"} ${num(S.km)} km`;
     if (P && P.km) { const d = Math.round((S.km - P.km) / P.km * 100); t += d ? ` (${d > 0 ? "+" : ""}${d}% sobre o período anterior)` : ""; }
@@ -209,7 +210,7 @@ window.GMI_EST = (function () {
   function tabela(cab, linhas) { return `<table><thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${linhas.join("")}</tbody></table>`; }
 
   function secoes(S, imp) {
-    const per = S.de === S.ate ? C.dataBR(S.de) : `${C.dataBR(S.de)} a ${C.dataBR(S.ate)}`, P = S.prev || {};
+    const per = (S.hDe || S.hAte) ? `${C.dataBR(S.de)} ${S.hDe || "00:00"} a ${C.dataBR(S.ate)} ${S.hAte || "23:59"}` : S.de === S.ate ? C.dataBR(S.de) : `${C.dataBR(S.de)} a ${C.dataBR(S.ate)}`, P = S.prev || {};
     const geral = `<div class="kp">
         ${kpi("km patrulhados", num(S.km), delta(S.km, P.km), "Soma dos km dos turnos")}
         ${kpi("POs do roteiro visitados", S.poVisPct == null ? "—" : S.poVisPct + "%", delta(S.poVisPct, P.poVisPct, "", true), "Pontos do roteiro com pelo menos uma visita")}
@@ -340,7 +341,7 @@ window.GMI_EST = (function () {
     if (!ULT) return; const S = ULT.S, x = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const cel = v => typeof v === "number" && isFinite(v) ? `<Cell><Data ss:Type="Number">${Math.round(v * 100) / 100}</Data></Cell>` : `<Cell><Data ss:Type="String">${x(v)}</Data></Cell>`;
     const aba = (nome, cab, linhas) => `<Worksheet ss:Name="${x(nome)}"><Table><Row>${cab.map(c => `<Cell ss:StyleID="h"><Data ss:Type="String">${x(c)}</Data></Cell>`).join("")}</Row>${linhas.map(l => `<Row>${l.map(cel).join("")}</Row>`).join("")}</Table></Worksheet>`;
-    const per = S.de === S.ate ? C.dataBR(S.de) : `${C.dataBR(S.de)} a ${C.dataBR(S.ate)}`, tot = Object.values(S.setMin).reduce((a, b) => a + b, 0);
+    const per = (S.hDe || S.hAte) ? `${C.dataBR(S.de)} ${S.hDe || "00:00"} a ${C.dataBR(S.ate)} ${S.hAte || "23:59"}` : S.de === S.ate ? C.dataBR(S.de) : `${C.dataBR(S.de)} a ${C.dataBR(S.ate)}`, tot = Object.values(S.setMin).reduce((a, b) => a + b, 0);
     const abas = [
       aba("Resumo", ["Indicador", "Valor"], [["Período", per], ["Filtros", filtroTxt(S)], ["Turnos", S.T.length], ["Viaturas", S.vtrs], ["km patrulhados", S.km], ["POs realizados", S.fim.length], ["POs não realizados", S.nao.length], ["POs do roteiro visitados (%)", S.poVisPct == null ? "" : S.poVisPct], ["Tempo em J1 (%)", S.j1pct == null ? "" : S.j1pct], ["Abordagens", S.abord], ["Missões cumpridas (%)", S.misPct == null ? "" : S.misPct], ["Minutos sem GPS", S.gapMin], ["Resumo", resumoTexto(S).replace(/<[^>]+>/g, "")]]),
       aba("Por guarnição", ["Data", "VTR", "Tipo", "Comandante", "Início", "Fim", "POs setor", "POs missão", "POs outro local", "Não realizados", "Abordagens", "km", "Min sem GPS"], S.linhas.map(l => [C.dataBR(l.t.data), String(l.t.viatura), l.g.tipo || "", l.t.comandante || "", C.hhmm(l.t.inicio), l.t.fim ? C.hhmm(l.t.fim) : "", l.s, l.mi, l.av, l.nao, l.ab, +l.t.km || 0, l.gap || 0])),

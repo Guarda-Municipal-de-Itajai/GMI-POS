@@ -382,7 +382,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 
     <section id="t-cad" hidden></section>
     <section id="t-intel" hidden></section><section id="t-est" hidden>
-      <div class="g3"><div><label for="eDe">De</label><input id="eDe" type="date"></div><div><label for="eAte">Até</label><input id="eAte" type="date"></div>
+      <div class="g3"><div><label for="eDe">De</label><div style="display:flex;gap:6px"><input id="eDe" type="date"><input id="eHDe" type="time" title="Horário de começo (opcional)" style="width:110px"></div></div><div><label for="eAte">Até</label><div style="display:flex;gap:6px"><input id="eAte" type="date"><input id="eHAte" type="time" title="Horário de término (opcional)" style="width:110px"></div></div>
       <div><label for="eTurno">Turno</label><select id="eTurno"><option value="">Todos</option><option value="d">Diurno (início 06h–18h)</option><option value="n">Noturno (início 18h–06h)</option></select></div></div>
       <div class="acts" style="align-items:center"><button class="sm" data-ep="0">Hoje</button><button class="sm" data-ep="1">Ontem</button><button class="sm" data-ep="7">7 dias</button><button class="sm" data-ep="30">30 dias</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" id="eTrj" style="width:18px;height:18px" checked> carregar trajetos (mapa de calor)</label></div>
@@ -467,9 +467,9 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="dados.js?v=20261227a"></script>
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
-<script src="estatisticas.js?v=20261226e"></script>
+<script src="estatisticas.js?v=20270101i"></script>
 <script src="comum.js?v=20270101a"></script>
-<script>const VERSAO_PAG="2027-01-01h";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2027-01-01i";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20270101h" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -1045,47 +1045,54 @@ let ruaMk=null;document.querySelector("#t-est").addEventListener("click",e=>{con
  if(w&&w.classList.contains("full")){w.classList.remove("full");$("#eFull").textContent="Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}
  if(ruaMk)map.removeLayer(ruaMk);ruaMk=L.rectangle([[c[0]-CEL/2,c[1]-CEL/2],[c[0]+CEL/2,c[1]+CEL/2]],{color:"#a855f7",weight:4,fillOpacity:.15}).bindTooltip(r.querySelector("b")?r.querySelector("b").textContent:"",{permanent:true,direction:"top"}).addTo(map);
  setTimeout(()=>map.setView(c,17),250)});
-document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1))});
+document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1));$("#eHDe").value="";$("#eHAte").value=""});
 $("#eFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#eFull").textContent=w.classList.contains("full")?"Mostrar mapa":"Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)};
 const fmtMin=m=>m>=60?`${Math.floor(m/60)}h${String(Math.round(m%60)).padStart(2,"0")}`:`${Math.round(m)} min`;
 $("#eGo").onclick=async()=>{
  let de=$("#eDe").value||hoje(),ate=$("#eAte").value||de;if(ate<de)[de,ate]=[ate,de];
+ /* horário de começo e término (01/01/2027): opcional; recorta turnos, eventos e trajetos para a janela exata (ex.: 31/12 20h a 01/01 04h) */
+ const hDe=$("#eHDe").value,hAte=$("#eHAte").value,comH=!!(hDe||hAte),msDe=d=>new Date(d+"T"+(hDe||"00:00")+":00").getTime(),msAte=d=>new Date(d+"T"+(hAte||"23:59")+":59").getTime();
+ const JAN=comH?{a:msDe(de),b:msAte(ate)}:null;EST_JAN=JAN;if(JAN&&JAN.b<=JAN.a){$("#eOut").innerHTML='<p class="err">O horário de término precisa ser depois do começo.</p>';return}
  const dias=[];for(let d=de;d<=ate&&dias.length<62;d=addDia(d,1))dias.push(d);
  const out=$("#eOut");out.innerHTML=`<p class="mut">Carregando ${dias.length} dia(s)…</p>`;$("#eGo").disabled=true;estLayer.clearLayers();
  try{
   const q=(col,d)=>db.collection(col).where("data","==",d).get().then(s=>s.docs.map(x=>({id:x.id,...x.data()})));
   /* período anterior do mesmo tamanho: comparação dos indicadores (sem trajetos) */
   const pAte=addDia(de,-1),pDe=addDia(de,-dias.length),pDias=[];for(let d=pDe;d<=pAte;d=addDia(d,1))pDias.push(d);
-  const carrega=async L=>{const R=await Promise.all(L.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
+  const carrega=async(L,J)=>{if(J)L=[addDia(L[0],-1),...L];const R=await Promise.all(L.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
    let T=[],E=[],M=[],G=[];R.forEach(([t,e,m,g])=>{T.push(...t);E.push(...e);M.push(...m);G.push(...g)});
    {const tst=new Set(T.filter(t=>t.teste).map(t=>t.id));T=T.filter(t=>!t.teste);E=E.filter(e=>!e.teste&&!tst.has(e.turnoId));G=G.filter(g=>!g.teste&&!tst.has(g.id)&&!tst.has(g.turnoId))}   // turnos encerrados como teste ficam fora das estatísticas
    const tf=$("#eTurno").value,hIni=t=>new Date(t.inicio).getHours();
    if(tf)T=T.filter(t=>tf==="d"?(hIni(t)>=6&&hIni(t)<18):(hIni(t)>=18||hIni(t)<6));
    const ids=new Set(T.map(t=>t.id));if(tf){E=E.filter(e=>ids.has(e.turnoId));G=G.filter(g=>g.turnoId?ids.has(g.turnoId):true)}
+   if(J){T=T.filter(t=>(t.inicio||0)<J.b&&(t.fim||Date.now())>J.a);const ij=new Set(T.map(t=>t.id));E=E.filter(e=>(e.t||0)>=J.a&&(e.t||0)<=J.b&&(!e.turnoId||ij.has(e.turnoId)));G=G.filter(g=>g.turnoId?ij.has(g.turnoId):ij.has(g.id));M=M.filter(m=>!m.turnoId||ij.has(m.turnoId))}
    return{T,E,M,G}};
-  const [A,PR]=await Promise.all([carrega(dias),window.GMI_EST?carrega(pDias).catch(()=>null):null]);
+  const PJ=JAN?{a:JAN.a-dias.length*864e5,b:JAN.b-dias.length*864e5}:null;
+  const [A,PR]=await Promise.all([carrega(dias,JAN),window.GMI_EST?carrega(pDias,PJ).catch(()=>null):null]);
   let {T,E,M,G}=A;T.forEach(regRot);if(PR)PR.T.forEach(regRot);const tf=$("#eTurno").value;
   // trajetos
   const trilhas={};
   if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
-   await Promise.all(T.map(async t=>{logTrilha(t,"Estatísticas (trajetos)");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
+   await Promise.all(T.map(async t=>{logTrilha(t,"Estatísticas (trajetos)");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=JAN?p.filter(x=>x[2]>=JAN.a&&x[2]<=JAN.b):p}))}
   const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
   /* 30/12/2026: queda de GPS depois da meia-noite de um turno que começou no dia anterior: busca esse turno para contar só dentro do horário dele */
   {const falt=[...new Set(E.filter(e=>e.tipo==="gps_gap"&&e.turnoId&&!T.some(t=>t.id===e.turnoId)).map(e=>e.turnoId))].slice(0,30);TI_EXTRA={};
    await Promise.all(falt.map(id=>db.collection("turnos").doc(id).get().then(d=>{if(d.exists)TI_EXTRA[id]={id,...d.data()}}).catch(()=>{})))}
-  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
+  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,hDe,hAte,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
   else{EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST)}
  }catch(e){out.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
  $("#eGo").disabled=false;
 };
 let TI_EXTRA={};
+let EST_JAN=null;   // janela com horário (Estatísticas): km pelo trajeto recortado
 function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const by=(a,f)=>a.reduce((o,x)=>{const k=f(x);(o[k]=o[k]||[]).push(x);return o},{});
  /* "sem GPS" só conta dentro do horário do turno (o app chegou a registrar intervalo começando antes do início, com posição antiga guardada no celular) */
  const TI={...TI_EXTRA};T.forEach(t=>TI[t.id]=t);const gM=e=>{const t=TI[e.turnoId]||{},a=Math.max(+e.de||0,t.inicio||0),b=Math.min(+e.ate||0,t.fim||Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)};
  const fim=E.filter(e=>e.tipo==="po_fim"),nao=E.filter(e=>e.tipo==="po_nao"),gaps=(()=>{const vs=new Set();return E.filter(e=>{if(e.tipo!=="gps_gap"||gM(e)<=0)return false;const k=e.turnoId+"|"+e.de;if(vs.has(k))return false;vs.add(k);return true})})();   // sem os registrados em dobro
  const fSet=fim.filter(e=>!e.missao&&!e.avulso),fMis=fim.filter(e=>e.missao),fAv=fim.filter(e=>e.avulso);
- const km=T.reduce((a,t)=>a+(+t.km||0),0),abord=fim.reduce((a,e)=>a+(+e.abord||0),0);
+ const kmTr=p=>{let m=0;for(let i=1;i<p.length;i++){const d=GMI.dist(p[i-1][0],p[i-1][1],p[i][0],p[i][1]);if(d<3000)m+=d}return m/1000};
+ const km=T.reduce((a,t)=>a+(EST_JAN&&trilhas[t.id]?kmTr(trilhas[t.id]):(+t.km||0)),0),abord=fim.reduce((a,e)=>a+(+e.abord||0),0);
  const durPO=fim.filter(e=>e.ini).map(e=>(e.t-e.ini)/60000);
  // POs por setor/ponto
  const setores=[...new Set(T.map(t=>t.setor))].filter(k=>SET[k]&&SET[k].pos.length);
