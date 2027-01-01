@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202751, data: "janeiro de 2027", titulo: "Ficha do abordado em PDF", itens: [
+      ["gestor", "Abordados › ficha › 📄 PDF: baixa a ficha com as fotos (frente, perfil e tatuagens), dados, SISP, observações, abordagens e ocorrências. Documento restrito, com o nome de quem gerou; o download fica registrado."],
+    ] },
     { id: 202750, data: "janeiro de 2027", titulo: "Extras do mês", itens: [
       ["gestor", "Central › Operação › Extras do mês: calendário com as horas extras confirmadas de cada dia (horário, GM, local e missão), para a Central e a Supervisão."],
       ["gestor", "Supervisão: Escala (Composição) e Horas extras no menu Pessoal."],
