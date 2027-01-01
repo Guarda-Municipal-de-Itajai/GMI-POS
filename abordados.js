@@ -543,6 +543,74 @@
   const sispHtml = S => !S || !(S.itens || []).length ? `<p class="mut" style="margin:2px 0 6px">Nenhum registro como autor ou suspeito${S ? " no último relatório colado" : ""}.</p>`
     : `<div style="margin:4px 0 6px">${S.itens.map(i => `<div style="padding:5px 0;border-bottom:1px solid rgba(127,127,127,.2)"><b>${esc(i.data ? i.data.split("-").reverse().join("/") : "sem data")}</b> · ${esc(i.tipo)}${i.papel !== "autor" ? ` <span class="mut">(${esc(i.papel)})</span>` : ""}<div>${esc((i.fatos || []).join("; ") || "fato não informado")}</div></div>`).join("")}
       <div class="mut" style="font-size:12px;margin-top:4px">Relatório do SISP colado por ${esc(S.por || "")} em ${esc(dh(S.em))}. Confira sempre no sistema oficial.</div></div>`;
+  /* ---------------- ficha em PDF (01/01/2027): fotos, dados, SISP, observações, tatuagens, abordagens e ocorrências ----------------
+     Documento restrito: marca d'água e rodapé com quem gerou e quando; o download fica registrado em abordadosAcessos ("pdf"). */
+  function jsPDFlib() { if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF); return new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; s.onload = () => res(window.jspdf.jsPDF); s.onerror = () => rej(new Error("sem internet para carregar o gerador de PDF")); document.head.appendChild(s); }); }
+  function imgCorte(src, w, h) {   // recorta a foto para caber no quadro (como object-fit: cover) e devolve JPEG
+    return new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => { const c = document.createElement("canvas"), k = 4; c.width = w * k; c.height = h * k; const g = c.getContext("2d");
+      const r = Math.max(c.width / i.width, c.height / i.height), dw = i.width * r, dh2 = i.height * r; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, (c.width - dw) / 2, (c.height - dh2) / 2, dw, dh2); res(c.toDataURL("image/jpeg", 0.88)); };
+      i.onerror = () => res(null); i.src = src; });
+  }
+  async function brasao() { try { const b = await (await fetch("img/brasao_gm.png")).blob(); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } catch (e) { return null; } }
+  async function fichaPDF({ x, FT, abs, ocs, id, por }) {
+    const J = await jsPDFlib(), P = new J({ unit: "mm", format: "a4" }), W = 210, H = 297, M = 14, LW = W - 2 * M, AZ = [0, 26, 103];
+    const agora = new Date(), quando = dh(agora.getTime()), txt = v => String(v == null ? "" : v).replace(/[^\x00-\xFF–—‘’“”•…]/g, "");
+    let y = M;
+    const novaPag = () => { P.addPage(); y = M + 4; };
+    const precisa = h => { if (y + h > H - 16) novaPag(); };
+    const titulo = t => { precisa(12); y += 3; P.setFont("helvetica", "bold"); P.setFontSize(11.5); P.setTextColor(...AZ); P.text(txt(t), M, y); y += 1.6; P.setDrawColor(190, 198, 220); P.setLineWidth(0.3); P.line(M, y, W - M, y); y += 5; P.setTextColor(17, 17, 17); };
+    const par = (t, tam, neg, cor) => { P.setFont("helvetica", neg ? "bold" : "normal"); P.setFontSize(tam || 10); P.setTextColor(...(cor || [17, 17, 17])); for (const l of P.splitTextToSize(txt(t), LW)) { precisa(5); P.text(l, M, y); y += (tam || 10) * 0.45; } };
+    /* cabeçalho */
+    const br = await brasao(); if (br) P.addImage(br, "PNG", M, y - 2, 16, 18);
+    P.setFont("helvetica", "bold"); P.setFontSize(13); P.setTextColor(...AZ); P.text("Guarda Municipal de Itajaí", M + 20, y + 4);
+    P.setFont("helvetica", "normal"); P.setFontSize(9); P.setTextColor(60, 60, 60); P.text("Prefeitura de Itajaí · Secretaria Municipal de Segurança Pública", M + 20, y + 9);
+    P.setFont("helvetica", "bold"); P.setTextColor(180, 35, 24); P.text("FICHA DE PESSOA ABORDADA – DOCUMENTO RESTRITO", M + 20, y + 14);
+    y += 20; P.setDrawColor(...AZ); P.setLineWidth(0.6); P.line(M, y, W - M, y); y += 8;
+    P.setFont("helvetica", "bold"); P.setFontSize(16); P.setTextColor(17, 17, 17); for (const l of P.splitTextToSize(txt(x.nome || "(sem nome)"), LW)) { P.text(l, M, y); y += 7; }
+    if (x.alcunha) { P.setFont("helvetica", "normal"); P.setFontSize(10.5); P.setTextColor(80, 80, 80); P.text(txt("Alcunha / nome falso: " + x.alcunha), M, y); y += 6; }
+    /* fotos + dados lado a lado */
+    const fw = 48, fh = 60, y0 = y + 1, src = fid => FT[fid] && FT[fid].img ? FT[fid].img : (fid && fid === (x.fotos || {}).frente ? x.mini : null);
+    const fr = await imgCorte(src((x.fotos || {}).frente), fw, fh), pe = await imgCorte(src((x.fotos || {}).perfil), fw, fh);
+    const quadro = (im, xx, rot) => { P.setDrawColor(150, 150, 150); P.setLineWidth(0.3); P.rect(xx, y0, fw, fh); if (im) P.addImage(im, "JPEG", xx, y0, fw, fh); else { P.setFontSize(9); P.setTextColor(120, 120, 120); P.text("sem foto", xx + fw / 2, y0 + fh / 2, { align: "center" }); }
+      P.setFont("helvetica", "normal"); P.setFontSize(8.5); P.setTextColor(90, 90, 90); P.text(rot, xx + fw / 2, y0 + fh + 4, { align: "center" }); };
+    quadro(fr, M, "frente"); quadro(pe, M + fw + 4, "perfil");
+    const dx = M + 2 * fw + 10, dw = W - M - dx; let yy = y0 + 3;
+    const campo = (k, v) => { if (!v) return; P.setFont("helvetica", "bold"); P.setFontSize(8); P.setTextColor(90, 90, 90); P.text(txt(k.toUpperCase()), dx, yy); yy += 3.8; P.setFont("helvetica", "normal"); P.setFontSize(10); P.setTextColor(17, 17, 17);
+      for (const l of P.splitTextToSize(txt(v), dw)) { P.text(l, dx, yy); yy += 4.4; } yy += 1.6; };
+    campo("Nome social", x.nomeSocial); campo("Sexo", x.sexo); campo("Nascimento", x.nasc ? x.nasc + (idade(x.nasc) ? " (" + idade(x.nasc) + ")" : "") : ""); campo("Local de nascimento", x.localNasc);
+    campo("RG", x.rg); campo("CPF", x.cpf ? fmtCPF(x.cpf) : ""); campo("Filiação", (x.filiacao || []).join(" · ")); campo("Abordagens registradas", String(abs.length || x.nAbordagens || 0));
+    y = Math.max(y0 + fh + 9, yy + 2);
+    titulo("Informações criminais (SC – SISP)");
+    const S = x.sisp; if (!S || !(S.itens || []).length) par("Nenhum registro como autor ou suspeito" + (S ? " no último relatório colado." : "."), 9.5, false, [90, 90, 90]);
+    else { for (const i of S.itens) { par((i.data ? i.data.split("-").reverse().join("/") : "sem data") + " · " + (i.tipo || "") + (i.papel && i.papel !== "autor" ? " (" + i.papel + ")" : ""), 9.5, true); par((i.fatos || []).join("; ") || "fato não informado", 9.5); y += 1; }
+      par("Relatório do SISP colado por " + (S.por || "") + " em " + dh(S.em) + ". Confira sempre no sistema oficial.", 8, false, [100, 100, 100]); }
+    if (x.observacoes) { titulo("Observações"); par(x.observacoes, 10); }
+    if (x.rosto) { titulo("Rosto (para retrato falado)"); par(x.rosto, 10); }
+    const tats = x.tatuagens || []; if (tats.length) { titulo(`Tatuagens (${tats.length})`);
+      for (const t of tats) { const im = await imgCorte(src(t.fid), 34, 34); precisa(38); const ty = y; P.setDrawColor(150, 150, 150); P.rect(M, ty, 34, 34); if (im) P.addImage(im, "JPEG", M, ty, 34, 34);
+        let ly = ty + 4; P.setFont("helvetica", "bold"); P.setFontSize(10); P.text(txt(t.local || "Local não informado"), M + 38, ly); ly += 5; P.setFont("helvetica", "normal"); P.setFontSize(9.5);
+        for (const l of P.splitTextToSize(txt(t.descricao || ""), LW - 38).slice(0, 6)) { P.text(l, M + 38, ly); ly += 4.3; } y = Math.max(ty + 38, ly + 2); } }
+    titulo(`Abordagens (${abs.length})`);
+    if (!abs.length) par("Nenhuma.", 9.5, false, [90, 90, 90]);
+    for (const b of abs) { const q = b.origem === "central" ? (b.quando ? dh(b.quando) + " (informada)" : "data não informada") : b.quando ? dh(b.quando) : dh(b.em);
+      par(q + (b.vtr ? " · VTR " + b.vtr : "") + (b.gm ? " · " + b.gm : "") + (b.forca ? " · " + b.forca : ""), 9.5, true);
+      const det = [b.local, b.motivo, b.resultado, b.obs].filter(Boolean).join(" · "); if (det) par(det, 9.2); y += 1; }
+    const jn = []; (x.junto || []).forEach(j => { if (!jn.some(z => z.id === j.id)) jn.push({ id: j.id, t: (j.nome || "") + " – " + dh(j.em) + (j.local ? " · " + j.local : "") }); });
+    if (jn.length) { titulo(`Abordado junto com (${jn.length})`); jn.forEach(j => par("• " + j.t, 9.5)); }
+    if (ocs.length) { titulo(`Ocorrências (${ocs.length})`); for (const o of ocs) { const e = (o.envolvidos || []).find(z => z.abordadoId === id) || {}; par((o.natureza || "") + " · " + String(o.data || "").split("-").reverse().join("/") + (o.vtr ? " · VTR " + o.vtr : ""), 9.5, true); const d2 = [e.papel, (o.locais || [])[0] && o.locais[0].endereco].filter(Boolean).join(" · "); if (d2) par(d2, 9.2); y += 1; } }
+    y += 3; par("Cadastrado em " + dh(x.criadoEm) + (x.criadoNome ? " por " + x.criadoNome : "") + ".", 8.5, false, [100, 100, 100]);
+    /* rodapé e marca d'água em todas as páginas */
+    const n = P.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { P.setPage(i);
+      P.saveGraphicsState && P.setGState && P.setGState(new P.GState({ opacity: 0.08 })); P.setFont("helvetica", "bold"); P.setFontSize(34); P.setTextColor(180, 35, 24);
+      P.text("RESTRITO – " + txt(por || "GMI"), W / 2, H / 2, { align: "center", angle: 35 }); P.setGState && P.setGState(new P.GState({ opacity: 1 }));
+      P.setDrawColor(160, 160, 160); P.setLineWidth(0.2); P.line(M, H - 12, W - M, H - 12); P.setFont("helvetica", "normal"); P.setFontSize(7.5); P.setTextColor(90, 90, 90);
+      P.text(txt(`Documento restrito da GMI – uso exclusivo em serviço. Não compartilhe. Gerado por ${por || "usuário"} em ${quando}.`), M, H - 8); P.text(`Página ${i} de ${n}`, W - M, H - 8, { align: "right" }); }
+    const nome = "Ficha - " + txt(x.nome || "abordado").replace(/[\\/:*?"<>|]/g, "").slice(0, 60) + ".pdf", blob = P.output("blob");
+    const f = typeof File === "function" ? new File([blob], nome, { type: "application/pdf" }) : null;
+    if (f && /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: nome }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  }
   async function ficha(ctx, id) {
     const { db } = ctx; const m = modal("abFicha"); m.innerHTML = `<div class="bx"><div class="top"><h2>Carregando…</h2><button class="b" id="abFx">Fechar</button></div></div>`;
     const fecha = () => { m.hidden = true; m.innerHTML = ""; }; m.querySelector("#abFx").onclick = fecha;
@@ -558,7 +626,7 @@
       const tira = fid => (fid && CONF[fid] ? `<div style="font-size:11px;color:#b91c1c;font-weight:700;margin-top:2px">⚠ ${esc(CONF[fid])}</div>` : "") + (RET && fid && FT[fid] ? `<button class="b" data-ftira="${esc(fid)}" style="min-height:28px;font-size:11.5px;width:100%;margin-top:2px;color:#b91c1c">🗑 Retirar foto</button>` : "");
       const lin = (k, v) => v ? `<div><label>${k}</label><div>${esc(v)}</div></div>` : "";
       m.innerHTML = `<div class="bx">
-        <div class="top"><h2>${esc(x.nome)}</h2><button class="b" id="abFx">Fechar</button></div>
+        <div class="top"><h2>${esc(x.nome)}</h2><div style="display:flex;gap:6px">${EU.externo || EU.role === "externo" ? "" : '<button class="b" id="abFPdf" title="Baixar a ficha com fotos e dados em PDF">📄 PDF</button>'}<button class="b" id="abFx">Fechar</button></div></div>
         <div class="priv">${esc(PRIV)}</div>
         <div class="fts"><div class="ft"><div class="im">${im((x.fotos || {}).frente)}</div><div class="mut" style="text-align:center">principal</div>${tira((x.fotos || {}).frente)}</div><div class="ft"><div class="im">${im((x.fotos || {}).perfil)}</div><div class="mut" style="text-align:center">perfil</div>${tira((x.fotos || {}).perfil)}</div></div>
         ${(() => { const out = Object.entries(FT).filter(([k, f]) => f.tipo === "frente" && k !== (x.fotos || {}).frente); return out.length ? `<details style="margin:6px 0"><summary class="mut" style="cursor:pointer">Outras fotos do rosto (${out.length}) – escolher a principal</summary><div class="fts" style="margin-top:6px">${out.map(([k, f]) => `<div class="ft"><div class="im">${im(k)}</div><div class="mut" style="text-align:center;font-size:11.5px">${f.qRosto != null ? "rosto " + Math.round(f.qRosto) : f.nota != null ? "nota " + f.nota : ""}</div><button class="b" data-fprin="${esc(k)}" style="min-height:30px;font-size:12px;width:100%;margin-top:2px">Tornar principal</button>${tira(k)}</div>`).join("")}</div></details>` : ""; })()}
@@ -596,6 +664,9 @@
         <p class="mut">Cadastrado em ${esc(dh(x.criadoEm))}${x.criadoNome ? " por " + esc(x.criadoNome) : ""}${x.iaModelo ? " · descrição inicial sugerida pela IA e conferida pelo GM" : ""}.</p>
       </div>`;
       m.querySelector("#abFx").onclick = fecha;
+      { const bp = m.querySelector("#abFPdf"); if (bp) bp.onclick = async () => { bp.disabled = true; const t0 = bp.textContent; bp.textContent = "Gerando…";
+          try { await fichaPDF({ x, FT, abs: as.docs.map(a => a.data()), ocs, id, por: EU.nome || "" }); registra(db, "pdf", id); }
+          catch (e) { alert("Não foi possível gerar o PDF: " + (e.message || e)); } finally { bp.disabled = false; bp.textContent = t0; } }; }
       { let lido = null; const bx = m.querySelector("#abSispBox");
         m.querySelector("#abSispB").onclick = () => { bx.style.display = bx.style.display === "none" ? "" : "none"; };
         m.querySelector("#abSispL").onclick = () => { const P = m.querySelector("#abSispP"); lido = sispLer(m.querySelector("#abSispT").value, x.nome);
