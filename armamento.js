@@ -61,7 +61,7 @@ window.GMI_ARM = (function () {
   function guDoGm(g) { const ks = [chave(g.guerra), chave(g.nome)]; return GUD.find(x => [x.comandante, x.motorista, ...(x.patrulheiros || [])].some(n => n && ks.includes(chave(n)))); }
 
   function html() {
-    return `<div class="vsub" id="arSub"><button data-as="cau" class="on">Cautelas <b id="arNC"></b></button><button data-as="rel">Relatório de uso</button><button data-as="arm">Armamentos e espargidores</button><button data-as="lim">Limpeza <b id="arNL"></b></button><button data-as="aud">Auditoria</button><button data-as="imp">Importar / configurar</button></div>
+    return `<div class="vsub" id="arSub"><button data-as="cau" class="on">Cautelas <b id="arNC"></b></button><button data-as="rel">Relatório de uso</button><button data-as="arm">Armamentos e espargidores</button><button data-as="lim">Limpeza <b id="arNL"></b></button><button data-as="dis">Disparos <b id="arND"></b></button><button data-as="aud">Auditoria</button><button data-as="imp">Importar / configurar</button></div>
 <div id="as-cau">
   <p class="mut" style="margin-top:4px">A cautela é feita no nome do GM. No turno são cauteladas só as carabinas, as espingardas calibre 12 e os espargidores (as pistolas não). A Supervisão registra o que o GM recebeu: viatura, armas com carregadores e munição, espargidor com peso inicial, talonário de multa e baterias de rádio; o GM confirma no aplicativo dele; na descautela, a Supervisão confere item por item.</p>
   <div class="card"><h3 style="margin-top:0">Nova cautela</h3>
@@ -93,6 +93,7 @@ window.GMI_ARM = (function () {
   <div id="arLList"></div>
   <h3>Histórico de limpezas</h3><div id="arLHist"></div>
 </div>
+<div id="as-dis" hidden></div>
 <div id="as-aud" hidden>
   <p class="mut" style="margin-top:4px">Registro permanente de tudo o que acontece na reserva: cautelas, confirmações do GM, usos informados, descautelas, cancelamentos, mudanças de situação, pesagens, limpezas, cadastros, importações e configuração. Cada registro guarda quem fez, o horário do servidor e o que mudou. <b>Ninguém altera nem apaga</b> (nem o Adm).</p>
   <div class="g3"><div><label for="arADe">De</label><input id="arADe" type="date"></div><div><label for="arAAte">Até</label><input id="arAAte" type="date"></div><div><label for="arAN">Arma, GM ou ação</label><input id="arAN" placeholder="ex.: CT-0001, Mendes, cautela"></div></div>
@@ -116,6 +117,7 @@ window.GMI_ARM = (function () {
     $("#t-arm").innerHTML = `<h2>Reserva de armamento</h2>` + html();
     $("#arLData").value = hoje(); $("#arLPor").value = guerraME(); $("#arRAte").value = hoje(); $("#arRDe").value = dl(new Date(Date.now() - 30 * 864e5));
     ligar();
+    if (window.GMI_DISPARO) GMI_DISPARO.central($("#as-dis"), { db, ME, aoNovos: n => { const e = $("#arND"); if (e) e.textContent = n ? `(${n})` : ""; } });   // relatórios de disparo (disparo.js, 01/01/2027)
     subs.push(db.collection("armamentos").onSnapshot(q => { ARM = q.docs.map(d => ({ id: d.id, ...d.data() })).sort(ordArm); sincUsos(); render(); }, e => erro(e)));
     subs.push(db.collection("cautelasArm").where("status", "in", ["aguardando", "aberta"]).onSnapshot(q => { const ab = q.docs.map(d => ({ id: d.id, ...d.data() }));
       const ok = new Set(ab.filter(c => c.status === "aberta").map(c => c.id)); if (jaOk) for (const c of ab) if (ok.has(c.id) && !jaOk.has(c.id)) aviso(`✓ ${c.gm} deu ok na cautela de armamento – pode entregar.`); jaOk = ok; CAU = ab.concat(CAU.filter(c => c.status === "devolvida")); render(); }, e => erro(e)));
@@ -296,7 +298,7 @@ ${d ? `<p><b>Resultado:</b> ${d.comAlteracao ? "COM ALTERAÇÃO – " + (d.alter
   }
 
   function ligar() {
-    $("#arSub").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; document.querySelectorAll("#arSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "rel", "arm", "lim", "aud", "imp"].forEach(k => $("#as-" + k).hidden = k !== b.dataset.as); if (b.dataset.as === "rel" && !REL.length) gerarRel(); if (b.dataset.as === "aud" && !AUD) buscarAud(); render(); };
+    $("#arSub").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; document.querySelectorAll("#arSub button").forEach(x => x.classList.toggle("on", x === b)); ["cau", "rel", "arm", "lim", "dis", "aud", "imp"].forEach(k => $("#as-" + k).hidden = k !== b.dataset.as); if (b.dataset.as === "rel" && !REL.length) gerarRel(); if (b.dataset.as === "aud" && !AUD) buscarAud(); render(); };
     $("#arBusca").oninput = renderEscolha;
     $("#arGm").onchange = () => { $("#arVtr").value = ""; gmSelect(); };
     $("#arGmHoje").onclick = e => { const b = e.target.closest("[data-argm]"); if (!b || b.disabled) return; $("#arGm").value = b.dataset.argm; $("#arVtr").value = ""; gmSelect(); };
