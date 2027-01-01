@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202752, data: "janeiro de 2027", titulo: "Confirmar várias horas extras", itens: [
+      ["gestor", "Horas extras: marque várias reservas (ou \"Confirmar as N deste guarda\") e confirme de uma vez; cada guarda recebe uma mensagem só no WhatsApp com todas as dele."],
+    ] },
     { id: 202751, data: "janeiro de 2027", titulo: "Ficha do abordado em PDF", itens: [
       ["gestor", "Abordados › ficha › 📄 PDF: baixa a ficha com as fotos (frente, perfil e tatuagens), dados, SISP, observações, abordagens e ocorrências. Documento restrito, com o nome de quem gerou; o download fica registrado."],
     ] },
