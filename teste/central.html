@@ -69,6 +69,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px
 .mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:13.5px}.okmsg{color:#7ee2a8}
 .modal{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
+.modal .box{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}   /* janela maior que a tela (ex.: descautela com muitos itens) rola por dentro (01/01/2027) */
 .rpassos{background:#13203a;border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13.5px}.rpassos>div{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.rpassos p{margin:0;flex:1}.rpassos i{flex:0 0 20px;font-style:normal;background:var(--gold);color:#111;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.rpassos a{color:var(--gold)}.mnfc{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.mnfc label{display:flex;gap:5px;align-items:center;margin:4px 0}.mnfc input[type=radio]{width:auto;height:auto;min-height:0;margin:0}#mMan h3{margin:14px 0 2px}.vsub{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 10px}.vsub button{background:#22305a;border:0;border-radius:20px;padding:6px 14px;font-weight:700;color:#c8d2ee}.vsub button.on{background:var(--gold);color:#111}.avst{display:inline-block;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700}.avst.nova{background:#e5484d;color:#fff}.avst.enviada{background:#d4a000;color:#111}.avst.resolvida{background:#1fa463;color:#fff}.o5c{border:1px solid #2a3b5f;border-radius:10px;padding:10px 12px;margin:8px 0}.o5c h3{margin:0 0 6px}.o5c ol{margin:6px 0 0 18px;padding:0;font-size:13px}.fixc{border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:6px 0}.fixc h4{margin:0 0 6px;font-size:15px}.fixc .chip{margin:2px 4px 2px 0}.rondal{margin:4px 0 0;font-size:13px}.vt.pisca,select.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
 .q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}.q.qb{grid-template-columns:minmax(90px,38%) 1fr 54px}.q.qb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
@@ -467,7 +468,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
 <script src="comum.js?v=20270101a"></script>
-<script>const VERSAO_PAG="2027-01-01f";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2027-01-01g";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20270101f" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -552,7 +553,8 @@ const QS=new URLSearchParams(location.search),MODO_Q=QS.get("modo");
 const MODO=["comando","supervisao"].includes(MODO_Q)?MODO_Q:"central";
 const SO_MAPA=QS.get("mapa")==="1";if(SO_MAPA)document.body.classList.add("soMapa");
 const OPER=new Set(["agora","vivo","st","gu","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","area","sup","intel","rot","o135","vtr","arm","alm","t139","bol"]);
-const noModo=t=>!!EMBED||t==="agora"||(t==="intel"&&MODO!=="central")||(t==="falt"&&MODO!=="central")||(MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
+const noModo=t=>!!EMBED||t==="agora"||(t==="intel"&&MODO!=="central")||(t==="falt"&&MODO!=="central")||((t==="cp"||t==="he")&&MODO==="supervisao")||   /* escala do mês e horas extras também na Supervisão (01/01/2027) */
+ (MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
 const AREAS_UI={central:["Central","Operação ao vivo: mapa, status das viaturas, guarnições do dia, POs e rondas, ordens de serviço."],
  supervisao:["Supervisão","Fiscalização: mapa e localização das viaturas, status, guarnições e a Área do Supervisor (frota, armamento, almoxarifado, roteiros, OS 135, termos OS 139, boletim)."],
  comando:["Comando","Pessoal e gestão: guardas, escala, horas extras, trocas, audiências, gestão funcional, estatísticas e ROMU."]};
@@ -794,7 +796,7 @@ const AREA_T=[["Acompanhar o turno",[["sup","O que cada viatura está fazendo, o
 const AREA_M=AREA_T.flatMap(g=>g[1].map(x=>x[0]));
 /* 4 grupos (jan/2027): Operação, Pessoal, ROMU e Gestão. O título do grupo recolhe e abre (lembrado neste navegador) */
 /* área Supervisão (29/12/2026): as telas da Área do Supervisor vão direto no menu, em grupos, sem a tela intermediária */
-const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["falt"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["aud"],["falt"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
+const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["cp"],["he"],["falt"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["aud"],["falt"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
 let RECOL=new Set();try{RECOL=new Set(JSON.parse(localStorage.gmiMenuRecol||"[]"))}catch(_){}
 const ob=t=>document.querySelector(`#mzbox [data-t="${t}"]`);
 const admVe=()=>!!ME&&ME.role==="comando";
