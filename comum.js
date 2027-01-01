@@ -95,6 +95,7 @@ window.GMI = (function () {
     faltaReg: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     atestadoVer: u => u.role === "comando" || (["diretor_adm", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),
     atestadoLancar: u => dirAdm(u),
+    atestadoDecidir: u => !!u && funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role),   // Conferir e lançar / Justificar sem atestado: só o Diretor Administrativo (01/01/2027)
     /* Área administrativa no app (administrativo.html, 28/12): diretores (administrativo e operacional), Comandante e Adm */
     /* Gestão funcional (gestaofuncional.js, 28/12): ficha funcional dos guardas. Adm, Comandante e diretores (administrativo e operacional); igual às regras (gfVer) */
     gestaoFuncional: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),
