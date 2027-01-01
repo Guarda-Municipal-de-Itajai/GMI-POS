@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202750, data: "janeiro de 2027", titulo: "Extras do mês", itens: [
+      ["gestor", "Central › Operação › Extras do mês: calendário com as horas extras confirmadas de cada dia (horário, GM, local e missão), para a Central e a Supervisão."],
+      ["gestor", "Supervisão: Escala (Composição) e Horas extras no menu Pessoal."],
+    ] },
     { id: 202749, data: "janeiro de 2027", titulo: "Relatório de disparo", itens: [
       ["todos", "Relatório de disparo de arma de fogo no app (Início › Relatório de disparo): a mesma ficha de papel, com local pelo GPS, marcação no desenho do corpo, assinatura e PDF. Se a arma for da sua cautela, o uso já vai para a Supervisão conferir."],
       ["gestor", "Central › Reserva de armamento › Disparos: lista dos relatórios, ficha, PDF, impressão e \"Conferido\"."],
