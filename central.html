@@ -466,18 +466,19 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20261226e"></script>
-<script src="comum.js?v=20261231z2"></script>
-<script>const VERSAO_PAG="2026-12-31z2u";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261231y" charset="utf-8"></script>
+<script src="comum.js?v=20270101a"></script>
+<script>const VERSAO_PAG="2027-01-01f";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20270101f" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
-<script src="guardas.js?v=20261229p"></script>
-<script src="armamento.js?v=20261224a" charset="utf-8"></script>
+<script src="guardas.js?v=20270101c"></script>
+<script src="disparo.js?v=20270101a" charset="utf-8"></script>
+<script src="armamento.js?v=20270101a" charset="utf-8"></script>
 <script src="comando.js?v=20261229m" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
 <script src="errospainel.js?v=20261231y" charset="utf-8"></script>
 <script src="suporte.js?v=20261230a" charset="utf-8"></script>
-<script src="funcoes.js?v=20261231y" charset="utf-8"></script>
+<script src="funcoes.js?v=20270101f" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script src="passagens.js?v=20261230" charset="utf-8"></script>
 <script src="faltas.js?v=20261230" charset="utf-8"></script>
@@ -493,9 +494,9 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="almoxarifado.js?v=20261224a" charset="utf-8"></script>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261227a" charset="utf-8"></script>
-<script src="composicaodez.js?v=20261231z2"></script>
+<script src="composicaodez.js?v=20270101a"></script>
 <script src="composicao.js?v=20261226a"></script>
-<script src="fimplantao.js?v=20261231z2" charset="utf-8"></script>
+<script src="fimplantao.js?v=20270101a" charset="utf-8"></script>
 <script src="horasextras.js?v=20261231x" charset="utf-8"></script>
 <script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
@@ -856,6 +857,7 @@ function renderAlertas(){
  $("#nVivo").textContent=ids.length||"";$("#nPos").textContent=total?feitos+"/"+total:"";
  const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
  sem.forEach(id=>a.push(T[id].d.pausaFimPlantao?`<button class="w" data-vtr="${id}" title="O plantão terminou e ninguém respondeu ao aviso no app">VTR ${esc(T[id].d.viatura)}: localização pausada (fim do plantão)</button>`:`<button class="no" data-vtr="${id}" title="Ver no mapa">VTR ${esc(T[id].d.viatura)} sem sinal ${ago(T[id].d.lastSeen)}</button>`));
+ {const GD=ids.filter(id=>gpsDesl(id));GD.forEach(id=>{const g=gpsDesl(id);a.push(`<button class="no" data-vtr="${id}" title="O app está aberto, mas o celular não manda posição. A guarnição é avisada no celular com som a cada 15 min.">VTR ${esc(T[id].d.viatura)}: ${g.desl?"GPS do celular desligado":"sem posição do GPS há "+g.min+" min"}</button>`)});avisaGps(GD)}
  ids.filter(id=>{const d=T[id].d;return d.fimPrevisto&&agora>d.fimPrevisto+15*60000&&!d.pausaFimPlantao&&!okAtr("fp|"+id+"|"+d.fimPrevisto)}).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="${esc(d.fimFonte||"")}">VTR ${esc(d.viatura)}: plantão terminou às ${hhmm(d.fimPrevisto)} e o serviço continua aberto</button>`)});
  ids.filter(id=>{const f=foraSetor(id);return f&&f.fora&&agora-f.desde>=FORA_MIN*60000&&!okAtr("fs|"+id+"|"+f.desde)}).forEach(id=>{const f=foraSetor(id);a.push(`<button class="w" data-vtr="${id}" title="A guarnição é do ${esc(f.meus.join(" e "))}">VTR ${esc(T[id].d.viatura)} fora do setor há ${Math.floor((agora-f.desde)/60000)} min (no ${esc(f.aqui)})</button>`)});
  ids.filter(id=>T[id].d.naBase&&T[id].d.naBase.semResposta&&!okAtr("nb|"+id+"|"+T[id].d.naBase.ent)).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="Não respondeu aos 3 avisos do app">VTR ${esc(d.viatura)} na base sem motivo há ${Math.floor((agora-d.naBase.ent)/60000)} min</button>`)});
@@ -1207,9 +1209,23 @@ function iniciarStatus(){
  setInterval(renderStatus,30000);
 }
 function stInfo(g){const nb=g.status==="NB",cod=nb?"J12":g.status||"J1",j=JST[cod]||JST.J1,loc=(cod==="J2"||cod==="J12"||cod==="J13")?(g.statusLocal||(cod==="J12"?(nb?"motivo não informado":String(g.statusObs||"").replace(/^na base$/i,"")):"")):"",desde=g.statusDesde||g.t||Date.now(),min=Math.floor((Date.now()-desde)/60000);return{cod,j,loc,desde,min,al:!!(j[2]&&min>j[2])}}
+/* GPS desligado (31/12/2026): o app manda sinal, mas o celular não manda posição (localização desligada ou GPS parado há mais de 10 min).
+   O servidor (gpsVigia) avisa o celular da guarnição com som a cada 15 min; aqui aparece o chip, o aviso no cartão e um alerta com som
+   (e notificação do navegador, se permitida) quando uma viatura entra nessa situação. Interruptor: Funções do sistema › "c:somgps". */
+function gpsDesl(id){const t=(T[id]||{}).d;if(!t||t.pausaFimPlantao)return null;const ag=Date.now();if(ag-(t.lastSeen||0)>STALE||ag-(t.inicio||ag)<10*60000)return null;
+ const n=t.nativo||{},posT=(t.last&&t.last.t)||0,desl=n.gpsLigado===false,semPos=ag-(posT||t.inicio)>10*60000;if(!desl&&!semPos)return null;
+ return{desl,posT,min:Math.floor((ag-(posT||t.inicio))/60000),avisos:(t.gpsAviso||{}).n||0}}
+let GPS_AV=null,SOM_CTX=null;
+function somAlerta(){if(!GMI.ligado("c:somgps"))return;try{if(localStorage.getItem("gmi_som_off")==="1")return}catch(e){}
+ try{SOM_CTX=SOM_CTX||new(window.AudioContext||window.webkitAudioContext)();const c=SOM_CTX;if(c.state==="suspended")c.resume();
+  [0,.3,.6,1.2,1.5,1.8].forEach((s,i)=>{const o=c.createOscillator(),g=c.createGain(),t0=c.currentTime+s;o.type="square";o.frequency.value=i%3===2?1175:880;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.22,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.24);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+.26)})}catch(e){}}
+document.addEventListener("click",()=>{try{SOM_CTX=SOM_CTX||new(window.AudioContext||window.webkitAudioContext)();SOM_CTX.resume()}catch(e){}try{if("Notification"in window&&Notification.permission==="default"&&ME&&GMI.ligado("c:somgps"))Notification.requestPermission()}catch(e){}},{once:true});   // o navegador só libera som depois de um clique
+function avisaGps(lista){if(GPS_AV===null){GPS_AV=new Set(lista);if(lista.length)somAlerta();return}const novos=lista.filter(id=>!GPS_AV.has(id));GPS_AV=new Set(lista);if(!novos.length)return;somAlerta();
+ try{if("Notification"in window&&Notification.permission==="granted"&&GMI.ligado("c:somgps"))novos.forEach(id=>new Notification("GPS desligado – VTR "+(T[id].d.viatura||""),{body:"O app está aberto, mas o celular não manda posição. A guarnição foi avisada no celular.",icon:"img/brasao_gm.png",tag:"gps"+id}))}catch(e){}}
 /* status de base parado: avisa se o app parou de mandar posição ou se a última posição já está fora da base */
 function sinalAviso(g,i){const t=(T[g.id]||{}).d;if(!t)return"";const ult=t.lastSeen||0,fora=t.last&&window.GMI_BASE?Math.round(GMI.dist(GMI_BASE.lat,GMI_BASE.lon,t.last.lat,t.last.lon)):null;
  if(Date.now()-ult>STALE)return`<p class="err" style="margin:4px 0 0;font-size:13px">Sem sinal do app desde ${hhmm(ult)} (${Math.floor((Date.now()-ult)/60000)} min). O status pode estar desatualizado: o app só registra a saída da base quando volta a mandar posição. Peça para desbloquear o celular e abrir o GMI.</p>`;
+ {const gd=gpsDesl(g.id);if(gd)return`<p class="err" style="margin:4px 0 0;font-size:13px"><b>${gd.desl?"Localização do celular DESLIGADA":"GPS sem posição"}</b> ${gd.posT?"desde "+hhmm(gd.posT)+" ("+gd.min+" min)":"desde o início do turno"}: a viatura não aparece no mapa. O celular da guarnição foi avisado com som${gd.avisos?" ("+gd.avisos+"×)":""}. Peça para ligar a Localização (barra do topo da tela), deixar o GMI em "Permitir o tempo todo" com localização precisa e tirar o GMI da economia de bateria.</p>`}
  if(["J4","J5","J6","J8","J12"].includes(i.cod)&&fora!=null&&fora>GMI_BASE.raio+100&&t.naBase)return`<p class="err" style="margin:4px 0 0;font-size:13px">A última posição está a ${fora} m da base, mas a saída ainda não foi registrada. Se já saiu, toque em J1.</p>`;
  return""}
 const locDest=t=>t?` – <span class="locdest">${esc(t)}</span>`:"";   // motivo/local destacado para a Supervisão

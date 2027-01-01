@@ -4,6 +4,20 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202749, data: "janeiro de 2027", titulo: "Relatório de disparo", itens: [
+      ["todos", "Relatório de disparo de arma de fogo no app (Início › Relatório de disparo): a mesma ficha de papel, com local pelo GPS, marcação no desenho do corpo, assinatura e PDF. Se a arma for da sua cautela, o uso já vai para a Supervisão conferir."],
+      ["gestor", "Central › Reserva de armamento › Disparos: lista dos relatórios, ficha, PDF, impressão e \"Conferido\"."],
+    ] },
+    { id: 202748, data: "dezembro de 2026", titulo: "Minha ficha", itens: [
+      ["todos", "Minha ficha: algum dado errado? Agora o aviso orienta a procurar a Supervisão para corrigir."],
+    ] },
+    { id: 202747, data: "dezembro de 2026", titulo: "GPS desligado", itens: [
+      ["todos", "Se a localização do celular estiver desligada durante o turno, o app avisa no celular com som a cada 15 minutos até a viatura voltar a aparecer no mapa."],
+      ["gestor", "Central: chip \"GPS do celular desligado\" no alto, aviso com as instruções no cartão da viatura e alerta com som (e notificação do navegador) quando uma viatura em serviço fica sem posição."],
+    ] },
+    { id: 202746, data: "dezembro de 2026", titulo: "Troca de equipe no meio do mês", itens: [
+      ["gestor", "Escala: o guarda pode trocar de equipe no meio do mês (até tal dia numa equipe, a partir de tal dia na outra). Minha escala, o fim do plantão, as horas extras e Montar pelo plantão seguem as datas; na Composição aparece \"até\" e \"a partir de\" ao lado do nome."],
+    ] },
     { id: 202745, data: "dezembro de 2026", titulo: "Meu serviço e o efeito do patrulhamento", itens: [
       ["todos", "Meu serviço no mês (Início e Eu): seus turnos, horas, km, pontos de observação, rondas e abordagens nos turnos em que você esteve na guarnição, comparados ao mês anterior. Só você vê esta tela."],
       ["todos", "Resultados do mês: novo quadro O efeito do patrulhamento, com a presença da Guarda e os furtos e roubos de cada setor comparados ao mês anterior."],
