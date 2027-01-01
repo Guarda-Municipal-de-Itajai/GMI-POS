@@ -120,6 +120,12 @@ window.GMI_HE = (function () {
     nome = titulo(nome);
     return `Guarda Municipal de Itajaí – Hora extra CONFIRMADA\n${nome ? nome + ", s" : "S"}ua hora extra está confirmada:\nData: ${GMI.dataBR(v.data)}\nHorário: ${hhmm(v.inicio)} às ${fimTxt(v)}\nApresentar-se em: ${v.local || "—"}\nMissão: ${v.missao || "—"}`;
   }
+  /* 01/01/2027: várias horas extras do mesmo guarda numa mensagem só */
+  function mensagemVarias(vs, nome) {
+    if (vs.length === 1) return mensagem(vs[0], nome); nome = titulo(nome);
+    return `Guarda Municipal de Itajaí – Horas extras CONFIRMADAS\n${nome ? nome + ", s" : "S"}uas ${vs.length} horas extras estão confirmadas:\n` +
+      vs.slice().sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio)).map((v, i) => `\n${i + 1}) Data: ${GMI.dataBR(v.data)}\nHorário: ${hhmm(v.inicio)} às ${fimTxt(v)}\nApresentar-se em: ${v.local || "—"}\nMissão: ${v.missao || "—"}`).join("\n");
+  }
   function linkWhats(tel, texto) {
     let n = String(tel || "").replace(/\D/g, ""); if (!n) return "";
     if (n.length <= 11) n = "55" + n.replace(/^0+/, "");
@@ -165,7 +171,7 @@ window.GMI_HE = (function () {
   let TROCAS = [], TROCAS2 = [], CONFL = [];
   /* 30/12/2026: vagas em calendário (guarda): mês aberto, dia escolhido e "ver em lista" */
   let CAL = { mes: "", dia: "", lista: false };
-  let K = null, VAGAS = [], ESC = null, MESES = [], MINHA = null, DESARM = false, PONTOS = [], msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
+  let SEL = new Set(), K = null, VAGAS = [], ESC = null, MESES = [], MINHA = null, DESARM = false, PONTOS = [], msg = "", ultimo = null, aberto = false, limpar = false, verMes = null;
   const gestor = () => K && GMI.podeHE(K.ME);
   const el = () => document.querySelector(K.alvo);
   const nomeDe = r => r.nome || ("Matrícula " + (r.mat || "?"));
@@ -522,9 +528,8 @@ window.GMI_HE = (function () {
     t.innerHTML = estilo() + `<div class="card"><h3 style="margin-top:0">Horas extras</h3>
       <p class="mut">Cadastre as vagas; os guardas reservam pelo app (menu "Horas extras") e cada reserva ocupa uma vaga. Confirme ou recuse aqui: ao confirmar, abra a mensagem pronta no WhatsApp do guarda. O app já barra o que fere a OS 17/2026: hora extra no plantão, menos de ${REGRAS.antes}h antes do plantão, menos de ${REGRAS.depois}h depois do plantão de 24h, entre o 1º e o 2º dia do plantão de 12h, mais de ${REGRAS.maxSeguidas}h seguidas e mais de ${REGRAS.limiteMes}h no mês. Exceção (art. 7º): só o Comandante ou um Diretor autoriza.</p>
       <p class="err">${esc(msg)}</p>
-      ${ultimo ? `<div class="he-ok"><b>✓ Confirmada: ${esc(ultimo.nome)}</b> – ${esc(GMI.dataBR(ultimo.v.data))}, ${esc(hhmm(ultimo.v.inicio))}.
-        ${ultimo.link ? `<button class="ok" data-hefora="${esc(ultimo.link)}">Enviar confirmação no WhatsApp</button>` : `<span class="mut">Sem telefone funcional na lista de guardas: avise o guarda por outro meio. Ele também vê a confirmação no app.</span>`}
-        <button class="sm" data-hefecha="1">Fechar</button></div>` : ""}
+      ${ultimo ? (Array.isArray(ultimo) ? ultimo : [ultimo]).map(u0 => { const vs = u0.vs || [u0.v]; return `<div class="he-ok"><b>✓ Confirmada${vs.length > 1 ? "s " + vs.length + " horas extras" : ""}: ${esc(u0.nome)}</b> – ${vs.map(v => esc(GMI.dataBR(v.data)) + ", " + esc(hhmm(v.inicio))).join("; ")}.
+        ${u0.link ? `<button class="ok" data-hefora="${esc(u0.link)}">Enviar confirmação no WhatsApp${vs.length > 1 ? " (uma mensagem com as " + vs.length + ")" : ""}</button>` : `<span class="mut">Sem telefone funcional na lista de guardas: avise o guarda por outro meio. Ele também vê a confirmação no app.</span>`}</div>`; }).join("") + `<div class="acts" style="margin-top:-4px"><button class="sm" data-hefecha="1">Fechar</button></div>` : ""}
       <details ${aberto ? "open" : ""} id="heNovaD"><summary><b>+ Nova vaga de hora extra</b></summary>
         <div class="g2"><div><label for="heData">Dia</label><input type="date" id="heData" value="${esc(hoje)}"></div>
         <div><label for="heVagas">Número de vagas</label><input type="number" id="heVagas" min="1" max="50" value="2"></div>
@@ -538,10 +543,14 @@ window.GMI_HE = (function () {
         <div class="acts"><button class="pri" id="heCriar">Abrir vaga(s)</button></div></details></div>
 
       <div class="card"><h3 style="margin-top:0">Aguardando confirmação (${pend.length})</h3>
+      ${(() => { const okL = pend.filter(([v, u, r]) => !conf(v, u, r).erros.length), chaves = new Set(okL.map(([v, u]) => v.id + "|" + u)); SEL = new Set([...SEL].filter(k => chaves.has(k)));
+        return okL.length > 1 ? `<div class="acts" style="align-items:center;margin:0 0 8px"><span class="mut">Marque várias e confirme de uma vez: cada guarda recebe <b>uma mensagem só</b> com todas as dele.</span>
+          <button class="ok" id="heConfSel" ${SEL.size ? "" : "disabled"}>Confirmar marcadas (${SEL.size})</button>${SEL.size ? '<button class="sm" id="heSelLimpa">Desmarcar</button>' : ""}</div>` : ""; })()}
       ${pend.length ? pend.sort((a, b) => (a[0].data + a[0].inicio).localeCompare(b[0].data + b[0].inicio) || (contingencial(a[0]) ? ((ptDe(b[0], b[1], b[2]) || { pontos: -1 }).pontos - (ptDe(a[0], a[1], a[2]) || { pontos: -1 }).pontos || antig(a[2].mat) - antig(b[2].mat)) : (a[2].t || 0) - (b[2].t || 0))).map(([v, u, r]) => { const c = conf(v, u, r), pt = ptDe(v, u, r);
-        return `<div class="he-it"><b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}${r.desarmado ? " · desarmado" : ""}</span>${r.t ? `<br><span class="mut" style="font-size:12.5px">🕒 ${esc(escolha(v, r))}</span>` : ""}${contingencial(v) ? ` <span class="badge he-pendente">${pt ? pt.pos + "º · " + pt.pontos.toLocaleString("pt-BR") + " pts" + (pt.lista ? " (lista oficial)" : "") + (pt.empate ? (pt.antig ? ` (empate: ${pt.antig}º na antiguidade)` : " (empate: fora da lista de antiguidade)") : "") : (ehNic(r) ? "NIC: não concorre à contingencial" : v.prioridade ? "fora da lista de pontuação" : "sem pontos")}</span>` : ""}<br>${linhaVaga(v)}
+        const nOk = pend.filter(([v2, u2, r2]) => u2 === u && !conf(v2, u2, r2).erros.length).length;
+        return `<div class="he-it">${!c.erros.length ? `<input type="checkbox" data-hesel="${esc(v.id)}|${esc(u)}" ${SEL.has(v.id + "|" + u) ? "checked" : ""} aria-label="Marcar para confirmar junto" style="width:20px;height:20px;vertical-align:middle;margin:0 6px 0 0">` : ""}<b>${esc(nomeDe(r))}</b> <span class="mut">${esc(r.mat || "")}${r.desarmado ? " · desarmado" : ""}</span>${r.t ? `<br><span class="mut" style="font-size:12.5px">🕒 ${esc(escolha(v, r))}</span>` : ""}${contingencial(v) ? ` <span class="badge he-pendente">${pt ? pt.pos + "º · " + pt.pontos.toLocaleString("pt-BR") + " pts" + (pt.lista ? " (lista oficial)" : "") + (pt.empate ? (pt.antig ? ` (empate: ${pt.antig}º na antiguidade)` : " (empate: fora da lista de antiguidade)") : "") : (ehNic(r) ? "NIC: não concorre à contingencial" : v.prioridade ? "fora da lista de pontuação" : "sem pontos")}</span>` : ""}<br>${linhaVaga(v)}
           ${c.erros.length ? `<ul class="he-err">${c.erros.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="mut">${c.avisos.length ? esc(c.avisos.join(" ")) : `✓ Descanso conferido pela escala (${esc(c.escala ? c.escala.equipe : "")}).`}</p>`}
-          <div class="acts"><button class="ok" data-heconf="${esc(v.id)}|${esc(u)}" ${c.erros.length ? "disabled title=\"Fere a OS ou a pessoa está afastada\"" : ""}>Confirmar</button>${c.erros.length && podeExcecao(K.ME) ? `<button class="sm" data-heexc="${esc(v.id)}|${esc(u)}" title="Art. 7º da OS 17/2026: Comandante ou Diretor, com justificativa">Autorizar exceção (art. 7º)</button>` : ""}<button class="no" data-herec="${esc(v.id)}|${esc(u)}">Recusar</button></div>
+          <div class="acts"><button class="ok" data-heconf="${esc(v.id)}|${esc(u)}" ${c.erros.length ? "disabled title=\"Fere a OS ou a pessoa está afastada\"" : ""}>Confirmar</button>${c.erros.length && podeExcecao(K.ME) ? `<button class="sm" data-heexc="${esc(v.id)}|${esc(u)}" title="Art. 7º da OS 17/2026: Comandante ou Diretor, com justificativa">Autorizar exceção (art. 7º)</button>` : ""}${nOk > 1 ? `<button class="sm" data-hetodas="${esc(u)}" title="Confirma todas as reservas deste guarda que não ferem a OS e manda uma mensagem só">Confirmar as ${nOk} deste guarda</button>` : ""}<button class="no" data-herec="${esc(v.id)}|${esc(u)}">Recusar</button></div>
           ${c.erros.length && !podeExcecao(K.ME) ? `<p class="mut" style="font-size:12px">Exceção só com autorização do Comandante ou de um Diretor (art. 7º da OS 17/2026).</p>` : ""}</div>`; }).join("") : `<p class="mut">Nenhuma reserva pendente.</p>`}</div>
 
       ${CONFL.length ? `<div class="card" style="border-left:6px solid #b91c1c"><h3 style="margin-top:0;color:#b91c1c">⚠ Para analisar: ${CONFL.length} hora(s) extra(s) em conflito com a escala</h3>
@@ -598,6 +607,7 @@ window.GMI_HE = (function () {
   }
 
   async function clique(e) {
+    const cx = e.target.closest && e.target.closest("[data-hesel]"); if (cx) { const k = cx.dataset.hesel; if (cx.checked) SEL.add(k); else SEL.delete(k); const bt = document.getElementById("heConfSel"); if (bt) { bt.disabled = !SEL.size; bt.textContent = `Confirmar marcadas (${SEL.size})`; } return; }
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset, db = K.db, ME = K.ME;
     if (d.calm !== undefined) { if (d.calm) { CAL.mes = d.calm; CAL.dia = ""; CAL.user = true; } render(); return; }
     if (d.cald) { CAL.dia = d.cald; render(); return; }
@@ -670,6 +680,20 @@ window.GMI_HE = (function () {
           ultimo = { v, nome: nomeDe(r), link: await linkDe(v, r, u) };
         }
       }
+      if (b.id === "heSelLimpa") { SEL.clear(); return render(); }
+      if (b.id === "heConfSel" || d.hetodas) {   /* 01/01/2027: confirma várias de uma vez; uma mensagem por guarda */
+        const L = [];
+        if (d.hetodas) { for (const v of VAGAS) { const r = v.res && v.res[d.hetodas]; if (!v.cancelada && r && r.status === "pendente" && !confReserva(v, d.hetodas, r).erros.length) L.push([v.id, d.hetodas]); } }
+        else for (const k of SEL) L.push(k.split("|"));
+        const it = L.map(([id, u]) => { const v = VAGAS.find(x => x.id === id), r = v && v.res && v.res[u]; return v && r && r.status === "pendente" && !v.cancelada ? { v, u, r } : null; }).filter(Boolean);
+        if (!it.length) { msg = "Nenhuma reserva pendente marcada."; return render(); }
+        const bad = it.filter(x => confReserva(x.v, x.u, x.r).erros.length); if (bad.length) { msg = `${bad.length} reserva(s) marcada(s) ferem a OS: confirme as outras ou use a exceção (art. 7º).`; return render(); }
+        if (it.length > 1 && !confirm(`Confirmar ${it.length} horas extras de ${new Set(it.map(x => x.u)).size} guarda(s)?`)) return;
+        const bt = db.batch(), em = Date.now(); it.forEach(x => bt.update(col.doc(x.v.id), { ["res." + x.u + ".status"]: "confirmada", ["res." + x.u + ".por"]: quem, ["res." + x.u + ".em"]: em })); await bt.commit();
+        const G = {}; it.forEach(x => (G[x.u] = G[x.u] || { r: x.r, vs: [] }).vs.push(x.v));
+        ultimo = await Promise.all(Object.entries(G).map(async ([u, g]) => ({ nome: nomeDe(g.r), v: g.vs[0], vs: g.vs, link: await linkDe(g.vs[0], g.r, u, mensagemVarias(g.vs, g.r.nomeEscala || g.r.nome)) })));
+        SEL.clear();
+      }
       if (d.heoc) { const [id, u, tipo] = d.heoc.split("|"), v = VAGAS.find(x => x.id === id), r = v && v.res[u]; if (!r) return;
         if (!confirm(`${nomeDe(r)}: ${tipo === "falta" ? "faltou" : "não cumpriu o período inteiro"} em ${GMI.dataBR(v.data)}? Fica ${tipo === "falta" ? NGA.faltaDias : NGA.parcialDias} dias sem poder fazer hora extra (NGA 002/2026, art. ${tipo === "falta" ? "34" : "32"}).`)) return;
         await col.doc(id).update({ ["res." + u + ".ocorr"]: { tipo, por: quem, uid: ME.uid, em: Date.now() } }); }
@@ -704,15 +728,15 @@ window.GMI_HE = (function () {
   }
   const val = s => (document.querySelector(s) || {}).value || "";
   /* telefone funcional (lista de guardas, só níveis 1 a 4 leem) */
-  async function linkDe(v, r, u) {
-    let tel = "";
+  async function linkDe(v, r, u, texto) {
+    let tel = ""; texto = texto || mensagem(v, r.nomeEscala || r.nome);
     /* 30/12/2026: primeiro o WhatsApp que o próprio GM informou no app (users.whats) */
-    if (u && !String(u).startsWith("m")) try { const s = await K.db.collection("users").doc(u).get(); if (s.exists && s.data().whats) return linkWhats(s.data().whats, mensagem(v, r.nomeEscala || r.nome)); } catch (e) { }
+    if (u && !String(u).startsWith("m")) try { const s = await K.db.collection("users").doc(u).get(); if (s.exists && s.data().whats) return linkWhats(s.data().whats, texto); } catch (e) { }
     try { const P = window.GMI_GD && GMI_GD.pubs ? GMI_GD.pubs() : null; tel = P && P[r.mat] ? P[r.mat].telFuncional : ""; } catch (e) { }
     if (!tel && r.mat) try { const s = await K.db.collection("guardas_pub").doc(r.mat).get(); if (s.exists) tel = s.data().telFuncional || ""; } catch (e) { }
-    return linkWhats(tel, mensagem(v, r.nomeEscala || r.nome));
+    return linkWhats(tel, texto);
   }
 
   const conflitos = () => CONFL.slice();
-  return { ehNic: r => ehNic(r), iniciar, render, conflitos, REGRAS, NGA, checarNGA, pontuacao, pontosVaga, fator, diaEspecial, impedimentos, aberturaMes, contingencial, intervalo, horas, naEscala, plantoes, checar, mensagem, linkWhats, planilha, totais, resumo, livres, ocupadas, NATIVO };
+  return { ehNic: r => ehNic(r), iniciar, render, conflitos, REGRAS, NGA, checarNGA, pontuacao, pontosVaga, fator, diaEspecial, impedimentos, aberturaMes, contingencial, intervalo, horas, naEscala, plantoes, checar, mensagem, mensagemVarias, linkWhats, planilha, totais, resumo, livres, ocupadas, NATIVO };
 })();
