@@ -382,7 +382,9 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 
     <section id="t-cad" hidden></section>
     <section id="t-intel" hidden></section><section id="t-est" hidden>
-      <div class="g3"><div><label for="eDe">De</label><div style="display:flex;gap:6px"><input id="eDe" type="date"><input id="eHDe" type="time" title="Horário de começo (opcional)" style="width:110px"></div></div><div><label for="eAte">Até</label><div style="display:flex;gap:6px"><input id="eAte" type="date"><input id="eHAte" type="time" title="Horário de término (opcional)" style="width:110px"></div></div>
+      <style>#eGrid input,#eGrid select{min-width:0;max-width:100%;box-sizing:border-box}#eGrid .dh{display:flex;gap:6px;flex-wrap:wrap}#eGrid .dh input[type=date]{flex:1 1 140px}#eGrid .dh input[type=time]{flex:1 1 96px}
+       @media(max-width:760px){#eGrid{grid-template-columns:1fr 1fr}#eGrid>div:last-child{grid-column:1/-1}}</style>
+      <div class="g3" id="eGrid"><div><label for="eDe">De</label><div class="dh"><input id="eDe" type="date"><input id="eHDe" type="time" title="Horário de começo (opcional)" aria-label="Horário de começo"></div></div><div><label for="eAte">Até</label><div class="dh"><input id="eAte" type="date"><input id="eHAte" type="time" title="Horário de término (opcional)" aria-label="Horário de término"></div></div>
       <div><label for="eTurno">Turno</label><select id="eTurno"><option value="">Todos</option><option value="d">Diurno (início 06h–18h)</option><option value="n">Noturno (início 18h–06h)</option></select></div></div>
       <div class="acts" style="align-items:center"><button class="sm" data-ep="0">Hoje</button><button class="sm" data-ep="1">Ontem</button><button class="sm" data-ep="7">7 dias</button><button class="sm" data-ep="30">30 dias</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" id="eTrj" style="width:18px;height:18px" checked> carregar trajetos (mapa de calor)</label></div>
@@ -469,7 +471,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20270101i"></script>
 <script src="comum.js?v=20270101a"></script>
-<script>const VERSAO_PAG="2027-01-01i";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2027-01-01j";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20270101h" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
