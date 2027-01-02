@@ -9,6 +9,12 @@
   const FIXAS = ["c:vivo", "c:cad", "c:fn", "c:err"];
   const DESC_C = {
     fer: "Plano de férias: até 3 períodos e 30 dias por guarda, limite por equipe, conflitos e lançamento nos afastamentos",
+    cef: "Centro de Ensino (CEFOR-GMI): painel do Diretor Acadêmico de Ensino",
+    cefi: "Centro de Ensino › Instruções (calendário, área do instrutor e avaliações)",
+    cefc: "Centro de Ensino › Cadastro de instrutores, monitores e conteudistas",
+    cefp: "Centro de Ensino › Plano anual de formação e capacitação, para a Coordenação aprovar",
+    cefr: "Centro de Ensino › Registro acadêmico: turmas, frequência, notas e as 80 h anuais",
+    cefe: "Centro de Ensino › Encargos de ensino com dois atestos",
     freq: "Folha de frequência mensal por guarda: escala, faltas, afastamentos, trocas e horas extras, para imprimir e assinar",
     dadm: "Área do Diretor Administrativo: atestados a conferir, faltas, perícia, trocas, afastados, audiências e ficha funcional num painel só",
     hec: "Calendário das horas extras confirmadas, para a Central e a Supervisão saberem quem vai fazer extra em cada dia",

@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202758, data: "janeiro de 2027", titulo: "Centro de Ensino (CEFOR-GMI)", itens: [
+      ["gestor", "Comando › Centro de Ensino: painel, Instruções, Cursos obrigatórios, Cadastro de instrutores, monitores e conteudistas, Plano anual, Registro acadêmico e Encargos de ensino (LC 538/2026). Altera o Diretor Acadêmico de Ensino e o Adm; Comandante e diretores veem."],
+      ["gestor", "Registro acadêmico soma as 80 h anuais de qualificação de cada guarda; encargos de ensino pedem o atesto do Diretor e de outro servidor, nenhum deles o beneficiário."],
+    ] },
     { id: 202757, data: "janeiro de 2027", titulo: "Diretor de Ensino é função", itens: [
       ["gestor", "Cadastros › Função no Comando: agora tem \"Diretor de Ensino\" (administra as Instruções). A marcação separada de Diretor de Ensino saiu."],
     ] },
