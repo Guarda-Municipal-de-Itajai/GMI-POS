@@ -52,7 +52,7 @@ window.GMI = (function () {
   /* psicologia: perfil da psicóloga – não entra no app nem na Central (nível 99); só configura o envio dos pedidos de apoio (psicologia.html) */
   ROTULO.psicologia = "Psicologia";
   /* função dentro do Comando (users.funcao): Comandante (chave "coordenador", nome antigo), diretor administrativo ou operacional. Definida pelo Adm na aba Cadastros. */
-  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional", diretor_ensino: "Diretor de Ensino" };
+  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional", diretor_ensino: "Diretor Acadêmico de Ensino" };
   const funcao = u => (u && FUNCOES[u.funcao]) ? u.funcao : "";
   /* Diretor Administrativo: aprova trocas de plantão e cadastra os cursos obrigatórios (o Adm também pode) */
   const dirAdm = u => !!u && (u.role === "comando" || (funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role)));
@@ -91,6 +91,8 @@ window.GMI = (function () {
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
     audiencias: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem (Área do Dir. Adm, 01/01/2027); cadastra e cancela: audienciasEd
     audienciasEd: u => dirAdm(u),
+    ceforEd: u => ensino(u) || u.role === "comando",   // CEFOR-GMI (LC 538/2026): altera o Diretor Acadêmico de Ensino e o Adm
+    ceforVer: u => ensino(u) || u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem também o Comandante e os diretores
     areaDirAdm: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // Área do Dir. Adm: Adm, Comandante e diretores veem; altera só Dir. Adm e Adm (dirAdm)
     /* faltas ao serviço e atestados (faltas.js): a Supervisão e acima registram (não a Central nem o NIC); o atestado e o CID só o Adm, o Diretor
        Administrativo e o Comandante veem; lançar o afastamento é com o Diretor Administrativo (e o Adm), igual às regras (atVer, dirAdm) */
