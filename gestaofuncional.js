@@ -256,6 +256,7 @@
       ${av.length ? `<div style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:${av.some(x => x.vencido) ? "#fde8e8" : "#fff4e0"}"><b style="color:${av.some(x => x.vencido) ? "#b91c1c" : "#b45309"}">Vencimentos</b>${av.map(x => `<div style="font-size:13.5px">${esc(NOME_V[x.k])}${x.titulo ? " – " + esc(x.titulo) : ""}: ${x.vencido ? "<b>vencido</b> desde" : "vence em"} ${dBr(x.d)}</div>`).join("")}</div>` : ""}
       <div class="res"><div><span>Toxicológico</span><b>${tox ? esc(tox.resultado || "—") + " · " + dBr(tox.data) : "—"}</b></div><div><span>Avaliação psicológica</span><b>${psi ? esc(psi.resultado || "—") + " · " + dBr(psi.data) : "—"}</b></div>
         <div><span>Aptidão física</span><b>${taf ? esc(taf.resultado || "—") + " · " + dBr(taf.data) : "—"}</b></div></div>
+      ${window.GMI_PROMO ? GMI_PROMO.bloco(g, f, REGS, afs, impressao) : ""}
       ${SEC.map((s, i) => `<details data-gfsec="${s.k}" ${impressao || abertas.has(s.k) ? "open" : ""}><summary><span class="ic">${s.ic}</span>${i + 1}. ${esc(s.n.toUpperCase())}<span class="q">${nReg(s) || ""}</span></summary><div class="sec">${secHtml(s)}</div></details>`).join("")}`;
   }
   /* ---------- Dados pessoais (30/12/2026): fichaFuncional/{mat}/pessoal/dados – CPF, RG, nascimento, porte, CNH, filiação, endereço,
@@ -372,6 +373,7 @@
     $("#gfEd").onclick = () => { $("#gfEdBox").hidden = !$("#gfEdBox").hidden; };
     $("#gfEdC").onclick = () => { $("#gfEdBox").hidden = true; };
     ligarPessoal(box, g);
+    if (window.GMI_PROMO) GMI_PROMO.ligar(box, g, f, C, REGS, AFS.filter(a => a.matricula === g.id), renderFicha);   // promoção e tempo de serviço (promocao.js, 01/01/2027)
     let fotoNova = null;
     $("#gfFoto").onchange = async e => { const a = e.target.files[0]; if (!a) return; try { fotoNova = await reduzirFoto(a); if (fotoNova.length > 200000) { fotoNova = null; $("#gfEdErr").textContent = "Foto grande demais mesmo reduzida."; } } catch (_) { $("#gfEdErr").textContent = "Não deu para ler a imagem."; } };
     if ($("#gfFotoX")) $("#gfFotoX").onclick = () => { fotoNova = ""; $("#gfFotoX").textContent = "A foto sai ao salvar"; };

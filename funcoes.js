@@ -8,6 +8,8 @@
   /* abas que não podem ser desligadas: sem elas a Central não funciona ou o Adm não consegue religar */
   const FIXAS = ["c:vivo", "c:cad", "c:fn", "c:err"];
   const DESC_C = {
+    fer: "Plano de férias: até 3 períodos e 30 dias por guarda, limite por equipe, conflitos e lançamento nos afastamentos",
+    freq: "Folha de frequência mensal por guarda: escala, faltas, afastamentos, trocas e horas extras, para imprimir e assinar",
     dadm: "Área do Diretor Administrativo: atestados a conferir, faltas, perícia, trocas, afastados, audiências e ficha funcional num painel só",
     hec: "Calendário das horas extras confirmadas, para a Central e a Supervisão saberem quem vai fazer extra em cada dia",
     falt: "Falta ao serviço registrada pela Supervisão; o GM manda o atestado em 48 h e o Diretor Administrativo confere e lança o afastamento",
