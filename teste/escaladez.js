@@ -43,18 +43,24 @@
     const i = ((idx(iso) % 4) + 4) % 4, t24 = D.ciclo24[i], t12 = D.ciclo12[i];
     return { t24, t12, eq12: t12.split(" ")[0], ref: (D.reforcadaDias || []).includes(t24) };
   }
+  /* 24x72: inspetores, COI e quem o Diretor Administrativo marcou "entra às 07h" (h7) começam às 07h; os demais às 08h */
+  const h7 = m => !!m && (m.f === "insp" || m.f === "coi" || m.h7 === true);
   /* plantões de um guarda (equipe e função) num dia: [inicio, fim] em texto */
   function plantao(eq, m, iso) {
+    if (m && ((m.desde && iso < m.desde) || (m.ate && iso > m.ate))) return null;   // troca de equipe no mês (31/12/2026)
     const x = doDia(iso);
-    if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq)) return x.t24 === eq ? (m.f === "insp" || m.f === "coi" ? ["07h", "07h do dia seguinte", 7, 31] : ["08h", "08h do dia seguinte", 8, 32]) : null;
+    if (["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq)) return x.t24 === eq ? (h7(m) ? ["07h", "07h do dia seguinte", 7, 31] : ["08h", "08h do dia seguinte", 8, 32]) : null;
     if (eq === "ECHO" || eq === "FOX") return x.eq12 === eq ? ["07h", "19h", 7, 19, x.t12] : null;
     if (eq === "REFORCADA") return x.ref ? ["13h", "01h do dia seguinte", 13, 25] : null;
     return null;
   }
-  const regime = (eq, m) => ["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) ? (m.f === "insp" || m.f === "coi" ? "24x72 • 07h às 07h" : "24x72 • 08h às 08h") : eq === "REFORCADA" ? "Reforçada • 13h à 01h (dias de " + (D.reforcadaDias || []).join(" e ") + ")" : "12x12x12x60 • 07h às 19h";
+  const regime = (eq, m) => ["ALPHA", "BRAVO", "CHARLIE", "DELTA"].includes(eq) ? (h7(m) ? "24x72 • 07h às 07h" : "24x72 • 08h às 08h") : eq === "REFORCADA" ? "Reforçada • 13h à 01h (dias de " + (D.reforcadaDias || []).join(" e ") + ")" : "12x12x12x60 • 07h às 19h";
   const nomeEq = eq => eq === "REFORCADA" ? "REFORÇADA" : eq;
   function todos() { const L = []; for (const [eq, ms] of Object.entries(D.equipes)) for (const m of ms) L.push({ eq, m }); return L; }
-  function acha(nome) { const f = fold(nome); if (!f) return null; const T = todos(); return T.find(x => x.m.n === nome) || T.find(x => fold(x.m.n) === f && !/\(/.test(x.m.n)) || T.find(x => fold(x.m.n) === f) || null; }
+  /* para as listas de escolha: um nome só, com as equipes do mês (troca de equipe aparece "BRAVO → CHARLIE") */
+  function nomesUnicos() { const V = {}; for (const z of todos()) { const k = z.m.n; (V[k] = V[k] || []).push(nomeEq(z.eq)); } return Object.keys(V).sort((a, b) => a.localeCompare(b)).map(n => ({ n, eqs: V[n].join(" → ") })); }
+  function acha(nome) { const f = fold(nome); if (!f) return null; const T = todos(); const ex = T.find(x => x.m.n === nome) || T.find(x => fold(x.m.n) === f && !/\(/.test(x.m.n)) || T.find(x => fold(x.m.n) === f); if (ex) return ex;
+    const i = window.GMI && GMI.nomeProximo ? GMI.nomeProximo(T.map(x => fold(x.m.n)), f) : -1; return i >= 0 ? T[i] : null; }   // nome com uma letra diferente
 
   async function iniciar(c) {
     ctx = c; const { db } = c;
@@ -78,33 +84,36 @@
     if (!p && gest) h += `<p class="small muted">Escolha um nome abaixo para ver a escala de ${esc(nomeMes())} dele.</p>`;
     else if (!p) {
       h += `<p class="small muted">Não achei o seu nome na escala de ${esc(nomeMes())}. Escolha abaixo (fica guardado neste celular).</p>
-        <select id="dzSel" class="search" style="margin-top:6px"><option value="">Selecione o seu nome…</option>${todos().sort((a, b) => a.m.n.localeCompare(b.m.n)).map(x => `<option value="${esc(x.m.n)}">${esc(x.m.n)} – ${esc(nomeEq(x.eq))}</option>`).join("")}</select>`;
+        <select id="dzSel" class="search" style="margin-top:6px"><option value="">Selecione o seu nome…</option>${nomesUnicos().map(x => `<option value="${esc(x.n)}">${esc(x.n)} – ${esc(x.eqs)}</option>`).join("")}</select>`;
     } else {
-      const { eq, m } = p, af = m.afast || ((D.afastados || []).find(a => fold(a.n) === fold(m.n)) || {}).motivo;
-      h += `<p style="margin:8px 0 4px"><b>${esc(m.n)}</b> <span class="pill">${esc(nomeEq(eq))}</span>${m.f ? ` <span class="pill">${esc(F[m.f] || m.f)}</span>` : ""}</p><p class="small muted" style="margin:0">${esc(regime(eq, m))}</p>`;
+      const { eq: eq0, m: m0 } = p, OUT = todos().filter(z => !(z.eq === p.eq && z.m === p.m) && fold(z.m.n) === fold(p.m.n)), TODAS = [p, ...OUT];
+      const naData = s => TODAS.find(z => plantao(z.eq, z.m, s)) || null, dRef = D.inicio > hoje ? D.inicio : hoje, atual = TODAS.find(z => !(z.m.desde && dRef < z.m.desde) && !(z.m.ate && dRef > z.m.ate)) || p, eq = atual.eq, m = atual.m;
+      const plantao2 = (e, mm, s) => { const z = naData(s); return z ? plantao(z.eq, z.m, s) : null; };
+      const af = m.afast || ((D.afastados || []).find(a => fold(a.n) === fold(m.n)) || {}).motivo;
+      h += `<p style="margin:8px 0 4px"><b>${esc(m.n)}</b> <span class="pill">${esc(nomeEq(eq))}</span>${m.f ? ` <span class="pill">${esc(F[m.f] || m.f)}</span>` : ""}</p><p class="small muted" style="margin:0">${esc(regime(eq, m))}</p>${OUT.length ? `<p class="small" style="margin:6px 0 0;color:#fcd34d">Troca de equipe no mês: ${TODAS.map(z => esc(nomeEq(z.eq)) + (z.m.ate ? " até " + esc(z.m.ate.slice(8, 10) + "/" + z.m.ate.slice(5, 7)) : "") + (z.m.desde ? " a partir de " + esc(z.m.desde.slice(8, 10) + "/" + z.m.desde.slice(5, 7)) : "")).join("; ")}.</p>` : ""}`;
       if (af) h += `<p style="margin:10px 0 0;color:#fcd34d"><b>${esc(af)} em ${esc(nomeMes())}.</b> Sem plantões no mês.</p>`;
       else {
-        const pl = plantao(eq, m, hoje), ont = isoD(new Date(Date.now() - 864e5)), plo = plantao(eq, m, ont), hr = new Date().getHours();
+        const pl = plantao2(eq, m, hoje), ont = isoD(new Date(Date.now() - 864e5)), plo = plantao2(eq, m, ont), hr = new Date().getHours();
         let agora = pl ? `<b style="color:#86efac">Plantão hoje</b>: ${pl[0]} às ${pl[1]}${pl[4] ? " (" + esc(pl[4]) + ")" : ""}` : "Folga hoje";
         if (plo && plo[3] > 24 && hr < plo[3] - 24) agora = `<b style="color:#86efac">De serviço agora</b>: plantão de ontem até ${plo[1].replace(" do dia seguinte", "")}` + (pl ? ` • hoje de novo às ${pl[0]}` : "");
-        const prox = []; for (let d = dia(hoje); isoD(d) <= D.fim; d.setDate(d.getDate() + 1)) { const s = isoD(d); if (s === hoje) continue; const x = plantao(eq, m, s); if (x) prox.push([s, x]); }
+        const prox = []; for (let d = dia(hoje); isoD(d) <= D.fim; d.setDate(d.getDate() + 1)) { const s = isoD(d); if (s === hoje) continue; const x = plantao2(eq, m, s); if (x) prox.push([s, x]); }
         h += `<p style="margin:10px 0 4px">${agora}</p>`;
         h += prox.length ? `<p class="small" style="margin:8px 0 2px"><b>Próximos plantões até ${esc(D.fim.slice(8, 10))}/${mm()}</b></p><div class="small">${prox.map(([s, x]) => `<div>${WD[dia(s).getDay()]}, ${+s.slice(8, 10)}/${+s.slice(5, 7)} – ${x[0]} às ${x[1]}${x[4] ? " (" + esc(x[4]) + ")" : ""}</div>`).join("")}</div>` : `<p class="small muted">Sem mais plantões em ${esc(nomeMes())}.</p>`;
         /* mini calendário */
         const y = +D.inicio.slice(0, 4), mo = +D.inicio.slice(5, 7) - 1, n = new Date(y, mo + 1, 0).getDate(), off = new Date(y, mo, 1).getDay();
         let cal = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px;text-align:center;font-size:12.5px">${["D", "S", "T", "Q", "Q", "S", "S"].map(w => `<div class="muted">${w}</div>`).join("")}${"<div></div>".repeat(off)}`;
-        for (let d = 1; d <= n; d++) { const s = y + "-" + p2(mo + 1) + "-" + p2(d), x = plantao(eq, m, s); cal += `<div style="padding:5px 0;border-radius:8px;${x ? "background:#1f6f4a;color:#fff;font-weight:700" : ""}${s === hoje ? ";outline:2px solid #fcd34d" : ""}${s < hoje ? ";opacity:.45" : ""}">${d}</div>`; }
+        for (let d = 1; d <= n; d++) { const s = y + "-" + p2(mo + 1) + "-" + p2(d), x = plantao2(eq, m, s); cal += `<div style="padding:5px 0;border-radius:8px;${x ? "background:#1f6f4a;color:#fff;font-weight:700" : ""}${s === hoje ? ";outline:2px solid #fcd34d" : ""}${s < hoje ? ";opacity:.45" : ""}">${d}</div>`; }
         h += cal + `</div><p class="small muted" style="margin:6px 0 0">Verde: dia de plantão. Contorno amarelo: hoje.</p>`;
       }
       const prox2 = MESES.find(x => x.inicio > D.fim && !x.projetada);
       h += `<p class="small muted" style="margin:10px 0 0">${prox2 ? "A escala de " + esc(MES[+prox2.inicio.slice(5, 7) - 1]) + " já está publicada e aparece aqui a partir de " + esc(prox2.inicio.slice(8, 10) + "/" + prox2.inicio.slice(5, 7)) + "." : "A escala do mês seguinte aparece aqui quando o Diretor Administrativo publicar."}${gest ? "" : ` <a href="#" id="dzTroca" style="color:#9ab">Não é você?</a>`}</p>`;
     }
     if (gest) {
-      const x = doDia(D.inicio > hoje ? D.inicio : hoje), L = (eq, filt) => (D.equipes[eq] || []).filter(m => !(m.afast || (D.afastados || []).some(a => fold(a.n) === fold(m.n)))).filter(filt || (() => true)).map(m => esc(m.n) + (m.f ? " (" + (F[m.f] || m.f) + ")" : "")).join(", ");
+      const x = doDia(D.inicio > hoje ? D.inicio : hoje), dHj = D.inicio > hoje ? D.inicio : hoje, L = (eq, filt) => (D.equipes[eq] || []).filter(m => !(m.desde && dHj < m.desde) && !(m.ate && dHj > m.ate)).filter(m => !(m.afast || (D.afastados || []).some(a => fold(a.n) === fold(m.n)))).filter(filt || (() => true)).map(m => esc(m.n) + (m.f ? " (" + (F[m.f] || m.f) + ")" : "")).join(", ");
       h += `<details style="margin-top:12px"><summary class="small"><b>Quem trabalha hoje (${+hoje.slice(8, 10)}/${+hoje.slice(5, 7)})</b></summary><div class="small" style="margin-top:6px">
         <div><b>${esc(x.t24)}</b> (24x72): ${L(x.t24) || "—"}</div><div style="margin-top:4px"><b>${esc(x.t12)}</b> (07h–19h): ${L(x.eq12) || "—"}</div>${x.ref ? `<div style="margin-top:4px"><b>Reforçada</b> (13h–01h): ${L("REFORCADA") || "—"}</div>` : ""}
         ${(D.afastados || []).length ? `<div class="muted" style="margin-top:4px">Afastados no mês: ${(D.afastados || []).map(a => esc(a.n) + " – " + esc(a.motivo)).join("; ")}</div>` : ""}</div></details>
-        <div style="margin-top:8px"><select id="dzSel" class="search"><option value="">Ver a escala de ${esc(nomeMes())} de…</option>${todos().sort((a, b) => a.m.n.localeCompare(b.m.n)).map(z => `<option value="${esc(z.m.n)}" ${p && z.m.n === p.m.n ? "selected" : ""}>${esc(z.m.n)} – ${esc(nomeEq(z.eq))}</option>`).join("")}</select></div>`;
+        <div style="margin-top:8px"><select id="dzSel" class="search"><option value="">Ver a escala de ${esc(nomeMes())} de…</option>${nomesUnicos().map(z => `<option value="${esc(z.n)}" ${p && z.n === p.m.n ? "selected" : ""}>${esc(z.n)} – ${esc(z.eqs)}</option>`).join("")}</select></div>`;
     }
     el.innerHTML = h;
     const s = el.querySelector("#dzSel"); if (s) s.onchange = () => { const v = s.value; if (!v) return; if (!gest) try { localStorage.setItem(KEY, v); } catch (e) { } render(acha(v)); };

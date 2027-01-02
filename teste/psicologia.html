@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="icon" type="image/png" href="img/brasao_gm.png"><link rel="apple-touch-icon" href="img/brasao_gm.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#001A67">
-<title>GMI – Psicologia</title>
+<title>Psicologia · Guarda Municipal de Itajaí</title>
 <style>
 :root{color-scheme:dark;--bg:#0f1626;--panel:#18223a;--ink:#eef2fb;--muted:#9aa6c2;--line:#26304a;--soft:#2a3655;--ok:#7ee2a0;--no:#ff8a8d}
 *{box-sizing:border-box;min-width:0}html,body{margin:0}
@@ -25,7 +26,7 @@ ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8
 </style>
 </head>
 <body>
-<header><div class="in"><div><h1>Psicologia – GMI</h1><small id="who">Pedidos de apoio dos guardas</small></div><button id="bOut" class="hide">Sair</button></div></header>
+<header><div class="in"><div><h1>Psicologia · Guarda Municipal de Itajaí</h1><small id="who">Pedidos de apoio dos guardas</small></div><button id="bOut" class="hide">Sair</button></div></header>
 <div class="app">
  <div class="card" id="cLogin">
   <h2>Entrar</h2><p class="mut" style="margin-top:0">Use a conta cadastrada com o perfil Psicologia.</p>
@@ -70,7 +71,7 @@ ol{padding-left:22px}li{margin:6px 0}.hide{display:none}.acts{display:flex;gap:8
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="dados.js?v=20261223a"></script>
-<script src="comum.js?v=20261229zj"></script>
+<script src="comum.js?v=20270101y"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script>
 {
@@ -132,5 +133,6 @@ q("#bTeste").onclick=async()=>{const url=q("#url").value.trim();if(!url){q("#cEr
  try{await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({teste:true})});q("#cErr").innerHTML='<span class="ok">Teste enviado. Confira o seu e-mail em alguns segundos.</span>'}catch(e){q("#cErr").textContent="Não foi possível enviar: "+(e.message||e)}};
 }
 </script>
+<script>if(window.GMI&&GMI.INST)GMI.INST.contato='';</script>
 </body>
 </html>

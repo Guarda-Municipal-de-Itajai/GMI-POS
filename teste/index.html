@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="icon" type="image/png" href="img/brasao_gm.png"><link rel="apple-touch-icon" href="img/brasao_gm.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#001A67">
-<title>GMI – Guarda Municipal de Itajaí</title>
+<title>Guarda Municipal de Itajaí</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -124,7 +125,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
   <header>
     <div class="top">
       <img class="brasao" src="img/brasao_gm.png" alt="">
-      <div style="flex:1"><b id="hTit">GMI – Serviço Operacional</b><small id="sub">Guarda Municipal de Itajaí</small></div>
+      <div style="flex:1"><b id="hTit">Guarda Municipal de Itajaí</b><small id="sub">Serviço Operacional · Prefeitura de Itajaí</small></div>
       <button type="button" id="bTema" aria-label="Modo noturno" title="Modo noturno"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
     </div>
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span id="net">—</span><span id="gps">Buscando GPS…</span><span id="privChip" data-sub-priv title="Toque para ver o que o app coleta" style="cursor:pointer">🔒 Localização só no turno</span></div>
@@ -150,6 +151,9 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <a href="escala.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path></svg>Minha escala</a>
         <a href="horasextras.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg>Horas extras</a>
         <button data-sub="trc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"></path></svg>Troca de plantão<span class="n" id="nTrcEu"></span></button>
+        <button id="bWhats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"></path><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"></path></svg>Meu WhatsApp<span class="sub" id="whatsSub"></span></button>
+        <button data-sub="meus"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Meu serviço no mês<span class="sub">seus números, só você vê</span></button>
+        <button id="bApont"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path><path d="M15 3v3h3"></path></svg>Apontamentos e elogios<span class="n" id="nApoEu"></span></button>
         <button id="bFicha2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Minha ficha</button>
         <button data-sub="cur"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Meus cursos</button>
         <a href="instrucao.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path></svg>Instruções 2027</a>
@@ -165,6 +169,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
         <button data-sub="diag"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Diagnóstico do GPS</button>
         <button data-sub="priv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Sua privacidade</button>
         <button data-sub="sug"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path></svg>Caixa de sugestões (anônima)</button>
+        <button id="bGuia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7M12 17h.01"></path></svg>Como funciona o app</button>
         <button data-sub="sobre"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg>Sobre o aplicativo</button>
         <button id="bDigital" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.26 4"></path><path d="M14 13.1c0 2.4 0 6.4-1 8.9"></path><path d="M2 12a10 10 0 0 1 18-6"></path><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path><path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path></svg>Entrar com a digital<span class="sub" id="bDigitalSt"></span></button>
         <button id="bTeste" hidden style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"></path></svg><span id="bTesteTx">Versão de teste</span></button>
@@ -174,7 +179,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
       </div>
       <div class="view" id="euSub" hidden>
         <button class="back" id="euBack">‹ Voltar</button>
-        <div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div><div class="card" id="t-priv" hidden></div><div class="card" id="t-resu" hidden></div><div class="card" id="t-supo" hidden></div><div class="card" id="t-sobre" hidden></div>
+        <div class="card" id="t-meus" hidden></div><div class="card" id="t-bol" hidden></div><div class="card" id="t-doc" hidden></div><div class="card" id="t-cob" hidden></div><div class="card" id="t-rel" hidden></div><div class="card" id="t-diag" hidden></div><div class="card" id="t-alt" hidden></div><div class="card" id="t-trc" hidden></div><div class="card" id="t-cur" hidden></div><div class="card" id="t-sug" hidden></div><div class="card" id="t-priv" hidden></div><div class="card" id="t-resu" hidden></div><div class="card" id="t-supo" hidden></div><div class="card" id="t-sobre" hidden></div>
       </div>
     </section>
   </main>
@@ -192,7 +197,7 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 
 <!-- Login / cadastro -->
 <div class="modal full" id="mAuth"><div class="box">
-  <h2 style="margin:0">Guarda Municipal de Itajaí</h2>
+  <h2 style="margin:0">Serviço Operacional</h2>
   <p class="mut" style="margin:4px 0 0">Pontos de Observação e rondas – acesso restrito</p>
   <div id="aLogin">
     <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
@@ -203,9 +208,11 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
     <div class="row"><a class="link" href="externo.html" style="font-size:13px">Sou de outra força de segurança (PM, PC, Polícia Penal…)</a></div>
   </div>
   <div id="aCad" hidden>
+    <p class="mut" style="margin:0 0 6px;font-size:13px"><b>Já tem cadastro?</b> Não crie outro: se esqueceu a senha, volte e toque em <b>Esqueci a senha</b>. Cadastro repetido com a mesma matrícula não é aprovado.</p>
     <label for="cNome">Nome completo</label><input id="cNome" autocomplete="name">
     <label for="cMat">Matrícula</label><input id="cMat" inputmode="numeric">
     <label for="cEmail">E-mail</label><input id="cEmail" type="email" autocomplete="email">
+    <label for="cEmail2">Confirme o e-mail</label><input id="cEmail2" type="email" autocomplete="off" placeholder="Digite o e-mail de novo">
     <label for="cSenha">Senha (mínimo 6 caracteres)</label><input id="cSenha" type="password" autocomplete="new-password">
     <div class="err" id="cErr"></div>
     <div class="row"><button class="pri" id="bCad">Enviar cadastro</button></div>
@@ -353,14 +360,17 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="dados.js?v=20261227a"></script>
-<script src="comum.js?v=20261229zj"></script>
-<script src="novidades.js?v=20261230p" charset="utf-8"></script>
+<script src="comum.js?v=20270101y"></script>
+<script src="novidades.js?v=20270101z" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
+<script src="apontamentos.js?v=20270101y" charset="utf-8"></script>
+<script src="whats.js?v=20261230" charset="utf-8"></script>
+<script src="faltas.js?v=20270101m" charset="utf-8"></script>
 <script src="legislacao.js?v=20261228b" charset="utf-8"></script>
-<script src="desbloqueio.js?v=20261230g" charset="utf-8"></script>
+<script src="desbloqueio.js?v=20261231x" charset="utf-8"></script>
 <script src="viatura.js?v=20261228a" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
-<script src="guardas.js?v=20261229p"></script>
+<script src="guardas.js?v=20270101c"></script>
 <div class="modal" id="mEqp"><div class="box" style="max-width:720px">
   <h2 style="margin:0">Acompanhar o dia</h2><p class="mut" style="margin:2px 0 8px" id="eqSub"></p>
   <div id="eqSt" style="margin:0 0 8px"></div>
@@ -386,13 +396,16 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261227a" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
-<script src="abordados.js?v=20261229zi" charset="utf-8"></script>
+<script src="disparo.js?v=20270101a" charset="utf-8"></script>
+<script src="abordados.js?v=20270101k" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261229zh" charset="utf-8"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
-<script src="abordagem.js?v=20261229zi"></script>
+<script src="abordagem.js?v=20261231x"></script>
 <script src="suporte.js?v=20261230a"></script>
-<script src="intel.js?v=20261229zj"></script>
-<script src="fimplantao.js?v=20261229k" charset="utf-8"></script>
+<script src="intel.js?v=20261231y"></script>
+<script src="meuservico.js?v=20261231y" charset="utf-8"></script>
+<script src="guia.js?v=20261231y" charset="utf-8"></script>
+<script src="fimplantao.js?v=20270101a" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,dist,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -418,9 +431,17 @@ $("#goCad").onclick=()=>show("aCad");$("#goReset").onclick=()=>show("aReset");
 $("#backLogin1").onclick=$("#backLogin2").onclick=()=>{if(auth.currentUser)sair();else show("aLogin")};
 let loginSenha=false;
 $("#bLogin").onclick=async()=>{$("#lErr").textContent="Entrando…";loginSenha=true;try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lSenha").value)}catch(e){$("#lErr").textContent=GMI.erroAuth(e)}};
+/* e-mail digitado errado no cadastro (30/12/2026): sugere o domínio certo (gmial.com, gmail.coma, hotmial…) */
+function emailSugestao(e){const m=/^([^@]+)@(.+)$/.exec(e);if(!m)return"";const d=m[2],C=["gmail.com","hotmail.com","outlook.com","yahoo.com.br","yahoo.com","icloud.com","live.com","itajai.sc.gov.br","bol.com.br","uol.com.br"];
+ if(C.includes(d))return"";const lev=(a,b)=>{const t=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=t[0];t[0]=i;for(let j=1;j<=b.length;j++){const q=t[j];t[j]=Math.min(t[j]+1,t[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=q}}return t[b.length]};
+ let best="",bd=9;for(const c of C){const x=lev(d,c);if(x<bd){bd=x;best=c}}return bd<=2?m[1]+"@"+best:""}
 $("#bCad").onclick=async()=>{
  const nome=$("#cNome").value.trim(),mat=$("#cMat").value.trim();let em=$("#cEmail").value.trim();const pw=$("#cSenha").value;
  if(nome.length<5||!mat){$("#cErr").textContent="Informe nome completo e matrícula.";return}
+ if(!auth.currentUser){const e1=em.toLowerCase(),e2=$("#cEmail2").value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e1)){$("#cErr").textContent="Confira o e-mail.";return}
+  if(e1!==e2){$("#cErr").textContent="Os dois e-mails estão diferentes. Digite o mesmo e-mail nos dois campos.";return}
+  const sug=emailSugestao(e1);if(sug&&confirm(`Você quis dizer ${sug}?\n\nToque OK para usar ${sug}, ou Cancelar para manter ${e1}.`)){em=sug;$("#cEmail").value=sug;$("#cEmail2").value=sug}}
  $("#cErr").textContent="Enviando…";cadastrando=true;try{localStorage.setItem("gmi_login_dia",hoje())}catch(_){}
  try{let user=auth.currentUser;
   if(!user){const c=await auth.createUserWithEmailAndPassword(em,pw);user=c.user} // login já existe: só completa o cadastro
@@ -448,12 +469,16 @@ async function pushRegistra(){const PN=NATIVO?pluginNativo("PushNotifications"):
   await PN.removeAllListeners().catch(()=>{});
   PN.addListener("registration",t=>{DIAG.push="registrado";db.collection("pushTokens").doc(U.uid).set({tokens:{[t.value]:Date.now()},em:Date.now()},{merge:true}).catch(e=>{DIAG.push="erro ao gravar: "+(e.code||e.message)})});
   PN.addListener("registrationError",e=>{DIAG.push="erro: "+(e&&e.error||"")});
-  PN.addListener("pushNotificationReceived",n=>{const d=(n&&n.data)||{};if(d.tipo==="sos"){sosAlheio(d,n.title,n.body);return}if(n&&(n.title||n.body))toast((n.title?n.title+": ":"")+(n.body||""))});
+  PN.addListener("pushNotificationReceived",n=>{const d=(n&&n.data)||{};if(d.tipo==="sos"){sosAlheio(d,n.title,n.body);return}if(d.tipo==="aviso"){avisoGeral(n.title,n.body);return}if(n&&(n.title||n.body))toast((n.title?n.title+": ":"")+(n.body||""))});
   PN.addListener("pushNotificationActionPerformed",a=>{const n=(a||{}).notification||{},d=n.data||{};
-   if(d.tipo==="sos")sosAlheio(d,n.title,n.body);else if(d.tipo==="missao"&&S&&!S.fim)nav("lista");else nav("home")});
+   if(d.tipo==="sos")sosAlheio(d,n.title,n.body);else if(d.tipo==="aviso"){nav("home");avisoGeral(n.title,n.body)}else if(d.tipo==="he")location.href="horasextras.html";else if(d.tipo==="missao"&&S&&!S.fim)nav("lista");else nav("home")});
   await PN.register()}
  catch(e){pushRegistra.ok=0;DIAG.push="erro: "+(e&&e.message||e)}}
 /* SOS de outro GM (notificação push): tela com a localização e o botão para abrir no Google Maps */
+/* aviso geral do Comando (notificação tipo "aviso", 01/01/2027): fica na tela até o GM tocar em OK, mesmo com o app aberto */
+function avisoGeral(tit,txt){if(!tit&&!txt)return;let m=$("#mAvisoG");if(!m){m=document.createElement("div");m.className="modal";m.id="mAvisoG";m.style.zIndex="9998";document.body.appendChild(m)}
+ m.innerHTML=`<div class="box" style="border-top:6px solid #001A67"><h2 style="margin:0 0 8px;color:#001A67">${esc(tit||"Aviso do Comando")}</h2><p style="margin:0 0 14px;white-space:pre-line">${esc(txt||"")}</p><div class="row"><button class="pri" id="mAvisoOk">OK</button></div></div>`;
+ m.classList.add("on");$("#mAvisoOk").onclick=()=>m.classList.remove("on")}
 function sosAlheio(d,tit,txt){let m=$("#mSOSx");if(!m){m=document.createElement("div");m.className="modal";m.id="mSOSx";m.style.zIndex="9999";document.body.appendChild(m)}
  const tem=d.lat!==undefined&&d.lat!==""&&!isNaN(+d.lat),atendido=/atendido/i.test(tit||"");
  try{if(!atendido){navigator.vibrate&&navigator.vibrate([500,200,500,200,800]);bipe()}}catch(_){}
@@ -475,6 +500,8 @@ async function checkPerfil(user){
  $("#mAuth").classList.remove("on");
  try{localStorage.setItem("gmi_u",JSON.stringify({nome:U.nome||""}))}catch(_){}
  if(window.GMI_DESB){if(loginSenha){GMI_DESB.senhaOk(user.uid);if(!(window.GMI_VTRCEL&&GMI_VTRCEL.ativo()))setTimeout(()=>GMI_DESB.oferecer(user,U.nome,toast),2500)}loginSenha=false;digitalMenu()}
+ if(window.GMI_FALTA)GMI_FALTA.ouvir(db,user.uid,()=>{try{if(view==="home")renderHome()}catch(_){}});
+ if(window.GMI_APONT)GMI_APONT.ouvirGM(db,user.uid,()=>{try{apoN();if(view==="home"){if(S)renderHome();else atualizaTiles()}}catch(_){}});
  if(window.GMI_AUD)GMI_AUD.ouvir(db,user.uid,()=>{try{if(view==="home"){if(S)renderHome();else atualizaTiles()}}catch(_){}});
  if(window.GMI_LEIS)GMI_LEIS.preparar();
  /* gestores (Supervisão e acima, ver HIERARQUIA.md): atalho para a Central, que o app Android não tinha */
@@ -483,7 +510,7 @@ async function checkPerfil(user){
   b.onclick=()=>confirmar(GMI.EM_TESTE?"Voltar para a versão oficial do app neste celular?":"Abrir a versão de teste neste celular? Ela traz as mudanças que ainda não foram publicadas para todos (publicação às 4h). Os dados são os reais.",()=>GMI.entrarTeste(!GMI.EM_TESTE))}   // versão de teste: só o Adm
  $("#mSupEu").onclick=abrirPainelSup;
  ouvirBoletim();ouvirDocs();apoioIniciar();setTimeout(pushRegistra,4000);
- GMI.ouvirFuncoes(db,()=>{try{if(view==="home")renderHome()}catch(_){}});if(window.GMI_NOV)GMI_NOV.talvez(U);   // "O que mudou" (novidades.js), uma vez por versão
+ GMI.ouvirFuncoes(db,()=>{try{if(view==="home")renderHome()}catch(_){}});if(window.GMI_GUIA&&funcOk("guia"))GMI_GUIA.talvez({uid:(firebase.auth().currentUser||{}).uid||U.uid});if(window.GMI_NOV)GMI_NOV.talvez(U);   // "O que mudou" (novidades.js), uma vez por versão
  if(S&&S.turnoId&&S.uid===U.uid&&!S.fim){boot();startGps();setTimeout(syncTurno,3000);
   // turno esquecido aberto (mais de 16 h): oferece encerrar no horário do último sinal
   if(Date.now()-S.inicio>16*3600000)setTimeout(()=>confirmar(`O turno da VTR ${S.viatura} iniciado em ${new Date(S.inicio).toLocaleString("pt-BR")} ainda está aberto. Encerrar o serviço agora?`,()=>encerrarTurno(S.lastT&&S.lastT>S.inicio?S.lastT:Date.now())),800)}
@@ -728,6 +755,7 @@ async function retomarServico(t){
   ...(t.naBase&&t.naBase.ent?{base:baseDeRemoto(t.naBase)}:{}),
   ...(t.fimPrevisto&&!t.pausaFimPlantao?{fimPl:{ini:t.inicio,fim:t.fimPrevisto,fonte:t.fimFonte||"escala",avisos:0,ultAviso:0,pausado:false}}:{}),
   stHist:gd.stHist||[],...(gd.status?{status:{cod:gd.status,desde:gd.statusDesde||Date.now(),obs:gd.statusObs||"",local:gd.statusLocal||""}}:{})};
+ SEMT=false;document.querySelectorAll('#bnav button,#euMenu [data-sub]').forEach(b=>{b.hidden=false;b.style.display=""});   // vinha do "sem turno": volta as abas POs e missões e Mapa (31/12/2026)
  save();$("#mSetup").classList.remove("on");boot();startGps();setTimeout(syncTurno,3000);nav("home");
  toast(`Serviço da VTR ${S.viatura} retomado neste aparelho.`)}
 auth.onAuthStateChanged(user=>{
@@ -833,7 +861,7 @@ function evento(tipo,extra){
 }
 // por onde a guarnição está conectada: a Central mostra, para entender os intervalos sem sinal
 function plataforma(){if(NATIVO)return"app";const ua=navigator.userAgent;if(/iPhone|iPad|iPod/i.test(ua))return"iphone";if(/Android/i.test(ua))return"navegador";return"computador"}
-const VERSAO_APP="2026-12-30x";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
+const VERSAO_APP="2027-01-01z";GMI.vigiarVersao(VERSAO_APP);   // faixa "Atualizar agora" quando o versao.json for mais novo (comum.js)
 let DIAG={envio:null,envioT:0,erro:"",erroT:0,notif:"?",bgErro:"",etapa:"",fundoN:0,fundoT:0,nativoN:0};
 function diagInfo(){return{v:VERSAO_APP,nativo:NATIVO,bg:!!(BG&&(watch!=null||DIAG.nativoN>0)),notif:DIAG.notif,erro:DIAG.erro?DIAG.erro.slice(0,120):"",bgErro:DIAG.bgErro||"",etapa:DIAG.etapa,fundoN:DIAG.fundoN,fundoT:DIAG.fundoT,tokT:DIAG.tokT||0,gn:!!GN,gnAtivo:watch==="gn",apk:GNI?+GNI.versionCode||0:0,aparelho:GNI?(GNI.fabricante+" "+GNI.modelo).trim():"",android:GNI?String(GNI.android||""):"",bateria:GNI?!!GNI.bateriaLiberada:null,batPulou:!!DIAG.batPulou}}
 /* Gravação que funciona também com a tela bloqueada: no app Android em 2º plano o Firebase fica pausado,
@@ -1103,6 +1131,7 @@ $("#avGo").onclick=()=>{
 };
 
 /* ---------- cadastrar operação (30/12/2026): nome, local, início e fim (15 min, editável), mensagem do grupo e relatório ---------- */
+document.addEventListener("click",e=>{if(e.target.closest("[data-fpenc]")&&S&&!S.fim)pedirEncerrar()});   // Encerrar serviço no cartão do fim do plantão
 function opRecentes(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(_){return[]}}
 function abrirOperacao(){
  if(S.fim)return;horasPadrao("op",15);$("#opNome").value="";$("#opErr").textContent="";$("#opJ13").checked=true;
@@ -1279,15 +1308,15 @@ function semTurnoHtml(heroAlt){
  const tile=(act,ic,t,sm)=>`<button class="tile" data-act="${act}"><span class="ti">${ic}</span><span>${t}<small>${sm}</small><em class="tb" id="tb_${act}"></em></span></button>`;
  const I={abg:'<circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5"></path><path d="M14 14h7M17.5 10.5v7"></path>',resu:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>',bol:'<path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path>',dbo:'<path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path>',
   doc2:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 12h6M9 16h6"></path>',avr:'<path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path>',
-  abd:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>',t139:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',
+  abd:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path>',t139:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',disp:'<path d="M3 9h13l2 2h3v3h-6l-2 5H9l1-5H3z"></path><path d="M7 9V7"></path>',
   esc:'<rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path>',trc:'<path d="M7 7h11l-3-3M17 17H6l3 3"></path>',hex:'<circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path>',
-  fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
+  meus:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>',apo:'<path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path><path d="M15 3v3h3"></path>',fic:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path>',psi:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"></path>',
   ins:'<path d="M3 8l9-4 9 4-9 4z"></path><path d="M7 10v5c3 2 7 2 10 0v-5"></path>',sug:'<path d="M4 5h16v11H8l-4 4z"></path><path d="M8 9h8M8 12h5"></path>',nov:'<path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7L12 16l-5.6 4.1 2-7L3 8.9h6.6z"></path>',
   adm:'<rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"></path>',aud:'<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"></path>',leg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path>'};
  /* até 12 botões à vista (3 grupos de 4); o resto fica em "Mais" */
  const G=[["Serviço","g1",[GMI.pode(U,"administrativo")?["adm","Administrativo","trocas, horas extras, audiências"]:null,["bol","Boletim do dia","ler e dar ciente"],["dbo","Diário de bordo","checklist da viatura"],["avr","Registrar avaria","ficha da locadora"],["aud","Audiências","intimações e ciência"]]],
-  ["Ocorrências e consulta","g2",[["abg","Registrar abordagem","na ronda, com GPS"],GMI.pode(U,"abordados")?["abd","Abordados","cadastro e consulta"]:null,["t139","Mandado regime aberto","termo da OS 139"],["leg","Legislação","CP, CTB e mais, sem internet"],["doc2","Normas e ordens","NGA, OS e POPs"]]],
-  ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["fic","Minha ficha","dados de serviço"]]],
+  ["Ocorrências e consulta","g2",[["abg","Registrar abordagem","na ronda, com GPS"],GMI.pode(U,"abordados")?["abd","Abordados","cadastro e consulta"]:null,["t139","Mandado regime aberto","termo da OS 139"],["disp","Relatório de disparo","arma de fogo"],["leg","Legislação","CP, CTB e mais, sem internet"],["doc2","Normas e ordens","NGA, OS e POPs"]]],
+  ["Minha vida funcional","g3",[["esc","Minha escala","horários"],["trc","Troca de plantão","pedir ou responder"],["hex","Horas extras","vagas e ponto"],["meus","Meu serviço","seus números no mês"],["fic","Minha ficha","dados de serviço"],["apo","Apontamentos e elogios","registros da Supervisão"]]],
   ["Apoio","g4",[["resu","Resultados do mês","o que a GMI fez"],["psi","Psicologia","pedir apoio, sigiloso"],["ins","Instruções","calendário e cursos"],["sug","Sugestões","anônimas"],["nov","O que mudou","novidades do sistema"]]]];
  const eq=eqAtivas();
  const jaEq=eq.length?`<div class="card hero" id="jaEqCard" style="border:2px solid #15803d"><div style="font-size:12px;font-weight:800;color:#15803d;letter-spacing:.04em">VOCÊ JÁ ESTÁ EM SERVIÇO</div>${eq.map(g=>`<h2 style="margin:4px 0 2px;font-size:20px">VTR ${esc(g.vtr||"—")} · ${esc(meuPapel(g).join(" e "))}</h2>
@@ -1343,6 +1372,7 @@ function atualizaTiles(){clearTimeout(tilesT);tilesT=setTimeout(async()=>{if(S||
  try{const hoje=GMI.hoje(),q=await db.collection("horasextras").where("data",">=",hoje).get();let liv=0,conf=0;q.docs.forEach(d=>{const v=d.data();if(v.cancelada)return;const r=(v.res||{})[U.uid];if(r&&r.status==="confirmada")conf++;
    const oc=Object.values(v.res||{}).filter(x=>["pendente","confirmada"].includes(x.status)).length;if((+v.vagas||0)>oc&&!(r&&["pendente","confirmada"].includes(r.status)))liv++});
   put("hex",conf?conf+(conf>1?" reservas confirmadas":" reserva confirmada"):liv?liv+(liv>1?" vagas abertas":" vaga aberta"):"",conf?"ok":"")}catch(_){}
+ try{const r=apoN();put("apo",r.pendentes?r.pendentes+" sem ciência":"",r.pendentes?"al":"")}catch(_){}
  try{if(window.GMI_AUD){const r=GMI_AUD.resumo(U.uid);put("aud",r.pendentes?r.pendentes+" sem ciência":r.futuras?r.futuras+" marcada(s)":"",r.pendentes?"al":"")}}catch(_){}
  acessoRapido();
 },300)}
@@ -1354,7 +1384,7 @@ function acessoRapido(){const box=$("#acRap");if(!box)return;const L=[];const tb
 /* lembrete de plantão sem turno (fimplantao.js): cartão na tela inicial, janela uma vez por plantão e notificações agendadas */
 function lembretePlantao(){if(!window.GMI_FIMPL||!GMI_FIMPL.lembrete||!U)return;GMI_FIMPL.lembrete({db,U:()=>({...U,uid:(firebase.auth().currentUser||{}).uid||U.uid}),esc,LN:()=>NATIVO?pluginNativo("LocalNotifications"):null,
  temTurno:()=>!!(S&&!S.fim)||eqAtivas().length>0,iniciarTurno:()=>{if(!S||S.fim)sairSemTurno()},render:()=>{if(!S&&SEMT)GMI_FIMPL.cartaoLembrete($("#v-home"))}})}
-function entrarSemTurno(){setTimeout(bemNaHome,0);setTimeout(lembretePlantao,500);SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="GMI – sem turno";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
+function entrarSemTurno(){setTimeout(bemNaHome,0);setTimeout(lembretePlantao,500);SEMT=true;$("#mSetup").classList.remove("on");$("#hTit").textContent="Guarda Municipal de Itajaí";$("#sub").textContent=`${U.nome} • aplicativo sem turno iniciado`;$("#hChips").innerHTML="";
  document.querySelectorAll('#bnav [data-v="lista"],#bnav [data-v="mapa"],#euMenu [data-sub="alt"],#euMenu [data-sub="rel"],#euMenu [data-sub="cob"]').forEach(b=>{b.hidden=true;b.style.display="none"});
  nav("home");armNaHomeSem()}
 function sairSemTurno(){const eq=eqAtivas();if(eq.length&&!confirm(`Você já está na guarnição da VTR ${eq[0].vtr||"—"} como ${meuPapel(eq[0]).join(" e ")} (comandante ${eq[0].comandante||"—"}).\n\nO serviço já é registrado no celular do comandante. Iniciar OUTRO turno mesmo assim?`))return;SEMT=false;document.querySelectorAll('#bnav button,#euMenu [data-sub]').forEach(b=>{b.hidden=false;b.style.display=""});$("#v-home").innerHTML="";preencheSetup();fillIni();$("#mSetup").classList.add("on")}
@@ -1363,7 +1393,7 @@ function armNaHomeSem(){if(S||!SEMT)return;const h=$("#v-home"),old=$("#armHome"
 $("#bSemTurno").onclick=entrarSemTurno;
 $("#v-home").addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("mais"))try{localStorage.setItem("gmi_mais",e.target.open?"1":"0")}catch(_){}},true);
 $("#v-home").addEventListener("click",e=>{if(S&&!S.fim)return;const b=e.target.closest("[data-act]"),q=e.target.closest("[data-eqv2]");if(q){abrirAcomp(q.dataset.eqv2);return}if(!b)return;const k=b.dataset.act;if(S&&(k==="abd"||k==="t139"))return;   // serviço encerrado: estes dois o outro ouvinte já abreif(k==="nov"){if(window.GMI_NOV)GMI_NOV.abrir(U);return}
- if(k==="abg"){abrirAbordagem();return}if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados();else if(k==="hex")location.href="horasextras.html";else if(k==="ins")location.href="instrucao.html";else if(k==="psi")pedirPsicologa()});
+ if(k==="abg"){abrirAbordagem();return}if(k==="doc2")nav("eu","doc");else if(k==="trc"||k==="sug"||k==="cur")nav("eu",k);else if(k==="esc")location.href="escala.html";else if(k==="fic")$("#bFicha").onclick();else if(k==="apo")abrirApont();else if(k==="t139")abrirTermo139();else if(k==="abd")abrirAbordados();else if(k==="hex")location.href="horasextras.html";else if(k==="ins")location.href="instrucao.html";else if(k==="psi")pedirPsicologa()});
 
 /* ---------- aviso quando o GPS para de enviar ----------
    1) "alarme reserva": enquanto o app está vivo, deixa agendada no Android uma notificação com som para daqui a 10 min e adia a cada posição.
@@ -1509,7 +1539,7 @@ async function carregaCientes(){
  if(mud){marcarBol();if(tab==="bol")renderBol()}}
 function marcarBol(){atualizaTiles();const n=BOLS.filter(naoLido).length,h=n?`<span class="dot">${n}</span>`:"";$("#nBol").innerHTML=h;$("#nBol2").innerHTML=h;$("#nBolNav").innerHTML=n?`<span class="dot">${n}</span>`:""}
 const dm=iso=>iso?dataBR(iso).slice(0,5):"";
-function bolTitulo(b){return b.tipo==="extra"?`Boletim Extraordinário nº ${esc(b.numero||"-")}${b.titulo?" – "+esc(b.titulo):""}`:`Boletim Semanal nº ${esc(b.numero||"-")}`}
+function bolTitulo(b){const n=b.numero?` nº ${esc(b.numero)}`:"";return b.tipo==="extra"?`Boletim Extraordinário${n}${b.titulo?" – "+esc(b.titulo):""}`:`Boletim Semanal${n}`}
 function bolPeriodo(b){return b.tipo==="extra"?`válido de ${dm(b.inicio)} até ${dm(b.validade)}`:`semana de ${dm(b.inicio)} a ${dm(b.validade)}`}
 function bolHTML(b){
  if(!b)return'<p class="mut">Nenhum boletim publicado.</p>';
@@ -1814,7 +1844,7 @@ let view="home";
 function nav(v,sub){
  view=v;["home","lista","mapa","eu"].forEach(k=>$("#v-"+k).hidden=k!==v);document.querySelector("main").hidden=v==="mapa";
  document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
- if(v==="eu"){euGrupos();$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug","priv","resu","supo","sobre"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="supo"&&window.GMI_SUP)GMI_SUP.relatar($("#t-supo"),{db,U,diag:diagSuporte,aoMudar:supBadge});if(sub==="sobre"&&window.GMI_SUP)GMI_SUP.sobre($("#t-sobre"),{versao:VERSAO_APP,apk:GNI?("1.0."+(GNI.versionCode||"?")+(GNI.android?" · Android "+GNI.android:"")):""});if(sub==="priv")renderPriv();if(sub==="resu"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-resu"),modo:"app",ME:U});if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
+ if(v==="eu"){euGrupos();$("#euMenu").hidden=!!sub;$("#euSub").hidden=!sub;["bol","doc","cob","rel","diag","alt","trc","cur","sug","priv","resu","supo","sobre","meus"].forEach(k=>$("#t-"+k).hidden=k!==sub);tab=sub||"eu";if(sub==="supo"&&window.GMI_SUP)GMI_SUP.relatar($("#t-supo"),{db,U,diag:diagSuporte,aoMudar:supBadge});if(sub==="sobre"&&window.GMI_SUP)GMI_SUP.sobre($("#t-sobre"),{versao:VERSAO_APP,apk:GNI?("1.0."+(GNI.versionCode||"?")+(GNI.android?" · Android "+GNI.android:"")):""});if(sub==="priv")renderPriv();if(sub==="meus"&&window.GMI_MEUS)GMI_MEUS.render({db,uid:(firebase.auth().currentUser||{}).uid||U.uid,el:$("#t-meus"),abrirResultados:()=>nav("eu","resu")});if(sub==="resu"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-resu"),modo:"app",ME:U});if(sub==="alt")renderAlt();if(sub==="trc")renderTrocasApp();if(sub==="cur")renderCursosApp();if(sub==="sug")renderSugApp()}
  else tab=v==="lista"?"pos":v;
  if(v==="mapa")setTimeout(()=>{map.invalidateSize();if(lastFix)map.setView([lastFix[0],lastFix[1]],16);else if(S){const p=pontos();if(p.length)map.fitBounds(L.latLngBounds(p.map(x=>[x.la,x.lo])).pad(.15))}},80);
  const m=document.querySelector("main");if(m)m.scrollTop=0;
@@ -1825,6 +1855,11 @@ $("#bnav").onclick=e=>{const b=e.target.closest("button");if(b)nav(b.dataset.v)}
 $("#euMenu").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(b)nav("eu",b.dataset.sub)});
 $("#euBack").onclick=()=>nav("eu");
 $("#bFicha2").onclick=()=>$("#bFicha").onclick();
+$("#bApont").onclick=()=>abrirApont();
+function abrirApont(){if(!window.GMI_APONT){toast("Atualize o app (feche e abra de novo).");return}GMI_APONT.abrirGM({db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}   // apontamentos da Supervisão (apontamentos.js)
+function apoN(){try{const r=window.GMI_APONT&&U?GMI_APONT.resumoGM((firebase.auth().currentUser||{}).uid||U.uid):{pendentes:0};const n=$("#nApoEu");if(n)n.textContent=r.pendentes||"";return r}catch(_){return{pendentes:0}}}
+$("#bGuia").onclick=()=>{if(window.GMI_GUIA)GMI_GUIA.abrir({uid:(firebase.auth().currentUser||{}).uid||(U&&U.uid)})};   // primeiro acesso guiado (guia.js), para rever
+$("#bWhats").onclick=()=>{if(window.GMI_WHATS&&U)GMI_WHATS.editar({db,U,uid:(firebase.auth().currentUser||{}).uid||U.uid,onSalvo:()=>{try{renderHome()}catch(_){}}})};   // WhatsApp do guarda (whats.js)
 $("#bCentral").onclick=abrirCentral;$("#mCentral").addEventListener("click",e=>{e.preventDefault();abrirCentral()});
 $("#bSairEu").onclick=()=>{if(S&&S.turnoId&&!S.fim){toast("Encerre o serviço antes de sair: Eu › Relatório do serviço.");return}confirmar(filaAviso()?"Há dados deste celular aguardando internet. Se sair da conta agora, eles podem não chegar à Central. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{try{localStorage.removeItem(KEY)}catch(_){}sair()})};
 
@@ -1878,8 +1913,8 @@ function avisoPausas(){if(!S||S.fim||!S.rot||!(S.rot.pausas||[]).length)return;c
 setInterval(avisoPausas,60000);
 function euGrupos(){document.querySelectorAll("#euMenu .mg").forEach(g=>{const vis=[...g.querySelectorAll(":scope>button,:scope>a,:scope>.mgc>button,:scope>.mgc>a")].some(b=>!b.hidden&&b.style.display!=="none");g.hidden=!vis});
  const n=($("#nSupEu")||{}).textContent||"";const n2=$("#nSupEu2");if(n2)n2.textContent=n;if(n)$("#euAjuda").open=true}
-function filtraEu(){["priv","supo","sobre"].forEach(k=>{const b=document.querySelector(`#euMenu [data-sub="${k}"]`);if(b){const ok=funcOk(k);b.hidden=!ok;b.style.display=ok?"":"none"}})}
-function renderHome(){renderHome0();filtraTiles($("#v-home"));filtraEu();if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
+function filtraEu(){{const g=$("#bGuia");if(g){const ok=funcOk("guia");g.hidden=!ok;g.style.display=ok?"":"none"}}["priv","supo","sobre","meus"].forEach(k=>{const b=document.querySelector(`#euMenu [data-sub="${k}"]`);if(b){const ok=funcOk(k);b.hidden=!ok;b.style.display=ok?"":"none"}})}
+function renderHome(){renderHome0();filtraTiles($("#v-home"));filtraEu();if(window.GMI_WHATS&&U&&funcOk("whats"))try{GMI_WHATS.naHome($("#v-home"),{db,U,uid:(firebase.auth().currentUser||{}).uid||U.uid})}catch(_){}try{const ws=$("#whatsSub");if(ws&&window.GMI_WHATS)ws.textContent=U&&U.whats?GMI_WHATS.mostra(U.whats):"informar"}catch(_){}try{const h=$("#v-home"),o=h&&h.querySelector("#novChip");if(o)o.remove();if(h&&window.GMI_NOV&&GMI_NOV.recente&&GMI_NOV.recente()){const c=document.createElement("button");c.type="button";c.id="novChip";c.className="sec";c.style.cssText="width:100%;margin:0 0 10px;min-height:42px;font-weight:700";c.textContent="📣 O que mudou nesta versão (rever)";c.onclick=()=>GMI_NOV.abrir(U);h.prepend(c)}}catch(_){}if(window.GMI_FALTA&&funcOk("falta"))try{GMI_FALTA.naHome($("#v-home"),{db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}catch(_){}if(S&&window.GMI_FIMPL)GMI_FIMPL.naHome($("#v-home"));if(!S&&SEMT&&window.GMI_FIMPL&&GMI_FIMPL.cartaoLembrete)GMI_FIMPL.cartaoLembrete($("#v-home"));if(S)armNaHome();else armNaHomeSem();bemNaHome()}
 function renderHome0(){
  const h=$("#v-home");if(!S){h.innerHTML=SEMT?semTurnoHtml():"";if(SEMT){atualizaTiles();clearTimeout(meuDbaT);meuDbaT=setTimeout(()=>{meuDiarioAberto();preencheJaDb()},400)}return}
  const s=setor(),g=S.gu||{};
@@ -1903,7 +1938,8 @@ function renderHome0(){
  const sa=stAtual(),j=JST[sa.cod]||JST.J1,min=Math.floor((Date.now()-sa.desde)/60000),alerta=j[2]&&min>j[2];
  const nb=BOLS.filter(naoLido).length;
  const audR=window.GMI_AUD&&U?GMI_AUD.resumo(U.uid):{pendentes:0,futuras:0,proxima:null};
- h.innerHTML=`${audR.pendentes?`<button type="button" class="card" data-act="aud" style="display:flex;align-items:center;gap:12px;text-align:left;border:2px solid #EA580C;padding:12px 14px"><span style="width:10px;height:10px;border-radius:50%;background:#EA580C;flex:none"></span><span style="flex:1;font-weight:700">${audR.pendentes>1?audR.pendentes+" audiências pedem":"Audiência pede"} sua ciência${audR.proxima?" · "+esc(audR.proxima.data.slice(8,10)+"/"+audR.proxima.data.slice(5,7)+" "+(audR.proxima.hora||"")):""}</span><span class="mut">›</span></button>`:""}<div class="card hero" style="display:flex;align-items:center;gap:16px">
+ const apoR=apoN();
+ h.innerHTML=`${apoR.pendentes?`<button type="button" class="card" data-act="apo" style="display:flex;align-items:center;gap:12px;text-align:left;border:2px solid #B45309;padding:12px 14px"><span style="width:10px;height:10px;border-radius:50%;background:#B45309;flex:none"></span><span style="flex:1;font-weight:700">${apoR.pendentes>1?apoR.pendentes+" registros da Supervisão pedem":"Registro da Supervisão pede"} sua ciência</span><span class="mut">›</span></button>`:""}${audR.pendentes?`<button type="button" class="card" data-act="aud" style="display:flex;align-items:center;gap:12px;text-align:left;border:2px solid #EA580C;padding:12px 14px"><span style="width:10px;height:10px;border-radius:50%;background:#EA580C;flex:none"></span><span style="flex:1;font-weight:700">${audR.pendentes>1?audR.pendentes+" audiências pedem":"Audiência pede"} sua ciência${audR.proxima?" · "+esc(audR.proxima.data.slice(8,10)+"/"+audR.proxima.data.slice(5,7)+" "+(audR.proxima.hora||"")):""}</span><span class="mut">›</span></button>`:""}<div class="card hero" style="display:flex;align-items:center;gap:16px">
    <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="${nume} de ${den} realizados"><circle cx="42" cy="42" r="34" fill="none" stroke="#E6EAF3" stroke-width="10"></circle><circle cx="42" cy="42" r="34" fill="none" stroke="#001A67" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(pct*C).toFixed(1)} ${C}" transform="rotate(-90 42 42)"></circle><text x="42" y="47" text-anchor="middle" font-size="17" font-weight="800" fill="#0F1830">${nume}/${den}</text></svg>
    <div style="flex:1"><div style="font-size:18px;font-weight:800">${tot?"POs do setor":"Missões do dia"}</div>
    <div class="mut" style="margin:2px 0 8px">${tot?`${tot-ok} pendente(s) · prioridade 23h–05h`:"serviço geral, sem roteiro fixo"}</div>
@@ -1919,6 +1955,7 @@ function renderHome0(){
    <button class="tile" data-act="rd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg><span>Cadastrar ronda<small>${(S.rondas||[]).length?(S.rondas||[]).length+" hoje":"rua e bairro pelo GPS"}</small></span></button>
    <button class="tile" data-act="avr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="16.5" cy="19" r="1.5"></circle><path d="M12 3v3M9 4l1 2M15 4l-1 2"></path></svg><span>Registrar avaria<small>ficha da locadora</small></span></button>
    <button class="tile" data-act="abg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5"></path><path d="M14 14h7M17.5 10.5v7"></path></svg><span>Registrar abordagem<small>na ronda, com GPS</small></span></button>
+   <button class="tile" data-act="disp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2" aria-hidden="true"><path d="M3 9h13l2 2h3v3h-6l-2 5H9l1-5H3z"></path><path d="M7 9V7"></path></svg><span>Relatório de disparo<small>arma de fogo</small></span></button>
    ${GMI.pode(U,"abordados")?'<button class="tile" data-act="abd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"></path><path d="M17 3l4 4"></path></svg><span>Abordados<small>cadastro e consulta</small></span></button>':""}
    <button class="tile" data-act="t139"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M9 10h6M9 14h6M9 18h3"></path></svg><span>Mandado regime aberto<small>termo da OS 139</small></span></button>
    <button class="tile" data-act="dbo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#001A67" stroke-width="2" aria-hidden="true"><path d="M9 4h6v3H9z"></path><path d="M7 5H5v16h14V5h-2"></path><path d="M8 12l2 2 4-4M8 17h8"></path></svg><span>Diário de bordo<small>checklist da viatura</small></span></button>
@@ -1932,7 +1969,7 @@ function renderHome0(){
 $("#v-home").addEventListener("click",e=>{const tb=e.target.closest("[data-tar]");if(tb&&S){const k=tb.dataset.tar,t=((S.rot||{}).tarefas||[]).find(x=>x.k===k);S.tarOk=S.tarOk||{};
   if(S.tarOk[k])delete S.tarOk[k];else{S.tarOk[k]=Date.now();if(t)evento("tarefa_feita",{tipo2:t.tipo,local:t.local,previsto:t.ini||""})}save();grava("turnos",S.turnoId,{tarOk:S.tarOk});refresh();return}const p=e.target.closest("[data-po]");if(p){openPo(p.dataset.po);return}
  const a=e.target.closest("[data-act]");if(!a)return;const k=a.dataset.act;
- if(k==="iniT"){sairSemTurno();return}if(k==="resu"){nav("eu","resu");return}if(k==="abg"){abrirAbordagem();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="op")abrirOperacao();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="aud")abrirAudiencias();else if(k==="adm")location.href="administrativo.html";else if(k==="leg")abrirLeis()});
+ if(k==="iniT"){sairSemTurno();return}if(k==="resu"){nav("eu","resu");return}if(k==="meus"){nav("eu","meus");return}if(k==="abg"){abrirAbordagem();return}if(k==="st")$("#stBtn").onclick();else if(k==="av")abrirAvulso();else if(k==="op")abrirOperacao();else if(k==="rd")abrirRonda();else if(k==="avr")abrirAvaria();else if(k==="dbo")abrirDiario();else if(k==="bol")nav("eu","bol");else if(k==="rel")nav("eu","rel");else if(k==="sup")abrirPainelSup();else if(k==="abd")abrirAbordados();else if(k==="t139")abrirTermo139();else if(k==="disp")abrirDisparo();else if(k==="aud")abrirAudiencias();else if(k==="apo")abrirApont();else if(k==="adm")location.href="administrativo.html";else if(k==="leg")abrirLeis()});
 /* audiências (audiencias.js) e legislação (legislacao.js) */
 function abrirAudiencias(){if(!window.GMI_AUD){toast("Atualize o app (feche e abra de novo).");return}GMI_AUD.abrir({db,U:{...U,uid:(firebase.auth().currentUser||{}).uid||U.uid},toast})}
 function abrirLeis(){if(!window.GMI_LEIS){toast("Atualize o app (feche e abra de novo).");return}GMI_LEIS.abrir({toast})}
@@ -1955,6 +1992,8 @@ async function digitalMenu(){vtrMenu();const b=$("#bDigital");if(!b||!window.GMI
   else{const ok=await GMI_DESB.ativar(firebase.auth().currentUser,U.nome);toast(ok?"Pronto: amanhã é só tocar na digital.":"Não foi possível ligar a digital neste aparelho"+(GMI_DESB.motivo&&GMI_DESB.motivo()?" ("+GMI_DESB.motivo()+").":"."))}digitalMenu()}}
 /* ROMU › Abordados (abordados.js): cadastro com fotos, GPS e descrição automática conferida pelo GM */
 function abrirAbordados(){if(!window.GMI_ABORD){toast("Atualize o app (feche e abra de novo).");return}if(!GMI.pode(U,"abordados"))return;GMI_ABORD.abrir({db,U,S:S&&!S.fim?S:null,toast,posAgora,ruaBairro})}
+/* relatório de disparo de arma de fogo (disparo.js, 01/01/2027): ficha igual à de papel; arma cautelada registra o uso na cautela */
+function abrirDisparo(){if(!window.GMI_DISPARO){toast("Atualize o app (feche e abra de novo).");return}GMI_DISPARO.abrir({db,U,S:S&&!S.fim?S:null,toast,confirmar,lastFix,ruaBairro,ARMC,armLog,nomeGuerra:meuNomeGuerra()})}
 /* mandado de prisão em regime aberto: Termo de Compromisso da OS 139 (mandado.js) */
 function abrirTermo139(){if(!window.GMI_TERMO){toast("Atualize o app (feche e abra de novo).");return}GMI_TERMO.abrir({db,U,S:S&&!S.fim?S:null,toast,NOMESGM,lastFix,ruaBairro})}
 /* painel da supervisão dentro do app: a Central abre por cima (iframe), então o GPS e o serviço desta guarnição continuam rodando */
@@ -2257,7 +2296,7 @@ function startGps(){
 function iniciarBG(){if(!BG)return;
  {
   pedirNotificacao();DIAG.etapa="iniciando GPS nativo";DIAG.nativoN=0;
-  comPrazo(BG.addWatcher({backgroundTitle:"GMI – turno em andamento",backgroundMessage:`VTR ${S.viatura}: registrando o trajeto. Encerre o turno no app para parar.`,requestPermissions:true,stale:false,distanceFilter:0},
+  comPrazo(BG.addWatcher({backgroundTitle:"Guarda Municipal de Itajaí – turno em andamento",backgroundMessage:`VTR ${S.viatura}: registrando o trajeto. Encerre o turno no app para parar.`,requestPermissions:true,stale:false,distanceFilter:0},
    (loc,err)=>{if(err){DIAG.bgErro=String(err.code||err.message||err);if(err.code==="NOT_AUTHORIZED"){gpsErro("GPS sem permissão");if(confirm("O GMI precisa da sua localização durante o turno. Abrir as configurações para permitir?"))BG.openSettings()}else gpsErro("GPS indisponível");return}
     if(loc){DIAG.nativoN++;if(watch==null&&!DIAG.watchId)DIAG.etapa="GPS nativo enviando posições";onFix(loc.latitude,loc.longitude,loc.accuracy||0,loc.time)}}),15000)
    .then(id=>{watch=id;DIAG.watchId=id;DIAG.etapa="GPS nativo ativo";DIAG.bgErro="";syncTurno()})

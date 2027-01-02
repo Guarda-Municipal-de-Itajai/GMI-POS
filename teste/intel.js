@@ -44,6 +44,26 @@ window.GMI_INTEL = (function () {
   /* até 10 setores; o resto vira "outros" (o setor vem do que a guarnição informou ao iniciar o turno) */
   function top10(o) { const L = Object.entries(o || {}).sort((x, y) => /^Setor \d/.test(x[0]) && /^Setor \d/.test(y[0]) ? x[0].localeCompare(y[0]) : /^Setor \d/.test(x[0]) ? -1 : /^Setor \d/.test(y[0]) ? 1 : (y[1].pos + y[1].rondas) - (x[1].pos + x[1].rondas)); if (L.length <= 10) return L;
     const r = L.slice(9).reduce((a, [, v]) => ({ pos: a.pos + v.pos, rondas: a.rondas + v.rondas }), { pos: 0, rondas: 0 }); return L.slice(0, 9).concat([[`outros (${L.length - 9})`, r]]); }
+  /* Efeito do patrulhamento (31/12/2026): por setor oficial, presença da GMI (horas) × furtos e roubos lançados, contra o mês
+     anterior. No mês em andamento compara a média por dia (o mês anterior inteiro × os dias já passados). Mostra tendência, não causa. */
+  function diasDe(m, D) { const [a, b] = m.split("-").map(Number), tot = new Date(Date.UTC(a, b, 0)).getUTCDate(); if (m !== hojeMes()) return tot;
+    const g = new Date((D && D.geradoEm || Date.now()) - 3 * 3600e3); return Math.max(1, Math.min(tot, g.getUTCDate() - (g.getUTCHours() < 6 ? 1 : 0))); }
+  function efeito(D) {
+    const S = D.porSetor || {}, A = D.antSetor || null, L = Object.keys(S).filter(s => /^Setor \d/.test(s)).sort();
+    if (!L.length) return "";
+    const dA = diasDe(mesAnt(D.mes), null), dM = diasDe(D.mes, D), parcial = D.mes === hojeMes();
+    const temF = L.some(s => S[s].furtos != null) || !!(D.kpi && D.kpi.furtos), temFA = !!A && L.some(s => A[s] && A[s].furtos != null);
+    const pd = (v, d) => (+v || 0) / d, seta = (a, b, menor) => { if (b == null) return ""; if (!b) return a ? `<span class="giv ${menor ? "dn" : "up"}">novo</span>` : ""; const p = Math.round((a - b) / b * 100); if (!p) return '<span class="giv eq">=</span>'; const bom = menor ? p < 0 : p > 0; return `<span class="giv ${bom ? "up" : "dn"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}%</span>`; };
+    let mais = 0, caiu = 0;
+    const lin = L.map(s => { const v = S[s], w = A && A[s] || null, h = Math.round((v.min || 0) / 60);
+      const pa = w ? pd(w.min, dA) : null, pm = pd(v.min, dM), fa = w && w.furtos != null ? pd(w.furtos, dA) : null, fm = pd(v.furtos, dM);
+      if (pa != null && pm > pa && fa != null) { mais++; if (fm < fa) caiu++; }
+      return `<tr><td>${esc(s)}</td><td>${nf(h)} h ${seta(pm, pa)}</td><td>${temF ? nf(v.furtos || 0) + " " + seta(fm, fa, true) : "—"}</td></tr>`; }).join("");
+    const frase = temF && temFA && mais ? `Nos <b>${mais}</b> setor(es) em que a presença da Guarda aumentou, os furtos e roubos caíram em <b>${caiu}</b>.` : temF && !temFA ? "A comparação com o mês anterior aparece quando os dois meses tiverem furtos e roubos lançados." : !temF ? "Os furtos e roubos aparecem aqui quando a Central lançar as ocorrências do mês." : "";
+    return `<div class="gic"><h3>O efeito do patrulhamento</h3><p class="gim" style="margin:0 0 8px">Onde a Guarda esteve mais e o que aconteceu com os furtos e roubos em cada setor, comparado ao mês anterior${parcial ? " (pela média por dia, porque o mês ainda está em andamento)" : ""}.</p>
+      <table><thead><tr><th>Setor</th><th>Presença</th><th>Furtos e roubos</th></tr></thead><tbody>${lin}</tbody></table>
+      ${frase ? `<p style="margin:10px 0 0">${frase}</p>` : ""}<p class="gim" style="margin:6px 0 0">Mostra uma tendência, não prova a causa: o furto também depende de outros fatores. ▲▼ em verde é melhora; em vermelho, piora.</p></div>`;
+  }
   async function carregar(db, m) { const d = await db.collection("estatPublica").doc(m).get(); return d.exists ? d.data() : null; }
   function mapa(el, d, comHot) {
     if (!window.L || !el) return null;
@@ -101,6 +121,7 @@ window.GMI_INTEL = (function () {
           <div class="gileg"><span><i style="background:#2563eb;opacity:.6"></i>onde as viaturas estiveram (mais escuro = mais tempo)</span><span><i style="background:#dc2626;border-radius:50%"></i>furtos e roubos lançados</span>${(D.abgs || []).length ? '<span><i style="background:#7c3aed;border-radius:50%"></i>abordagens registradas</span>' : ""}${central && hot.length ? '<span><i style="background:#111;border:2px solid #F2C200;border-radius:50%"></i>pontos quentes (nº da lista)</span>' : ""}</div>
           ${k.furtos ? "" : `<div class="aviso">Ainda não há furtos e roubos lançados em ${esc(nomeMes(D.mes))}. O mapa mostra só a presença das viaturas. ${central ? "Lance as ocorrências em Gestão › Furtos e roubos (ou importe a planilha) para cruzar com o patrulhamento." : "Eles aparecem aqui quando a Central lançar as ocorrências."}</div>`}</div>
         ${ss.length ? `<div class="gic"><h3>Por setor</h3><table><thead><tr><th>Setor</th><th>Horas de presença</th><th>POs</th><th>Rondas</th><th style="width:34%"></th></tr></thead><tbody>${ss.map(([s, v]) => `<tr><td>${esc(s)}</td><td>${v.min != null ? nf(Math.round(v.min / 60)) : "—"}</td><td>${nf(v.pos)}</td><td>${nf(v.rondas)}</td><td><span class="bar" style="width:${Math.round((v.pos + v.rondas) / smx * 100)}%"></span></td></tr>`).join("")}</tbody></table><p class="gim" style="margin:6px 0 0">Setor pela posição: a ronda pelo GPS e o PO pelo local do ponto; a presença pelas quadras onde a viatura esteve.</p></div>` : ""}
+        ${efeito(D)}
         ${k.furtos ? `<div class="gic"><h3>Quando acontecem os furtos e roubos</h3><table><tbody>${(D.dias || []).map((v, i) => `<tr><td style="width:90px">${DIAS[i]}</td><td>${nf(v)}</td><td style="width:60%"><span class="bar r" style="width:${Math.round(v / Math.max(1, ...D.dias) * 100)}%"></span></td></tr>`).join("")}</tbody></table>
           <p class="gim" style="margin:8px 0 0">Faixa com mais casos: ${esc(FAIXAS[[0, 1, 2, 3].map(f => (D.horas || []).slice(f * 6, f * 6 + 6).reduce((x, y) => x + y, 0)).reduce((bi, v, i, arr) => v > arr[bi] ? i : bi, 0)])}.</p></div>` : ""}
         ${central ? `<div class="gic"><h3>Pontos quentes e sugestão de patrulhamento</h3>${hot.length ? `<p class="gim" style="margin:0 0 6px">Quadras com mais furtos e roubos nos últimos 90 dias, com o dia e a faixa de pico e a presença da GMI ali nos últimos 30 dias.</p>` + hot.slice(0, 10).map((h, i) => { const s = sugestao(h); return `<div class="hot"><b class="n">${i + 1}</b><div style="flex:1"><b>${nf(h.n)} caso(s)</b> · pico: ${esc(s.quando || "sem horário informado")}<br><span class="gim">${esc(s.pres)}. ${esc(s.rec)}.</span></div><button type="button" data-gih="${i}">Ver</button></div>`; }).join("") : `<p class="gim" style="margin:0">Sem pontos quentes: é preciso ter furtos e roubos lançados (com o local no mapa) nos últimos 90 dias.</p>`}</div>` : ""}`;

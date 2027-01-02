@@ -36,7 +36,7 @@ window.GMI_CPDEZ = (function () {
   function guarnicoesDoDia(D, data, ctx) {
     const x = doDia(D, data), lista = [], fora = [], afMes = new Set((D.afastados || []).map(a => GMI.chaveNome ? GMI.chaveNome(a.n) : String(a.n).toLowerCase()));
     const chaveN = n => GMI.chaveNome ? GMI.chaveNome(n) : String(n).toLowerCase();
-    const pega = (L, onde) => L.filter(m => { if (m.afast || afMes.has(chaveN(m.n))) { fora.push(`${m.n} (${onde}): ${m.afast || "afastado no mês"}`); return false; }
+    const pega = (L, onde) => L.filter(m => !(m.desde && data < m.desde) && !(m.ate && data > m.ate)).filter(m => { if (m.afast || afMes.has(chaveN(m.n))) { fora.push(`${m.n} (${onde}): ${m.afast || "afastado no mês"}`); return false; }
       const a = ctx && ctx.afastado ? ctx.afastado(m.n, data) : null; if (a) { fora.push(`${m.n} (${onde}): ${a}`); return false; } return true; });
     const add = (id, tipo, equipe, funcao, ms) => { if (!ms.length) return; const n = ms.map(m => "GM " + m.n);
       lista.push({ id, doc: { tipo, vtr: "", placa: "", setor: "", motorista: n[0] || "", comandante: n[1] || "", patrulheiros: n.slice(2), data, origem: "escala", equipe, funcaoEscala: funcao } }); };
@@ -52,7 +52,7 @@ window.GMI_CPDEZ = (function () {
   }
   function validar(D) {
     const erros = [], vistos = {};
-    for (const e of ORDEM) for (const m of (D.equipes[e] || [])) { const k = String(m.n || "").trim().toLowerCase(); if (!k) { erros.push(nomeEq(e) + ": nome vazio."); continue; } if (vistos[k]) erros.push(`${m.n} está em ${nomeEq(vistos[k])} e em ${nomeEq(e)}.`); else vistos[k] = e; }
+    for (const e of ORDEM) for (const m of (D.equipes[e] || [])) { const k = String(m.n || "").trim().toLowerCase(); if (!k) { erros.push(nomeEq(e) + ": nome vazio."); continue; } if (vistos[k] && !((vistos[k].m.ate || vistos[k].m.desde) && (m.ate || m.desde))) erros.push(`${m.n} está em ${nomeEq(vistos[k].e)} e em ${nomeEq(e)}.`); else vistos[k] = { e, m }; }
     for (const e of EQ24) if (!(D.equipes[e] || []).some(m => m.f === "insp")) erros.push(nomeEq(e) + ": falta inspetor.");
     return erros;
   }
@@ -80,10 +80,11 @@ window.GMI_CPDEZ = (function () {
     if (!ED) { t.innerHTML = `<div class="card"><h3 style="margin-top:0">Composição da escala</h3><p class="mut">Ainda não há escala do modelo de dezembro publicada (config/escalaDez). Publique em Minha escala › área do Diretor Administrativo.</p></div>`; return; }
     const ed = podeEd(), erros = validar(ED), nmes = MES[+sel.slice(5, 7) - 1] + " de " + sel.slice(0, 4), proj = !!ED.projetada;
     const livres = ed ? opcoesNomes() : [];
-    const card = e => { const L = ED.equipes[e] || [], h = EQ24.includes(e) ? "24x72 • 08h às 08h (inspetores e COI 07h)" : e === "REFORCADA" ? "13h à 01h • dias de " + (ED.reforcadaDias || []).join(" e ") : "12h • 07h às 19h • 2 dias sim, 2 não";
+    const card = e => { const L = ED.equipes[e] || [], h = EQ24.includes(e) ? "24x72 • 08h às 08h (inspetores, COI e os marcados 07h)" : e === "REFORCADA" ? "13h à 01h • dias de " + (ED.reforcadaDias || []).join(" e ") : "12h • 07h às 19h • 2 dias sim, 2 não";
       return `<div class="card" style="margin:6px 0"><b>${esc(nomeEq(e))} <span class="badge">${esc(h)}</span></b> <span class="mut">${L.length} GM</span>
-        ${L.map((m, i) => `<div style="display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap"><span style="flex:1;min-width:140px">${esc(m.n)}</span>
+        ${L.map((m, i) => `<div style="display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap"><span style="flex:1;min-width:140px">${esc(m.n)}${m.ate ? ` <span class="badge" title="Troca de equipe no mês">até ${esc(m.ate.slice(8, 10) + "/" + m.ate.slice(5, 7))}</span>` : ""}${m.desde ? ` <span class="badge" title="Troca de equipe no mês">a partir de ${esc(m.desde.slice(8, 10) + "/" + m.desde.slice(5, 7))}</span>` : ""}</span>
           <select data-dzf="${e}|${i}" style="width:auto" ${ed ? "" : "disabled"}>${Object.entries(FUN).map(([k, v]) => `<option value="${k}"${(m.f || "") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+          ${EQ24.includes(e) && m.f !== "insp" && m.f !== "coi" ? `<label style="display:inline-flex;gap:4px;align-items:center;margin:0;font-size:12.5px;white-space:nowrap" title="Entra às 07h (e sai às 07h do dia seguinte)"><input type="checkbox" data-dzh7="${e}|${i}" ${m.h7 ? "checked" : ""} ${ed ? "" : "disabled"} style="width:auto;min-height:0;margin:0"> 07h</label>` : ""}
           ${ed ? `<select data-dzmov="${e}|${i}" style="width:auto"><option value="">Mover para…</option>${ORDEM.filter(x => x !== e).map(x => `<option value="${x}">${esc(nomeEq(x))}</option>`).join("")}</select><button class="sm no" data-dzdel="${e}|${i}">Tirar</button>` : ""}</div>`).join("") || '<p class="mut">Ninguém.</p>'}
         ${ed ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select data-dzadd="${e}" style="flex:1;min-width:160px"><option value="">+ Pôr guarda da lista…</option>${livres.map(n => `<option>${esc(n)}</option>`).join("")}</select><button class="sm" data-dzaddl="${e}">+ Nome fora da lista</button></div>` : ""}</div>`; };
     t.innerHTML = `<div class="card"><h3 style="margin-top:0">Composição da escala – modelo de dezembro</h3>
@@ -101,6 +102,7 @@ window.GMI_CPDEZ = (function () {
     const el = e.target;
     if (el.id === "dzMes") { if (sujo && !confirm("Descartar as alterações não publicadas?")) { el.value = sel; return; } sel = el.value; sujo = false; carregaSel(); render(); return; }
     if (el.dataset.dzf) { const [q, i] = el.dataset.dzf.split("|"); return muda(() => { const m = ED.equipes[q][+i]; if (el.value) m.f = el.value; else delete m.f; }); }
+    if (el.dataset.dzh7) { const [q, i] = el.dataset.dzh7.split("|"); return muda(() => { const m = ED.equipes[q][+i]; if (el.checked) m.h7 = true; else delete m.h7; }); }
     if (el.dataset.dzmov && el.value) { const [q, i] = el.dataset.dzmov.split("|"), para = el.value; return muda(() => { const [m] = ED.equipes[q].splice(+i, 1); ED.equipes[para].push(m); }); }
     if (el.dataset.dzadd && el.value) { const q = el.dataset.dzadd, n = el.value; return muda(() => ED.equipes[q].push({ n })); }
   }

@@ -8,6 +8,18 @@
   /* abas que não podem ser desligadas: sem elas a Central não funciona ou o Adm não consegue religar */
   const FIXAS = ["c:vivo", "c:cad", "c:fn", "c:err"];
   const DESC_C = {
+    fer: "Plano de férias: até 3 períodos e 30 dias por guarda, limite por equipe, conflitos e lançamento nos afastamentos",
+    cef: "Centro de Ensino (CEFOR-GMI): painel do Diretor Acadêmico de Ensino",
+    cefi: "Centro de Ensino › Instruções (calendário, área do instrutor e avaliações)",
+    cefc: "Centro de Ensino › Cadastro de instrutores, monitores e conteudistas",
+    cefp: "Centro de Ensino › Plano anual de formação e capacitação, para a Coordenação aprovar",
+    cefr: "Centro de Ensino › Registro acadêmico: turmas, frequência, notas e as 80 h anuais",
+    cefe: "Centro de Ensino › Encargos de ensino com dois atestos",
+    apo: "Apontamentos da Supervisão: orientações e elogios com ciência do guarda, reincidência e Comunicação Disciplinar numerada (filtro antes da Corregedoria)",
+    freq: "Folha de frequência mensal por guarda: escala, faltas, afastamentos, trocas e horas extras, para imprimir e assinar",
+    dadm: "Área do Diretor Administrativo: atestados a conferir, faltas, perícia, trocas, afastados, audiências e ficha funcional num painel só",
+    hec: "Calendário das horas extras confirmadas, para a Central e a Supervisão saberem quem vai fazer extra em cada dia",
+    falt: "Falta ao serviço registrada pela Supervisão; o GM manda o atestado em 48 h e o Diretor Administrativo confere e lança o afastamento",
     vivo: "Mapa e lista das viaturas em serviço", sup: "O que cada viatura está fazendo, o que cumpriu do roteiro e as paradas", st: "Status de cada viatura (QAP, pausas, ocorrência)",
     pos: "Pontos de Observação por setor", ron: "Rondas registradas no dia", gu: "Guarnições do dia e montagem pelo plantão", vtr: "Cadastro, diário de bordo, avarias, manutenção e lavação",
     arm: "Cautela e descautela de armamento", t139: "Termos de compromisso dos mandados em regime aberto (OS 139)", alm: "Estoque, cautela de uniformes e kit por GM",
@@ -19,9 +31,9 @@
   };
   const APP = [
     ["Serviço", [["adm", "Administrativo", "área dos diretores e do comando"], ["op", "Cadastrar operação", "nome, local, início e fim (15 min, editável): mensagem do grupo, J13 e relatório do turno"], ["bol", "Boletim do dia", "ler e dar ciente"], ["dbo", "Diário de bordo", "checklist da viatura"], ["doc2", "Normas e ordens", "NGA, OS e POPs"], ["avr", "Registrar avaria", "ficha da locadora"], ["aud", "Audiências", "intimações e ciência"], ["sup", "Painel da supervisão", "no app, para quem é da Supervisão"], ["off", "Abrir sem internet", "o app fica guardado no celular e abre sem sinal"]]],
-    ["Ocorrências", [["abg", "Registrar abordagem", "abordagem na ronda, com GPS e relatório"], ["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
-    ["Minha vida funcional", [["esc", "Minha escala", "horários"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"]]],
-    ["Apoio", [["resu", "Resultados do mês", "números da GMI no mês, sem nomes"], ["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu o trajeto"], ["apk", "Aviso de APK novo (faixa amarela)", "desligue nos meses sem APK novo: nos talonários quem instala é a central de aparelhos"], ["supo", "Relatar problema", "print e diagnóstico, resposta no app"], ["sobre", "Sobre o aplicativo", "versão, base legal e suporte"]]]
+    ["Ocorrências", [["abg", "Registrar abordagem", "abordagem na ronda, com GPS e relatório"], ["abd", "Abordados", "cadastro e consulta (só quem tem acesso)"], ["t139", "Mandado regime aberto", "termo da OS 139"], ["disp", "Relatório de disparo", "ficha de disparo de arma de fogo, igual à de papel (vai para a Reserva de armamento › Disparos)"], ["leg", "Legislação", "consulta das leis, sem internet"]]],
+    ["Minha vida funcional", [["whats", "Meu WhatsApp", "número para as confirmações de hora extra"], ["falta", "Enviar atestado", "aviso no Início quando a Supervisão registra falta ao serviço (48 h)"], ["esc", "Minha escala", "horários"], ["apo", "Apontamentos e elogios", "registros da Supervisão, com ciência do guarda"], ["trc", "Troca de plantão", "pedir ou responder"], ["hex", "Horas extras", "vagas e ponto"], ["fic", "Minha ficha", "dados de serviço"], ["meus", "Meu serviço no mês", "números do próprio guarda nos turnos (só ele vê)"]]],
+    ["Apoio", [["resu", "Resultados do mês", "números da GMI no mês, sem nomes, e o efeito do patrulhamento por setor"], ["guia", "Como funciona o app", "telas do primeiro acesso (para que serve, o que é gravado, ajuda)"], ["psi", "Psicologia", "pedir apoio, sigiloso"], ["ins", "Instruções", "calendário e cursos"], ["sug", "Sugestões", "anônimas"], ["priv", "Sua privacidade", "o que o app coleta e quem viu o trajeto"], ["apk", "Aviso de APK novo (faixa amarela)", "desligue nos meses sem APK novo: nos talonários quem instala é a central de aparelhos"], ["supo", "Relatar problema", "print e diagnóstico, resposta no app"], ["sobre", "Sobre o aplicativo", "versão, base legal e suporte"]]]
   ];
   let db, ME, ini = false, marc = null;
   const dh = t => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -29,7 +41,7 @@
   function abasCentral() {
     return [...document.querySelectorAll("#mzbox [data-t]")].map(b => b.dataset.t).filter(t => t !== "area" && t !== "fn")
       .map(t => { const b = document.querySelector(`#mzbox [data-t="${t}"]`); return [t, (b.querySelector("span") || b).textContent.trim(), DESC_C[t] || ""]; })
-      .concat([["rotv", "Roteiro do dia (botão em Ao vivo)", "No cartão de cada viatura: abre o roteiro da guarnição, só leitura, com o que está previsto agora e as próximas pausas J4 e J12"]]);
+      .concat([["suptemp", "Supervisor temporário (Cadastros)", "Em Cadastros: põe um GM da Guarnição como Supervisão por até 90 dias; volta sozinho no fim do prazo e fica registrado na ficha funcional"], ["somgps", "Alerta de GPS desligado com som", "Na Central: som e notificação do navegador quando uma viatura em serviço fica sem posição do GPS (o chip e o aviso no cartão aparecem sempre)"], ["rotv", "Roteiro do dia (botão em Ao vivo)", "No cartão de cada viatura: abre o roteiro da guarnição, só leitura, com o que está previsto agora e as próximas pausas J4 e J12"]]);
   }
   function iniciar(o) {
     db = o.db; ME = o.ME; const b = $("#tabFn"); if (!b) return;

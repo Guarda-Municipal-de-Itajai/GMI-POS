@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="icon" type="image/png" href="img/brasao_gm.png"><link rel="apple-touch-icon" href="img/brasao_gm.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#001A67">
-<title>GMI – Central de Operações</title>
+<title>Central de Operações · Guarda Municipal de Itajaí</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--navy:#001A67;--gold:#F2C200;--bg:#0f1626;--card:#18223a;--line:#26304a;--ink:#eef2fb;--mut:#9aa6c2;--ok:#1fa463;--no:#e5484d;--run:#3b82f6;--mis:#a855f7;--av:#f97316}
@@ -68,6 +69,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px
 .mut{color:var(--mut);font-size:13px}.err{color:#ff8a8d;min-height:18px;margin-top:6px;font-size:13.5px}.okmsg{color:#7ee2a8}
 .modal{position:fixed;inset:0;background:#000b;z-index:2000;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--card);width:100%;max-width:420px;border-radius:16px;padding:20px;margin:12px}
+.modal .box{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}   /* janela maior que a tela (ex.: descautela com muitos itens) rola por dentro (01/01/2027) */
 .rpassos{background:#13203a;border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13.5px}.rpassos>div{display:flex;gap:8px;align-items:flex-start;margin-top:5px}.rpassos p{margin:0;flex:1}.rpassos i{flex:0 0 20px;font-style:normal;background:var(--gold);color:#111;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.rpassos a{color:var(--gold)}.mnfc{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.mnfc label{display:flex;gap:5px;align-items:center;margin:4px 0}.mnfc input[type=radio]{width:auto;height:auto;min-height:0;margin:0}#mMan h3{margin:14px 0 2px}.vsub{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 10px}.vsub button{background:#22305a;border:0;border-radius:20px;padding:6px 14px;font-weight:700;color:#c8d2ee}.vsub button.on{background:var(--gold);color:#111}.avst{display:inline-block;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700}.avst.nova{background:#e5484d;color:#fff}.avst.enviada{background:#d4a000;color:#111}.avst.resolvida{background:#1fa463;color:#fff}.o5c{border:1px solid #2a3b5f;border-radius:10px;padding:10px 12px;margin:8px 0}.o5c h3{margin:0 0 6px}.o5c ol{margin:6px 0 0 18px;padding:0;font-size:13px}.fixc{border:1px solid #2a3b5f;border-radius:10px;padding:8px 10px;margin:6px 0}.fixc h4{margin:0 0 6px;font-size:15px}.fixc .chip{margin:2px 4px 2px 0}.rondal{margin:4px 0 0;font-size:13px}.vt.pisca,select.pisca{outline:3px solid #f5c518;outline-offset:2px}.vlab{cursor:pointer;border:2px solid #fff;border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px;white-space:nowrap}
 .q{display:grid;grid-template-columns:52px 1fr 54px;gap:6px;align-items:center;font-size:12px;margin:2px 0}.q.qb{grid-template-columns:minmax(90px,38%) 1fr 54px}.q.qb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:5px;background:#26304a;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
@@ -155,12 +157,15 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 .sp h4{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.sp .lin{font-size:13px;margin:4px 0 0;color:var(--mut)}
 .pbar{height:9px;border-radius:6px;background:#26304a;overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--ok)}.jb button{min-height:30px;padding:3px 8px;font-size:12.5px}
 .okatr{width:auto;min-height:0;height:auto;line-height:1.4;padding:3px 14px;border-radius:999px;border:1px solid #ffb3b5;background:transparent;color:#ffd6d7;font-size:12.5px;font-weight:700;cursor:pointer;flex:none}.okatr:hover{background:#ffb3b5;color:#3b0a0b}
+/* Área do Dir. Adm (01/01/2027): Comandante e diretores só veem; alterações só o Diretor Administrativo e o Adm */
+.somenteVer::before{content:"Somente visualização: alterações só com o Diretor Administrativo e o Adm.";display:block;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#3b3214;color:#ffd75e;font-size:13px;font-weight:700}
+.somenteVer #gfEd,.somenteVer [data-gfadd],.somenteVer [data-gfret],.somenteVer #gfPesEd,.somenteVer #gfExB,.somenteVer label:has(#gfImpPl),.somenteVer #gfAntS,.somenteVer #gfAntF,.somenteVer #gfAntL,.somenteVer #gfAntT,.somenteVer #gfAntE,.somenteVer #prEd,.somenteVer #auN,.somenteVer [data-ccan]{display:none!important}
 </style>
 </head>
 <body>
 <header>
   <button id="bMenu" aria-label="Abrir menu">☰</button>
-  <svg width="26" height="30" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 1 27 6v10c0 8-6 13-13 15C7 29 1 24 1 16V6z" fill="#F2C200" stroke="#fff" stroke-width="1.5"/></svg>
+  <img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí" style="width:32px;height:32px;object-fit:contain;flex:none">
   <div><b id="hTitulo">Central de Operações – Guarda Municipal de Itajaí</b><small id="who">Acesso restrito</small></div>
   <span id="clock"></span><button id="bMapaJ" class="hbt" hidden title="Abre só o mapa ao vivo numa janela própria, para a TV ou o segundo monitor">Mapa em outra janela</button><a id="lnkModo" href="comando.html" hidden><button id="bModo">Comando</button></a><button id="bBusca" title="Busca rápida (Ctrl+K)">Buscar <small style="display:inline;opacity:.7">Ctrl+K</small></button><a href="instrucao.html"><button>Instruções</button></a><a href="escala.html"><button>Escala</button></a><button id="bOut" hidden>Sair</button>
 </header>
@@ -170,7 +175,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
   <div id="menuVis"></div>
   <button type="button" id="bNov" style="margin:14px 8px 4px;background:none;border:1px solid #33416b;color:#c7d2fe;border-radius:10px;padding:8px 10px;font-size:13px;width:calc(100% - 16px);text-align:left">★ O que mudou</button>
   <div id="mzbox" hidden>
-  <button data-t="agora" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Agora</span><span class="n" id="nAgora"></span></button><button data-t="vivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="ron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Rondas</span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button><button data-t="vtr" id="tabVtr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><path d="M4 16h16v3H4z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg><span>Viaturas</span><span class="n r" id="nAvr"></span></button><button data-t="arm" id="tabArm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Reserva de armamento</span><span class="n r" id="nArm"></span></button><button data-t="t139" id="tabT139" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span>Termos OS 139</span><span class="n" id="nT139"></span></button><button data-t="gf" id="tabGf" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 18c1-3 9-3 10 0"/></svg><span>Gestão funcional</span><span class="n"></span></button><button data-t="aud" id="tabAud" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><span>Audiências</span><span class="n" id="nAud"></span></button><button data-t="alm" id="tabAlm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg><span>Almoxarifado</span><span class="n" id="nAlm"></span></button>
+  <button data-t="agora" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Agora</span><span class="n" id="nAgora"></span></button><button data-t="vivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span>Ao vivo</span><span class="n a" id="nVivo"></span></button><button data-t="sup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Painel do supervisor</span><span class="n r" id="nAtr"></span></button><button data-t="st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5 11l2-5h10l2 5"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>Status VTRs</span><span class="n r" id="nAlert"></span></button><button data-t="pos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>POs</span><span class="n" id="nPos"></span></button><button data-t="ron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Rondas</span></button><button data-t="gu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg><span>Guarnições</span></button><button data-t="vtr" id="tabVtr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><path d="M4 16h16v3H4z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg><span>Viaturas</span><span class="n r" id="nAvr"></span></button><button data-t="arm" id="tabArm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Reserva de armamento</span><span class="n r" id="nArm"></span></button><button data-t="t139" id="tabT139" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span>Termos OS 139</span><span class="n" id="nT139"></span></button><button data-t="gf" id="tabGf" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 18c1-3 9-3 10 0"/></svg><span>Gestão funcional</span><span class="n"></span></button><button data-t="aud" id="tabAud" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><span>Audiências</span><span class="n" id="nAud"></span></button><button data-t="dadm" id="tabDadm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Painel</span><span class="n" id="nDadm"></span></button><button data-t="cef" id="tabCef" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg><span>Painel do CEFOR</span><span class="n" id="nCef"></span></button><button data-t="cefi" id="tabCefi" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Instruções</span><span class="n" id="nCefi"></span></button><button data-t="cefc" id="tabCefc" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 8h4M19 6v4"/></svg><span>Cadastro de ensino</span><span class="n" id="nCefc"></span></button><button data-t="cefp" id="tabCefp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span>Plano anual</span><span class="n" id="nCefp"></span></button><button data-t="cefr" id="tabCefr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Registro acadêmico</span><span class="n" id="nCefr"></span></button><button data-t="cefe" id="tabCefe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Encargos de ensino</span><span class="n" id="nCefe"></span></button><button data-t="fer" id="tabFer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Plano de férias</span></button><button data-t="freq" id="tabFreq" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 13l2 2 4-4"/></svg><span>Frequência</span></button><button data-t="hec" id="tabHec" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg><span>Extras do mês</span><span class="n" id="nHec"></span></button><button data-t="apo" id="tabApo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/><path d="M15 3v3h3"/></svg><span>Apontamentos</span><span class="n" id="nApo"></span></button><button data-t="falt" id="tabFalt" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M12 10v6M9 13h6"/></svg><span>Faltas e atestados</span><span class="n r" id="nFalt"></span></button><button data-t="alm" id="tabAlm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/></svg><span>Almoxarifado</span><span class="n" id="nAlm"></span></button>
   <button data-t="rot" id="tabRot" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg><span>Roteiro do dia</span></button><button data-t="o135" id="tabO135" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>OS 135 – Rondas noturnas</span></button><button data-t="os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Ordens de serviço</span></button><button data-t="bol" id="tabBol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Boletim</span></button><button data-t="doc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><span>Normas</span></button>
   <button data-t="gd" id="tabGd" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-3 3.5-3s2.9 1.2 3.5 3M15 9h3M15 13h3"/></svg><span>Guardas</span></button><button data-t="cp" id="tabCp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Composição</span></button><button data-t="he" id="tabHe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Horas extras</span><span class="n r" id="nHe"></span></button><button data-t="cad" id="tabCad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg><span>Cadastros</span><span class="n r" id="nPend"></span></button>
   <button data-t="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></button><button data-t="est" id="tabEst" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Estatísticas</span></button><button data-t="intel" id="tabIntel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg><span>Resultados e inteligência</span></button><button data-t="oco" id="tabOco" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Furtos e roubos</span><span class="n" style="background:#3b3214;color:#ffd75e">teste</span></button><button data-t="res" id="tabRes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 15v-3M12 15V8M16 15v-5"/></svg><span>Resumo e relatório</span></button><button data-t="sug" id="tabSug" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Caixa de sugestões</span></button><button data-t="trc" id="tabTrc" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Trocas de plantão</span><span class="n r" id="nTrc"></span></button><button data-t="cur" id="tabCur" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c3 2 7 2 10 0v-5"/></svg><span>Cursos obrigatórios</span><span class="n r" id="nCur"></span></button><button data-t="err" id="tabErr" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></svg><span>Erros do sistema</span></button><button data-t="fn" id="tabFn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg><span>Funções do sistema</span></button><button data-t="romu" id="tabRomu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span>ROMU</span></button><button data-t="msg" id="tabMsg" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><span>Mensagem da semana</span></button><button data-t="area" id="tabArea" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Área do Supervisor</span></button>
@@ -255,6 +260,18 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
     <section id="t-alm" hidden></section>
     <section id="t-t139" hidden></section>
     <section id="t-aud" hidden></section>
+    <section id="t-falt" hidden></section>
+    <section id="t-apo" hidden></section>
+    <section id="t-hec" hidden></section>
+    <section id="t-dadm" hidden></section>
+    <section id="t-fer" hidden></section>
+    <section id="t-cef" hidden></section>
+    <section id="t-cefi" hidden><p class="mut" style="margin:0 0 6px">Instruções (calendário, área do instrutor e avaliações). <a href="instrucao.html" target="_blank" rel="noopener">Abrir em outra aba</a></p><iframe id="cefiFr" title="Instruções" style="width:100%;height:calc(100vh - 150px);border:1px solid #ffffff22;border-radius:10px;background:#fff"></iframe></section>
+    <section id="t-cefc" hidden></section>
+    <section id="t-cefp" hidden></section>
+    <section id="t-cefr" hidden></section>
+    <section id="t-cefe" hidden></section>
+    <section id="t-freq" hidden></section>
     <section id="t-gf" hidden></section>
     <section id="t-vtr" hidden>
       <div class="frHead"><div><h2>Frota</h2><p>Viaturas, avarias, manutenção, diário de bordo e lavação, num lugar só.</p></div><div class="acts" style="margin:0"><button class="pri" id="vNova">+ Cadastrar viatura</button><button id="vImp">Trazer da frota</button></div></div>
@@ -378,15 +395,19 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 
     <section id="t-cad" hidden></section>
     <section id="t-intel" hidden></section><section id="t-est" hidden>
-      <div class="g3"><div><label for="eDe">De</label><input id="eDe" type="date"></div><div><label for="eAte">Até</label><input id="eAte" type="date"></div>
+      <style>#eGrid input,#eGrid select{min-width:0;max-width:100%;box-sizing:border-box}#eGrid .dh{display:flex;gap:6px;flex-wrap:wrap}#eGrid .dh input[type=date]{flex:1 1 140px}#eGrid .dh input[type=time]{flex:1 1 96px}
+       @media(max-width:760px){#eGrid{grid-template-columns:1fr 1fr}#eGrid>div:last-child{grid-column:1/-1}}</style>
+      <div class="g3" id="eGrid"><div><label for="eDe">De</label><div class="dh"><input id="eDe" type="date"><input id="eHDe" type="time" title="Horário de começo (opcional)" aria-label="Horário de começo"></div></div><div><label for="eAte">Até</label><div class="dh"><input id="eAte" type="date"><input id="eHAte" type="time" title="Horário de término (opcional)" aria-label="Horário de término"></div></div>
       <div><label for="eTurno">Turno</label><select id="eTurno"><option value="">Todos</option><option value="d">Diurno (início 06h–18h)</option><option value="n">Noturno (início 18h–06h)</option></select></div></div>
       <div class="acts" style="align-items:center"><button class="sm" data-ep="0">Hoje</button><button class="sm" data-ep="1">Ontem</button><button class="sm" data-ep="7">7 dias</button><button class="sm" data-ep="30">30 dias</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" id="eTrj" style="width:18px;height:18px" checked> carregar trajetos (mapa de calor)</label></div>
+      <div id="pasBox"></div>
       <div class="acts"><button class="pri" id="eGo">Gerar estatísticas</button><button id="ePrint" disabled>Imprimir relatório</button><button class="sm" id="eFull">Tela cheia</button></div>
       <div class="lay" id="eLay"><span class="mut">No mapa:</span><label><input type="checkbox" data-lay="heat" checked> calor do patrulhamento</label><label><input type="checkbox" data-lay="trj"> trajetos</label><label><input type="checkbox" data-lay="po" checked> POs</label><label><input type="checkbox" data-lay="oco" checked> furtos e roubos</label><label><input type="checkbox" data-lay="dir" checked> direcionar</label></div>
       <div id="eOut"><p class="mut">Escolha o período e toque em Gerar estatísticas.</p></div>
     </section>
     <section id="t-oco" hidden>
+      <div id="oInd"></div>
       <div class="att w" style="margin-top:4px"><b>Em fase de teste.</b> Registre só o fato e o local. <b>Não</b> informe nome, CPF, telefone ou endereço de vítimas e suspeitos. Os registros ficam apenas no banco de dados da Central (nunca no GitHub) e só a Central e a Supervisão podem ver.</div>
       <div class="acts"><button class="pri" id="oNova">+ Registrar furto ou roubo</button><button id="oCsv">Exportar planilha (CSV)</button></div>
       <div class="card" id="oForm" hidden>
@@ -461,24 +482,34 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="dados.js?v=20261227a"></script>
 <script src="setores.js?v=20261226a"></script>
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
-<script src="estatisticas.js?v=20261226e"></script>
-<script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30x";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20261230l" charset="utf-8"></script>
+<script src="estatisticas.js?v=20270101i"></script>
+<script src="comum.js?v=20270101y"></script>
+<script>const VERSAO_PAG="2027-01-01z";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20270101z" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
-<script src="guardas.js?v=20261229p"></script>
-<script src="armamento.js?v=20261224a" charset="utf-8"></script>
-<script src="comando.js?v=20261229m" charset="utf-8"></script>
+<script src="guardas.js?v=20270101c"></script>
+<script src="disparo.js?v=20270101a" charset="utf-8"></script>
+<script src="armamento.js?v=20270101a" charset="utf-8"></script>
+<script src="comando.js?v=20270101x" charset="utf-8"></script>
 <script src="mandado.js?v=20261225b" charset="utf-8"></script>
-<script src="errospainel.js?v=20261230a" charset="utf-8"></script>
+<script src="errospainel.js?v=20261231y" charset="utf-8"></script>
 <script src="suporte.js?v=20261230a" charset="utf-8"></script>
-<script src="funcoes.js?v=20261230o" charset="utf-8"></script>
+<script src="funcoes.js?v=20270101y" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
-<script src="gestaofuncional.js?v=20261229x" charset="utf-8"></script>
-<script src="intel.js?v=20261229zj"></script>
-<script src="agora.js?v=20261229q" charset="utf-8"></script>
-<script src="abordados.js?v=20261229zi" charset="utf-8"></script>
+<script src="passagens.js?v=20261230" charset="utf-8"></script>
+<script src="faltas.js?v=20270101n" charset="utf-8"></script>
+<script src="hecal.js?v=20270101a" charset="utf-8"></script>
+<script src="dadm.js?v=20270101s" charset="utf-8"></script>
+<script src="ocindic.js?v=20261231x" charset="utf-8"></script>
+<script src="promocao.js?v=20270101s" charset="utf-8"></script>
+<script src="gestaofuncional.js?v=20270101s" charset="utf-8"></script>
+<script src="rh.js?v=20270101s" charset="utf-8"></script>
+<script src="cefor.js?v=20270101y" charset="utf-8"></script>
+<script src="apontamentos.js?v=20270101y" charset="utf-8"></script>
+<script src="intel.js?v=20261231y"></script>
+<script src="agora.js?v=20261230v" charset="utf-8"></script>
+<script src="abordados.js?v=20270101k" charset="utf-8"></script>
 <script src="ocorrenciasromu.js?v=20261226d" charset="utf-8"></script>
 <script src="abordadosimport.js?v=20261227g" charset="utf-8"></script>
 <script src="reconhecimento.js?v=20261229zh" charset="utf-8"></script>
@@ -486,10 +517,11 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="almoxarifado.js?v=20261224a" charset="utf-8"></script>
 <script src="avaria.js?v=20261221a" charset="utf-8"></script>
 <script src="bordo.js?v=20261227a" charset="utf-8"></script>
-<script src="composicaodez.js?v=20261226a"></script>
+<script src="composicaodez.js?v=20270101a"></script>
 <script src="composicao.js?v=20261226a"></script>
-<script src="fimplantao.js?v=20261229k" charset="utf-8"></script>
-<script src="horasextras.js?v=20261230l" charset="utf-8"></script>
+<script src="fimplantao.js?v=20270101a" charset="utf-8"></script>
+<script src="horasextras.js?v=20270101l" charset="utf-8"></script>
+<script src="helista.js?v=20261230" charset="utf-8"></script>
 <script>
 {
 const {$,esc,hhmm,hoje,cobertura,esperado,FREQ,BOL,dataBR,minutos}=GMI, SET=window.GMI_SET;
@@ -513,7 +545,13 @@ function ondeParada(p,t){const B=window.GMI_BASE;if(B&&GMI.dist(B.lat,B.lon,p.la
  for(const[tx,la,lo]of cand){if(la==null)continue;const d=GMI.dist(p.lat,p.lon,la,lo);if(d<=150&&(!b||d<b.d))b={d,tx}}return b?"PO "+b.tx:"fora de PO"}
 function stParada(p,H){const meio=(p.ini+p.fim)/2;let x=null;for(const h of (H||[]).slice().sort((a,b)=>a.t-b.t))if(h.t<=meio)x=h;return x?x.cod+" "+((JST[x.cod]||[])[0]||"")+(x.local?" – "+x.local:""):""}
 /* não contam como parada: a base, as pausas de J4/J12 previstas no roteiro e o tempo em J4/J12 (GMI.janelasPausa) */
-function prepParadas(pts,t,H){const Lp=GMI.janelasPausa(t,H);return paradasDe(pts).map(p=>{const tira=GMI.minPausa(p.ini,p.fim,Lp);return{...p,min:Math.round(p.min-tira),tirado:Math.round(tira),onde:ondeParada(p,t),st:stParada(p,H)}}).filter(p=>p.onde!=="Base"&&p.min>=PAR_MIN)}
+/* detalhes da parada (01/01/2027): fora do setor da guarnição, fora de Itajaí e estabelecimento municipal a até 100 m */
+function extraParada(p,t){const x=[];if(p.onde==="Base")return x;const g=t.guarnicao||{},S=window.GMI_SETORES;
+ if(S){const aqui=S.doPonto(p.lat,p.lon),meus=[g.setor,g.setor2].filter(v=>S.num&&S.num(v));if(!aqui)x.push("fora de Itajaí");else if(meus.length&&!meus.includes(aqui)&&!p.onde.startsWith("PO "))x.push("fora do setor ("+aqui+"; a guarnição é do "+meus.join(" e ")+")");else if(aqui)x.push(aqui)}
+ try{const E=window.GMI_ESTAB&&GMI_ESTAB._E?GMI_ESTAB._E():[];let m=null;for(const e of E){if(!e||e.ativo===false||typeof e.lat!=="number")continue;const d=GMI.dist(p.lat,p.lon,e.lat,e.lon);if(d<=100&&(!m||d<m.d))m={d,e}}if(m)x.push("perto de "+m.e.nome+" ("+Math.round(m.d)+" m)")}catch(_){}
+ return x}
+/* incluiBase: no Histórico a parada na base também aparece (marcada como Base), com o tempo inteiro */
+function prepParadas(pts,t,H,incluiBase){const Lp=GMI.janelasPausa(t,H);return paradasDe(pts).map(p=>{const onde=ondeParada(p,t),tira=onde==="Base"?0:GMI.minPausa(p.ini,p.fim,Lp),q={...p,min:Math.round(p.min-tira),tirado:Math.round(tira),onde,st:stParada(p,H)};q.extra=extraParada(q,t);return q}).filter(p=>(incluiBase||p.onde!=="Base")&&p.min>=PAR_MIN)}
 /* clique na viatura no mapa: compartilhar a localização pelo WhatsApp (link do Google Maps e do Mapas da Apple) */
 function popVtr(id){const t=T[id],d=t&&t.d||{},L0=d.last||{};if(L0.lat==null)return"Sem posição.";
  const la=(+L0.lat).toFixed(6),lo=(+L0.lon).toFixed(6),g=`https://www.google.com/maps/search/?api=1&query=${la},${lo}`,a=`https://maps.apple.com/?ll=${la},${lo}&q=${encodeURIComponent("VTR "+(d.viatura||""))}`;
@@ -526,7 +564,7 @@ function popVtr(id){const t=T[id],d=t&&t.d||{},L0=d.last||{};if(L0.lat==null)ret
  w.querySelector("button").onclick=async e=>{reg();try{await navigator.clipboard.writeText(msg);e.target.textContent="Copiado ✓"}catch(_){prompt("Copie o texto:",msg)}};
  return w}
 function marcaParadas(layer,par,cor,vtr){par.forEach((p,i)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,15],html:`<div class="parMk" style="border-color:${cor}">${p.min}′</div>`})}).bindTooltip(`VTR ${esc(vtr)} • parada ${i+1}: ${hhmm(p.ini)}–${hhmm(p.fim)} (${p.min} min) • ${esc(p.onde)}${p.st?" • "+esc(p.st):""}`).addTo(layer))}
-function tabParadas(L2){return`<table><thead><tr><th>VTR</th><th>Horário</th><th>Tempo</th><th>Onde</th><th>Status J</th><th></th></tr></thead><tbody>${L2.map(p=>`<tr style="${p.onde==="fora de PO"?"background:rgba(245,158,11,.12)":""}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${corVtr(p.vtr)};margin-right:5px"></span><b>${esc(p.vtr)}</b></td><td>${hhmm(p.ini)}–${hhmm(p.fim)}</td><td><b>${p.min} min</b></td><td>${esc(p.onde)}</td><td>${esc(p.st||"—")}</td><td><button class="sm" data-parv="${p.lat},${p.lon}">Ver</button></td></tr>`).join("")}</tbody></table>`}
+function tabParadas(L2){return`<table><thead><tr><th>VTR</th><th>Horário</th><th>Tempo</th><th>Onde</th><th>Status J</th><th></th></tr></thead><tbody>${L2.map(p=>`<tr style="${(p.extra||[]).some(x=>/^fora d/.test(x))?"background:rgba(220,38,38,.16)":p.onde==="Base"?"background:rgba(100,116,139,.18)":p.onde==="fora de PO"?"background:rgba(245,158,11,.12)":""}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${corVtr(p.vtr)};margin-right:5px"></span><b>${esc(p.vtr)}</b></td><td>${hhmm(p.ini)}–${hhmm(p.fim)}</td><td><b>${p.min} min</b></td><td>${esc(p.onde)}${(p.extra||[]).length?`<div style="font-size:12px;${(p.extra||[]).some(x=>/^fora d/.test(x))?"color:#f87171;font-weight:700":"opacity:.8"}">${p.extra.map(esc).join(" · ")}</div>`:""}</td><td>${esc(p.st||"—")}</td><td><button class="sm" data-parv="${p.lat},${p.lon}">Ver</button></td></tr>`).join("")}</tbody></table>`}
 const FB=GMI.iniciarFirebase();
 if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
 const {auth,db}=FB;
@@ -542,8 +580,10 @@ if(EMBED)document.body.classList.add("embed");
 const QS=new URLSearchParams(location.search),MODO_Q=QS.get("modo");
 const MODO=["comando","supervisao"].includes(MODO_Q)?MODO_Q:"central";
 const SO_MAPA=QS.get("mapa")==="1";if(SO_MAPA)document.body.classList.add("soMapa");
-const OPER=new Set(["agora","vivo","st","gu","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","area","sup","intel","rot","o135","vtr","arm","alm","t139","bol"]);
-const noModo=t=>!!EMBED||t==="agora"||(t==="intel"&&MODO!=="central")||(MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
+const OPER=new Set(["agora","vivo","st","gu","hec","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","hec","area","sup","intel","rot","o135","vtr","arm","alm","t139","bol"]);
+const DADM_T=new Set(["dadm","trc","aud","falt","gf","fer","freq"]),CEF_T=new Set(["cef","cefi","cefc","cefp","cefr","cefe"]);   // Área do Dir. Adm (01/01/2027): na área Comando, só Adm, Comandante e diretores
+const noModo=t=>(!EMBED&&MODO!=="central"&&MODO!=="supervisao"&&CEF_T.has(t))?!!ME&&GMI.pode(ME,"ceforVer"):(!EMBED&&MODO!=="central"&&MODO!=="supervisao"&&DADM_T.has(t))?!!ME&&GMI.pode(ME,"areaDirAdm"):!!EMBED||t==="agora"||(t==="intel"&&MODO!=="central")||(t==="falt"&&MODO!=="central")||(t==="apo"&&MODO!=="central")||((t==="cp"||t==="he")&&MODO==="supervisao")||   /* escala do mês e horas extras também na Supervisão (01/01/2027) */
+ (MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
 const AREAS_UI={central:["Central","Operação ao vivo: mapa, status das viaturas, guarnições do dia, POs e rondas, ordens de serviço."],
  supervisao:["Supervisão","Fiscalização: mapa e localização das viaturas, status, guarnições e a Área do Supervisor (frota, armamento, almoxarifado, roteiros, OS 135, termos OS 139, boletim)."],
  comando:["Comando","Pessoal e gestão: guardas, escala, horas extras, trocas, audiências, gestão funcional, estatísticas e ROMU."]};
@@ -565,7 +605,7 @@ function escolherArea(){const box=$("#mArea");if(!box)return;
  box.hidden=false;arContar();const iv=setInterval(()=>{if(box.hidden){clearInterval(iv);return}arContar()},2000);
  box.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{const k=b.dataset.area;try{if($("#arLemb").checked)localStorage.gmiArea=k;else localStorage.removeItem("gmiArea")}catch(_){}
   if(k==="central"){box.hidden=true;try{history.replaceState(null,"","central.html?modo=central"+location.hash)}catch(_){}return}location.href="central.html?modo="+k})}
-if(MODO!=="central"&&!SO_MAPA){document.title="GMI – "+AREAS_UI[MODO][0];try{{const q=new URLSearchParams(location.search);q.delete("modo");const r=q.toString();history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+(r?"?"+r:"")+location.hash)}}catch(_){}}
+if(MODO!=="central"&&!SO_MAPA){document.title=AREAS_UI[MODO][0]+" · Guarda Municipal de Itajaí";try{{const q=new URLSearchParams(location.search);q.delete("modo");const r=q.toString();history.replaceState(null,"",(MODO==="comando"?"comando.html":"supervisao.html")+(r?"?"+r:"")+location.hash)}}catch(_){}}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR")},1000);
 const nomeSetor=k=>(SET[k]||{}).nome||(String(k).startsWith("rot:")?"Roteiro do dia":k?k:"Qualquer setor");
 const setorTxt=g=>[g&&g.setor,g&&g.setor2].filter(Boolean).join(" e ");
@@ -598,7 +638,7 @@ function noRoteiro(d,la,lo){const st=SET[d.setor]||{},P=d.pos||{},g=d.guarnicao|
  const pts=[...(st.pos||[]),...(st.comp||[]),...os].map(x=>[x[2],x[3]]).concat(Object.values(d.extras||{}).map(x=>[x.lat,x.lon]));
  return pts.some(([a,b])=>a!=null&&b!=null&&GMI.dist(+a,+b,la,lo)<=150)}
 /* telas que não usam o mapa abrem em tela cheia (29/12/2026): pessoal, gestão, material e documentos; o mapa fica para Ao vivo, POs, rondas, roteiros, status e estatísticas */
-const SEM_MAPA=["agora","intel","gf","vtr","gd","cp","he","trc","cur","aud","res","sug","msg","err","fn","cad","arm","alm","t139","bol","romu","area"];
+const SEM_MAPA=["agora","intel","gf","falt","apo","hec","dadm","fer","freq","cef","cefi","cefc","cefp","cefr","cefe","vtr","gd","cp","he","trc","cur","aud","res","sug","msg","err","fn","cad","arm","alm","t139","bol","romu","area"];
 /* "Quem viu minha trilha" (29/12/2026): cada consulta ao trajeto de um turno no Histórico fica registrada em acessosTrilha,
    e o guarda vê no app quem consultou a dele. O mapa Ao vivo do turno em andamento não é registrado (é a operação). */
 let USR_TRL=null;const LOG_TRL=new Set();
@@ -631,7 +671,7 @@ auth.onAuthStateChanged(async u=>{
  if(!(await GMI_SEG.garantir(db,u,ME)))return;if(!NO_APP)GMI_SEG.inatividade(auth,ME);if(GMI.avisoPermissoes)GMI.avisoPermissoes({...ME,uid:u.uid});   // duas etapas do Adm e saída por inatividade (seguranca.js)
  GMI.marcaLoginDia();$("#mAuth").classList.remove("on");$("#bOut").hidden=false;
  if(!EMBED&&!SO_MAPA&&MODO!=="comando"){$("#bMapaJ").hidden=false;$("#bMapaJ").onclick=()=>window.open("central.html?modo="+MODO+"&mapa=1","gmi_mapa","popup,width=1400,height=850")}
- if(SO_MAPA){document.title="GMI – Mapa ao vivo";$("#hTitulo").textContent="Mapa ao vivo – Guarda Municipal de Itajaí";setTimeout(()=>{irPara("vivo");map.invalidateSize()},700)}
+ if(SO_MAPA){document.title="Mapa ao vivo · Guarda Municipal de Itajaí";$("#hTitulo").textContent="Mapa ao vivo – Guarda Municipal de Itajaí";setTimeout(()=>{irPara("vivo");map.invalidateSize()},700)}
  if(GMI.pode(ME,"comandoPainel")&&!EMBED&&!SO_MAPA){
   /* entrada única: sem ?modo, escolhe a área (ou vai para a lembrada); dentro de cada área, "Trocar de área" volta à escolha */
   let lemb="";try{lemb=localStorage.gmiArea||""}catch(_){}
@@ -652,9 +692,9 @@ auth.onAuthStateChanged(async u=>{
 /* ---- menu lateral (abas agrupadas) ---- */
 let tab="agora";
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.hidden)return;tab=b.dataset.t;if(!EMBED)try{localStorage.gmiCentralAba=tab}catch(_){}$("#menu").classList.remove("on");
- document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["agora","intel","res","sug","trc","cur","msg","err","fn","romu","area","vivo","sup","st","pos","ron","gu","vtr","arm","alm","t139","aud","gf","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);$("#alertas").style.display=tab==="agora"?"none":"";{const w=$("#wrap"),f=SEM_MAPA.includes(tab);if(f||w.dataset.gf){w.classList.toggle("full",f);w.dataset.gf=f?"1":"";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}}   if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
- histLayer.clearLayers();if(tab!=="o135")o5Sai();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
- if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx());if(tab==="intel"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-intel"),modo:"central",ME,chamar:chamarFn});if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="romu"&&window.GMI_ROMU)GMI_ROMU.render();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["agora","intel","res","sug","trc","cur","msg","err","fn","romu","area","vivo","sup","st","pos","ron","gu","vtr","arm","alm","t139","aud","falt","apo","hec","dadm","fer","freq","cef","cefi","cefc","cefp","cefr","cefe","gf","rot","o135","os","gd","cp","he","bol","doc","cad","hist","est","oco"].forEach(k=>$("#t-"+k).hidden=k!==tab);$("#alertas").style.display=tab==="agora"?"none":"";{const w=$("#wrap"),f=SEM_MAPA.includes(tab);if(f||w.dataset.gf){w.classList.toggle("full",f);w.dataset.gf=f?"1":"";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}}   if(tab!=="rot"){rotLayer.clearLayers();rPicking=false}
+ histLayer.clearLayers();if(tab!=="o135")o5Sai();if(tab!=="ron"&&map.hasLayer(ronLayer))map.removeLayer(ronLayer);if(tab!=="est")estLimpa();if(window.GMI_PASS)tab==="est"?GMI_PASS.mostra():GMI_PASS.esconde();if(tab!=="oco")ocoLayer.clearLayers();if(!map.hasLayer(liveLayer))liveLayer.addTo(map);
+ if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx());if(tab==="intel"&&window.GMI_INTEL)GMI_INTEL.render({db,el:$("#t-intel"),modo:"central",ME,chamar:chamarFn});if(tab==="oco"&&window.GMI_OCIND)GMI_OCIND.render($("#oInd"),db);if(tab==="pos")renderPOs();if(tab==="hist")loadHist();if(tab==="romu"&&window.GMI_ROMU)GMI_ROMU.render();if(tab==="gu")ouvirGu();if(tab==="st")renderStatus();if(tab==="ron")abrirRondas();if(tab==="o135")abrirO135();if(tab==="vtr"&&podeRot())abrirVtr();if(tab==="bol"&&GMI.podeBoletim(ME))loadBol();if(tab==="doc")renderDocs();if(tab==="os"&&window.GMI_OS)GMI_OS.render();if(tab==="gd"&&window.GMI_GD)GMI_GD.render();if(tab==="cp"&&window.GMI_CP)GMI_CP.render();if(tab==="he"&&window.GMI_HE)GMI_HE.render();if(tab==="cad"&&isCentral())renderCad();if(tab==="oco")renderOco();if(tab==="rot"&&podeRot())abrirRot();if(tab==="sup")renderSup()};
 
 /* ---- ao vivo ---- */
 const T={};window.GMI_T=T;let EV=[];
@@ -721,11 +761,18 @@ function iniciar(){
  if(window.GMI_ERRP)GMI_ERRP.iniciar({db,ME});
  {const bn=$("#bNov");if(bn)bn.onclick=e=>{e.stopPropagation();GMI_NOV.abrir(ME,{escuro:true})};if(window.GMI_NOV&&!EMBED)GMI_NOV.talvez(ME,{escuro:true,espera:2500})}
  GMI.ouvirFuncoes(db,()=>{arrumaMenu();if(!vis(tab)&&tab!=="area"&&tab!=="vivo"&&tab!=="agora")irPara("agora")});if(window.GMI_FN)GMI_FN.iniciar({db,ME}); // interruptores das funções (funcoes.js)
- if(window.GMI_GF&&GMI.pode(ME,"gestaoFuncional")){$("#tabGf").hidden=false;const GF=GMI_GF.central({db,ME,el:$("#t-gf")});$("#tabGf").addEventListener("click",()=>GF&&GF.recarregar())}   // gestão funcional (gestaofuncional.js): por enquanto só o Adm
- if(window.GMI_AUD&&GMI.pode(ME,"audiencias")){$("#tabAud").hidden=false;const AU=GMI_AUD.central({db,ME,el:$("#t-aud")});$("#tabAud").addEventListener("click",()=>AU&&AU.recarregar())}   // audiências (audiencias.js)
+ if(window.GMI_GF&&GMI.pode(ME,"gestaoFuncional")){$("#tabGf").hidden=false;if(!GMI.pode(ME,"atestadoLancar"))$("#t-gf").classList.add("somenteVer");const GF=GMI_GF.central({db,ME,el:$("#t-gf")});$("#tabGf").addEventListener("click",()=>GF&&GF.recarregar())}   // gestão funcional (gestaofuncional.js): por enquanto só o Adm
+ if(window.GMI_APONT&&GMI.pode(ME,"apontamentos")){$("#tabApo").hidden=false;window.APO=GMI_APONT.central({db,ME,el:$("#t-apo")})}   // apontamentos da Supervisão (apontamentos.js, 01/01/2027)
+ if(window.GMI_AUD&&GMI.pode(ME,"audiencias")){$("#tabAud").hidden=false;if(!GMI.pode(ME,"audienciasEd"))$("#t-aud").classList.add("somenteVer");const AU=GMI_AUD.central({db,ME,el:$("#t-aud")});$("#tabAud").addEventListener("click",()=>AU&&AU.recarregar())}   // audiências (audiencias.js)
+ if(window.GMI_PASS)try{GMI_PASS.iniciar({db,map,el:$("#pasBox"),logTrilha,esc,dataBR,hoje,addDia})}catch(e){console.error(e)}   // passagens por um local (passagens.js)
+ if(window.GMI_FALTA&&(GMI.pode(ME,"faltaReg")||GMI.pode(ME,"atestadoVer"))){$("#tabFalt").hidden=false;const FA=GMI_FALTA.central({db,ME,el:$("#t-falt")});$("#tabFalt").addEventListener("click",()=>FA&&FA.recarregar())}   // faltas ao serviço e atestados (faltas.js)
+ if(window.GMI_CEFOR&&GMI.pode(ME,"ceforVer")){["Cef","Cefi","Cefc","Cefp","Cefr","Cefe"].forEach(k=>$("#tab"+k).hidden=false);if(!GMI.pode(ME,"ceforEd"))["cefc","cefp","cefr","cefe"].forEach(k=>$("#t-"+k).classList.add("somenteVer"));GMI_CEFOR.iniciar({db,ME,els:{cef:$("#t-cef"),cefc:$("#t-cefc"),cefp:$("#t-cefp"),cefr:$("#t-cefr"),cefe:$("#t-cefe")},ir:irPara});$("#tabCefi").addEventListener("click",()=>{const f=$("#cefiFr");if(f&&!f.src)f.src="instrucao.html"})}   // Centro de Ensino – CEFOR-GMI (cefor.js, 01/01/2027)
+ if(window.GMI_RH&&GMI.pode(ME,"gestaoFuncional")){$("#tabFer").hidden=false;$("#tabFreq").hidden=false;let fI=0,qI=0;$("#tabFer").addEventListener("click",()=>{if(!fI++)GMI_RH.ferias({db,ME,el:$("#t-fer"),podeEd:GMI.pode(ME,"atestadoLancar")})});$("#tabFreq").addEventListener("click",()=>{if(!qI++)GMI_RH.frequencia({db,ME,el:$("#t-freq")})})}   // plano de férias e folha de frequência (rh.js, 01/01/2027)
+ if(window.GMI_DADM&&GMI.pode(ME,"areaDirAdm")){$("#tabDadm").hidden=false;GMI_DADM.iniciar({db,ME,el:$("#t-dadm"),aoPendentes:n=>{$("#nDadm").textContent=n||""}})}   // Área do Diretor Administrativo (dadm.js, 01/01/2027): Dir. Adm, Comandante e Adm
+ if(window.GMI_HECAL&&GMI.pode(ME,"central")){$("#tabHec").hidden=false;GMI_HECAL.iniciar({db,el:$("#t-hec"),aoHoje:n=>{$("#nHec").textContent=n||""}})}   // calendário das horas extras confirmadas (hecal.js, 01/01/2027): Central, Supervisão e acima
  if(window.GMI_TERMO&&GMI.pode(ME,"termos139")){$("#tabT139").hidden=false;const T9=GMI_TERMO.central({db,ME,el:$("#t-t139")});$("#tabT139").addEventListener("click",()=>T9&&T9.recarregar())} // lista de guardas (guardas.js)
  $("#tabCp").hidden=!GMI.pode(ME,"composicaoVer")||!GMI.pode(ME,"pessoal");if(window.GMI_CP)GMI_CP.iniciar({db,ME});if(window.GMI_ESTAB&&!window._estabIni){window._estabIni=1;GMI_ESTAB.iniciar({db,map:window.GMI_MAP,ME,central:true})} // composição da escala e "Montar pelo plantão" (composicao.js)
- $("#tabHe").hidden=!GMI.podeHE(ME)||!GMI.pode(ME,"pessoal");if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,badge:"#nHe"}); // horas extras: vagas, confirmação e planilha (horasextras.js)
+ $("#tabHe").hidden=!GMI.podeHE(ME)||!GMI.pode(ME,"pessoal");if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,badge:"#nHe"});if(window.GMI_HELISTA&&GMI.podeHE(ME))GMI_HELISTA.iniciar({db,ME,modo:"gestor",alvo:"#t-he"}); // horas extras: vagas, confirmação e planilha (horasextras.js)
  $("#hData").onchange=loadHist;
  ouvirOco();ouvirMisHoje();setInterval(()=>{if(tab==="sup")renderSup()},30000);
 }
@@ -775,7 +822,7 @@ function renderVtrs(){renderSinal();legTrajeto();
  $("#vtrs").insertAdjacentHTML("beforeend",esqHTML);
  arrumaVtrs();
  renderAlertas();renderSup();
- const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"GMI – Central de Operações";
+ const stale=ids.some(id=>Date.now()-(T[id].d.lastSeen||0)>STALE);document.title=(stale?"⚠ ":"")+"Central de Operações · Guarda Municipal de Itajaí";
 }
 /* ---- alertas no topo (todas as telas), contadores do menu e busca rápida ---- */
 /* ---- menu organizado: grupos visíveis montados a partir dos botões originais (que continuam valendo para permissões e irPara) ---- */
@@ -783,7 +830,7 @@ const AREA_T=[["Acompanhar o turno",[["sup","O que cada viatura está fazendo, o
 const AREA_M=AREA_T.flatMap(g=>g[1].map(x=>x[0]));
 /* 4 grupos (jan/2027): Operação, Pessoal, ROMU e Gestão. O título do grupo recolhe e abre (lembrado neste navegador) */
 /* área Supervisão (29/12/2026): as telas da Área do Supervisor vão direto no menu, em grupos, sem a tela intermediária */
-const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["cur"],["aud"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
+const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"],["hec"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["cp"],["he"],["falt"],["apo"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["hec"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["apo"]]],["Área do Dir. Adm",[["dadm"],["trc"],["aud"],["falt"],["gf"],["fer"],["freq"]]],["Centro de Ensino (CEFOR)",[["cef"],["cefi"],["cur"],["cefc"],["cefp"],["cefr"],["cefe"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
 let RECOL=new Set();try{RECOL=new Set(JSON.parse(localStorage.gmiMenuRecol||"[]"))}catch(_){}
 const ob=t=>document.querySelector(`#mzbox [data-t="${t}"]`);
 const admVe=()=>!!ME&&ME.role==="comando";
@@ -834,6 +881,7 @@ map.on("zoomend",arrumaVtrs);
 function verVtr(id){if(EMBED){const t=T[id];if(t&&t.d.last){map.setView([t.d.last.lat,t.d.last.lon],16);window.scrollTo({top:0,behavior:"smooth"});$("#map").scrollIntoView({behavior:"smooth"})}return}irPara("vivo");const t=T[id];if(!t)return;if(t.d.last)map.setView([t.d.last.lat,t.d.last.lon],16);else if(t.pts.length)map.fitBounds(t.line.getBounds());
  setTimeout(()=>{const c=document.querySelector(`#vtrs .vt[data-id="${id}"]`);if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.style.outline="2px solid var(--gold)";setTimeout(()=>c.style.outline="",2500)}},120)}
 /* contexto para o Agora (agora.js): o que a Central já calcula, sem regra nova de permissão */
+window.addEventListener("gmi-he",()=>{if(tab==="agora"&&window.GMI_AGORA)GMI_AGORA.render(agCtx())});   // horas extras em conflito (horasextras.js)
 const agCtx=()=>({MODO,T,STB,stInfo,vis,badgeN,nomeT,MENU_G,irPara,verVtr,ME,ago,SET,STALE,mostraVSub:typeof mostraVSub==="function"?mostraVSub:null});
 function renderAlertas(){
  if(!ME)return;
@@ -845,6 +893,7 @@ function renderAlertas(){
  $("#nVivo").textContent=ids.length||"";$("#nPos").textContent=total?feitos+"/"+total:"";
  const a=[`<button class="${ids.length?"ok":"i"}" data-ir="vivo">${ids.length} VTR${ids.length===1?"":"s"} em serviço</button>`];
  sem.forEach(id=>a.push(T[id].d.pausaFimPlantao?`<button class="w" data-vtr="${id}" title="O plantão terminou e ninguém respondeu ao aviso no app">VTR ${esc(T[id].d.viatura)}: localização pausada (fim do plantão)</button>`:`<button class="no" data-vtr="${id}" title="Ver no mapa">VTR ${esc(T[id].d.viatura)} sem sinal ${ago(T[id].d.lastSeen)}</button>`));
+ {const GD=ids.filter(id=>gpsDesl(id));GD.forEach(id=>{const g=gpsDesl(id);a.push(`<button class="no" data-vtr="${id}" title="O app está aberto, mas o celular não manda posição. A guarnição é avisada no celular com som a cada 15 min.">VTR ${esc(T[id].d.viatura)}: ${g.desl?"GPS do celular desligado":"sem posição do GPS há "+g.min+" min"}</button>`)});avisaGps(GD)}
  ids.filter(id=>{const d=T[id].d;return d.fimPrevisto&&agora>d.fimPrevisto+15*60000&&!d.pausaFimPlantao&&!okAtr("fp|"+id+"|"+d.fimPrevisto)}).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="${esc(d.fimFonte||"")}">VTR ${esc(d.viatura)}: plantão terminou às ${hhmm(d.fimPrevisto)} e o serviço continua aberto</button>`)});
  ids.filter(id=>{const f=foraSetor(id);return f&&f.fora&&agora-f.desde>=FORA_MIN*60000&&!okAtr("fs|"+id+"|"+f.desde)}).forEach(id=>{const f=foraSetor(id);a.push(`<button class="w" data-vtr="${id}" title="A guarnição é do ${esc(f.meus.join(" e "))}">VTR ${esc(T[id].d.viatura)} fora do setor há ${Math.floor((agora-f.desde)/60000)} min (no ${esc(f.aqui)})</button>`)});
  ids.filter(id=>T[id].d.naBase&&T[id].d.naBase.semResposta&&!okAtr("nb|"+id+"|"+T[id].d.naBase.ent)).forEach(id=>{const d=T[id].d;a.push(`<button class="no" data-ir="sup" title="Não respondeu aos 3 avisos do app">VTR ${esc(d.viatura)} na base sem motivo há ${Math.floor((agora-d.naBase.ent)/60000)} min</button>`)});
@@ -885,12 +934,12 @@ $("#buscaI").onkeydown=e=>{const n=buscaItens().length;if(e.key==="ArrowDown"){b
 $("#buscaR").onclick=e=>{const b=e.target.closest("button");if(b)buscaIr(+b.dataset.i)};
 $("#busca").onclick=e=>{if(e.target.id==="busca")$("#busca").classList.remove("on")};
 $("#bBusca").onclick=()=>{if(ME)abrirBusca()};
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&ME){e.preventDefault();abrirBusca()}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&String(e.key||"").toLowerCase()==="k"&&ME){e.preventDefault();abrirBusca()}});
 /* atalhos de teclado (29/12): G e depois a letra; ? mostra a lista. Não valem enquanto se digita num campo */
 const ATALHOS={a:["agora","Agora"],m:["vivo","Mapa ao vivo"],u:["gu","Guarnições do dia"],s:["st","Status das VTRs"],p:["pos","POs e Rondas"],o:["os","Ordens de serviço"],e:["cp","Escala e Horas extras"],f:["vtr","Frota"],h:["hist","Histórico"],g:["gf","Gestão funcional"],r:["romu","ROMU"]};
 let atG=0;
 document.addEventListener("keydown",e=>{if(!ME||e.ctrlKey||e.metaKey||e.altKey)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;if(document.querySelector(".modal.on")||$("#busca").classList.contains("on"))return;
- const k=e.key.toLowerCase();
+ const k=String(e.key||"").toLowerCase();
  if(k==="?"){e.preventDefault();alert("Atalhos (G e depois a letra):\n"+Object.entries(ATALHOS).filter(([,[t]])=>vis(t)).map(([l,[,n]])=>"G "+l.toUpperCase()+"  "+n).join("\n")+"\n\nCtrl+K  Buscar");return}
  if(k==="g"&&!atG){atG=Date.now();return}
  if(atG&&Date.now()-atG<1500){atG=0;const a=ATALHOS[k];if(a&&vis(a[0])){e.preventDefault();irPara(a[0])}return}atG=0});
@@ -1027,43 +1076,54 @@ let ruaMk=null;document.querySelector("#t-est").addEventListener("click",e=>{con
  if(w&&w.classList.contains("full")){w.classList.remove("full");$("#eFull").textContent="Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)}
  if(ruaMk)map.removeLayer(ruaMk);ruaMk=L.rectangle([[c[0]-CEL/2,c[1]-CEL/2],[c[0]+CEL/2,c[1]+CEL/2]],{color:"#a855f7",weight:4,fillOpacity:.15}).bindTooltip(r.querySelector("b")?r.querySelector("b").textContent:"",{permanent:true,direction:"top"}).addTo(map);
  setTimeout(()=>map.setView(c,17),250)});
-document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1))});
+document.querySelector("#t-est").addEventListener("click",e=>{const b=e.target.closest("[data-ep]");if(!b)return;const n=+b.dataset.ep;const fim=n===1?addDia(hoje(),-1):hoje();$("#eAte").value=fim;$("#eDe").value=n<=1?fim:addDia(hoje(),-(n-1));$("#eHDe").value="";$("#eHAte").value=""});
 $("#eFull").onclick=()=>{const w=$("#wrap");w.classList.toggle("full");$("#eFull").textContent=w.classList.contains("full")?"Mostrar mapa":"Tela cheia";setTimeout(()=>map.invalidateSize&&map.invalidateSize(),200)};
 const fmtMin=m=>m>=60?`${Math.floor(m/60)}h${String(Math.round(m%60)).padStart(2,"0")}`:`${Math.round(m)} min`;
 $("#eGo").onclick=async()=>{
  let de=$("#eDe").value||hoje(),ate=$("#eAte").value||de;if(ate<de)[de,ate]=[ate,de];
+ /* horário de começo e término (01/01/2027): opcional; recorta turnos, eventos e trajetos para a janela exata (ex.: 31/12 20h a 01/01 04h) */
+ const hDe=$("#eHDe").value,hAte=$("#eHAte").value,comH=!!(hDe||hAte),msDe=d=>new Date(d+"T"+(hDe||"00:00")+":00").getTime(),msAte=d=>new Date(d+"T"+(hAte||"23:59")+":59").getTime();
+ const JAN=comH?{a:msDe(de),b:msAte(ate)}:null;EST_JAN=JAN;if(JAN&&JAN.b<=JAN.a){$("#eOut").innerHTML='<p class="err">O horário de término precisa ser depois do começo.</p>';return}
  const dias=[];for(let d=de;d<=ate&&dias.length<62;d=addDia(d,1))dias.push(d);
  const out=$("#eOut");out.innerHTML=`<p class="mut">Carregando ${dias.length} dia(s)…</p>`;$("#eGo").disabled=true;estLayer.clearLayers();
  try{
   const q=(col,d)=>db.collection(col).where("data","==",d).get().then(s=>s.docs.map(x=>({id:x.id,...x.data()})));
   /* período anterior do mesmo tamanho: comparação dos indicadores (sem trajetos) */
   const pAte=addDia(de,-1),pDe=addDia(de,-dias.length),pDias=[];for(let d=pDe;d<=pAte;d=addDia(d,1))pDias.push(d);
-  const carrega=async L=>{const R=await Promise.all(L.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
+  const carrega=async(L,J)=>{if(J)L=[addDia(L[0],-1),...L];const R=await Promise.all(L.map(d=>Promise.all(["turnos","eventos","missoes","guarnicoes"].map(c=>q(c,d)))));
    let T=[],E=[],M=[],G=[];R.forEach(([t,e,m,g])=>{T.push(...t);E.push(...e);M.push(...m);G.push(...g)});
    {const tst=new Set(T.filter(t=>t.teste).map(t=>t.id));T=T.filter(t=>!t.teste);E=E.filter(e=>!e.teste&&!tst.has(e.turnoId));G=G.filter(g=>!g.teste&&!tst.has(g.id)&&!tst.has(g.turnoId))}   // turnos encerrados como teste ficam fora das estatísticas
    const tf=$("#eTurno").value,hIni=t=>new Date(t.inicio).getHours();
    if(tf)T=T.filter(t=>tf==="d"?(hIni(t)>=6&&hIni(t)<18):(hIni(t)>=18||hIni(t)<6));
    const ids=new Set(T.map(t=>t.id));if(tf){E=E.filter(e=>ids.has(e.turnoId));G=G.filter(g=>g.turnoId?ids.has(g.turnoId):true)}
+   if(J){T=T.filter(t=>(t.inicio||0)<J.b&&(t.fim||Date.now())>J.a);const ij=new Set(T.map(t=>t.id));E=E.filter(e=>(e.t||0)>=J.a&&(e.t||0)<=J.b&&(!e.turnoId||ij.has(e.turnoId)));G=G.filter(g=>g.turnoId?ij.has(g.turnoId):ij.has(g.id));M=M.filter(m=>!m.turnoId||ij.has(m.turnoId))}
    return{T,E,M,G}};
-  const [A,PR]=await Promise.all([carrega(dias),window.GMI_EST?carrega(pDias).catch(()=>null):null]);
+  const PJ=JAN?{a:JAN.a-dias.length*864e5,b:JAN.b-dias.length*864e5}:null;
+  const [A,PR]=await Promise.all([carrega(dias,JAN),window.GMI_EST?carrega(pDias,PJ).catch(()=>null):null]);
   let {T,E,M,G}=A;T.forEach(regRot);if(PR)PR.T.forEach(regRot);const tf=$("#eTurno").value;
   // trajetos
   const trilhas={};
   if($("#eTrj").checked&&T.length<=150){out.innerHTML=`<p class="mut">Carregando trajetos de ${T.length} turno(s)…</p>`;
-   await Promise.all(T.map(async t=>{logTrilha(t,"Estatísticas (trajetos)");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=p}))}
+   await Promise.all(T.map(async t=>{logTrilha(t,"Estatísticas (trajetos)");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const p=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(y=>p.push([y.lat,y.lon,y.t])));p.sort((a,b)=>a[2]-b[2]);trilhas[t.id]=JAN?p.filter(x=>x[2]>=JAN.a&&x[2]<=JAN.b):p}))}
   const OCp=OC.filter(o=>o.data>=de&&o.data<=ate);
-  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
+  /* 30/12/2026: queda de GPS depois da meia-noite de um turno que começou no dia anterior: busca esse turno para contar só dentro do horário dele */
+  {const falt=[...new Set(E.filter(e=>e.tipo==="gps_gap"&&e.turnoId&&!T.some(t=>t.id===e.turnoId)).map(e=>e.turnoId))].slice(0,30);TI_EXTRA={};
+   await Promise.all(falt.map(id=>db.collection("turnos").doc(id).get().then(d=>{if(d.exists)TI_EXTRA[id]={id,...d.data()}}).catch(()=>{})))}
+  if(window.GMI_EST){await GMI_EST.carregar({T,E,M,G,trilhas,OCp,de,ate,tf,hDe,hAte,muitos:T.length>150&&$("#eTrj").checked,prev:PR?{...PR,de:pDe,ate:pAte}:null},{calcEst,estDirecionar,desenhaEst,preencheRuas,ruasHTML,legenda,fmtMin,dataBR,hhmm,nomeSetor,JST,esc,celula,dadosMapaImp,addDia,SET,db,ME,emItajai,setEst:S=>{EST=S}})}   // tela nova (estatisticas.js)
   else{EST=calcEst(T,E,M,G,trilhas,de,ate,tf);estDirecionar(EST,OCp,!!Object.keys(trilhas).length,T.length>150&&$("#eTrj").checked);out.innerHTML=htmlEst(EST);desenhaEst(EST,trilhas,T,OCp);$("#ePrint").disabled=false;preencheRuas(EST)}
  }catch(e){out.innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
  $("#eGo").disabled=false;
 };
+let TI_EXTRA={};
+let EST_JAN=null;   // janela com horário (Estatísticas): km pelo trajeto recortado
 function calcEst(T,E,M,G,trilhas,de,ate,tf){
  const by=(a,f)=>a.reduce((o,x)=>{const k=f(x);(o[k]=o[k]||[]).push(x);return o},{});
  /* "sem GPS" só conta dentro do horário do turno (o app chegou a registrar intervalo começando antes do início, com posição antiga guardada no celular) */
- const TI={};T.forEach(t=>TI[t.id]=t);const gM=e=>{const t=TI[e.turnoId]||{},a=Math.max(+e.de||0,t.inicio||0),b=Math.min(+e.ate||0,t.fim||Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)};
+ const TI={...TI_EXTRA};T.forEach(t=>TI[t.id]=t);const gM=e=>{const t=TI[e.turnoId]||{},a=Math.max(+e.de||0,t.inicio||0),b=Math.min(+e.ate||0,t.fim||Date.now());return e.de&&e.ate?(b>a?Math.round((b-a)/60000):0):(+e.minutos||0)};
  const fim=E.filter(e=>e.tipo==="po_fim"),nao=E.filter(e=>e.tipo==="po_nao"),gaps=(()=>{const vs=new Set();return E.filter(e=>{if(e.tipo!=="gps_gap"||gM(e)<=0)return false;const k=e.turnoId+"|"+e.de;if(vs.has(k))return false;vs.add(k);return true})})();   // sem os registrados em dobro
  const fSet=fim.filter(e=>!e.missao&&!e.avulso),fMis=fim.filter(e=>e.missao),fAv=fim.filter(e=>e.avulso);
- const km=T.reduce((a,t)=>a+(+t.km||0),0),abord=fim.reduce((a,e)=>a+(+e.abord||0),0);
+ const kmTr=p=>{let m=0;for(let i=1;i<p.length;i++){const d=GMI.dist(p[i-1][0],p[i-1][1],p[i][0],p[i][1]);if(d<3000)m+=d}return m/1000};
+ const km=T.reduce((a,t)=>a+(EST_JAN&&trilhas[t.id]?kmTr(trilhas[t.id]):(+t.km||0)),0),abord=fim.reduce((a,e)=>a+(+e.abord||0),0);
  const durPO=fim.filter(e=>e.ini).map(e=>(e.t-e.ini)/60000);
  // POs por setor/ponto
  const setores=[...new Set(T.map(t=>t.setor))].filter(k=>SET[k]&&SET[k].pos.length);
@@ -1160,7 +1220,7 @@ $("#ePrint").onclick=()=>{if(!EST)return;if(window.GMI_EST&&GMI_EST._calc()){GMI
  const MD=comMapa?JSON.stringify(dadosMapaImp(EST)):"null";
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório estatístico</title>${comMapa?'<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">':""}<style>@page{size:A4 portrait;margin:12mm}body{font:10.5pt Calibri,Carlito,Arial,sans-serif;margin:0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{font-size:13.5pt;text-align:center;margin:0}h3{font-size:12pt;margin:12px 0 4px;color:#001A67;break-after:avoid}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:3px 5px;font-size:9.5pt;text-align:left;vertical-align:top}tr{break-inside:avoid}.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kpi div{border:1px solid #999;padding:4px 6px}.kpi b{display:block;font-size:14pt}.kpi span{font-size:8.5pt}.att{border-left:4px solid #c00;padding:3px 8px;margin:4px 0;background:#fbeeee}.att.w{border-color:#d4a000;background:#fbf6e6}.hb{display:flex;align-items:flex-end;gap:2px;height:60px}.hb i{flex:1;background:#d4a000}.hbl{display:flex;gap:2px;font-size:7pt}.hbl span{flex:1;text-align:center}.mut,.err{color:#555}.leg{display:flex;align-items:center;gap:6px;font-size:9pt}.leg i{display:inline-block;width:120px;height:9px}.dir{display:flex;gap:6px;margin:2px 0}.dir .k{background:#a855f7;color:#fff;border-radius:50%;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:9pt}#pm{width:100%;height:136mm;border:1px solid #999;break-inside:avoid;background:#eee}.pml{font-size:8.5pt;margin:3px 0;color:#333}.pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 10px;vertical-align:-1px}.pml .pt:first-child{margin-left:0}.leaflet-control-zoom{display:none}.dn{background:#a855f7;color:#fff;border:2px solid #fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font:700 10px Arial}#aguarde{position:fixed;top:0;left:0;right:0;background:#001A67;color:#fff;text-align:center;padding:6px;font-size:10pt}@media print{#aguarde{display:none}}</style></head><body>
  ${comMapa?'<div id="aguarde">Carregando o mapa para impressão…</div>':""}
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – RELATÓRIO ESTATÍSTICO DO PATRULHAMENTO</h1>${corpo}<p style="margin-top:24px;text-align:center">Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}</p>
+ ${GMI.timbre("Diretoria Operacional")}<h1>RELATÓRIO ESTATÍSTICO DO PATRULHAMENTO</h1>${corpo}<p style="margin-top:24px;text-align:center">Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}</p>
  ${comMapa?`<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>
  (function(){const D=${MD};let feito=false;const imprime=()=>{if(feito)return;feito=true;const a=document.getElementById("aguarde");if(a)a.remove();setTimeout(()=>print(),300)};
  try{const m=L.map("pm",{zoomControl:false,attributionControl:true,zoomSnap:.25,fadeAnimation:false,zoomAnimation:false,inertia:false});
@@ -1192,9 +1252,23 @@ function iniciarStatus(){
  setInterval(renderStatus,30000);
 }
 function stInfo(g){const nb=g.status==="NB",cod=nb?"J12":g.status||"J1",j=JST[cod]||JST.J1,loc=(cod==="J2"||cod==="J12"||cod==="J13")?(g.statusLocal||(cod==="J12"?(nb?"motivo não informado":String(g.statusObs||"").replace(/^na base$/i,"")):"")):"",desde=g.statusDesde||g.t||Date.now(),min=Math.floor((Date.now()-desde)/60000);return{cod,j,loc,desde,min,al:!!(j[2]&&min>j[2])}}
+/* GPS desligado (31/12/2026): o app manda sinal, mas o celular não manda posição (localização desligada ou GPS parado há mais de 10 min).
+   O servidor (gpsVigia) avisa o celular da guarnição com som a cada 15 min; aqui aparece o chip, o aviso no cartão e um alerta com som
+   (e notificação do navegador, se permitida) quando uma viatura entra nessa situação. Interruptor: Funções do sistema › "c:somgps". */
+function gpsDesl(id){const t=(T[id]||{}).d;if(!t||t.pausaFimPlantao)return null;const ag=Date.now();if(ag-(t.lastSeen||0)>STALE||ag-(t.inicio||ag)<10*60000)return null;
+ const n=t.nativo||{},posT=(t.last&&t.last.t)||0,desl=n.gpsLigado===false,semPos=ag-(posT||t.inicio)>10*60000;if(!desl&&!semPos)return null;
+ return{desl,posT,min:Math.floor((ag-(posT||t.inicio))/60000),avisos:(t.gpsAviso||{}).n||0}}
+let GPS_AV=null,SOM_CTX=null;
+function somAlerta(){if(!GMI.ligado("c:somgps"))return;try{if(localStorage.getItem("gmi_som_off")==="1")return}catch(e){}
+ try{SOM_CTX=SOM_CTX||new(window.AudioContext||window.webkitAudioContext)();const c=SOM_CTX;if(c.state==="suspended")c.resume();
+  [0,.3,.6,1.2,1.5,1.8].forEach((s,i)=>{const o=c.createOscillator(),g=c.createGain(),t0=c.currentTime+s;o.type="square";o.frequency.value=i%3===2?1175:880;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.22,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.24);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+.26)})}catch(e){}}
+document.addEventListener("click",()=>{try{SOM_CTX=SOM_CTX||new(window.AudioContext||window.webkitAudioContext)();SOM_CTX.resume()}catch(e){}try{if("Notification"in window&&Notification.permission==="default"&&ME&&GMI.ligado("c:somgps"))Notification.requestPermission()}catch(e){}},{once:true});   // o navegador só libera som depois de um clique
+function avisaGps(lista){if(GPS_AV===null){GPS_AV=new Set(lista);if(lista.length)somAlerta();return}const novos=lista.filter(id=>!GPS_AV.has(id));GPS_AV=new Set(lista);if(!novos.length)return;somAlerta();
+ try{if("Notification"in window&&Notification.permission==="granted"&&GMI.ligado("c:somgps"))novos.forEach(id=>new Notification("GPS desligado – VTR "+(T[id].d.viatura||""),{body:"O app está aberto, mas o celular não manda posição. A guarnição foi avisada no celular.",icon:"img/brasao_gm.png",tag:"gps"+id}))}catch(e){}}
 /* status de base parado: avisa se o app parou de mandar posição ou se a última posição já está fora da base */
 function sinalAviso(g,i){const t=(T[g.id]||{}).d;if(!t)return"";const ult=t.lastSeen||0,fora=t.last&&window.GMI_BASE?Math.round(GMI.dist(GMI_BASE.lat,GMI_BASE.lon,t.last.lat,t.last.lon)):null;
  if(Date.now()-ult>STALE)return`<p class="err" style="margin:4px 0 0;font-size:13px">Sem sinal do app desde ${hhmm(ult)} (${Math.floor((Date.now()-ult)/60000)} min). O status pode estar desatualizado: o app só registra a saída da base quando volta a mandar posição. Peça para desbloquear o celular e abrir o GMI.</p>`;
+ {const gd=gpsDesl(g.id);if(gd)return`<p class="err" style="margin:4px 0 0;font-size:13px"><b>${gd.desl?"Localização do celular DESLIGADA":"GPS sem posição"}</b> ${gd.posT?"desde "+hhmm(gd.posT)+" ("+gd.min+" min)":"desde o início do turno"}: a viatura não aparece no mapa. O celular da guarnição foi avisado com som${gd.avisos?" ("+gd.avisos+"×)":""}. Peça para ligar a Localização (barra do topo da tela), deixar o GMI em "Permitir o tempo todo" com localização precisa e tirar o GMI da economia de bateria.</p>`}
  if(["J4","J5","J6","J8","J12"].includes(i.cod)&&fora!=null&&fora>GMI_BASE.raio+100&&t.naBase)return`<p class="err" style="margin:4px 0 0;font-size:13px">A última posição está a ${fora} m da base, mas a saída ainda não foi registrada. Se já saiu, toque em J1.</p>`;
  return""}
 const locDest=t=>t?` – <span class="locdest">${esc(t)}</span>`:"";   // motivo/local destacado para a Supervisão
@@ -1290,9 +1364,9 @@ $("#gCopy").onclick=async()=>{const b=$("#gCopy"),d=$("#gData").value;b.disabled
   b.textContent=`${n} copiada(s)`}catch(e){b.textContent="Erro"}setTimeout(()=>{b.disabled=false;b.textContent="Copiar do dia anterior"},2500)};
 $("#gPrint").onclick=()=>{const w=window.open("","_blank");if(!w)return;
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Guarnições ${dataBR($("#gData").value)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;font-weight:normal;margin:4px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:10.5pt;vertical-align:top;text-align:left}th{background:#dfe6f5}.t{background:#f2f2f2;font-weight:bold}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Guarnições do dia ${dataBR($("#gData").value)}</h2><table><thead><tr><th>VTR / placa</th><th>Setor</th><th>Motorista</th><th>Comandante</th><th>Patrulheiros</th></tr></thead><tbody>
+ ${GMI.timbre("Diretoria Operacional")}<h2>Guarnições do dia ${dataBR($("#gData").value)}</h2><table><thead><tr><th>VTR / placa</th><th>Setor</th><th>Motorista</th><th>Comandante</th><th>Patrulheiros</th></tr></thead><tbody>
  ${(()=>{let h="",l=null;for(const g of ordGu()){if(g.tipo!==l){l=g.tipo;h+=`<tr><td colspan="5" class="t">${esc(g.tipo)}</td></tr>`}h+=`<tr><td>${esc(g.vtr)}${g.placa?" / "+esc(g.placa):""}</td><td>${esc(g.setor)}</td><td>${esc(g.motorista||"")}</td><td>${esc(g.comandante||"")}</td><td>${esc((g.patrulheiros||[]).join("; "))}</td></tr>`}return h})()}
- </tbody></table><script>print()<\/script></body></html>`);w.document.close()};
+ </tbody></table>${GMI.rodapeDoc(ME.nome)}<script>print()<\/script></body></html>`);w.document.close()};
 $("#frSalvar").onclick=async()=>{const L=$("#frTxt").value.split("\n").map(x=>x.trim().split(/\s+/)).filter(x=>x[0]).map(([prefixo,placa])=>({prefixo,placa:placa||""}));
  if(!L.length){$("#frErr").textContent="Informe ao menos uma viatura.";return}
  try{await db.collection("config").doc("frota").set({lista:L,atualizadoPor:ME.nome,atualizadoEm:Date.now()});$("#frErr").innerHTML=`<span class="okmsg">Frota salva (${L.length} viaturas).</span>`}catch(e){$("#frErr").textContent="Erro: "+(e.code||e.message)}};
@@ -1354,7 +1428,7 @@ $("#bRecolher").onclick=async()=>{try{await db.collection("boletins").doc($("#bS
 $("#bCopy").onclick=async()=>{const id=$("#bSel").value,ref=id.startsWith("S-")?"S-"+addDia(id.slice(2),-7):"S-"+bSeg(hoje());
  try{const a=await db.collection("boletins").doc(ref).get();if(!a.exists){$("#bErr").textContent="Não há boletim semanal anterior para copiar.";return}const it=a.data().itens||{};for(const[k]of BOL)if(!$("#b_"+k).value.trim())$("#b_"+k).value=it[k]||"";$("#bErr").innerHTML='<span class="okmsg">Campos vazios preenchidos com o boletim semanal anterior. Revise antes de publicar.</span>'}catch(e){$("#bErr").textContent="Erro: "+(e.code||e.message)}};
 $("#bWa").onclick=()=>{const it=bolItens(),id=$("#bSel").value,extra=id==="novo-extra"||id.startsWith("E-");
- const cab=extra?`*Boletim Extraordinário nº ${$("#bNum").value}${$("#bTit").value.trim()?" – "+$("#bTit").value.trim():""}*\nVálido de ${dataBR($("#bIni").value)} até ${dataBR($("#bAte").value)}`:`*Boletim Semanal nº ${$("#bNum").value}*\nSemana de ${dataBR(id.slice(2))} a ${dataBR(addDia(id.slice(2),6))}`;
+ const cab=extra?`*Boletim Extraordinário${$("#bNum").value.trim()?" nº "+$("#bNum").value.trim():""}${$("#bTit").value.trim()?" – "+$("#bTit").value.trim():""}*\nVálido de ${dataBR($("#bIni").value)} até ${dataBR($("#bAte").value)}`:`*Boletim Semanal nº ${$("#bNum").value}*\nSemana de ${dataBR(id.slice(2))} a ${dataBR(addDia(id.slice(2),6))}`;
  const t=`*GUARDA MUNICIPAL DE ITAJAÍ*\n${cab}\n`+BOL.filter(([k])=>it[k]).map(([k,n])=>`\n*${n}*\n`+it[k].split("\n").filter(x=>x.trim()).map(x=>"• "+x.replace(/^[-•]\s*/,"")).join("\n")).join("\n")+"\n\nLeia no aplicativo e registre sua ciência.";window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
 
 /* ---- normas e ordens de serviço ---- */
@@ -1406,7 +1480,12 @@ function extHtml(L){
   <td>${u.role==="pendente"?'<b style="color:#b45309">Aguardando conferência</b>':val?`<b style="color:#15803d">Ativo</b> até ${new Date(ate).toLocaleDateString("pt-BR")}`:u.role==="inativo"?'<span class="mut">Desativado</span>':`<b style="color:#b91c1c">Vencido</b> em ${ate?new Date(ate).toLocaleDateString("pt-BR"):"-"}`}
    ${GMI.pode(ME,"reconhecimentoAutorizar")&&u.role!=="pendente"?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:6px 0 0"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}</td>
   <td style="min-width:150px">${u.role==="pendente"?`<button data-exa="${u.uid}" style="background:#15803d;color:#fff">Aceitar (1 ano)</button> <button data-exd="${u.uid}">Recusar</button>`:`<button data-exa="${u.uid}" style="margin:2px 0">${val?"Renovar (1 ano)":"Reativar (1 ano)"}</button>${u.role!=="inativo"?` <button data-exd="${u.uid}">Desativar</button>`:""}`}</td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum pedido.</p>'}</div>`}
-$("#t-cad").addEventListener("click",async e=>{const a=e.target.closest("[data-exa]"),d=e.target.closest("[data-exd]");if(!a&&!d)return;if(!isComando())return;
+$("#t-cad").addEventListener("click",async e=>{const ce=e.target.closest("[data-cem]");if(ce){if(!isComando())return;const u=USERS.find(x=>x.uid===ce.dataset.cem);if(!u)return;
+  const nv=prompt(`Corrigir o e-mail de ${u.nome}.\nE-mail atual: ${u.email}\n\nNovo e-mail (a pessoa continua com a mesma senha):`,u.email||"");if(nv===null)return;const n=nv.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(n)){alert("E-mail inválido.");return}if(n===String(u.email||"").toLowerCase())return;
+  if(!confirm(`Trocar o e-mail de ${u.nome}\nde: ${u.email}\npara: ${n}?\n\nA partir de agora ela entra com o e-mail novo.`))return;
+  ce.disabled=true;ce.textContent="Corrigindo…";try{await chamarFn("corrigirEmail",{uid:u.uid,email:n});u.email=n;alert("E-mail corrigido. Avise a pessoa para entrar com: "+n);renderCad()}catch(err){alert("Não foi possível corrigir: "+(err.message||err));ce.disabled=false;ce.textContent="Corrigir e-mail"}return}
+ const a=e.target.closest("[data-exa]"),d=e.target.closest("[data-exd]");if(!a&&!d)return;if(!isComando())return;
  const uid=(a||d).dataset.exa||(a||d).dataset.exd,u=USERS.find(x=>x.uid===uid);if(!u||!u.externo)return;
  if(a&&!confirm(`Liberar os Abordados para ${u.nome} por 1 ano?\nConfirme antes que é mesmo essa pessoa (telefone, matrícula, unidade).`))return;
  if(d&&!confirm(`${u.role==="pendente"?"Recusar o pedido":"Desativar o acesso"} de ${u.nome}?`))return;
@@ -1414,6 +1493,28 @@ $("#t-cad").addEventListener("click",async e=>{const a=e.target.closest("[data-e
  try{await db.collection("users").doc(uid).update(a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5),aprovadoPor:ME.nome||"",aprovadoEm:Date.now()}:{role:"inativo",alteradoPor:ME.nome||"",alteradoEm:Date.now()});
   Object.assign(u,a?{role:"externo",abordados:true,externoAte:firebase.firestore.Timestamp.fromMillis(Date.now()+365*864e5)}:{role:"inativo"});renderCad()}
  catch(err){(a||d).disabled=false;alert("Não foi possível: "+(err.code||err.message))}});
+/* 30/12/2026: cadastro pendente com a matrícula (ou o nome completo) de alguém que já tem cadastro ativo */
+const cadNum=x=>String(x||"").replace(/\D/g,""),cadNome=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+function cadDup(u){if(!u||u.role!=="pendente"||u.externo)return null;const m=cadNum(u.matricula),n=cadNome(u.nome);
+ const o=USERS.find(x=>x.uid!==u.uid&&!x.externo&&!["pendente","inativo"].includes(x.role)&&((m&&cadNum(x.matricula)===m)||(n.split(" ").length>1&&cadNome(x.nome)===n)));
+ return o?{...o,mesmaMat:!!m&&cadNum(o.matricula)===m}:null}
+/* Supervisor temporário (30/12/2026): Diretoria ou acima põe um GM da Guarnição como Supervisão por até 90 dias.
+   No fim do prazo a função supTempVence (GMI-APP) volta o perfil sozinha; designação e fim ficam na ficha funcional. */
+const stData=s=>{const v=s&&s.ate;const ms=v&&v.toMillis?v.toMillis():+v;return ms?new Date(ms).toLocaleDateString("pt-BR"):"—"};
+function stHtml(u,opts){if(u.uid===ME.uid||!GMI.podeGerir(ME,u)||!(GMI.ligado("c:suptemp")||isComando()))return"";
+ if(u.supTemp)return`<div style="margin-top:6px;padding:6px 8px;border-left:3px solid var(--gold);background:rgba(242,194,0,.08);font-size:12.5px">Supervisor temporário até <b>${stData(u.supTemp)}</b>${u.supTemp.motivo?` — ${esc(u.supTemp.motivo)}`:""}<br><span class="mut">Designado por ${esc(u.supTemp.por||"—")}. Volta a ${esc(GMI.rotulo(u.supTemp.roleOriginal||"guarnicao"))} sozinho no fim do prazo.</span><div style="margin-top:4px"><button class="sm" data-stenc="${u.uid}">Encerrar agora</button></div></div>`;
+ if(u.role!=="guarnicao"||!opts.includes("supervisao"))return"";
+ const hj=new Date(),mx=new Date(Date.now()+90*864e5),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ return`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12.5px;color:var(--gold)">Supervisor temporário</summary><div style="font-size:12.5px;margin-top:6px"><label class="mut">Até (no máximo 90 dias)</label><input type="date" data-state="${u.uid}" min="${iso(new Date(Date.now()+864e5))}" max="${iso(mx)}" value="${iso(new Date(Date.now()+7*864e5))}"><label class="mut">Motivo (ex.: férias do supervisor da equipe)</label><input data-stmot="${u.uid}" maxlength="200" placeholder="Motivo"><button class="sm" data-stdes="${u.uid}" style="margin-top:6px">Designar</button><div class="mut" style="margin-top:4px">Fica com as funções da Supervisão até o fim do dia escolhido e volta a Guarnição sozinho. Fica registrado na ficha funcional.</div></div></details>`}
+$("#t-cad").addEventListener("click",async e=>{const d=e.target.closest("[data-stdes]"),f=e.target.closest("[data-stenc]");if(!d&&!f)return;
+ const uid=(d||f).dataset.stdes||(d||f).dataset.stenc,u=USERS.find(x=>x.uid===uid);if(!u||!GMI.podeGerir(ME,u))return;
+ if(d){const dt=document.querySelector(`[data-state="${uid}"]`).value,mot=document.querySelector(`[data-stmot="${uid}"]`).value.trim();
+  if(!dt)return alert("Escolha até quando.");if(mot.length<3)return alert("Escreva o motivo.");
+  const ate=new Date(dt+"T23:59:00-03:00").getTime();if(ate<=Date.now()||ate>Date.now()+90*864e5)return alert("A data precisa ser depois de hoje e em até 90 dias.");
+  if(!confirm(`${u.nome} fica como Supervisão até ${new Date(ate).toLocaleDateString("pt-BR")}. Confirmar?`))return;
+  d.disabled=true;try{await db.collection("users").doc(uid).update({role:"supervisao",supTemp:{ate:firebase.firestore.Timestamp.fromMillis(ate),de:firebase.firestore.Timestamp.now(),por:ME.nome||"",porUid:ME.uid,motivo:mot,roleOriginal:"guarnicao"},alteradoPor:ME.nome||"",alteradoEm:Date.now()})}catch(err){d.disabled=false;alert("Não foi possível: "+(err.code||err.message))}return}
+ if(!confirm(`Encerrar agora a supervisão temporária de ${u.nome}? Volta a ${GMI.rotulo(u.supTemp.roleOriginal||"guarnicao")}.`))return;
+ f.disabled=true;try{await db.collection("users").doc(uid).update({role:u.supTemp.roleOriginal||"guarnicao",supTemp:firebase.firestore.FieldValue.delete(),alteradoPor:ME.nome||"",alteradoEm:Date.now()})}catch(err){f.disabled=false;alert("Não foi possível: "+(err.code||err.message))}});
 function renderCad(){
  const p=USERS.filter(u=>u.role==="pendente"&&(!u.externo||isComando())).length;$("#nPend").textContent=p||"";renderAlertas();
  const EXT=USERS.filter(u=>u.externo),UL=USERS.filter(u=>!u.externo);
@@ -1421,8 +1522,8 @@ function renderCad(){
  $("#t-cad").innerHTML=`<p class="mut" style="margin-top:0">Você é <b>${esc(GMI.rotulo(ME.role))}</b>${GMI.nivel(ME.role)===1?" e pode alterar qualquer perfil"+(isComando()?"":", menos o de Adm"):GMI.pode(ME,"cadastros")?": pode aprovar cadastros e alterar o perfil de quem está abaixo de você":": pode aprovar cadastros pendentes como Guarnição (ou recusar, marcando Inativo). Mudar perfis é com a Diretoria e a Coordenação"}.</p>
  ${isComando()?extHtml(EXT):""}
  <table><thead><tr><th>Nome / matrícula</th><th>Perfil</th></tr></thead><tbody>${UL.slice().sort((a,b)=>ord(a.role)-ord(b.role)||String(a.nome).localeCompare(b.nome)).map(u=>`
-  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${window.GMI_GD?GMI_GD.situacao(u):""}</td>
-  <td>${GMI.nivel(u.role)<=5?(isComando()?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-ens="${u.uid}" ${u.ensino===true?"checked":""} style="width:auto;min-height:0;margin:0"> Diretor de Ensino</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-romu="${u.uid}" ${u.romu===true?"checked":""} style="width:auto;min-height:0;margin:0"> ROMU (Abordados e Ocorrências)</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-abdp="${u.uid}" ${u.abordados===true?"checked":""} style="width:auto;min-height:0;margin:0"> Abordados (sem ser ROMU)</label>${GMI.pode(ME,"reconhecimentoAutorizar")&&u.uid!==ME.uid?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} ${GMI.pode(u,"abordados")?"":"disabled title=\"Libere os Abordados (ou ROMU) primeiro\""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}`:(u.ensino===true?`<div class="mut" style="font-size:12.5px">Diretor de Ensino</div>`:"")+(u.romu===true?`<div class="mut" style="font-size:12.5px">ROMU</div>`:"")):""}${["comando","coordenacao","diretoria"].includes(u.role)?(isComando()?`<label class="mut" style="font-size:12px;display:block">Função no Comando</label><select data-fn="${u.uid}" style="margin-bottom:6px"><option value="">—</option>${Object.entries(GMI.FUNCOES).map(([k,v])=>`<option value="${k}"${u.funcao===k?" selected":""}>${esc(v)}</option>`).join("")}</select>`:(GMI.funcao(u)?`<div class="mut" style="font-size:12.5px">${esc(GMI.FUNCOES[u.funcao])}</div>`:"")):""}${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}</td></tr>`).join("")}</tbody></table>
+  <tr><td><b>${esc(u.nome)}</b><br><span class="mut">${esc(u.matricula)} • ${esc(u.email)}</span>${isComando()?` <button class="sm" data-cem="${u.uid}" style="width:auto;min-height:0;padding:2px 8px;font-size:12px" title="Troca o e-mail do login e da ficha (cadastrado errado)">Corrigir e-mail</button>`:""}${u.emailCorrigido?`<br><span class="mut" style="font-size:12px">E-mail corrigido por ${esc(u.emailCorrigido.por||"")} em ${new Date(u.emailCorrigido.em).toLocaleDateString("pt-BR")} (era ${esc(u.emailCorrigido.antigo||"")})</span>`:""}${window.GMI_GD?GMI_GD.situacao(u):""}${(()=>{const d=cadDup(u);return d?`<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:#fde2e2;color:#7f1d1d;font-size:13px"><b>⚠ Cadastro duplicado:</b> já existe ${esc(GMI.rotulo(d.role))} com ${d.mesmaMat?"esta matrícula":"este nome"}: <b>${esc(d.nome)}</b> (${esc(d.email)}). Não aprove: marque <b>Inativo</b>.</div>`:""})()}</td>
+  <td>${GMI.nivel(u.role)<=5?(isComando()?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-romu="${u.uid}" ${u.romu===true?"checked":""} style="width:auto;min-height:0;margin:0"> ROMU (Abordados e Ocorrências)</label><label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-abdp="${u.uid}" ${u.abordados===true?"checked":""} style="width:auto;min-height:0;margin:0"> Abordados (sem ser ROMU)</label>${GMI.pode(ME,"reconhecimentoAutorizar")&&u.uid!==ME.uid?`<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:12.5px;margin:0 0 6px;color:var(--muted)"><input type="checkbox" data-rfa="${u.uid}" ${u.reconhecimento===true?"checked":""} ${GMI.pode(u,"abordados")?"":"disabled title=\"Libere os Abordados (ou ROMU) primeiro\""} style="width:auto;min-height:0;margin:0"> Reconhecimento facial</label>`:""}`:(u.romu===true?`<div class="mut" style="font-size:12.5px">ROMU</div>`:"")):""}${["comando","coordenacao","diretoria"].includes(u.role)?(isComando()?`<label class="mut" style="font-size:12px;display:block">Função no Comando</label><select data-fn="${u.uid}" style="margin-bottom:6px"><option value="">—</option>${Object.entries(GMI.FUNCOES).map(([k,v])=>`<option value="${k}"${u.funcao===k?" selected":""}>${esc(v)}</option>`).join("")}</select>`:(GMI.funcao(u)?`<div class="mut" style="font-size:12.5px">${esc(GMI.FUNCOES[u.funcao])}</div>`:"")):""}${u.uid===ME.uid?`<span class="mut">${esc(GMI.rotulo(ME.role))} (você)</span>`:!GMI.podeGerir(ME,u)?`<span class="mut">${esc(GMI.rotulo(u.role))}</span>`:`<select data-u="${u.uid}">${(u.role==="pendente"?["pendente"]:[]).concat(opts.includes(u.role)||u.role==="pendente"?[]:[u.role]).concat(opts).map(k=>`<option value="${k}"${u.role===k?" selected":""}${k==="pendente"||(!opts.includes(k))?" disabled":""}>${esc(GMI.rotulo(k))}</option>`).join("")}</select>`}${stHtml(u,opts)}</td></tr>`).join("")}</tbody></table>
   <p class="mut"><b>Hierarquia</b> (do mais alto ao mais baixo): 1. Adm e Central • 2. Coordenação • 3. Diretoria • 4. Supervisão e NIC • 5. Guarnição.<br>
   <b>Guarnição</b>: app de serviço, escala e instruções. <b>Supervisão e NIC</b> (Núcleo de Inteligência e Contrainteligência): Central de Operações (planejamento, guarnições, boletim, normas, ordens de serviço); a Supervisão também aprova cadastros pendentes. <b>Diretoria</b> e <b>Coordenação</b>: tudo isso, Estatísticas, grupos de instrução, cargos e especializadas, e a gestão dos perfis abaixo deles (quem é guarda, quem é supervisor). <b>Adm e Central</b>: acesso total. Somente um Adm pode tornar outra pessoa Adm.</p>`;
 }
@@ -1430,7 +1531,8 @@ $("#t-cad").onchange=async e=>{const rfa=e.target.closest("[data-rfa]");if(rfa){
  const fn=e.target.closest("[data-fn]");if(fn){if(!isComando())return;fn.disabled=true;try{await db.collection("users").doc(fn.dataset.fn).update({funcao:fn.value,alteradoPor:ME.nome,alteradoEm:Date.now()});fn.disabled=false}catch(err){fn.disabled=false;fn.style.borderColor="var(--no)"}return}
  const s=e.target.closest("[data-u]");if(!s)return;const u=USERS.find(x=>x.uid===s.dataset.u);
  if(!u||!GMI.podeGerir(ME,u)||!GMI.perfisAtribuiveis(ME).includes(s.value)){renderCad();return}
- s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
+ {const d=cadDup(u);if(d&&s.value!=="inativo"){alert(`Cadastro duplicado: ${d.nome} já tem cadastro ativo com ${d.mesmaMat?"a mesma matrícula":"o mesmo nome"} (${d.email}). Este novo cadastro não pode ser aprovado: marque Inativo. Se a pessoa esqueceu a senha, use "Esqueci a senha" na tela de entrada.`);renderCad();return}}
+ s.disabled=true;try{await db.collection("users").doc(s.dataset.u).update({role:s.value,...(u.supTemp?{supTemp:firebase.firestore.FieldValue.delete()}:{}),alteradoPor:ME.nome,alteradoEm:Date.now()})}catch(err){s.disabled=false;s.style.borderColor="var(--no)"}};
 
 /* ---- roteiros do dia (Supervisão) – coleção "roteiros", um documento por data|turno|opção[|setor].
    O documento guarda a tabela da planilha ("linhas") e, derivados dela para o app: itens (locais com posição = POs),
@@ -1628,7 +1730,7 @@ $("#ronNext").onclick=()=>{$("#ronData").value=addDia($("#ronData").value||hoje(
 $("#ronHoje").onclick=()=>{$("#ronData").value=hoje();carregaRondas()};
 $("#ronPrint").onclick=()=>{const sel=$("#ronVtr").value,L=RON.filter(e=>!sel||String(e.viatura)===sel).sort((a,b)=>a.t-b.t),w=window.open("","_blank");if(!w)return;
  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Rondas ${dataBR($("#ronData").value)}</title><style>body{font:11pt Calibri,Carlito,Arial,sans-serif;margin:15mm}h1{font-size:13.5pt;text-align:center;margin:0}h2{font-size:12pt;text-align:center;margin:4px 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#D9E2F3}</style></head><body>
- <h1>GUARDA MUNICIPAL DE ITAJAÍ – DIRETORIA OPERACIONAL</h1><h2>Rondas cadastradas – ${dataBR($("#ronData").value)}${sel?" – VTR "+esc(sel):""}</h2>
+ ${GMI.timbre("Diretoria Operacional")}<h2>Rondas cadastradas – ${dataBR($("#ronData").value)}${sel?" – VTR "+esc(sel):""}</h2>
  <table><thead><tr><th>Hora</th><th>VTR</th><th>Local</th><th>Cadastrada por</th></tr></thead><tbody>${L.map(e=>`<tr><td>${hhmm(e.t)}</td><td>${esc(e.viatura)}</td><td>${esc(e.local||"-")}</td><td>${esc(e.nome||"")}</td></tr>`).join("")||'<tr><td colspan="4">Nenhuma ronda.</td></tr>'}</tbody></table>
  <p>Total: ${L.length} ronda(s). Gerado em ${new Date().toLocaleString("pt-BR")} por ${esc(ME.nome)}.</p><script>print()<\/script></body></html>`);w.document.close()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-irfix]");if(!a)return;e.preventDefault();$("#rFixos").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -2182,6 +2284,31 @@ $("#oCsv").onclick=()=>{const L2=ocFiltro(),c=v=>`"${String(v==null?"":v).replac
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=`furtos-roubos_${$("#oDe").value}_${$("#oAte").value}.csv`;a.click()};
 
 /* ---- histórico ---- */
+/* Relatório do dia da guarnição (01/01/2027): linha do tempo dos status, pausas acima do limite, tempo a mais de almoço e de janta (J4 além de 60 min),
+   visitas à base, paradas fora de PO e POs. Abre numa janela para ler, imprimir ou salvar em PDF. */
+function relGu(t,g,evs,pts,dia){
+ const H=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t),fimT=g.fim||t.fim||Date.now(),mins=ms=>Math.max(0,Math.round(ms/60000)),fm=m=>m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+" min";
+ const ref=x=>{const h=new Date(x).getHours();return h>=10&&h<16?"Almoço":h>=17&&h<24?"Janta":"Refeição"};
+ const L=H.map((x,i)=>{const f=i<H.length-1?H[i+1].t:fimT,m=mins(f-x.t),lim=(JST[x.cod]||[])[2]||0;return{...x,f,m,lim,exc:lim&&m>lim?m-lim:0,nome:(JST[x.cod]||[x.cod])[0],ref:x.cod==="J4"?ref(x.t):""}});
+ const J4=L.filter(x=>x.cod==="J4"),tot=k=>J4.filter(x=>x.ref===k).reduce((a,x)=>a+x.exc,0),outras=L.filter(x=>x.cod!=="J4"&&x.exc);
+ const bases=(t.baseVisitas||[]).slice();if(t.naBase&&t.naBase.ent)bases.push({ent:t.naBase.ent,min:mins((t.fim||Date.now())-t.naBase.ent),mot:t.naBase.mot||"sem resposta"});
+ const baseMin=bases.reduce((a,v)=>a+(+v.min||0),0),par=pts&&pts.length?prepParadas(pts,t,H).filter(p=>p.onde==="fora de PO"):[];
+ const pos=evs.filter(e=>e.tipo==="po_fim"),ron=evs.filter(e=>e.tipo==="ronda").length,memb=[g.comandante||t.comandante,g.motorista,...(g.patrulheiros||[])].filter(Boolean);
+ const css="body{font:10.5pt Arial,Helvetica,sans-serif;margin:16px;color:#111}h1{font-size:14pt;margin:4px 0}h2{font-size:11pt;color:#0b2a5b;border-bottom:1px solid #ccd;margin:14px 0 6px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left}th{background:#eef1f7}.x{color:#b91c1c;font-weight:700}.k{display:flex;gap:8px;flex-wrap:wrap}.k div{border:1px solid #bbb;border-radius:6px;padding:6px 10px}.k b{display:block;font-size:14pt;color:#0b2a5b}@page{size:A4;margin:12mm}td button{display:none}@media print{.np{display:none}}";
+ const w=window.open("","_blank");if(!w){alert("Libere as janelas (pop-ups) deste site.");return}
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do dia – VTR ${esc(t.viatura)} – ${esc(dataBR(dia))}</title><style>${css}</style></head><body>
+  ${GMI.timbre("Diretoria Operacional")}<h1>Relatório do dia da guarnição – VTR ${esc(t.viatura)}</h1>
+  <p>${esc(dataBR(dia))} · serviço das ${hhmm(t.inicio)} às ${t.fim?hhmm(t.fim):"(aberto)"} · ${esc(String(t.km||0).replace(".",","))} km · setor ${esc((SET[t.setor]||SET.livre).nome)}<br>Guarnição: ${esc(memb.join(", ")||"—")}</p>
+  <div class="k"><div><b class="${tot("Almoço")?"x":""}">${fm(tot("Almoço"))}</b>a mais de almoço</div><div><b class="${tot("Janta")?"x":""}">${fm(tot("Janta"))}</b>a mais de janta</div>${tot("Refeição")?`<div><b class="x">${fm(tot("Refeição"))}</b>a mais em outra refeição</div>`:""}
+   <div><b>${fm(J4.reduce((a,x)=>a+x.m,0))}</b>em alimentação (J4), ${J4.length}x</div><div><b>${fm(baseMin)}</b>na base (${bases.length}x)</div><div><b>${pos.length}</b>POs concluídos</div><div><b>${ron}</b>rondas</div></div>
+  <h2>Alimentação (J4 – limite de ${JST.J4[2]} min)</h2>${J4.length?`<table><tr><th>Refeição</th><th>Início</th><th>Fim</th><th>Duração</th><th>A mais</th></tr>${J4.map(x=>`<tr><td>${x.ref}</td><td>${hhmm(x.t)}</td><td>${hhmm(x.f)}</td><td>${fm(x.m)}</td><td class="${x.exc?"x":""}">${x.exc?fm(x.exc):"—"}</td></tr>`).join("")}</table>`:"<p>Nenhum status de alimentação informado.</p>"}
+  ${outras.length?`<h2>Outras pausas acima do limite</h2><table><tr><th>Status</th><th>Início</th><th>Duração</th><th>Limite</th><th>A mais</th></tr>${outras.map(x=>`<tr><td>${esc(x.cod+" – "+x.nome)}</td><td>${hhmm(x.t)}</td><td>${fm(x.m)}</td><td>${fm(x.lim)}</td><td class="x">${fm(x.exc)}</td></tr>`).join("")}</table>`:""}
+  <h2>Visitas à base</h2>${bases.length?`<table><tr><th>Entrada</th><th>Tempo</th><th>Motivo</th></tr>${bases.map(v=>`<tr><td>${hhmm(v.ent)}</td><td>${fm(Math.round(+v.min||0))}</td><td>${esc(v.mot==="Outro"?(v.txt||"Outro"):(v.mot||"—"))}</td></tr>`).join("")}</table>`:"<p>Nenhuma.</p>"}
+  ${pts&&pts.length?`<h2>Paradas de ${PAR_MIN} min ou mais fora de PO</h2>${par.length?tabParadas(par.map(p=>({...p,vtr:t.viatura}))):"<p>Nenhuma.</p>"}`:""}
+  <h2>Linha do tempo dos status</h2>${L.length?`<table><tr><th>Início</th><th>Status</th><th>Duração</th><th>Local / observação</th></tr>${L.map(x=>`<tr><td>${hhmm(x.t)}</td><td>${esc(x.cod+" – "+x.nome)}</td><td class="${x.exc?"x":""}">${fm(x.m)}</td><td>${esc(x.local||x.obs||"")}</td></tr>`).join("")}</table>`:"<p>Sem status informados.</p>"}
+  <p style="font-size:8.5pt;color:#555;margin-top:10px">Almoço = J4 iniciado entre 10h e 16h; janta = entre 17h e 24h. "A mais" = tempo além do limite do status (J4: ${JST.J4[2]} min). Baseado no status informado pela guarnição no aplicativo.</p>
+  <p class="np"><button onclick="print()">Imprimir ou salvar em PDF</button></p>${GMI.rodapeDoc(ME.nome)}</body></html>`);w.document.close();
+}
 async function loadHist(){
  const dia=$("#hData").value;if(!dia)return;$("#hList").innerHTML='<p class="mut">Carregando…</p>';
  try{
@@ -2189,27 +2316,36 @@ async function loadHist(){
   const turnos=ts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.inicio-b.inicio);turnos.forEach(regRot);
   const evs=es.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);
   $("#hList").innerHTML=(turnos.length?`<table><thead><tr><th>VTR / setor</th><th>Turno</th><th>POs</th><th></th></tr></thead><tbody>${turnos.map(t=>{const s=SET[t.setor]||SET.livre;const ok=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="realizado").length;const no=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="nao").length;const tot=evs.filter(e=>e.turnoId===t.id&&e.tipo==="po_fim").length;
-   return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span>${(t.alteracoes||[]).length?`<br><span style="color:#c4b5fd;font-size:12.5px">${t.alteracoes.map(a=>hhmm(a.t)+": "+(a.mud||[]).map(esc).join("; ")).join("<br>")}</span>`:""}</td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+
+   return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span>${(t.alteracoes||[]).length?`<br><span style="color:#c4b5fd;font-size:12.5px">${t.alteracoes.map(a=>hhmm(a.t)+": "+(a.mud||[]).map(esc).join("; ")).join("<br>")}</span>`:""}</td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button> <button data-hr="${t.id}" title="Relatório do dia desta guarnição: pausas, tempo a mais de almoço e janta, base, paradas e POs">Relatório</button>${window.APO?` <button data-hap="${t.id}" title="Registrar apontamento para esta guarnição, com o tempo a mais de alimentação já preenchido">Apontar</button>`:""}</td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+
    (turnos.length&&verPar()?`<p style="margin:10px 0"><button id="hPar" class="pri">Paradas de ${PAR_MIN} min ou mais – todas as viaturas</button></p>`:"")+`<div id="hParL"></div>`+
    `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
   const trilhaH=async(t,mot)=>{logTrilha(t,mot||"Histórico do dia");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
   const stH=async t=>{try{const g=await db.collection("guarnicoes").doc(t.id).get();return g.exists?g.data().stHist||[]:[]}catch(e){return[]}};
-  const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO e fora da base. Não contam a base nem o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
-   const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body><h2>Guarda Municipal de Itajaí – ${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}<script>print()<\/script></body></html>`);w.document.close()};
+  const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO; em vermelho, fora do setor da guarnição ou de Itajaí; em cinza, na base (tempo inteiro). Fora da base, não conta o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
+   const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body>${GMI.timbre("Diretoria Operacional")}<h2>${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}${GMI.rodapeDoc(ME.nome)}<script>print()<\/script></body></html>`);w.document.close()};
    $("#hParL").scrollIntoView({behavior:"smooth",block:"nearest"})};
   $("#hList").onclick=async e=>{const pv=e.target.closest("[data-parv]");if(pv){const[a,b2]=pv.dataset.parv.split(",").map(Number);map.setView([a,b2],17);return}
    if(e.target.id==="hPar"){histLayer.clearLayers();map.removeLayer(liveLayer);e.target.disabled=true;e.target.textContent="Carregando…";const todos=[],bd=L.latLngBounds();if($("#trjLeg"))$("#trjLeg").hidden=true;
     for(const t of turnos){const[pts,H]=await Promise.all([trilhaH(t,"Paradas do dia (todas as viaturas)"),stH(t)]);if(!pts.length)continue;const cor=corVtr(t.viatura);
      L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:7,opacity:.45,interactive:false}).addTo(histLayer);L.polyline(pts.map(p=>[p[0],p[1]]),{color:cor,weight:4,opacity:.9}).bindTooltip("VTR "+esc(t.viatura),{sticky:true}).addTo(histLayer);pts.forEach(p=>bd.extend([p[0],p[1]]));
-     const par=prepParadas(pts,t,H);marcaParadas(histLayer,par,cor,t.viatura);par.forEach(p=>todos.push({...p,vtr:t.viatura}))}
+     const par=prepParadas(pts,t,H,true);marcaParadas(histLayer,par,cor,t.viatura);par.forEach(p=>todos.push({...p,vtr:t.viatura}))}
     if(bd.isValid())map.fitBounds(bd.pad(.08));todos.sort((a,b)=>String(a.vtr).localeCompare(String(b.vtr),"pt",{numeric:true})||a.ini-b.ini);
     e.target.disabled=false;e.target.textContent=`Paradas de ${PAR_MIN} min ou mais – todas as viaturas`;mostraPar(todos,`Paradas de ${PAR_MIN} min ou mais – todas as viaturas (${todos.length})`);return}
+   const bap=e.target.closest("[data-hap]");if(bap){const t=turnos.find(x=>x.id===bap.dataset.hap);if(!t)return;bap.disabled=true;
+    try{const g=await db.collection("guarnicoes").doc(t.id).get().then(d=>d.exists?d.data():{}).catch(()=>({}));const H=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t),fimT=g.fim||t.fim||Date.now();
+     let exc=0,n4=0;H.forEach((x,i)=>{if(x.cod!=="J4")return;n4++;const m=Math.round(((i<H.length-1?H[i+1].t:fimT)-x.t)/60000),lim=(JST.J4||[])[2]||60;if(m>lim)exc+=m-lim});
+     const memb=[g.comandante||t.comandante,g.motorista,...(g.patrulheiros||[])].filter(Boolean),np=evs.filter(x=>x.turnoId===t.id&&x.tipo==="po_fim").length;
+     irPara("apo");GMI_APONT.novo({nomes:memb,data:dia,tipo:exc?"horario":"",fato:exc?`VTR ${t.viatura}: ${exc} min a mais em alimentação (J4) no serviço de ${dataBR(dia)} (${n4} parada(s) J4; limite de ${(JST.J4||[])[2]||60} min).`:`VTR ${t.viatura} – serviço de ${dataBR(dia)}: ${np} PO(s) concluído(s). `,origem:"Preenchido pelo Histórico da VTR "+t.viatura+": confira antes de gravar."})}
+    catch(er){alert("Não foi possível: "+(er.code||er.message))}bap.disabled=false;return}
+   const br=e.target.closest("[data-hr]");if(br){const t=turnos.find(x=>x.id===br.dataset.hr);if(!t)return;br.disabled=true;br.textContent="Carregando…";
+    try{const[gd,pts]=await Promise.all([db.collection("guarnicoes").doc(t.id).get().then(d=>d.exists?d.data():{}).catch(()=>({})),verPar()?trilhaH(t,"Relatório do dia da guarnição"):Promise.resolve([])]);relGu(t,gd,evs.filter(x=>x.turnoId===t.id),pts,dia)}
+    catch(er){alert("Não foi possível montar o relatório: "+(er.code||er.message))}br.disabled=false;br.textContent="Relatório";return}
    const b=e.target.closest("[data-h]");if(!b)return;histLayer.clearLayers();map.removeLayer(liveLayer);if($("#trjLeg"))$("#trjLeg").hidden=true;
    const t=turnos.find(x=>x.id===b.dataset.h),[pts,H]=await Promise.all([trilhaH(t),stH(t)]);
    L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(histLayer);const ln=L.polyline(pts.map(p=>[p[0],p[1]]),{color:corVtr(t.viatura),weight:5,opacity:.95}).addTo(histLayer);if(pts.length)map.fitBounds(ln.getBounds().pad(.1));
    for(const[c,n,la,lo]of (SET[t.setor]||SET.livre).pos){const v=((t.pos||{})[c]||{}).status||"pendente";L.circleMarker([la,lo],{radius:8,color:"#111",weight:2,fillColor:{realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[v]||"#888",fillOpacity:1}).bindTooltip(`${c} – ${esc(n)} • ${v}`).addTo(histLayer)}
    for(const[c,x]of Object.entries(t.extras||{}))L.circleMarker([x.lat,x.lon],{radius:7,color:"#111",weight:2,fillColor:"#f97316",fillOpacity:1}).bindTooltip(`${c} – ${esc(x.nome)}`).addTo(histLayer);
-   if(!verPar())return;const par=prepParadas(pts,t,H);marcaParadas(histLayer,par,corVtr(t.viatura),t.viatura);mostraPar(par.map(p=>({...p,vtr:t.viatura})),`VTR ${t.viatura} – paradas de ${PAR_MIN} min ou mais (${par.length})`)};
+   if(!verPar())return;const par=prepParadas(pts,t,H,true);marcaParadas(histLayer,par,corVtr(t.viatura),t.viatura);mostraPar(par.map(p=>({...p,vtr:t.viatura})),`VTR ${t.viatura} – paradas de ${PAR_MIN} min ou mais (${par.length})`)};
  }catch(e){$("#hList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
 }
 }

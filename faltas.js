@@ -98,7 +98,7 @@
     if (!P.length && !R.length) return;
     const d = document.createElement("div"); d.id = "faltaCard";
     d.innerHTML = P.map(f => `<div class="card" style="padding:14px;margin:0 0 12px;border:2px solid ${f.status === "semJust" ? "#DC2626" : "#EA580C"}">
-      <div style="font-size:12px;font-weight:800;letter-spacing:.04em;color:${f.status === "semJust" ? "#B91C1C" : "#C2410C"}">${f.status === "semJust" ? "PRAZO DO ATESTADO ENCERRADO" : "ENVIE O ATESTADO"}</div>
+      <div style="font-size:12px;font-weight:800;letter-spacing:.04em;color:${f.status === "semJust" ? "#B91C1C" : "#C2410C"}">${f.status === "semJust" ? "PRAZO DO ATESTADO ENCERRADO" : f.devolvido ? "ENVIE O ATESTADO DE NOVO" : "ENVIE O ATESTADO"}</div>${f.devolvido && ["aguardando", "semJust"].includes(f.status) ? `<div style="font-size:13.5px;font-weight:700;color:#B91C1C;margin-top:4px">O arquivo que você enviou foi devolvido: ${esc(f.devolvido.motivo || "")}</div>` : ""}
       <div style="font-size:16px;font-weight:800;margin:4px 0">Falta ao serviço em ${esc(dBr(f.data))}</div>
       <div class="mut" style="font-size:13.5px">${f.status === "semJust" ? "As 48 h passaram. Se você tem atestado, envie mesmo assim: o Diretor Administrativo decide." : `Registrada pela Supervisão. Você tem até <b>${esc(dh(f.prazo))}</b> (faltam ${falta(f.prazo)}) para enviar o atestado.`}</div>
       <label style="display:block;margin-top:10px"><span class="ok" style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;font-weight:800;cursor:pointer;background:#001A67;color:#fff">📎 Enviar atestado (PDF ou foto)</span>
@@ -145,17 +145,18 @@
       if (decide && f.status === "lancado" && f.atestado) ac.push(`<button class="sm ${f.pericia ? "" : "ok"}" data-fper="${f.id}">${f.pericia ? "Reenviar à perícia" : "📧 Enviar à perícia médica"}</button>`);
       if (lanca && aberta(f)) { if (f.atestado && decide) ac.push(`<button class="sm ok" data-fconf="${f.id}">Conferir e lançar</button>`); ac.push(`<label class="sm" style="display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:12.5px">📎 ${f.atestado ? "Trocar" : "Anexar"} atestado<input type="file" accept="application/pdf,.pdf,image/*" data-fanx="${f.id}" style="display:none"></label>`); }
       if (decide && ["semJust", "aguardando"].includes(f.status) && Date.now() > f.prazo) ac.push(`<button class="sm no" data-fficha="${f.id}">Lançar falta na ficha</button>`);
+      if (ver && f.status === "recebido" && f.atestado) ac.push(`<button class="sm no" data-fdev="${f.id}" title="O arquivo não é um atestado, é de outro dia ou está ilegível: o guarda recebe aviso para enviar de novo (o prazo das 48 h não muda)">↩ Devolver para reenvio</button>`);
       if (decide && aberta(f)) ac.push(`<button class="sm" data-fjus="${f.id}">Justificar sem atestado</button>`);
       if (!decide && aberta(f) && (lanca || ver)) ac.push(`<span class="mut" style="font-size:12px;align-self:center">Conferir, lançar, justificar ou lançar falta na ficha: com o Diretor Administrativo.</span>`);
       if (podeReg && f.status === "aguardando" && (f.registradoUid === ME.uid || ver)) ac.push(`<button class="sm" data-fcan="${f.id}">Cancelar registro</button>`);
-      const info = f.status === "aguardando" ? `Prazo do atestado: <b>${esc(dh(f.prazo))}</b>${Date.now() < f.prazo ? ` (faltam ${falta(f.prazo)})` : ""}${f.uid ? "" : ` · <span style="color:#fb923c">este GM não tem o app: o atestado vem pelo Diretor Administrativo</span>`}`
+      const info = (["aguardando", "semJust"].includes(f.status) && f.devolvido ? `<span style="color:#fb923c">Arquivo devolvido por ${esc(f.devolvido.por || "")} em ${esc(dh(f.devolvido.em))}: ${esc(f.devolvido.motivo || "")}</span><br>` : "") + (f.status === "aguardando" ? `Prazo do atestado: <b>${esc(dh(f.prazo))}</b>${Date.now() < f.prazo ? ` (faltam ${falta(f.prazo)})` : ""}${f.uid ? "" : ` · <span style="color:#fb923c">este GM não tem o app: o atestado vem pelo Diretor Administrativo</span>`}`
         : f.status === "recebido" ? `Atestado enviado por ${esc(f.atestado.por || "")} em ${esc(dh(f.atestado.em))}${f.atestado.em > f.prazo ? ` <span style="color:#fb923c">(depois das 48 h)</span>` : ""}`
         : f.status === "semJust" ? `Prazo encerrado em ${esc(dh(f.prazo))} sem atestado.`
         : f.status === "lancado" ? `${esc(L2.tipo === "comparecimento" ? "Declaração de comparecimento" : "Licença médica / atestado")}${L2.dias ? ` de ${L2.dias} dia(s)` : ""}${L2.inicio ? `, ${esc(dBr(L2.inicio))} a ${esc(dBr(L2.fim))}` : ""}. Lançado por ${esc(f.decididoPor || "")} em ${esc(dh(f.decididoEm))}.`
         + (f.status === "lancado" ? (f.pericia ? ` <span style="color:#22c55e">✓ Enviado à perícia em ${esc(dh(f.pericia.em))} por ${esc(f.pericia.por || "")}.</span>` : (f.atestado ? ` <span style="color:#fb923c">Falta enviar à perícia médica.</span>` : "")) : "")
         : f.status === "faltaFicha" ? `Lançada na ficha funcional por ${esc(f.decididoPor || "")} em ${esc(dh(f.decididoEm))}.`
         : f.status === "justificada" ? `${esc(f.justificativa || "")} · ${esc(f.decididoPor || "")}, ${esc(dh(f.decididoEm))}`
-        : f.status === "cancelada" ? `Cancelada por ${esc(f.canceladaPor || "")}${f.motivo ? ": " + esc(f.motivo) : ""}` : "";
+        : f.status === "cancelada" ? `Cancelada por ${esc(f.canceladaPor || "")}${f.motivo ? ": " + esc(f.motivo) : ""}` : "");
       return `<div class="card" style="padding:12px;margin:0 0 10px;${f.status === "cancelada" ? "opacity:.6" : ""}">
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
           <div style="min-width:96px"><b style="font-size:16px">${esc(dBr(f.data))}</b><div class="mut" style="font-size:12px">dia da falta</div></div>
@@ -185,6 +186,12 @@
       el.querySelectorAll("[data-fper]").forEach(b => b.onclick = () => enviarPericia(F.find(x => x.id === b.dataset.fper), b));
       el.querySelectorAll("[data-fcan]").forEach(b => b.onclick = async () => { const m = prompt("Cancelar o registro desta falta? Motivo (ex.: registrado por engano, o GM estava de folga):", ""); if (m == null) return;
         try { await db.collection("faltas").doc(b.dataset.fcan).update({ status: "cancelada", canceladaPor: ME.nome || "", canceladaUid: ME.uid, canceladaEm: Date.now(), motivo: String(m).trim().slice(0, 200) }); } catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
+      el.querySelectorAll("[data-fdev]").forEach(b => b.onclick = async () => { const f = F.find(x => x.id === b.dataset.fdev); if (!f) return;
+        const m = prompt(`Devolver o arquivo para ${f.nome} enviar de novo. Motivo (aparece para o guarda; não escreva nada sobre doença):`, "O arquivo enviado não é um atestado. Envie o atestado médico, inteiro e legível."); if (m == null || !m.trim()) return;
+        b.disabled = true;
+        try { const agora = Date.now(); await db.collection("faltas").doc(f.id).update({ status: Date.now() < f.prazo ? "aguardando" : "semJust", atestado: null,
+            devolvido: { motivo: m.trim().slice(0, 200), por: ME.nome || "", uid: (firebase.auth().currentUser || {}).uid || ME.uid, em: agora, v: (f.atestado || {}).v || "" } }); }
+        catch (e) { b.disabled = false; alert("Não foi possível: " + (e.code || e.message)); } });
       el.querySelectorAll("[data-fjus]").forEach(b => b.onclick = async () => { const m = prompt("Justificar a falta sem atestado. Motivo (ex.: troca de plantão não lançada, convocação, luto):", ""); if (m == null || m.trim().length < 3) return;
         try { await db.collection("faltas").doc(b.dataset.fjus).update({ status: "justificada", justificativa: m.trim().slice(0, 300), decididoPor: ME.nome || "", decididoUid: ME.uid, decididoEm: Date.now() }); } catch (e) { alert("Não foi possível: " + (e.code || e.message)); } });
       el.querySelectorAll("[data-fficha]").forEach(b => b.onclick = async () => { const f = F.find(x => x.id === b.dataset.fficha);

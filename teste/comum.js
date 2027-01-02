@@ -52,13 +52,13 @@ window.GMI = (function () {
   /* psicologia: perfil da psicóloga – não entra no app nem na Central (nível 99); só configura o envio dos pedidos de apoio (psicologia.html) */
   ROTULO.psicologia = "Psicologia";
   /* função dentro do Comando (users.funcao): Comandante (chave "coordenador", nome antigo), diretor administrativo ou operacional. Definida pelo Adm na aba Cadastros. */
-  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional" };
+  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional", diretor_ensino: "Diretor Acadêmico de Ensino" };
   const funcao = u => (u && FUNCOES[u.funcao]) ? u.funcao : "";
   /* Diretor Administrativo: aprova trocas de plantão e cadastra os cursos obrigatórios (o Adm também pode) */
   const dirAdm = u => !!u && (u.role === "comando" || (funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role)));
   /* Diretor de Ensino (users.ensino = true, marcado pelo Adm nos Cadastros): administra as Instruções
      (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central. */
-  const ensino = u => !!u && u.ensino === true && nivel(u.role) <= 5;
+  const ensino = u => !!u && funcao(u) === "diretor_ensino" && ["comando", "coordenacao", "diretoria"].includes(u.role);   // Diretor de Ensino: função no Comando (01/01/2027), administra as Instruções
   /* nível máximo (número) que pode usar cada função */
   const PERM = {
     app: 5,            // app da viatura, escala, instruções, normas públicas
@@ -89,7 +89,18 @@ window.GMI = (function () {
     /* termos da OS 139 (dados da pessoa abordada): Supervisão, Coordenação, Diretoria e Adm; nem a Central nem o NIC */
     termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
-    audiencias: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    audiencias: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem (Área do Dir. Adm, 01/01/2027); cadastra e cancela: audienciasEd
+    audienciasEd: u => dirAdm(u),
+    apontamentos: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),   // apontamentos da Supervisão (01/01/2027): registram e veem; o guarda vê só os próprios no app
+    ceforEd: u => ensino(u) || u.role === "comando",   // CEFOR-GMI (LC 538/2026): altera o Diretor Acadêmico de Ensino e o Adm
+    ceforVer: u => ensino(u) || u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem também o Comandante e os diretores
+    areaDirAdm: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // Área do Dir. Adm: Adm, Comandante e diretores veem; altera só Dir. Adm e Adm (dirAdm)
+    /* faltas ao serviço e atestados (faltas.js): a Supervisão e acima registram (não a Central nem o NIC); o atestado e o CID só o Adm, o Diretor
+       Administrativo e o Comandante veem; lançar o afastamento é com o Diretor Administrativo (e o Adm), igual às regras (atVer, dirAdm) */
+    faltaReg: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    atestadoVer: u => u.role === "comando" || (["diretor_adm", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),
+    atestadoLancar: u => dirAdm(u),
+    atestadoDecidir: u => !!u && funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role),   // Conferir e lançar / Justificar sem atestado: só o Diretor Administrativo (01/01/2027)
     /* Área administrativa no app (administrativo.html, 28/12): diretores (administrativo e operacional), Comandante e Adm */
     /* Gestão funcional (gestaofuncional.js, 28/12): ficha funcional dos guardas. Adm, Comandante e diretores (administrativo e operacional); igual às regras (gfVer) */
     gestaoFuncional: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),
@@ -182,6 +193,16 @@ window.GMI = (function () {
   const pode = (u, acao) => PERM_FN[acao] ? (!!u && typeof u === "object" && PERM_FN[acao](u)) : (!!u && nivel(u.role || u) <= (PERM[acao] || 0) && !(EXCLUI[acao] || []).includes(u.role || u));
   const rotulo = r => ROTULO[r] || r || "—";
   /* quem registra cada tipo de afastamento: níveis 1 a 3 todos; a Supervisão só a licença médica (atestado) */
+  /* nome digitado com uma letra a mais ou a menos (ex.: RICETI × RICETTI): devolve o índice do nome mais próximo da lista, ou -1.
+     Só aceita se a diferença for pequena (1 letra até 7 letras; 2 letras acima) e não houver empate. Os nomes já vêm normalizados. */
+  function nomeProximo(lista, alvo) {
+    const a = String(alvo || ""); if (a.length < 4) return -1;
+    const dist = (x, y) => { if (Math.abs(x.length - y.length) > 2) return 9; let p = Array.from({ length: y.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= x.length; i++) { const c = [i]; for (let j = 1; j <= y.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); p = c; } return p[y.length]; };
+    const lim = a.length >= 8 ? 2 : 1; let mel = -1, md = 99, emp = false;
+    (lista || []).forEach((n, i) => { const d = dist(a, String(n || "")); if (d < md) { md = d; mel = i; emp = false; } else if (d === md) emp = true; });
+    return md <= lim && !emp ? mel : -1;
+  }
   const podeAfastar = (u, tipo) => dirAdm(u);   // quadro de guardas: o Diretor Administrativo (e o Adm) registra todos os afastamentos
     /* quem monta a composição da escala e as guarnições do dia pelo plantão: níveis 1 a 3 e a Supervisão (não o NIC) */
   const podeCompor = u => dirAdm(u);   // cadastrar e publicar a escala (composição): Diretor Administrativo (e o Adm)
@@ -256,7 +277,6 @@ window.GMI = (function () {
     if (u.romu === true) L.push("romu");
     if (u.abordados === true) L.push("abordados");
     if (pode(u, "reconhecimento")) L.push("reconhecimento");
-    if (u.ensino === true) L.push("ensino");
     if (u.instrutor === true) L.push("instrutor");
     return L;
   }
@@ -291,7 +311,7 @@ window.GMI = (function () {
     while (iso(d) <= ate) {
       const ini = iso(new Date(d.getFullYear(), d.getMonth(), 1)), fim = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
       const k = ((Math.round((dia(ini) - dia(base.inicio)) / 864e5) % 4) + 4) % 4, rot = a => [0, 1, 2, 3].map(i => a[(i + k) % 4]);
-      const eq = {}; for (const [e, ms] of Object.entries(base.equipes || {})) eq[e] = ms.map(m => { const c = { ...m }; delete c.afast; return c; });
+      const eq = {}; for (const [e, ms] of Object.entries(base.equipes || {})) eq[e] = ms.filter(m => !(m.ate && m.ate < ini)).map(m => { const c = { ...m }; delete c.afast; if (c.desde && c.desde <= ini) delete c.desde; return c; });   // troca de equipe já feita: no mês seguinte fica só a equipe nova
       L.push({ ...base, inicio: ini, fim, ciclo24: rot(base.ciclo24), ciclo12: rot(base.ciclo12), equipes: eq, afastados: [], projetada: true, base: base.inicio.slice(0, 7) });
       d = dia(fim); d.setDate(d.getDate() + 1);
     }
@@ -308,5 +328,43 @@ window.GMI = (function () {
   }
   const funcoesDados = () => FUNC.dados || {};
   return { EM_TESTE, entrarTeste, vigiarVersao, ligado, ouvirFuncoes, funcoesDados, FOTOS, externoValido, FORCAS, lerPerfil, marcaLoginDia, projetarEscalas, ESCALA_HIBRIDA, COD_PAUSA, janelasPausa, minPausa, emPausa, pertoBase, JST, BOL, FREQ, minutos, esperado, ontem, dataBR, $, esc, hhmm, hoje, dist, quad, cobertura, configOk, iniciarFirebase, erroAuth,
-    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
+    NIVEL, ROTULO, PERFIS, PERM, FUNCOES, funcao, dirAdm, nomeProximo, ensino, nivel, pode, rotulo, podeGerir, perfisAtribuiveis, podeAfastar, podeCompor, podeMontarDia, podeAprovar, podeHE, podeBoletim, chaveNome, membrosGu, permissoesDe, nomePermissao, avisoPermissoes };
+})();
+
+/* Troca de equipe no meio do mês (31/12/2026): na escala do modelo de dezembro, o guarda pode estar em duas equipes do mesmo mês,
+   uma com "ate" (último dia nela) e outra com "desde" (primeiro dia nela). GMI.naEquipe(m, iso) diz se vale nesse dia. */
+if (window.GMI) GMI.naEquipe = (m, iso) => !!m && !(m.desde && iso < m.desde) && !(m.ate && iso > m.ate);
+
+/* Identidade visual (30/12/2026): o mesmo cabeçalho institucional na entrada de todas as páginas e nos documentos impressos/PDF.
+   GMI.timbre(sub) = cabeçalho do documento (sub já escapado); GMI.rodapeDoc(por) = rodapé com data de geração. */
+(function () {
+  const G = window.GMI; if (!G) return;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  G.INST = { nome: "Guarda Municipal de Itajaí", pref: "Prefeitura de Itajaí", sec: "Secretaria Municipal de Segurança Pública",
+    contato: "Dúvidas ou problemas para entrar: fale com a Supervisão do seu turno." };
+  G.brasaoUrl = () => { try { return new URL("img/brasao_gm.png", location.href).href; } catch (_) { return "img/brasao_gm.png"; } };
+  G.timbre = sub => `<div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #0b2a5b;padding-bottom:8px;margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;color:#000;text-align:left">`
+    + `<img src="${G.brasaoUrl()}" alt="" style="width:58px;height:58px;object-fit:contain;flex:none"><div style="line-height:1.3">`
+    + `<div style="font-size:8.5pt;letter-spacing:.05em;color:#333">PREFEITURA DE ITAJAÍ · SECRETARIA MUNICIPAL DE SEGURANÇA PÚBLICA</div>`
+    + `<div style="font-size:13.5pt;font-weight:bold;color:#0b2a5b">GUARDA MUNICIPAL DE ITAJAÍ</div>${sub ? `<div style="font-size:10pt;color:#222">${sub}</div>` : ""}</div></div>`;
+  G.rodapeDoc = por => `<div style="margin-top:16px;border-top:1px solid #999;padding-top:4px;font:8pt Arial,Helvetica,sans-serif;color:#555;text-align:left">Documento gerado pelo sistema da Guarda Municipal de Itajaí em ${new Date().toLocaleString("pt-BR")}${por ? " por " + esc(por) : ""}.</div>`;
+  const vv = G.vigiarVersao; if (typeof vv === "function") G.vigiarVersao = function (v, ...r) { G._versao = v; const s = document.querySelector("#gmiRodape .gv"); if (s) s.textContent = "Versão " + v + " · "; return vv.call(this, v, ...r); };
+  function versao() { try { if (typeof VERSAO_APP !== "undefined") return VERSAO_APP; } catch (_) { } try { if (typeof VERSAO_PAG !== "undefined") return VERSAO_PAG; } catch (_) { } return G._versao || ""; }
+  G.entrada = function () {
+    const e = document.getElementById("lEmail"); if (!e || document.getElementById("gmiSelo")) return;
+    const box = e.closest(".box,.card,form,section") || e.parentElement; if (!box) return;
+    if (!document.getElementById("gmiSeloCss")) { const s = document.createElement("style"); s.id = "gmiSeloCss";
+      s.textContent = "#gmiSelo{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid rgba(128,128,128,.28);text-align:left}"
+        + "#gmiSelo img{width:54px;height:54px;object-fit:contain;flex:none}#gmiSelo b{display:block;font-size:1.06rem;line-height:1.2}"
+        + "#gmiSelo small{display:block;opacity:.72;font-size:.76rem;line-height:1.3;margin-top:2px}"
+        + "#gmiRodape{margin-top:16px;padding-top:10px;border-top:1px solid rgba(128,128,128,.28);font-size:.72rem;opacity:.72;text-align:center;line-height:1.55}#gmiRodape a{color:inherit}";
+      document.head.appendChild(s); }
+    const t = document.createElement("div"); t.id = "gmiSelo";
+    t.innerHTML = `<img src="img/brasao_gm.png" alt="Brasão da Guarda Municipal de Itajaí"><div><b>${G.INST.nome}</b><small>${G.INST.pref} · ${G.INST.sec}</small></div>`;
+    box.insertBefore(t, box.firstChild);
+    const v = versao(), r = document.createElement("div"); r.id = "gmiRodape";
+    r.innerHTML = `<span class="gv">${v ? "Versão " + esc(v) + " · " : ""}</span><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>${G.INST.contato ? "<br>" + esc(G.INST.contato) : ""}`;
+    box.appendChild(r);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => G.entrada()); else setTimeout(() => G.entrada(), 0);
 })();

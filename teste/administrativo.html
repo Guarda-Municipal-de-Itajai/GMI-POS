@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="icon" type="image/png" href="img/brasao_gm.png"><link rel="apple-touch-icon" href="img/brasao_gm.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#001A67">
-<title>GMI – Área administrativa</title>
+<title>Área administrativa · Guarda Municipal de Itajaí</title>
 <!-- Área administrativa no celular (28/12/2026): diretores (administrativo e operacional), Comandante e Adm (GMI.pode(ME,"administrativo")).
      Reúne o que a Diretoria Administrativa usa no dia a dia sem abrir a Central: trocas de plantão, horas extras, audiências,
      afastamentos e a escala do mês. Usa os mesmos módulos da Central (horasextras.js, audiencias.js, guardas.js), com as mesmas regras.
@@ -47,6 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .trc.al{border:2px solid #EA580C}
 .modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--panel);width:100%;max-width:560px;border-radius:16px;padding:20px;margin:12px;max-height:92vh;overflow:auto}
+.somenteVer::before{content:"Somente visualização: cadastrar e cancelar só o Diretor Administrativo e o Adm.";display:block;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff4e0;color:#8a5a00;font-size:13px;font-weight:700}.somenteVer #auN,.somenteVer [data-ccan]{display:none!important}
 </style>
 </head>
 <body>
@@ -74,7 +76,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </main>
 
 <div class="modal on" id="mAuth"><div class="box">
- <h3 style="margin:0">Área administrativa – GMI</h3><p class="mut" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
+ <h3 style="margin:0">Área administrativa</h3><p class="mut" style="margin:4px 0 0">Entre com o mesmo e-mail e senha do aplicativo.</p>
  <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username">
  <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
  <div class="err" id="lErr"></div>
@@ -86,11 +88,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="comum.js?v=20261229zj"></script>
-<script>const VERSAO_PAG="2026-12-30x";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="comum.js?v=20270101y"></script>
+<script>const VERSAO_PAG="2027-01-01z";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
-<script src="horasextras.js?v=20261230l"></script>
-<script src="guardas.js?v=20261229p" charset="utf-8"></script>
+<script src="horasextras.js?v=20270101l"></script>
+<script src="guardas.js?v=20270101c" charset="utf-8"></script>
 <script src="audiencias.js?v=20261229m" charset="utf-8"></script>
 <script>
 {
@@ -138,7 +140,7 @@ auth.onAuthStateChanged(async u=>{
  if(foi)return;foi=true;
  db.collection("trocasPlantao").orderBy("criadoEm","desc").limit(200).onSnapshot(s=>{TRC=s.docs.map(d=>({id:d.id,...d.data()}));trcRender()},e=>{q("#t-trc").innerHTML=`<p class="err">Sem acesso às trocas: ${esc(e.code||e.message)}</p>`});
  if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,alvo:"#t-he",badge:"#nHe"});else q("#t-he").innerHTML='<p class="mut">Sem acesso às horas extras.</p>';
- if(window.GMI_AUD&&GMI.pode(ME,"audiencias"))AU=GMI_AUD.central({db,ME,el:q("#t-aud")});else q("#t-aud").innerHTML='<p class="mut">Sem acesso às audiências.</p>';
+ if(window.GMI_AUD&&GMI.pode(ME,"audiencias")){AU=GMI_AUD.central({db,ME,el:q("#t-aud")});if(!GMI.pode(ME,"audienciasEd"))q("#t-aud").classList.add("somenteVer")}else q("#t-aud").innerHTML='<p class="mut">Sem acesso às audiências.</p>';
  if(window.GMI_GD&&GMI.pode(ME,"guardasLista"))GMI_GD.iniciar({db,ME});else q("#t-gd").innerHTML='<p class="mut">Sem acesso à lista de guardas.</p>';
  const h=(location.hash||"").slice(1);if(["trc","he","aud","gd","esc"].includes(h))abre(h);
 });
