@@ -5,7 +5,7 @@
   "use strict";
   const NOV = [
     { id: 202753, data: "janeiro de 2027", titulo: "Área do Diretor Administrativo", itens: [
-      ["gestor", "Central › Pessoal › Área do Dir. Adm: atestados a conferir, faltas sem atestado, perícia a enviar, trocas de plantão e horas extras a aprovar, afastados hoje, audiências da semana e ficha funcional, num painel só."],
+      ["gestor", "Central › Pessoal › Área do Dir. Adm: atestados a conferir, faltas sem atestado, perícia a enviar, trocas de plantão a aprovar, afastados hoje, audiências da semana e ficha funcional, num painel só."],
     ] },
     { id: 202752, data: "janeiro de 2027", titulo: "Confirmar várias horas extras", itens: [
       ["gestor", "Horas extras: marque várias reservas (ou \"Confirmar as N deste guarda\") e confirme de uma vez; cada guarda recebe uma mensagem só no WhatsApp com todas as dele."],
