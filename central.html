@@ -474,8 +474,8 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20270101i"></script>
 <script src="comum.js?v=20270101m"></script>
-<script>const VERSAO_PAG="2027-01-01s";GMI.vigiarVersao(VERSAO_PAG);</script>
-<script src="novidades.js?v=20270101s" charset="utf-8"></script>
+<script>const VERSAO_PAG="2027-01-01t";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="novidades.js?v=20270101t" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
 <script src="guardas.js?v=20270101c"></script>
@@ -2263,6 +2263,31 @@ $("#oCsv").onclick=()=>{const L2=ocFiltro(),c=v=>`"${String(v==null?"":v).replac
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=`furtos-roubos_${$("#oDe").value}_${$("#oAte").value}.csv`;a.click()};
 
 /* ---- histórico ---- */
+/* Relatório do dia da guarnição (01/01/2027): linha do tempo dos status, pausas acima do limite, tempo a mais de almoço e de janta (J4 além de 60 min),
+   visitas à base, paradas fora de PO e POs. Abre numa janela para ler, imprimir ou salvar em PDF. */
+function relGu(t,g,evs,pts,dia){
+ const H=(g.stHist||[]).slice().sort((a,b)=>a.t-b.t),fimT=g.fim||t.fim||Date.now(),mins=ms=>Math.max(0,Math.round(ms/60000)),fm=m=>m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+" min";
+ const ref=x=>{const h=new Date(x).getHours();return h>=10&&h<16?"Almoço":h>=17&&h<24?"Janta":"Refeição"};
+ const L=H.map((x,i)=>{const f=i<H.length-1?H[i+1].t:fimT,m=mins(f-x.t),lim=(JST[x.cod]||[])[2]||0;return{...x,f,m,lim,exc:lim&&m>lim?m-lim:0,nome:(JST[x.cod]||[x.cod])[0],ref:x.cod==="J4"?ref(x.t):""}});
+ const J4=L.filter(x=>x.cod==="J4"),tot=k=>J4.filter(x=>x.ref===k).reduce((a,x)=>a+x.exc,0),outras=L.filter(x=>x.cod!=="J4"&&x.exc);
+ const bases=(t.baseVisitas||[]).slice();if(t.naBase&&t.naBase.ent)bases.push({ent:t.naBase.ent,min:mins((t.fim||Date.now())-t.naBase.ent),mot:t.naBase.mot||"sem resposta"});
+ const baseMin=bases.reduce((a,v)=>a+(+v.min||0),0),par=pts&&pts.length?prepParadas(pts,t,H).filter(p=>p.onde==="fora de PO"):[];
+ const pos=evs.filter(e=>e.tipo==="po_fim"),ron=evs.filter(e=>e.tipo==="ronda").length,memb=[g.comandante||t.comandante,g.motorista,...(g.patrulheiros||[])].filter(Boolean);
+ const css="body{font:10.5pt Arial,Helvetica,sans-serif;margin:16px;color:#111}h1{font-size:14pt;margin:4px 0}h2{font-size:11pt;color:#0b2a5b;border-bottom:1px solid #ccd;margin:14px 0 6px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left}th{background:#eef1f7}.x{color:#b91c1c;font-weight:700}.k{display:flex;gap:8px;flex-wrap:wrap}.k div{border:1px solid #bbb;border-radius:6px;padding:6px 10px}.k b{display:block;font-size:14pt;color:#0b2a5b}@page{size:A4;margin:12mm}td button{display:none}@media print{.np{display:none}}";
+ const w=window.open("","_blank");if(!w){alert("Libere as janelas (pop-ups) deste site.");return}
+ w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do dia – VTR ${esc(t.viatura)} – ${esc(dataBR(dia))}</title><style>${css}</style></head><body>
+  ${GMI.timbre("Diretoria Operacional")}<h1>Relatório do dia da guarnição – VTR ${esc(t.viatura)}</h1>
+  <p>${esc(dataBR(dia))} · serviço das ${hhmm(t.inicio)} às ${t.fim?hhmm(t.fim):"(aberto)"} · ${esc(String(t.km||0).replace(".",","))} km · setor ${esc((SET[t.setor]||SET.livre).nome)}<br>Guarnição: ${esc(memb.join(", ")||"—")}</p>
+  <div class="k"><div><b class="${tot("Almoço")?"x":""}">${fm(tot("Almoço"))}</b>a mais de almoço</div><div><b class="${tot("Janta")?"x":""}">${fm(tot("Janta"))}</b>a mais de janta</div>${tot("Refeição")?`<div><b class="x">${fm(tot("Refeição"))}</b>a mais em outra refeição</div>`:""}
+   <div><b>${fm(J4.reduce((a,x)=>a+x.m,0))}</b>em alimentação (J4), ${J4.length}x</div><div><b>${fm(baseMin)}</b>na base (${bases.length}x)</div><div><b>${pos.length}</b>POs concluídos</div><div><b>${ron}</b>rondas</div></div>
+  <h2>Alimentação (J4 – limite de ${JST.J4[2]} min)</h2>${J4.length?`<table><tr><th>Refeição</th><th>Início</th><th>Fim</th><th>Duração</th><th>A mais</th></tr>${J4.map(x=>`<tr><td>${x.ref}</td><td>${hhmm(x.t)}</td><td>${hhmm(x.f)}</td><td>${fm(x.m)}</td><td class="${x.exc?"x":""}">${x.exc?fm(x.exc):"—"}</td></tr>`).join("")}</table>`:"<p>Nenhum status de alimentação informado.</p>"}
+  ${outras.length?`<h2>Outras pausas acima do limite</h2><table><tr><th>Status</th><th>Início</th><th>Duração</th><th>Limite</th><th>A mais</th></tr>${outras.map(x=>`<tr><td>${esc(x.cod+" – "+x.nome)}</td><td>${hhmm(x.t)}</td><td>${fm(x.m)}</td><td>${fm(x.lim)}</td><td class="x">${fm(x.exc)}</td></tr>`).join("")}</table>`:""}
+  <h2>Visitas à base</h2>${bases.length?`<table><tr><th>Entrada</th><th>Tempo</th><th>Motivo</th></tr>${bases.map(v=>`<tr><td>${hhmm(v.ent)}</td><td>${fm(Math.round(+v.min||0))}</td><td>${esc(v.mot==="Outro"?(v.txt||"Outro"):(v.mot||"—"))}</td></tr>`).join("")}</table>`:"<p>Nenhuma.</p>"}
+  ${pts&&pts.length?`<h2>Paradas de ${PAR_MIN} min ou mais fora de PO</h2>${par.length?tabParadas(par.map(p=>({...p,vtr:t.viatura}))):"<p>Nenhuma.</p>"}`:""}
+  <h2>Linha do tempo dos status</h2>${L.length?`<table><tr><th>Início</th><th>Status</th><th>Duração</th><th>Local / observação</th></tr>${L.map(x=>`<tr><td>${hhmm(x.t)}</td><td>${esc(x.cod+" – "+x.nome)}</td><td class="${x.exc?"x":""}">${fm(x.m)}</td><td>${esc(x.local||x.obs||"")}</td></tr>`).join("")}</table>`:"<p>Sem status informados.</p>"}
+  <p style="font-size:8.5pt;color:#555;margin-top:10px">Almoço = J4 iniciado entre 10h e 16h; janta = entre 17h e 24h. "A mais" = tempo além do limite do status (J4: ${JST.J4[2]} min). Baseado no status informado pela guarnição no aplicativo.</p>
+  <p class="np"><button onclick="print()">Imprimir ou salvar em PDF</button></p>${GMI.rodapeDoc(ME.nome)}</body></html>`);w.document.close();
+}
 async function loadHist(){
  const dia=$("#hData").value;if(!dia)return;$("#hList").innerHTML='<p class="mut">Carregando…</p>';
  try{
@@ -2270,7 +2295,7 @@ async function loadHist(){
   const turnos=ts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.inicio-b.inicio);turnos.forEach(regRot);
   const evs=es.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);
   $("#hList").innerHTML=(turnos.length?`<table><thead><tr><th>VTR / setor</th><th>Turno</th><th>POs</th><th></th></tr></thead><tbody>${turnos.map(t=>{const s=SET[t.setor]||SET.livre;const ok=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="realizado").length;const no=s.pos.filter(p=>(t.pos||{})[p[0]]?.status==="nao").length;const tot=evs.filter(e=>e.turnoId===t.id&&e.tipo==="po_fim").length;
-   return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span>${(t.alteracoes||[]).length?`<br><span style="color:#c4b5fd;font-size:12.5px">${t.alteracoes.map(a=>hhmm(a.t)+": "+(a.mud||[]).map(esc).join("; ")).join("<br>")}</span>`:""}</td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+
+   return`<tr><td><b>VTR ${esc(t.viatura)}</b><br><span class="mut">${esc(s.nome)} • ${esc(t.comandante)}</span></td><td>${hhmm(t.inicio)}–${t.fim?hhmm(t.fim):"aberto"}<br><span class="mut">${esc(t.km||0)} km</span>${(t.alteracoes||[]).length?`<br><span style="color:#c4b5fd;font-size:12.5px">${t.alteracoes.map(a=>hhmm(a.t)+": "+(a.mud||[]).map(esc).join("; ")).join("<br>")}</span>`:""}</td><td>${s.pos.length?`${ok} ✓ / ${no} ✗ do setor<br>`:""}<span class="mut">${tot} PO(s) concluídos no total</span></td><td><button data-h="${t.id}">Ver</button> <button data-hr="${t.id}" title="Relatório do dia desta guarnição: pausas, tempo a mais de almoço e janta, base, paradas e POs">Relatório</button></td></tr>`}).join("")}</tbody></table>`:'<p class="mut">Nenhum turno nesta data.</p>')+
    (turnos.length&&verPar()?`<p style="margin:10px 0"><button id="hPar" class="pri">Paradas de ${PAR_MIN} min ou mais – todas as viaturas</button></p>`:"")+`<div id="hParL"></div>`+
    `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
   const trilhaH=async(t,mot)=>{logTrilha(t,mot||"Histórico do dia");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
@@ -2285,6 +2310,9 @@ async function loadHist(){
      const par=prepParadas(pts,t,H);marcaParadas(histLayer,par,cor,t.viatura);par.forEach(p=>todos.push({...p,vtr:t.viatura}))}
     if(bd.isValid())map.fitBounds(bd.pad(.08));todos.sort((a,b)=>String(a.vtr).localeCompare(String(b.vtr),"pt",{numeric:true})||a.ini-b.ini);
     e.target.disabled=false;e.target.textContent=`Paradas de ${PAR_MIN} min ou mais – todas as viaturas`;mostraPar(todos,`Paradas de ${PAR_MIN} min ou mais – todas as viaturas (${todos.length})`);return}
+   const br=e.target.closest("[data-hr]");if(br){const t=turnos.find(x=>x.id===br.dataset.hr);if(!t)return;br.disabled=true;br.textContent="Carregando…";
+    try{const[gd,pts]=await Promise.all([db.collection("guarnicoes").doc(t.id).get().then(d=>d.exists?d.data():{}).catch(()=>({})),verPar()?trilhaH(t,"Relatório do dia da guarnição"):Promise.resolve([])]);relGu(t,gd,evs.filter(x=>x.turnoId===t.id),pts,dia)}
+    catch(er){alert("Não foi possível montar o relatório: "+(er.code||er.message))}br.disabled=false;br.textContent="Relatório";return}
    const b=e.target.closest("[data-h]");if(!b)return;histLayer.clearLayers();map.removeLayer(liveLayer);if($("#trjLeg"))$("#trjLeg").hidden=true;
    const t=turnos.find(x=>x.id===b.dataset.h),[pts,H]=await Promise.all([trilhaH(t),stH(t)]);
    L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(histLayer);const ln=L.polyline(pts.map(p=>[p[0],p[1]]),{color:corVtr(t.viatura),weight:5,opacity:.95}).addTo(histLayer);if(pts.length)map.fitBounds(ln.getBounds().pad(.1));
