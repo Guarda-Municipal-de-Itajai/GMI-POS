@@ -142,11 +142,11 @@
     function card(f) {
       const L2 = f.lancado || {}, ac = [];
       if (f.atestado && ver) ac.push(`<button class="sm" data-fver="${f.id}">Ver atestado</button>`);
-      if (lanca && f.status === "lancado" && f.atestado) ac.push(`<button class="sm ${f.pericia ? "" : "ok"}" data-fper="${f.id}">${f.pericia ? "Reenviar à perícia" : "📧 Enviar à perícia médica"}</button>`);
+      if (decide && f.status === "lancado" && f.atestado) ac.push(`<button class="sm ${f.pericia ? "" : "ok"}" data-fper="${f.id}">${f.pericia ? "Reenviar à perícia" : "📧 Enviar à perícia médica"}</button>`);
       if (lanca && aberta(f)) { if (f.atestado && decide) ac.push(`<button class="sm ok" data-fconf="${f.id}">Conferir e lançar</button>`); ac.push(`<label class="sm" style="display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:12.5px">📎 ${f.atestado ? "Trocar" : "Anexar"} atestado<input type="file" accept="application/pdf,.pdf,image/*" data-fanx="${f.id}" style="display:none"></label>`); }
-      if (lanca && ["semJust", "aguardando"].includes(f.status) && Date.now() > f.prazo) ac.push(`<button class="sm no" data-fficha="${f.id}">Lançar falta na ficha</button>`);
+      if (decide && ["semJust", "aguardando"].includes(f.status) && Date.now() > f.prazo) ac.push(`<button class="sm no" data-fficha="${f.id}">Lançar falta na ficha</button>`);
       if (decide && aberta(f)) ac.push(`<button class="sm" data-fjus="${f.id}">Justificar sem atestado</button>`);
-      if (!decide && aberta(f) && (lanca || ver)) ac.push(`<span class="mut" style="font-size:12px;align-self:center">Conferir, lançar ou justificar: com o Diretor Administrativo.</span>`);
+      if (!decide && aberta(f) && (lanca || ver)) ac.push(`<span class="mut" style="font-size:12px;align-self:center">Conferir, lançar, justificar ou lançar falta na ficha: com o Diretor Administrativo.</span>`);
       if (podeReg && f.status === "aguardando" && (f.registradoUid === ME.uid || ver)) ac.push(`<button class="sm" data-fcan="${f.id}">Cancelar registro</button>`);
       const info = f.status === "aguardando" ? `Prazo do atestado: <b>${esc(dh(f.prazo))}</b>${Date.now() < f.prazo ? ` (faltam ${falta(f.prazo)})` : ""}${f.uid ? "" : ` · <span style="color:#fb923c">este GM não tem o app: o atestado vem pelo Diretor Administrativo</span>`}`
         : f.status === "recebido" ? `Atestado enviado por ${esc(f.atestado.por || "")} em ${esc(dh(f.atestado.em))}${f.atestado.em > f.prazo ? ` <span style="color:#fb923c">(depois das 48 h)</span>` : ""}`
