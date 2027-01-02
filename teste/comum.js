@@ -52,13 +52,13 @@ window.GMI = (function () {
   /* psicologia: perfil da psicóloga – não entra no app nem na Central (nível 99); só configura o envio dos pedidos de apoio (psicologia.html) */
   ROTULO.psicologia = "Psicologia";
   /* função dentro do Comando (users.funcao): Comandante (chave "coordenador", nome antigo), diretor administrativo ou operacional. Definida pelo Adm na aba Cadastros. */
-  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional" };
+  const FUNCOES = { coordenador: "Comandante", diretor_adm: "Diretor Administrativo", diretor_op: "Diretor Operacional", diretor_ensino: "Diretor de Ensino" };
   const funcao = u => (u && FUNCOES[u.funcao]) ? u.funcao : "";
   /* Diretor Administrativo: aprova trocas de plantão e cadastra os cursos obrigatórios (o Adm também pode) */
   const dirAdm = u => !!u && (u.role === "comando" || (funcao(u) === "diretor_adm" && ["coordenacao", "diretoria", "comando"].includes(u.role)));
   /* Diretor de Ensino (users.ensino = true, marcado pelo Adm nos Cadastros): administra as Instruções
      (configuração, calendário, grupos, instrutores e avaliações) sem ganhar acesso à Central. */
-  const ensino = u => !!u && u.ensino === true && nivel(u.role) <= 5;
+  const ensino = u => !!u && funcao(u) === "diretor_ensino" && ["comando", "coordenacao", "diretoria"].includes(u.role);   // Diretor de Ensino: função no Comando (01/01/2027), administra as Instruções
   /* nível máximo (número) que pode usar cada função */
   const PERM = {
     app: 5,            // app da viatura, escala, instruções, normas públicas
@@ -274,7 +274,6 @@ window.GMI = (function () {
     if (u.romu === true) L.push("romu");
     if (u.abordados === true) L.push("abordados");
     if (pode(u, "reconhecimento")) L.push("reconhecimento");
-    if (u.ensino === true) L.push("ensino");
     if (u.instrutor === true) L.push("instrutor");
     return L;
   }
