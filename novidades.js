@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202757, data: "janeiro de 2027", titulo: "Diretor de Ensino é função", itens: [
+      ["gestor", "Cadastros › Função no Comando: agora tem \"Diretor de Ensino\" (administra as Instruções). A marcação separada de Diretor de Ensino saiu."],
+    ] },
     { id: 202756, data: "janeiro de 2027", titulo: "Área do Diretor Administrativo", itens: [
       ["gestor", "Menu › Área do Dir. Adm: Painel, Trocas de plantão, Audiências, Faltas e atestados, Gestão funcional, Plano de férias e Frequência num grupo só. Veem: Adm, Comandante e diretores; alteram: só o Diretor Administrativo e o Adm."],
     ] },
