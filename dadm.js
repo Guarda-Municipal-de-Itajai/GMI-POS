@@ -37,7 +37,9 @@
       ${card("#f4b400", "Trocas de plantão a aprovar" + carreg("trocas"), trc.length, trc.map(t => `<b>${esc(t.solicitante)}</b> ⇄ <b>${esc(t.colega)}</b><br><span class="mut">plantão de ${esc(dBr(t.dataSol))}${t.dataCol ? " · devolve " + esc(dBr(t.dataCol)) : " · só cobre"}</span>`), "trc", "Trocas de plantão", "Nenhuma troca aguardando aprovação.")}
       ${card("#94a3b8", "Afastados hoje" + carreg("afs"), afs.length, afs.map(a => `<b>${esc(nomeMat(a.matricula))}</b> · ${esc(AF[a.tipo] || a.tipo || "afastamento")}${a.fim ? " até " + esc(dBr(a.fim)) : ""}`), "gd", "Guardas e afastamentos", "Ninguém afastado hoje.")}
       ${card("#60a5fa", "Audiências nos próximos 7 dias" + carreg("aud"), aud.length, aud.map(a => `${esc(dBr(a.data))} ${esc(a.hora || "")} · ${esc((a.gms || []).map(g => g.nome).join(", "))}${(a.gms || []).some(g => !(a.ciencia || {})[g.uid]) ? ' <span style="color:#f4b400">sem ciência</span>' : ""}`), "aud", "Audiências", "Nenhuma audiência nesta semana.")}
-      ${card("#64748b", "Ficha funcional", null, [], "gf", "Abrir a gestão funcional", "Admissão, turma, escolaridade, comportamento e registros de cada guarda; imprimir e PDF.")}
+      ${card("#0ea5e9", "Plano de férias", null, [], "fer", "Abrir o plano de férias", "Até 3 períodos e 30 dias por guarda no ano, limite por equipe e lançamento nos afastamentos (art. 45, XVI).")}
+      ${card("#14b8a6", "Folha de frequência", null, [], "freq", "Abrir a frequência do mês", "Plantões, faltas, afastamentos, trocas e horas extras de cada guarda, para imprimir e assinar (art. 45, V).")}
+      ${card("#64748b", "Ficha funcional", null, [], "gf", "Abrir a gestão funcional", "Admissão, registros, tempo de serviço e prévia da promoção (Ficha de Conceito e Formulário de Avaliação, arts. 58 e 61).")}
       </div>`;
   }
   function iniciar(o) {
