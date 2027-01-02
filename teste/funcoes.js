@@ -8,6 +8,7 @@
   /* abas que não podem ser desligadas: sem elas a Central não funciona ou o Adm não consegue religar */
   const FIXAS = ["c:vivo", "c:cad", "c:fn", "c:err"];
   const DESC_C = {
+    dadm: "Área do Diretor Administrativo: atestados a conferir, faltas, perícia, trocas, horas extras, afastados, audiências e ficha funcional num painel só",
     hec: "Calendário das horas extras confirmadas, para a Central e a Supervisão saberem quem vai fazer extra em cada dia",
     falt: "Falta ao serviço registrada pela Supervisão; o GM manda o atestado em 48 h e o Diretor Administrativo confere e lança o afastamento",
     vivo: "Mapa e lista das viaturas em serviço", sup: "O que cada viatura está fazendo, o que cumpriu do roteiro e as paradas", st: "Status de cada viatura (QAP, pausas, ocorrência)",
