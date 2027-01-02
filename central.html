@@ -474,7 +474,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20270101i"></script>
 <script src="comum.js?v=20270101m"></script>
-<script>const VERSAO_PAG="2027-01-01t";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2027-01-01u";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20270101t" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -533,7 +533,13 @@ function ondeParada(p,t){const B=window.GMI_BASE;if(B&&GMI.dist(B.lat,B.lon,p.la
  for(const[tx,la,lo]of cand){if(la==null)continue;const d=GMI.dist(p.lat,p.lon,la,lo);if(d<=150&&(!b||d<b.d))b={d,tx}}return b?"PO "+b.tx:"fora de PO"}
 function stParada(p,H){const meio=(p.ini+p.fim)/2;let x=null;for(const h of (H||[]).slice().sort((a,b)=>a.t-b.t))if(h.t<=meio)x=h;return x?x.cod+" "+((JST[x.cod]||[])[0]||"")+(x.local?" – "+x.local:""):""}
 /* não contam como parada: a base, as pausas de J4/J12 previstas no roteiro e o tempo em J4/J12 (GMI.janelasPausa) */
-function prepParadas(pts,t,H){const Lp=GMI.janelasPausa(t,H);return paradasDe(pts).map(p=>{const tira=GMI.minPausa(p.ini,p.fim,Lp);return{...p,min:Math.round(p.min-tira),tirado:Math.round(tira),onde:ondeParada(p,t),st:stParada(p,H)}}).filter(p=>p.onde!=="Base"&&p.min>=PAR_MIN)}
+/* detalhes da parada (01/01/2027): fora do setor da guarnição, fora de Itajaí e estabelecimento municipal a até 100 m */
+function extraParada(p,t){const x=[];if(p.onde==="Base")return x;const g=t.guarnicao||{},S=window.GMI_SETORES;
+ if(S){const aqui=S.doPonto(p.lat,p.lon),meus=[g.setor,g.setor2].filter(v=>S.num&&S.num(v));if(!aqui)x.push("fora de Itajaí");else if(meus.length&&!meus.includes(aqui)&&!p.onde.startsWith("PO "))x.push("fora do setor ("+aqui+"; a guarnição é do "+meus.join(" e ")+")");else if(aqui)x.push(aqui)}
+ try{const E=window.GMI_ESTAB&&GMI_ESTAB._E?GMI_ESTAB._E():[];let m=null;for(const e of E){if(!e||e.ativo===false||typeof e.lat!=="number")continue;const d=GMI.dist(p.lat,p.lon,e.lat,e.lon);if(d<=100&&(!m||d<m.d))m={d,e}}if(m)x.push("perto de "+m.e.nome+" ("+Math.round(m.d)+" m)")}catch(_){}
+ return x}
+/* incluiBase: no Histórico a parada na base também aparece (marcada como Base), com o tempo inteiro */
+function prepParadas(pts,t,H,incluiBase){const Lp=GMI.janelasPausa(t,H);return paradasDe(pts).map(p=>{const onde=ondeParada(p,t),tira=onde==="Base"?0:GMI.minPausa(p.ini,p.fim,Lp),q={...p,min:Math.round(p.min-tira),tirado:Math.round(tira),onde,st:stParada(p,H)};q.extra=extraParada(q,t);return q}).filter(p=>(incluiBase||p.onde!=="Base")&&p.min>=PAR_MIN)}
 /* clique na viatura no mapa: compartilhar a localização pelo WhatsApp (link do Google Maps e do Mapas da Apple) */
 function popVtr(id){const t=T[id],d=t&&t.d||{},L0=d.last||{};if(L0.lat==null)return"Sem posição.";
  const la=(+L0.lat).toFixed(6),lo=(+L0.lon).toFixed(6),g=`https://www.google.com/maps/search/?api=1&query=${la},${lo}`,a=`https://maps.apple.com/?ll=${la},${lo}&q=${encodeURIComponent("VTR "+(d.viatura||""))}`;
@@ -546,7 +552,7 @@ function popVtr(id){const t=T[id],d=t&&t.d||{},L0=d.last||{};if(L0.lat==null)ret
  w.querySelector("button").onclick=async e=>{reg();try{await navigator.clipboard.writeText(msg);e.target.textContent="Copiado ✓"}catch(_){prompt("Copie o texto:",msg)}};
  return w}
 function marcaParadas(layer,par,cor,vtr){par.forEach((p,i)=>L.marker([p.lat,p.lon],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,15],html:`<div class="parMk" style="border-color:${cor}">${p.min}′</div>`})}).bindTooltip(`VTR ${esc(vtr)} • parada ${i+1}: ${hhmm(p.ini)}–${hhmm(p.fim)} (${p.min} min) • ${esc(p.onde)}${p.st?" • "+esc(p.st):""}`).addTo(layer))}
-function tabParadas(L2){return`<table><thead><tr><th>VTR</th><th>Horário</th><th>Tempo</th><th>Onde</th><th>Status J</th><th></th></tr></thead><tbody>${L2.map(p=>`<tr style="${p.onde==="fora de PO"?"background:rgba(245,158,11,.12)":""}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${corVtr(p.vtr)};margin-right:5px"></span><b>${esc(p.vtr)}</b></td><td>${hhmm(p.ini)}–${hhmm(p.fim)}</td><td><b>${p.min} min</b></td><td>${esc(p.onde)}</td><td>${esc(p.st||"—")}</td><td><button class="sm" data-parv="${p.lat},${p.lon}">Ver</button></td></tr>`).join("")}</tbody></table>`}
+function tabParadas(L2){return`<table><thead><tr><th>VTR</th><th>Horário</th><th>Tempo</th><th>Onde</th><th>Status J</th><th></th></tr></thead><tbody>${L2.map(p=>`<tr style="${(p.extra||[]).some(x=>/^fora d/.test(x))?"background:rgba(220,38,38,.16)":p.onde==="Base"?"background:rgba(100,116,139,.18)":p.onde==="fora de PO"?"background:rgba(245,158,11,.12)":""}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${corVtr(p.vtr)};margin-right:5px"></span><b>${esc(p.vtr)}</b></td><td>${hhmm(p.ini)}–${hhmm(p.fim)}</td><td><b>${p.min} min</b></td><td>${esc(p.onde)}${(p.extra||[]).length?`<div style="font-size:12px;${(p.extra||[]).some(x=>/^fora d/.test(x))?"color:#f87171;font-weight:700":"opacity:.8"}">${p.extra.map(esc).join(" · ")}</div>`:""}</td><td>${esc(p.st||"—")}</td><td><button class="sm" data-parv="${p.lat},${p.lon}">Ver</button></td></tr>`).join("")}</tbody></table>`}
 const FB=GMI.iniciarFirebase();
 if(!FB){document.body.innerHTML='<div style="padding:24px;color:#fff"><h2>Configuração pendente</h2><p>Cole o bloco firebaseConfig no arquivo config.js.</p></div>';throw new Error("config")}
 const {auth,db}=FB;
@@ -2300,14 +2306,14 @@ async function loadHist(){
    `<h3>Registros do dia</h3>`+(evs.length?evs.map(evLine).join(""):'<p class="mut">Sem registros.</p>');
   const trilhaH=async(t,mot)=>{logTrilha(t,mot||"Histórico do dia");const s=await db.collection("turnos").doc(t.id).collection("trilha").get();const pts=[];s.docs.forEach(x=>(x.data().pts||[]).forEach(p=>pts.push([p.lat,p.lon,p.t])));pts.sort((a,c)=>a[2]-c[2]);return pts};
   const stH=async t=>{try{const g=await db.collection("guarnicoes").doc(t.id).get();return g.exists?g.data().stHist||[]:[]}catch(e){return[]}};
-  const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO e fora da base. Não contam a base nem o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
+  const mostraPar=(L2,tit)=>{$("#hParL").innerHTML=`<h3>${esc(tit)}</h3>`+(L2.length?tabParadas(L2)+`<p class="mut" style="font-size:12.5px">Parada = viatura num raio de ${PAR_RAIO} m por ${PAR_MIN} min ou mais. Em amarelo, fora de PO; em vermelho, fora do setor da guarnição ou de Itajaí; em cinza, na base (tempo inteiro). Fora da base, não conta o tempo das pausas de J4 e J12 (as previstas no roteiro, com 15 min de tolerância, e as informadas no status). <button class="sm" id="hParImp">Imprimir</button></p>`:`<p class="mut">Nenhuma parada de ${PAR_MIN} min ou mais.</p>`);
    const bi=$("#hParImp");if(bi)bi.onclick=()=>{const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}button{display:none}</style></head><body>${GMI.timbre("Diretoria Operacional")}<h2>${esc(tit)}</h2><p>Data: ${esc(dataBR(dia))}</p>${tabParadas(L2)}${GMI.rodapeDoc(ME.nome)}<script>print()<\/script></body></html>`);w.document.close()};
    $("#hParL").scrollIntoView({behavior:"smooth",block:"nearest"})};
   $("#hList").onclick=async e=>{const pv=e.target.closest("[data-parv]");if(pv){const[a,b2]=pv.dataset.parv.split(",").map(Number);map.setView([a,b2],17);return}
    if(e.target.id==="hPar"){histLayer.clearLayers();map.removeLayer(liveLayer);e.target.disabled=true;e.target.textContent="Carregando…";const todos=[],bd=L.latLngBounds();if($("#trjLeg"))$("#trjLeg").hidden=true;
     for(const t of turnos){const[pts,H]=await Promise.all([trilhaH(t,"Paradas do dia (todas as viaturas)"),stH(t)]);if(!pts.length)continue;const cor=corVtr(t.viatura);
      L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:7,opacity:.45,interactive:false}).addTo(histLayer);L.polyline(pts.map(p=>[p[0],p[1]]),{color:cor,weight:4,opacity:.9}).bindTooltip("VTR "+esc(t.viatura),{sticky:true}).addTo(histLayer);pts.forEach(p=>bd.extend([p[0],p[1]]));
-     const par=prepParadas(pts,t,H);marcaParadas(histLayer,par,cor,t.viatura);par.forEach(p=>todos.push({...p,vtr:t.viatura}))}
+     const par=prepParadas(pts,t,H,true);marcaParadas(histLayer,par,cor,t.viatura);par.forEach(p=>todos.push({...p,vtr:t.viatura}))}
     if(bd.isValid())map.fitBounds(bd.pad(.08));todos.sort((a,b)=>String(a.vtr).localeCompare(String(b.vtr),"pt",{numeric:true})||a.ini-b.ini);
     e.target.disabled=false;e.target.textContent=`Paradas de ${PAR_MIN} min ou mais – todas as viaturas`;mostraPar(todos,`Paradas de ${PAR_MIN} min ou mais – todas as viaturas (${todos.length})`);return}
    const br=e.target.closest("[data-hr]");if(br){const t=turnos.find(x=>x.id===br.dataset.hr);if(!t)return;br.disabled=true;br.textContent="Carregando…";
@@ -2318,7 +2324,7 @@ async function loadHist(){
    L.polyline(pts.map(p=>[p[0],p[1]]),{color:"#0b1020",weight:9,opacity:.55,interactive:false}).addTo(histLayer);const ln=L.polyline(pts.map(p=>[p[0],p[1]]),{color:corVtr(t.viatura),weight:5,opacity:.95}).addTo(histLayer);if(pts.length)map.fitBounds(ln.getBounds().pad(.1));
    for(const[c,n,la,lo]of (SET[t.setor]||SET.livre).pos){const v=((t.pos||{})[c]||{}).status||"pendente";L.circleMarker([la,lo],{radius:8,color:"#111",weight:2,fillColor:{realizado:"#1fa463",nao:"#e5484d",andamento:"#3b82f6"}[v]||"#888",fillOpacity:1}).bindTooltip(`${c} – ${esc(n)} • ${v}`).addTo(histLayer)}
    for(const[c,x]of Object.entries(t.extras||{}))L.circleMarker([x.lat,x.lon],{radius:7,color:"#111",weight:2,fillColor:"#f97316",fillOpacity:1}).bindTooltip(`${c} – ${esc(x.nome)}`).addTo(histLayer);
-   if(!verPar())return;const par=prepParadas(pts,t,H);marcaParadas(histLayer,par,corVtr(t.viatura),t.viatura);mostraPar(par.map(p=>({...p,vtr:t.viatura})),`VTR ${t.viatura} – paradas de ${PAR_MIN} min ou mais (${par.length})`)};
+   if(!verPar())return;const par=prepParadas(pts,t,H,true);marcaParadas(histLayer,par,corVtr(t.viatura),t.viatura);mostraPar(par.map(p=>({...p,vtr:t.viatura})),`VTR ${t.viatura} – paradas de ${PAR_MIN} min ou mais (${par.length})`)};
  }catch(e){$("#hList").innerHTML=`<p class="err">Erro: ${esc(e.code||e.message)}</p>`}
 }
 }
