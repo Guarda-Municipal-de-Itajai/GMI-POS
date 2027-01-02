@@ -48,6 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .trc.al{border:2px solid #EA580C}
 .modal{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center}
 .modal.on{display:flex}.box{background:var(--panel);width:100%;max-width:560px;border-radius:16px;padding:20px;margin:12px;max-height:92vh;overflow:auto}
+.somenteVer::before{content:"Somente visualização: cadastrar e cancelar só o Diretor Administrativo e o Adm.";display:block;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff4e0;color:#8a5a00;font-size:13px;font-weight:700}.somenteVer #auN,.somenteVer [data-ccan]{display:none!important}
 </style>
 </head>
 <body>
@@ -87,8 +88,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="comum.js?v=20270101m"></script>
-<script>const VERSAO_PAG="2027-01-01u";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script src="comum.js?v=20270101v"></script>
+<script>const VERSAO_PAG="2027-01-01v";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="horasextras.js?v=20270101l"></script>
 <script src="guardas.js?v=20270101c" charset="utf-8"></script>
@@ -139,7 +140,7 @@ auth.onAuthStateChanged(async u=>{
  if(foi)return;foi=true;
  db.collection("trocasPlantao").orderBy("criadoEm","desc").limit(200).onSnapshot(s=>{TRC=s.docs.map(d=>({id:d.id,...d.data()}));trcRender()},e=>{q("#t-trc").innerHTML=`<p class="err">Sem acesso às trocas: ${esc(e.code||e.message)}</p>`});
  if(window.GMI_HE&&GMI.podeHE(ME))GMI_HE.iniciar({db,ME,alvo:"#t-he",badge:"#nHe"});else q("#t-he").innerHTML='<p class="mut">Sem acesso às horas extras.</p>';
- if(window.GMI_AUD&&GMI.pode(ME,"audiencias"))AU=GMI_AUD.central({db,ME,el:q("#t-aud")});else q("#t-aud").innerHTML='<p class="mut">Sem acesso às audiências.</p>';
+ if(window.GMI_AUD&&GMI.pode(ME,"audiencias")){AU=GMI_AUD.central({db,ME,el:q("#t-aud")});if(!GMI.pode(ME,"audienciasEd"))q("#t-aud").classList.add("somenteVer")}else q("#t-aud").innerHTML='<p class="mut">Sem acesso às audiências.</p>';
  if(window.GMI_GD&&GMI.pode(ME,"guardasLista"))GMI_GD.iniciar({db,ME});else q("#t-gd").innerHTML='<p class="mut">Sem acesso à lista de guardas.</p>';
  const h=(location.hash||"").slice(1);if(["trc","he","aud","gd","esc"].includes(h))abre(h);
 });

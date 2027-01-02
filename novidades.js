@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202756, data: "janeiro de 2027", titulo: "Área do Diretor Administrativo", itens: [
+      ["gestor", "Menu › Área do Dir. Adm: Painel, Trocas de plantão, Audiências, Faltas e atestados, Gestão funcional, Plano de férias e Frequência num grupo só. Veem: Adm, Comandante e diretores; alteram: só o Diretor Administrativo e o Adm."],
+    ] },
     { id: 202755, data: "janeiro de 2027", titulo: "Relatório do dia da guarnição", itens: [
       ["gestor", "Histórico › Relatório (em cada viatura): tempo a mais de almoço e de janta, outras pausas acima do limite, base, paradas fora de PO, POs e a linha do tempo dos status, para imprimir ou salvar em PDF."],
     ] },
