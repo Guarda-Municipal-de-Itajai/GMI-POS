@@ -108,9 +108,43 @@
     el.prepend(d);
     d.querySelectorAll("[data-fenv]").forEach(inp => inp.onchange = async () => {
       const id = inp.dataset.fenv, msg = d.querySelector(`[data-fmsg="${id}"]`), arq = inp.files[0]; if (!arq) return;
+      inp.value = ""; const fa = P.find(x => x.id === id) || {};
+      /* 02/01/2027: antes de enviar, o guarda vê o arquivo e confirma que é o atestado desta falta (evita foto errada ou atestado de outro dia) */
+      const conf = await conferir(arq, fa); if (!conf) { msg.style.color = ""; msg.textContent = "Envio cancelado. Escolha o arquivo certo quando quiser."; return; }
       msg.textContent = "Enviando…"; msg.style.color = "";
-      try { const U = ctx.U, a = await envia(ctx.db, id, arq, { nome: U.nome, uid: U.uid }); await ctx.db.collection("faltas").doc(id).update({ status: "recebido", atestado: a }); ctx.toast && ctx.toast("Atestado enviado."); }
+      try { const U = ctx.U, a = await envia(ctx.db, id, arq, { nome: U.nome, uid: U.uid }); a.conferido = { em: Date.now(), texto: conf }; await ctx.db.collection("faltas").doc(id).update({ status: "recebido", atestado: a }); ctx.toast && ctx.toast("Atestado enviado."); }
       catch (e) { msg.style.color = "#DC2626"; msg.textContent = "Não enviou: " + (e.code === "unavailable" ? "sem internet. Tente de novo quando a conexão voltar." : (e.code || e.message)); }
+    });
+  }
+
+  /* tela de conferência do guarda: mostra o arquivo (foto ou páginas do PDF) e só envia depois do "Conferi" */
+  function conferir(arq, f) {
+    return new Promise(res => {
+      const dia = dBr(f.data || ""), texto = `Conferi o arquivo: é o atestado (ou declaração) referente à falta de ${dia}, inteiro e legível.`;
+      const m = document.createElement("div"); m.className = "modal on"; m.style.zIndex = "9999";
+      m.innerHTML = `<div class="box" style="max-width:560px"><h2 style="margin:0 0 4px">Confira antes de enviar</h2>
+        <div style="font-size:15px;margin:0 0 10px">Falta ao serviço de <b style="font-size:18px;color:#B91C1C">${esc(dia)}</b></div>
+        <div id="fcVis" style="border:1px solid var(--line,#ccc);border-radius:12px;background:#f4f5f7;max-height:45vh;overflow:auto;text-align:center;padding:6px"><p class="mut">Abrindo o arquivo…</p></div>
+        <div class="mut" style="font-size:12.5px;margin:6px 0 10px">${esc(arq.name || "")} · ${Math.round(arq.size / 1024)} KB</div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:600;padding:10px;border-radius:10px;background:#FFF7ED;border:1px solid #FDBA74">
+          <input type="checkbox" id="fcOk" style="width:22px;height:22px;min-height:0;flex:none;margin-top:1px"> <span>${esc(texto)}</span></label>
+        <button class="ok" id="fcEnv" disabled style="width:100%;margin-top:10px;min-height:52px;font-size:16px;opacity:.5">Confirmar e enviar</button>
+        <button class="sec" id="fcX" style="width:100%;margin-top:8px">Não é este: escolher outro</button></div>`;
+      document.body.appendChild(m);
+      const fim = v => { m.remove(); try { URL.revokeObjectURL(url); } catch (_) { } res(v); };
+      const ok = m.querySelector("#fcOk"), env = m.querySelector("#fcEnv");
+      ok.onchange = () => { env.disabled = !ok.checked; env.style.opacity = ok.checked ? "1" : ".5"; };
+      env.onclick = () => { if (ok.checked) fim(texto); };
+      m.querySelector("#fcX").onclick = () => fim(null);
+      const vis = m.querySelector("#fcVis"), url = URL.createObjectURL(arq);
+      if (/^image\//.test(arq.type)) { vis.innerHTML = `<img src="${url}" alt="Arquivo escolhido" style="max-width:100%;height:auto;display:block;margin:0 auto">`; return; }
+      (async () => { try {
+          const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await arq.arrayBuffer()), isEvalSupported: false }).promise; vis.innerHTML = "";
+          for (let p = 1; p <= Math.min(doc.numPages, 3); p++) { const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 1.4 }), c = document.createElement("canvas");
+            c.width = vp.width; c.height = vp.height; c.style.cssText = "max-width:100%;height:auto;display:block;margin:0 auto 6px;background:#fff"; vis.appendChild(c);
+            await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; }
+          if (doc.numPages > 3) vis.insertAdjacentHTML("beforeend", `<p class="mut">+ ${doc.numPages - 3} página(s)</p>`);
+        } catch (e) { vis.innerHTML = '<p style="color:#B91C1C;font-weight:700">Não consegui mostrar este arquivo. Confira se é mesmo o PDF do atestado antes de enviar.</p>'; } })();
     });
   }
 
@@ -150,7 +184,7 @@
       if (!decide && aberta(f) && (lanca || ver)) ac.push(`<span class="mut" style="font-size:12px;align-self:center">Conferir, lançar, justificar ou lançar falta na ficha: com o Diretor Administrativo.</span>`);
       if (podeReg && f.status === "aguardando" && (f.registradoUid === ME.uid || ver)) ac.push(`<button class="sm" data-fcan="${f.id}">Cancelar registro</button>`);
       const info = (["aguardando", "semJust"].includes(f.status) && f.devolvido ? `<span style="color:#fb923c">Arquivo devolvido por ${esc(f.devolvido.por || "")} em ${esc(dh(f.devolvido.em))}: ${esc(f.devolvido.motivo || "")}</span><br>` : "") + (f.status === "aguardando" ? `Prazo do atestado: <b>${esc(dh(f.prazo))}</b>${Date.now() < f.prazo ? ` (faltam ${falta(f.prazo)})` : ""}${f.uid ? "" : ` · <span style="color:#fb923c">este GM não tem o app: o atestado vem pelo Diretor Administrativo</span>`}`
-        : f.status === "recebido" ? `Atestado enviado por ${esc(f.atestado.por || "")} em ${esc(dh(f.atestado.em))}${f.atestado.em > f.prazo ? ` <span style="color:#fb923c">(depois das 48 h)</span>` : ""}`
+        : f.status === "recebido" ? `Atestado enviado por ${esc(f.atestado.por || "")} em ${esc(dh(f.atestado.em))}${f.atestado.em > f.prazo ? ` <span style="color:#fb923c">(depois das 48 h)</span>` : ""}${f.atestado.conferido ? ` · <span style="color:#22c55e">o guarda conferiu o arquivo antes de enviar</span>` : ""}`
         : f.status === "semJust" ? `Prazo encerrado em ${esc(dh(f.prazo))} sem atestado.`
         : f.status === "lancado" ? `${esc(L2.tipo === "comparecimento" ? "Declaração de comparecimento" : "Licença médica / atestado")}${L2.dias ? ` de ${L2.dias} dia(s)` : ""}${L2.inicio ? `, ${esc(dBr(L2.inicio))} a ${esc(dBr(L2.fim))}` : ""}. Lançado por ${esc(f.decididoPor || "")} em ${esc(dh(f.decididoEm))}.`
         + (f.status === "lancado" ? (f.pericia ? ` <span style="color:#22c55e">✓ Enviado à perícia em ${esc(dh(f.pericia.em))} por ${esc(f.pericia.por || "")}.</span>` : (f.atestado ? ` <span style="color:#fb923c">Falta enviar à perícia médica.</span>` : "")) : "")
