@@ -89,7 +89,9 @@ window.GMI = (function () {
     /* termos da OS 139 (dados da pessoa abordada): Supervisão, Coordenação, Diretoria e Adm; nem a Central nem o NIC */
     termos139: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
-    audiencias: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
+    audiencias: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem (Área do Dir. Adm, 01/01/2027); cadastra e cancela: audienciasEd
+    audienciasEd: u => dirAdm(u),
+    areaDirAdm: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // Área do Dir. Adm: Adm, Comandante e diretores veem; altera só Dir. Adm e Adm (dirAdm)
     /* faltas ao serviço e atestados (faltas.js): a Supervisão e acima registram (não a Central nem o NIC); o atestado e o CID só o Adm, o Diretor
        Administrativo e o Comandante veem; lançar o afastamento é com o Diretor Administrativo (e o Adm), igual às regras (atVer, dirAdm) */
     faltaReg: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),
