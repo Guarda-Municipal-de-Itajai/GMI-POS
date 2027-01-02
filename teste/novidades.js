@@ -4,6 +4,11 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202754, data: "janeiro de 2027", titulo: "Diretoria Administrativa: férias, frequência e promoção", itens: [
+      ["gestor", "Pessoal › Plano de férias: até 3 períodos e 30 dias por guarda, limite por equipe com aviso de conflito, calendário e lançamento nos afastamentos."],
+      ["gestor", "Pessoal › Frequência: folha mensal de cada guarda (escala, faltas, afastamentos, trocas e horas extras) para imprimir e assinar."],
+      ["gestor", "Gestão funcional › Promoção e tempo de serviço: requisitos da LC 274/2014, Ficha de Conceito e prévia do Formulário de Avaliação (arts. 51, 58 e 61)."],
+    ] },
     { id: 202753, data: "janeiro de 2027", titulo: "Área do Diretor Administrativo", itens: [
       ["gestor", "Central › Pessoal › Área do Dir. Adm: atestados a conferir, faltas sem atestado, perícia a enviar, trocas de plantão a aprovar, afastados hoje, audiências da semana e ficha funcional, num painel só."],
     ] },
