@@ -472,7 +472,7 @@ body.noApp #bOut,body.noApp #bMapaJ{display:none!important}#t-intel .gi{--gi-ink
 <script src="estabelecimentos.js?v=20261227a" charset="utf-8"></script>
 <script src="estatisticas.js?v=20270101i"></script>
 <script src="comum.js?v=20270101m"></script>
-<script>const VERSAO_PAG="2027-01-01p";GMI.vigiarVersao(VERSAO_PAG);</script>
+<script>const VERSAO_PAG="2027-01-01q";GMI.vigiarVersao(VERSAO_PAG);</script>
 <script src="novidades.js?v=20270101p" charset="utf-8"></script>
 <script src="seguranca.js?v=20261229z" charset="utf-8"></script>
 <script src="ordens.js?v=20261217c"></script>
@@ -558,7 +558,7 @@ if(EMBED)document.body.classList.add("embed");
 const QS=new URLSearchParams(location.search),MODO_Q=QS.get("modo");
 const MODO=["comando","supervisao"].includes(MODO_Q)?MODO_Q:"central";
 const SO_MAPA=QS.get("mapa")==="1";if(SO_MAPA)document.body.classList.add("soMapa");
-const OPER=new Set(["agora","vivo","st","gu","hec","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","hec","area","sup","intel","rot","o135","vtr","arm","alm","t139","bol"]);
+const OPER=new Set(["agora","vivo","st","gu","hec","pos","ron","os","doc"]),FISC=new Set(["agora","vivo","st","gu","hec","dadm","area","sup","intel","rot","o135","vtr","arm","alm","t139","bol"]);
 const noModo=t=>!!EMBED||t==="agora"||(t==="intel"&&MODO!=="central")||(t==="falt"&&MODO!=="central")||((t==="cp"||t==="he")&&MODO==="supervisao")||   /* escala do mês e horas extras também na Supervisão (01/01/2027) */
  (MODO==="central"?OPER.has(t):MODO==="supervisao"?FISC.has(t):!OPER.has(t)&&!FISC.has(t));
 const AREAS_UI={central:["Central","Operação ao vivo: mapa, status das viaturas, guarnições do dia, POs e rondas, ordens de serviço."],
@@ -804,7 +804,7 @@ const AREA_T=[["Acompanhar o turno",[["sup","O que cada viatura está fazendo, o
 const AREA_M=AREA_T.flatMap(g=>g[1].map(x=>x[0]));
 /* 4 grupos (jan/2027): Operação, Pessoal, ROMU e Gestão. O título do grupo recolhe e abre (lembrado neste navegador) */
 /* área Supervisão (29/12/2026): as telas da Área do Supervisor vão direto no menu, em grupos, sem a tela intermediária */
-const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"],["hec"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["cp"],["he"],["falt"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["hec"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["dadm"],["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["aud"],["falt"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
+const MENU_G=MODO==="supervisao"&&!EMBED?[["Operação",[["agora"],["vivo"],["st"],["gu"],["hec"]]],...AREA_T.slice(0,2).map(([gt,L],i)=>[gt,L.map(x=>[x[0]]).concat(i===0?[["intel"]]:[])]),["Pessoal",[["dadm"],["cp"],["he"],["falt"]]],["Documentos",[["bol"],["t139"]]]]:[["Operação",[["agora"],["vivo"],["st"],["gu"],["hec"],["pos","ron","POs e Rondas"],["os","doc","Ordens de serviço e Normas"],["AREA"]]],["Pessoal",[["dadm"],["gd","cad","Guardas e Cadastros"],["cp","he","Escala e Horas extras"],["trc"],["aud"],["falt"],["gf"]]],["ROMU",[["romu"]]],["Gestão",[["hist","est","Histórico e Estatísticas"],["intel"],["oco"],["res"],["sug"],["msg"],["err"],["fn"]]]];
 let RECOL=new Set();try{RECOL=new Set(JSON.parse(localStorage.gmiMenuRecol||"[]"))}catch(_){}
 const ob=t=>document.querySelector(`#mzbox [data-t="${t}"]`);
 const admVe=()=>!!ME&&ME.role==="comando";
