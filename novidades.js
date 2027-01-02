@@ -7,6 +7,7 @@
     { id: 202759, data: "janeiro de 2027", titulo: "Apontamentos e elogios", itens: [
       ["gestor", "Supervisão e Comando › Pessoal › Apontamentos: registre a orientação dada ao guarda (ou a guarnição inteira), com quem conversou. O sistema mostra a reincidência em 12 meses e, no 3º do mesmo tipo, sugere a Comunicação Disciplinar, numerada e pronta para imprimir e encaminhar à Corregedoria."],
       ["gestor", "No Histórico, o botão \"Apontar\" abre o apontamento da guarnição já com o tempo a mais de alimentação (J4)."],
+      ["todos", "Eu › Apontamentos e elogios: veja os registros da Supervisão sobre o seu serviço e os elogios. Dê ciência (não significa concordar) e, se quiser, escreva sua manifestação."],
     ] },
     { id: 202758, data: "janeiro de 2027", titulo: "Centro de Ensino (CEFOR-GMI)", itens: [
       ["gestor", "Comando › Centro de Ensino: painel, Instruções, Cursos obrigatórios, Cadastro de instrutores, monitores e conteudistas, Plano anual, Registro acadêmico e Encargos de ensino (LC 538/2026). Altera o Diretor Acadêmico de Ensino e o Adm; Comandante e diretores veem."],
