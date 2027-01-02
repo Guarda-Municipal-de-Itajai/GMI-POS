@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202755, data: "janeiro de 2027", titulo: "Relatório do dia da guarnição", itens: [
+      ["gestor", "Histórico › Relatório (em cada viatura): tempo a mais de almoço e de janta, outras pausas acima do limite, base, paradas fora de PO, POs e a linha do tempo dos status, para imprimir ou salvar em PDF."],
+    ] },
     { id: 202754, data: "janeiro de 2027", titulo: "Diretoria Administrativa: férias, frequência e promoção", itens: [
       ["gestor", "Pessoal › Plano de férias: até 3 períodos e 30 dias por guarda, limite por equipe com aviso de conflito, calendário e lançamento nos afastamentos."],
       ["gestor", "Pessoal › Frequência: folha mensal de cada guarda (escala, faltas, afastamentos, trocas e horas extras) para imprimir e assinar."],
