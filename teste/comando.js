@@ -179,7 +179,7 @@ window.GMI_CMD = (function () {
 
   /* ---------------- Cursos obrigatórios ---------------- */
   function curRender() {
-    const el = $("#t-cur"); if (!el) return; const pode = da();
+    const el = $("#t-cur"); if (!el) return; const pode = da() || GMI.ensino(ME);   // 01/01/2027: também o Diretor Acadêmico de Ensino (CEFOR-GMI)
     const ord = CUR.slice().sort((a, b) => String(a.validade || "9").localeCompare(String(b.validade || "9")));
     const sit = c => { if (!c.validade) return ["sem validade", ""]; const d = diasAte(c.validade); return d < 0 ? [`vencido há ${-d} dia(s)`, "background:rgba(220,38,38,.16)"] : d <= 30 ? [`vence em ${d} dia(s)`, "background:rgba(245,158,11,.14)"] : ["em dia", ""] };
     const venc = CUR.filter(c => c.validade && diasAte(c.validade) <= 30).length;
@@ -250,7 +250,7 @@ window.GMI_CMD = (function () {
   document.addEventListener("click", e => {
     const ok = e.target.closest("[data-trok]"), no = e.target.closest("[data-trno]"), del = e.target.closest("[data-cudel]");
     if (ok) decideTroca(ok.dataset.trok, true); if (no) decideTroca(no.dataset.trno, false);
-    if (del && da()) { if (confirm("Excluir este registro de curso?")) db.collection("cursosGM").doc(del.dataset.cudel).delete().catch(err => msg("#curErr", "Erro: " + (err.code || err.message))) }
+    if (del && (da() || GMI.ensino(ME))) { if (confirm("Excluir este registro de curso?")) db.collection("cursosGM").doc(del.dataset.cudel).delete().catch(err => msg("#curErr", "Erro: " + (err.code || err.message))) }
   });
   return { iniciar, semanaDe };
 })();
