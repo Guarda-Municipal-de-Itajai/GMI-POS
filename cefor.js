@@ -21,7 +21,7 @@
   let C = null, G = [], P = [], PLANO = {}, T = [], E = [], ok = {}, ano = String(new Date().getFullYear()), EL = {}, msg = {};
   const podeEd = () => GMI.pode(C.ME, "ceforEd");
   const gPor = m => G.find(g => g.id === String(m));
-  const nomeG = g => g ? (g.nomeGuerra ? "GM " + g.nomeGuerra : g.nome || g.id) : "";
+  const nomeG = g => g ? (g.nomeGuerra ? (/^gm\s/i.test(g.nomeGuerra) ? g.nomeGuerra : "GM " + g.nomeGuerra) : g.nome || g.id) : "";
   const quem = () => ({ atualizadoPor: C.ME.nome || "", atualizadoUid: (firebase.auth().currentUser || {}).uid || C.ME.uid, atualizadoEm: Date.now() });
   const meuUid = () => (firebase.auth().currentUser || {}).uid || C.ME.uid;
   function erro(k, e) { msg[k] = "Não foi possível: " + (e && (e.code === "permission-denied" ? "sem permissão" : e.code || e.message) || e); R(k); }

@@ -91,6 +91,7 @@ window.GMI = (function () {
     /* audiências (audiencias.js): quem cadastra as intimações dos guardas: Adm, Coordenação, Diretoria e Supervisão */
     audiencias: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem (Área do Dir. Adm, 01/01/2027); cadastra e cancela: audienciasEd
     audienciasEd: u => dirAdm(u),
+    apontamentos: u => ["comando", "coordenacao", "diretoria", "supervisao"].includes(u.role),   // apontamentos da Supervisão (01/01/2027): registram e veem; o guarda vê só os próprios no app
     ceforEd: u => ensino(u) || u.role === "comando",   // CEFOR-GMI (LC 538/2026): altera o Diretor Acadêmico de Ensino e o Adm
     ceforVer: u => ensino(u) || u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // veem também o Comandante e os diretores
     areaDirAdm: u => u.role === "comando" || (["diretor_adm", "diretor_op", "coordenador"].includes(funcao(u)) && ["coordenacao", "diretoria"].includes(u.role)),   // Área do Dir. Adm: Adm, Comandante e diretores veem; altera só Dir. Adm e Adm (dirAdm)

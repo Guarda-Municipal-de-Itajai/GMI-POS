@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202759, data: "janeiro de 2027", titulo: "Apontamentos e elogios", itens: [
+      ["gestor", "Supervisão e Comando › Pessoal › Apontamentos: registre a orientação dada ao guarda (ou a guarnição inteira), com quem conversou. O sistema mostra a reincidência em 12 meses e, no 3º do mesmo tipo, sugere a Comunicação Disciplinar, numerada e pronta para imprimir e encaminhar à Corregedoria."],
+      ["gestor", "No Histórico, o botão \"Apontar\" abre o apontamento da guarnição já com o tempo a mais de alimentação (J4)."],
+    ] },
     { id: 202758, data: "janeiro de 2027", titulo: "Centro de Ensino (CEFOR-GMI)", itens: [
       ["gestor", "Comando › Centro de Ensino: painel, Instruções, Cursos obrigatórios, Cadastro de instrutores, monitores e conteudistas, Plano anual, Registro acadêmico e Encargos de ensino (LC 538/2026). Altera o Diretor Acadêmico de Ensino e o Adm; Comandante e diretores veem."],
       ["gestor", "Registro acadêmico soma as 80 h anuais de qualificação de cada guarda; encargos de ensino pedem o atesto do Diretor e de outro servidor, nenhum deles o beneficiário."],
