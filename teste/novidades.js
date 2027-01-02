@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   const NOV = [
+    { id: 202760, data: "janeiro de 2027", titulo: "Atestado: conferir antes de enviar", itens: [
+      ["todos", "Enviar atestado: antes de enviar, o app mostra o arquivo escolhido e a data da falta. Confira e marque \"Conferi\" para enviar. Assim não vai foto errada nem atestado de outro dia."],
+      ["gestor", "Faltas e atestados: \"Devolver para reenvio\" quando o arquivo não é o atestado (o prazo não muda); a Central mostra quando o guarda conferiu o arquivo antes de enviar."],
+    ] },
     { id: 202759, data: "janeiro de 2027", titulo: "Apontamentos e elogios", itens: [
       ["gestor", "Supervisão e Comando › Pessoal › Apontamentos: registre a orientação dada ao guarda (ou a guarnição inteira), com quem conversou. O sistema mostra a reincidência em 12 meses e, no 3º do mesmo tipo, sugere a Comunicação Disciplinar, numerada e pronta para imprimir e encaminhar à Corregedoria."],
       ["gestor", "No Histórico, o botão \"Apontar\" abre o apontamento da guarnição já com o tempo a mais de alimentação (J4)."],
